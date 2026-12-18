@@ -1,0 +1,39 @@
+# How Northwoods works
+
+## The frame loop
+
+`site/main.js` owns four scenes and keeps the chapter controls, sound and résumé available independently of rendering. The first frame uses a responsive image and a transparent canvas. Crossing or inspecting the model loads `lib/world.js` and Three.js on demand. Entering Systems or Pack requests that chapter's WebP. Scene changes clear held input, queued calls and active room connections.
+
+The camera travels from an establishing shot to a chase view. The wolf remains near the origin. Two repeating stands of instanced pines, moving ice UVs and timed gates create forward travel. The ending opens a jagged seam across the lake. Fragments, jump pose and camera angle depend on the same clock, so pausing freezes them together.
+
+`lib/mechanics.js` stores the six target lanes and their crossing times. Steering changes a target lane. Exponential interpolation smooths lateral position and scoring integrates to each gate time before checking the hit radius. A slow frame cannot skip a gate. The race advances at most 160 ms per frame, so a very slow renderer stretches the roughly 16-second sequence.
+
+## The wolf
+
+`lib/wolf.js` builds a stylized hard-surface wolf from cross sections, motor housings, rods, overlapping plates and joint chains. Its local +X axis runs toward the nose. The four legs have independent upper, knee, hock and foot pivots. Tail segments follow each other and dorsal plates rise separately. The pose function accepts the stride, lift and armor separation. The model is generated in JavaScript. The turnaround is an art reference for a future sculpt.
+
+Seven scene nodes serve as anchors in 3D. The view projects their world positions through the camera onto accessible HTML buttons. A small spacing pass moves overlapping buttons apart when the body is viewed end on. The still cutaway uses independent normalized coordinates in `lib/systems.js`. Keep the anchor order and the systems array aligned when replacing the model.
+
+The default renderer uses WebGL 2. `lib/software.js` can project the same animated triangles with Canvas 2D when WebGL is absent or lost. It uses simpler shading, trees and ice. Reduced motion disables drift, the sweeping camera and snow, and offers a direct path to the cutaway.
+
+## Calls and privacy
+
+The rhythm is an array of one to eight pairs. Each pair stores a gap and a duration in 10 ms units. The first gap is zero. Durations are clamped to 6–140 ticks and gaps to 0–85. For example, `[[0,12],[20,45]]` means a 120 ms call, a 200 ms pause and a 450 ms call. After 820 ms of silence the phrase is complete. `lib/sound.js` generates wind and harmonics locally. The comparison in **Inspect signal** counts just the array encoded as UTF-8 JSON and as a flat byte array. The relay uses JSON.
+
+An invitation contains a random 128-bit value in the URL fragment. The Node server marks the HTML it serves. A marked client subscribes to `GET /pack/<token>` using Server-Sent Events and posts calls as JSON to the same path. Joining and leaving updates the count. Rooms hold open responses, with a maximum of 64 rooms and eight connections per room. The server accepts at most one call per room every 100 ms, validates its shape and drops a room when its last connection closes.
+
+Static hosting omits the marker. To share a replay on Pages the sender copies a link ending in `#howl/` followed by four hexadecimal digits per pulse. The two bytes represent the gap and duration. An opening browser validates the decoded phrase before offering replay. The fragment stays out of HTTP requests. Anyone with the full link can play it.
+
+For live calls on a static host the client uses a BroadcastChannel named for the invite. These live calls are limited to the same browser profile and origin. A hidden page keeps only the latest pending call and plays it when visible. Calls during recording or with a dialog open are ignored. Leaving the chapter disconnects the room. **Leave pack** also removes the invite from the address bar. The link is a bearer secret, and the relay path contains the token, so avoid logging those paths.
+
+## Hosting the relay
+
+`server.js` binds to loopback by default. For a trusted LAN demo, bind to a specific LAN address with `HOST=192.168.1.20 npm start` using the machine’s actual address, then open the game through that address before copying the invite. Loopback invites only work on the originating machine.
+
+This is a single-process prototype. For an internet-facing service, put it behind HTTPS, disable proxy buffering for the event stream, set connection and request limits, and decide how to authenticate users and expire invitations. Multiple workers would need shared room state. There is no synchronized movement, voice chat or permanent player identity.
+
+## Next production pass
+
+1. Match the articulated rig to the [four-view reference](../art/wolf-turnaround.png), especially the neck ruff, layered tail and copper joints. Preserve the seven inspection anchors.
+2. Match the last frame of the jump to the cutaway illustration, then use a high-detail rig to animate the armor separating in place.
+3. Test frame time and touch controls on physical phones before adding higher-resolution materials or reflections.

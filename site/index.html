@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07111b">
+  <title>Northwoods — Wake the Pack · Brandon S. Clark</title>
+  <meta name="description" content="Wake a mechanical wolf, race the frozen lake and call the pack. An interactive engineering portfolio by Brandon S. Clark.">
+  <link rel="canonical" href="https://northwoodscode.github.io/northwoods/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://northwoodscode.github.io/northwoods/">
+  <meta property="og:title" content="Northwoods — Wake the Pack">
+  <meta property="og:description" content="Pilot a mechanical timber wolf across the ice, explore its machinery and send a howl to a friend. A playable portfolio by Brandon S. Clark.">
+  <meta property="og:image" content="https://northwoodscode.github.io/northwoods/assets/awakening-clean.webp">
+  <meta property="og:image:alt" content="An amber-eyed mechanical wolf rests on a snow-covered lake.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" href="assets/barlow-condensed.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body data-scene="wake">
+  <div id="set" aria-hidden="true">
+    <picture id="sleep">
+      <source media="(max-aspect-ratio: 4/5)" srcset="assets/awakening-portrait.webp">
+      <img id="hero" src="assets/awakening-clean.webp" alt="" fetchpriority="high">
+    </picture>
+    <img id="cutaway" alt="" data-src="assets/02-machinery.webp">
+    <img id="lake" alt="" data-src="assets/03-pack.webp">
+    <div id="world"></div>
+    <canvas id="air"></canvas>
+  </div>
+  <header>
+    <div class="identity"><img src="assets/mark.svg" alt="" width="40" height="40">
+      <div>Brandon S. Clark<small>Senior Software Engineer</small></div>
+    </div>
+    <div class="tools">
+      <a class="resume" href="https://northwoodscode.github.io/resume/resume-atlas.html" target="_blank" rel="noopener">Résumé ↗</a>
+      <button id="contact" aria-haspopup="dialog">Contact</button>
+      <button id="audio" class="round" aria-label="Sound" title="Sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/><path class="mute" d="M3 3l18 18"/></svg>
+      </button>
+      <button class="round" id="options" aria-label="Game options and controls" title="Controls" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="wake" aria-label="The awakening">
+      <div class="hero-copy">
+        <p class="overline"><i></i> Wake the pack</p>
+        <h1>Northwoods</h1>
+        <button id="ignite" class="hold" aria-label="Hold to wake the wolf, or press Enter">
+          <span class="dial"><svg viewBox="0 0 64 64"><circle id="charge" pathLength="100" cx="32" cy="32" r="30"/></svg><svg viewBox="0 0 24 24"><path d="M12 3v9M6.4 6A9 9 0 1 0 17.6 6"/></svg></span>
+          <span id="wakeLabel">Hold to wake</span>
+        </button>
+        <p id="wakeStatus" class="mono" role="status"></p>
+      </div>
+    </section>
+    <section id="run" aria-label="The crossing" hidden>
+      <div id="runHUD">
+        <div class="line"><span id="distance">Frozen lake</span><span id="score">0 / 6</span></div>
+        <div class="track"><i id="travel"></i></div>
+        <div class="line"><span id="target">Follow the amber gates</span><button type="button" id="pause">Pause</button></div>
+      </div>
+      <div id="steer" aria-label="Steer the wolf"><button data-lane="-1" aria-label="Left">←</button><button data-lane="0" aria-label="Center">•</button><button data-lane="1" aria-label="Right">→</button></div>
+      <div id="runCard" class="plate">
+        <p class="overline">01 &nbsp; / &nbsp; Frozen lake</p>
+        <h2 id="runTitle">The crossing</h2>
+        <p id="runText">Move through six amber gates. Steer with ← and → or touch a lane.</p>
+        <div class="actions"><button class="primary" id="race">Start run</button><button class="secondary" id="skipRun">Skip to systems</button></div>
+      </div>
+    </section>
+    <section id="machine" aria-label="The machinery" hidden>
+      <div id="pinboard"></div>
+      <div class="dock">
+        <div><p class="overline" id="result">Mechanical wolf</p><h2>Under the armor</h2>
+          <p class="caption" id="inspectHint">Select a component to run its engineering demo.</p>
+        </div>
+        <div class="actions"><button class="secondary" id="toggleArmor" hidden>Fit armor</button><button class="secondary" id="orbit">Inspect in 3D</button><button class="primary" id="toPack">Resume time →</button></div>
+      </div>
+    </section>
+    <section id="pack" aria-label="The pack" hidden>
+      <div class="dock">
+        <div class="call">
+          <p class="overline" id="packStatus">Signal ready</p>
+          <h2>Call the pack</h2>
+          <p class="caption" id="rhythmHint">Tap a rhythm. Hold for a longer howl. The pack echoes your call.</p>
+          <div class="actions">
+            <button class="primary" id="howl">Howl <span class="key">Space</span></button>
+            <button class="secondary" id="replay" disabled>Replay</button>
+            <button class="secondary" id="packet" disabled>Inspect signal</button>
+          </div>
+        </div>
+        <div class="telemetry">
+          <div id="wave" aria-hidden="true"></div>
+          <p id="bytes" class="mono" role="status">Listening for your rhythm</p>
+          <button id="link">Join a pack ↗</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <nav aria-label="Chapters">
+      <button data-go="wake" aria-current="step"><b>01</b> Awake</button>
+      <button data-go="run"><b>02</b> Run</button>
+      <button data-go="machine"><b>03</b> Systems</button>
+      <button data-go="pack"><b>04</b> Pack</button>
+    </nav>
+    <button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+  </footer>
+  <div id="curtain"></div>
+  <div class="sr" id="announce" role="status"></div>
+  <dialog aria-labelledby="panelTitle">
+    <div class="line"><p class="overline" id="context"></p><button class="round" id="close" aria-label="Close">×</button></div>
+    <h2 id="panelTitle"></h2>
+    <div id="panel"></div>
+  </dialog>
+  <noscript><p>JavaScript powers this story. <a href="https://northwoodscode.github.io/resume/">Read Brandon’s résumé</a>.</p></noscript>
+</body>
+</html>

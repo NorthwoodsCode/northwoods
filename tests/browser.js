@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {chromium} from 'playwright';
+import {northwoodsServer} from '../server.js';
+
+const server=northwoodsServer();
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+server.unref();
+const url='http://127.0.0.1:'+server.address().port+'/';
+const executablePath=process.env.CHROME_PATH||(existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined);
+const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader']});
+const errors=[];
+const pagesURL=url+'northwoods/';
+async function visit(options={},path=url,staticOnly=false,context=null) {
+  const page=context?await context.newPage():await browser.newPage(options);
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('response',resp=>{if(resp.status()>=400)errors.push(resp.url());});
+  // Serve the site at the Pages project path with no live relay or root assets.
+  if(staticOnly)await page.route('**/*',async route=>{
+    const request=route.request().url();
+    if(!request.startsWith(pagesURL)||request.startsWith(pagesURL+'pack/')){
+      errors.push('Unexpected static request '+request);
+      return route.fulfill({status:404});
+    }
+    const file=new URL(request).pathname.slice('/northwoods/'.length);
+    if(!file||file==='index.html'){
+      return route.fulfill({path:'site/index.html',contentType:'text/html'});
+    }
+    return route.continue({url:url+file});
+  });
+  await page.goto(path);await page.evaluate(()=>document.fonts.ready);
+  return page;
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function at(page,name) {
+  await page.waitForSelector('body[data-scene="'+name+'"] #' + name+':visible');
+  await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
+}
+async function go(page,name) {
+  await page.click('[data-go="'+name+'"]');await at(page,name);
+}
+async function inspect(page) {
+  await at(page,'machine');
+  const pins=page.locator('.pin');
+  assert.equal(await pins.count(),7);
+  for(let i=0;i<7;i++){
+    await pins.nth(i).click({timeout:5000});
+    await page.waitForSelector('dialog[open] .demo');
+    await page.locator('#panel button').first().click();
+    await page.keyboard.press('Escape');
+  }
+}
+async function fit(page) {
+  const clipped=await page.evaluate(()=>[...document.querySelectorAll('button,header a,h1,h2')].filter(el=>{
+    const r=el.getBoundingClientRect();
+    return r.width && (r.left<-.1 || r.right>innerWidth+.1 || r.top<-.1 || r.bottom>innerHeight+.1);
+  }).map(el=>el.innerText));
+  assert.deepEqual(clipped,[]);
+}
+
+try {
+  const page=await visit({viewport:{width:1160,height:720}});
+  await fit(page);
+  await page.click('#audio');
+  assert.equal(await page.getAttribute('#audio','aria-pressed'),'true');
+  await page.locator('#ignite').hover();
+  await page.mouse.down();
+  await at(page,'run');
+  await page.mouse.up();
+  await page.waitForSelector('#world[data-renderer]');
+  console.log('3D renderer',await page.getAttribute('#world','data-renderer'));
+  await page.click('#race');
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForSelector('[data-lane="-1"].active');
+  await page.keyboard.press('p');await page.waitForSelector('#runCard:visible');
+  await page.click('#race');
+  await page.waitForSelector('#machine:visible',{timeout:150000});
+  assert.match(await page.textContent('#result'),/signals collected/);
+  await inspect(page);
+  await page.click('#orbit');
+  await page.waitForSelector('body.model');
+  await page.keyboard.press('ArrowLeft');await page.keyboard.press('x');
+  assert.equal(await page.textContent('#toggleArmor'),'Lift armor');
+  await page.click('#orbit');
+  console.log('Wake, steering, pause, finish, seven demos, orbit and armor passed');
+  await go(page,'pack');
+  await page.keyboard.down('Space');await sleep(127);await page.keyboard.up('Space');
+  await sleep(154);await page.click('#howl');
+  await page.waitForFunction(()=>document.querySelector('#bytes').textContent.includes('2 pulses'));
+  await page.waitForFunction(()=>document.querySelector('#packStatus').textContent==='Signal received');
+  await page.click('#packet');
+  const captured=JSON.parse(await page.textContent('#panel pre'));assert.equal(captured.length,2);
+  assert.ok(captured[1][0]>0);
+  await page.click('#close');
+  await page.click('#link');
+  const invite=await page.inputValue('#invite');
+  assert.match(invite,/#pack\/[a-f0-9]{32}$/);
+  await page.click('#close');
+  const visitor=await visit({reducedMotion:'reduce'},invite);
+  await at(visitor,'pack');
+  await page.waitForFunction(()=>document.querySelector('#link').textContent.includes('2 online'));
+  await page.click('#howl');
+  await visitor.waitForFunction(()=>document.querySelector('#bytes').textContent.startsWith('1 pulse'));
+  await visitor.close();await page.close();
+  console.log('Rhythm capture, packet inspection and two-browser relay passed');
+  const mobile=await visit({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  for(const [width,height] of [[390,844],[320,568],[844,390],[768,1024]]){
+    await mobile.setViewportSize({width,height});
+    for(const name of ['wake','machine','pack']){await go(mobile,name);await sleep(160);await fit(mobile);}
+  }
+  await mobile.setViewportSize({width:390,height:844});
+  await go(mobile,'wake');await mobile.tap('#ignite');await inspect(mobile);
+  await mobile.close();
+  const alt=await browser.newPage({reducedMotion:'reduce'});
+  alt.on('pageerror',e=>errors.push(e.message));
+  await alt.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args);};
+  });
+  await alt.goto(url);await go(alt,'run');
+  await alt.waitForSelector('#world[data-renderer=software]');
+  await alt.click('#race');await sleep(420);await alt.click('#pause');
+  await alt.close();
+  console.log('Mobile controls, reduced motion, software 3D passed');
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  const staticPage=await visit({},pagesURL,true,context);
+  await go(staticPage,'run');
+  await staticPage.waitForSelector('#world[data-renderer]');
+  await go(staticPage,'machine');await go(staticPage,'pack');
+  await staticPage.waitForFunction(()=>['hero','lake','cutaway'].every(id=>document.getElementById(id).naturalWidth>0));
+  await staticPage.click('#howl');
+  await staticPage.waitForFunction(()=>document.querySelector('#packStatus').textContent==='Signal received');
+  await staticPage.click('#link');
+  const shareURL=await staticPage.inputValue('#shareUrl');
+  assert.equal(shareURL.split('#')[0],pagesURL);
+  assert.match(shareURL,/#howl\/00[0-9a-f]{2}$/);
+  const recipient=await visit({reducedMotion:'reduce'},shareURL,true);
+  await at(recipient,'pack');
+  assert.equal(await recipient.textContent('#packStatus'),'A howl for you');
+  await recipient.click('#replay');
+  await recipient.waitForFunction(()=>document.querySelector('#packStatus').textContent==='Signal received');
+  await recipient.click('#howl');
+  assert.equal(recipient.url(),pagesURL);
+  await recipient.close();
+  console.log('GitHub Pages paths, replay and reply passed');
+  await staticPage.click('#localTabs');
+  await staticPage.waitForFunction(()=>document.querySelector('#link').textContent==='Local pack');
+  const second=await visit({},await staticPage.inputValue('#invite'),true,context);
+  await at(second,'pack');await staticPage.click('#close');
+  await staticPage.click('#howl');await sleep(1050);await second.bringToFront();
+  await second.waitForFunction(()=>document.querySelector('#bytes').textContent.startsWith('1 pulse'));
+  await context.close();
+  assert.deepEqual(errors,[]);
+  console.log('Static hosting fallback passed. No page or HTTP errors.');
+}finally {
+  await browser.close();
+  await new Promise(done=>{server.close(done);server.closeAllConnections();});
+  console.log('Closed browser and test server');
+}
