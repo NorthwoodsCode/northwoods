@@ -28,7 +28,7 @@ jobs:
       - run: npm test
       - run: npm run test:browser
       - if: github.event_name == 'workflow_dispatch' && inputs.publish
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
