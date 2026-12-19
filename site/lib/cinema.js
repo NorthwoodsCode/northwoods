@@ -17,21 +17,27 @@ export function openingShot(rig,camera,t=openingLength){
   target.set(1.605,.35+ease(1.4,2.81,t)*.56,-.07);
   target.lerp(new V(.61,1.38,-.11),rise);
   target.lerp(new V(-.074,1.25,0),profile);
-  target.lerp(new V(mix(1.08,.16,portrait),mix(1.07,-.36,portrait),0),track);
+  target.lerp(new V(mix(1.08,-.41,portrait),mix(1.07,-.36,portrait),0),track);
   target.lerp(eye,1-reveal);
   let distance=.64+reveal*2.1+rise*2.22+profile*.27+track*1.53;
   const horizontal=mix(.46,.89,profile)+.43*rise*(1-profile);
-  distance*=Math.max(1,horizontal*1.36/a)*(1+.16*ease(1.15,.8,a)*profile);
+  // Pulling back to fit a tall screen would take the camera into the
+  // shoreline. Hold it inside the corridor and widen the lens instead.
+  const frame=distance*Math.max(1,horizontal*1.36/a)*(1+.16*ease(1.15,.8,a)*profile);
   // A close portrait needs a little more room at the sides of the face.
   // Preserve the nose silhouette through the portrait pullback.
-  distance+=portrait*reveal*(1-profile)*1.19;
-  target.x+=portrait*reveal*(1-profile)*.236;
+  const extra=portrait*reveal*(1-profile)*1.19;
+  distance=Math.min(distance+extra,5.6+1.16*track);
+  const square=ease(.8,1.05,a)*(1-ease(1.23,1.56,a));
+  const zoom=(frame+extra)/distance*(1-.39*portrait*portrait*track+.12*square*profile);
+  target.x+=portrait*(reveal*(1-profile)*.236-.12*profile*(1-track))-.21*square*profile;
   target.y+=reveal*(1-rise)*.113;
   const azimuth=.563-.286*reveal+.47*rise-.70*profile-.886*track;
   const elevation=.036+.035*reveal-.21*rise+.047*profile+.257*track;
   from.set(Math.sin(azimuth),elevation,-Math.cos(azimuth)).multiplyScalar(distance).add(target);
   rig.root.localToWorld(target);rig.root.localToWorld(from);
-  camera.fov=31+9*reveal+4*rise+2*track;
+  const fov=31+9*reveal+4*rise+2*track;
+  camera.fov=2*T.MathUtils.radToDeg(Math.atan(zoom*Math.tan(T.MathUtils.degToRad(fov*.5))));
   camera.position.copy(from);camera.lookAt(target);
   return target;
 }

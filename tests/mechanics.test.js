@@ -72,13 +72,20 @@ test('the opening lifts the shoulders first, keeps paws planted and frames the n
       }
       if(!i)assert.ok(height(wolf.head)<.5);
       if(i===35)assert.ok(height(wolf.limbs[0].upper)>height(wolf.limbs[2].upper)+.26);
-      for(const aspect of [.462,1,1.78]){
+      for(const aspect of [.42,.462,.74,1,1.2,1.78]){
         camera.aspect=aspect;
         openingShot(wolf,camera,t);
         camera.updateProjectionMatrix();camera.updateMatrixWorld();
         const eye=wolf.eyes[0].optic.getWorldPosition(new Vector3()).project(camera);
         if(t<.55)assert.ok(Math.abs(eye.x)<.001&&Math.abs(eye.y)<.001);
         assert.ok(Number.isFinite(eye.z));
+        // Tall screens used to pull the lens behind the bank and below
+        // the ice during the howl, then frame a tree instead of the wolf.
+        assert.ok(Math.abs(camera.position.x)<4.65&&camera.position.y>.14);
+        if(t>=5.8&&aspect<=.74){
+          const tip=wolf.tail.at(-1).getWorldPosition(new Vector3()).project(camera);
+          assert.ok(Math.abs(eye.x)<.98&&Math.abs(tip.x)<.98);
+        }
       }
     }
     assert.ok(wolf.power.value>=openingLength-.001);
