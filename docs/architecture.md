@@ -2,7 +2,17 @@
 
 ## The frame loop
 
-`site/main.js` owns four scenes and keeps the chapter controls, sound and résumé available independently of rendering. The first frame uses a responsive image and a transparent canvas. The opening artwork stays visible and chapter navigation stays active while the 3D scene loads. Crossing or inspecting the model loads `lib/world.js` and Three.js on demand. Entering Systems or Pack requests that chapter's WebP. Scene changes clear held input, queued calls and active room connections.
+`site/main.js` owns five scenes. The first frame uses a responsive image and a transparent canvas. The opening artwork stays visible and chapter navigation stays active while the 3D scene loads for the crossing. Exploring, crossing or inspecting the model loads `lib/world.js` and Three.js on demand. Entering Systems or Pack requests that chapter's WebP. Scene changes clear held input, queued calls and active room connections.
+
+## Exploring the valley
+
+`#explore` enters a fixed landscape with a playable radius of 76 metres. In `lib/roam.js`, north points along negative Z. Camera yaw determines the direction of movement. Each simulation step spans at most 1/90 second. Acceleration and braking depend on the surface. Stride phase follows distance travelled, so a wolf blocked by a tree settles into an idle pose. The ground height, shoreline and seeded object positions drive collision, camera clearance, aiming and rendering.
+
+`lib/world.js` reuses the renderer and Timber rig, creating the valley on first entry. `lib/valley.js` draws the terrain, animals, footprints, targets and projectiles. `lib/software.js` projects a simpler version of the same map for Canvas. The rescue progresses from breaking the ice through befriending the wolf to returning together. The companion follows recent points along Timber’s path, including jumps. The simulation continues after the reunion.
+
+`lib/explorer.js` handles keyboard, pointer, touch and gamepad input, the minimap and the camera. Pausing or opening photo mode clears held input and freezes simulation time. Every three seconds and on pause, exit or page hide, the game saves grounded progress to `northwoods.valley.v1` in local storage when available. Loading validates the position, mission stage and companion route. Movement velocity, held controls and projectiles are transient.
+
+## The arcade crossing
 
 The camera travels from a close view of the near eye to a three-quarter view behind the wolf. Starting the race blends into the chase view. The wolf remains near the origin. The forest, shoreline and amber beacons move past it at 15 metres per second at the default speed. The ice surface uses the same offset to keep scratches fixed relative to trees and beacons. The ending opens a jagged seam across the lake. Fragments, jump pose and camera angle depend on the same clock, so pausing freezes them together.
 

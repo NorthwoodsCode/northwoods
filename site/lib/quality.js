@@ -3,7 +3,9 @@ const limits=[145000,335000,840000,1540000,2540000,4300000];
 const reflection=[.22,.28,.38,.5,.63,.8];
 export function graphics(mode,software,offline=false){
   const manual=levels.indexOf(mode);
-  let tier=offline?5:manual>=0?manual:software?1:innerWidth<750?2:3;
+  // A phone held sideways can have a viewport wider than 750 CSS pixels.
+  const compact=globalThis.innerWidth<750||(globalThis.innerHeight<750&&globalThis.matchMedia?.('(pointer:coarse)').matches);
+  let tier=offline?5:manual>=0?manual:software?1:compact?2:3;
   let elapsed=0,samples=0,fast=0,last=0,fps=0;
   const adaptive=!offline&&manual<0;
   return {

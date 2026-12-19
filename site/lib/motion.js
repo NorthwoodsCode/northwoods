@@ -27,7 +27,7 @@ function plant(leg,hipX,hipY,tilt,x,y,ankle,pad){
   leg.foot.rotation.z=pad-ankle;
 }
 
-export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
+export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,gait=null){
   const {body,neck,head,jaw,limbs,tail,eyes,ears,plates,power}=rig;
   const k=opening??openingLength,slow=opening!==null;
   const lift=ease(1.29,2.88,k),fore=ease(2.61,4.32,k),rear=ease(3.2,4.79,k);
@@ -36,7 +36,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
   const nod=ease(5.58,6.14,k)*(1-ease(6.28,6.99,k));
   const breath=.82*sin(t*2.03)+.18*sin(t*4.06-.7);
   const motion=rig.motion ??= {};
-  const stride=t*10;
+  const stride=gait?.phase??t*10;
   const tilt=Math.asin(.864*(fore-rear)/1.614)-.069*cos(stride+.32)*speed-.16*jump;
   // Rock back before pushing up on the forefeet. The targets below
   // are solved after the weight shift, so a loaded paw stays in place.
@@ -104,7 +104,9 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     const local=upper.position;
     // Shoulder slides forward while the opposite haunch retracts. Solve
     // the paw after moving the pivot so contact remains in road space.
-    const phase=stride+(s===1?0:.67)+(front?0:PI);
+    // At a trot diagonal pairs land together. As the wolf accelerates,
+    // the left/right offset shortens into a gallop.
+    const phase=stride+(s===1?0:mix(PI,.67,gait?.gallop??1))+(front?0:PI);
     const drive=sin(phase);
     const load=speed*ease(.78,1,cos(phase));
     local.x=(front?.779:-.835)+speed*drive*(front?.061:.038)-.042*gather+.03*push;
@@ -115,20 +117,19 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     const step=ease((front?2.67:3.46)+s*.21,(front?3.96:4.47)+s*.21,k);
     const rest=front?1.198+s*.035:-.552+s*.042;
     const stance=front?.732+.075*s:-1.032+.076*s;
-    // Travel is 10 m/s. In the contact window the planted pad must recede
-    // by exactly the distance the ice travels under the scaled torso.
-    const cycle=(phase/(2*PI)+.10)%1;
-    const swing=clamp((cycle-.20)/.8,0,1);
-    leg.contact=Math.floor(phase/(2*PI)+.10);
-    leg.planted=speed>.65&&jump===0&&cycle<.20;
-    leg.load=leg.planted?sin(PI*cycle/.20):(1-speed)*(front?gather:push);
+    const stanceTime=mix(.42,.2,gait?.gallop??1);
+    const cycle=(phase/(2*PI)+stanceTime/2)%1;
+    const swing=clamp((cycle-stanceTime)/(1-stanceTime),0,1);
+    leg.contact=Math.floor(phase/(2*PI)+stanceTime/2);
+    leg.planted=speed>.65&&jump===0&&cycle<stanceTime;
+    leg.load=leg.planted?sin(PI*cycle/stanceTime):(1-speed)*(front?gather:push);
     const curl=sin(PI*swing);
-    // Match both position and velocity when the paw leaves or meets the ice.
-    const reach=cycle<.20?.10-cycle:
-      -.10*cos(PI*swing)-.8*swing*(1-swing)*(1-2*swing);
-    const strideX=strideLength*reach;
+    // Match position and velocity at takeoff and landing in both gaits.
+    const reach=cycle<stanceTime?stanceTime/2-cycle:
+      -stanceTime/2*cos(PI*swing)-(1-stanceTime)*swing*(1-swing)*(1-2*swing);
+    const strideX=(gait?.length??strideLength)*reach;
     const pawX=mix(mix(rest,stance,step),(front?.779:-.835)+strideX,speed);
-    const pawY=.111+.086*sin(PI*step)+speed*curl*(.25+.38*curl);
+    const pawY=.111+.086*sin(PI*step)+speed*curl*(.25+.38*curl)*mix(.48,1,gait?.gallop??1);
     const ankle=mix(mix(front?1.49:1.19,front?.031:.258,step),
       .59*strideX+(front?-.67:.59)*curl,speed);
     leg.ankle=ankle;

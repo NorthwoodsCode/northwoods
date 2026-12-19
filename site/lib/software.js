@@ -1,11 +1,14 @@
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes,crossings} from './mechanics.js';
+import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
+import {roamPose} from './valley.js';
 import {orbit} from './head.js';
 import {drawFire} from './weapons.js';
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
-export function createSoftwareView(canvas,root,maps,pelt) {
+export function createSoftwareView(canvas,wolf,maps,pelt) {
+  const {root}=wolf;
   const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
   const v=new Vector3(), meshes=[];
   const light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
@@ -91,7 +94,75 @@ export function createSoftwareView(canvas,root,maps,pelt) {
       }
     }
   }
+  // The fallback projects nearby terrain strips and sorted silhouettes in
+  // the same camera frame and world coordinates as the collision model.
+  function valley(camera,s){
+    const x=camera.position.x,z=camera.position.z;
+    const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw);
+    const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
+    const project=(p,offset)=>point(p.x,height(p.x,p.z)+offset,p.z);
+    ctx.drawImage(maps.horizon.image,0,-h*.42,w,h*1.15);
+    ctx.fillStyle='#436985';ctx.fillRect(0,h*.58,w,h);
+    let previous;
+    for(let d=85;d>.4;d*=.915){
+      const row=[];
+      for(let i=-25;i<=25;i++){
+        const side=i*d*.094;
+        const u=x+d*dx-side*dz,v=z+d*dz+side*dx;
+        const pos=point(u,height(u,v),v);
+        if(previous&&i>-25){
+          const ice=shoreDistance(u,v)<=0;
+          ctx.fillStyle=ctx.strokeStyle=ice?'#1d526e':d>46?'#34526a':d>25?'#486883':'#547891';
+          ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);
+          ctx.lineTo(...previous[i+25]);ctx.lineTo(...previous[i+24]);
+          ctx.closePath();ctx.fill();ctx.stroke();
+        }
+        row.push(pos);
+      }
+      previous=row;
+    }
+    for(const o of [...s.solids,{...den,h:2,home:true}].filter(p=>depth(p)>2.8&&depth(p)<73).sort((a,b)=>depth(b)-depth(a))){
+      if(o.broken&&o.weapon!==0)continue;
+      const [u,v]=project(o,0),top=project(o,o.h)[1],size=v-top;
+      if(size<1||u<-size||u>w+size)continue;
+      if(o.tree)ctx.drawImage(maps.fir.image,u-size*.29,top,size*.58,size);
+      else if(o.weapon!=null||o.home){
+        ctx.fillStyle=o.home||o.weapon===0?'#ffba5d':'#71eafa';
+        ctx.beginPath();ctx.moveTo(u,top);ctx.lineTo(u+size*.38,top+.56*size);
+        ctx.lineTo(u,v);ctx.lineTo(u-size*.38,top+.56*size);ctx.closePath();ctx.fill();
+      }else{
+        ctx.fillStyle='#233a4b';ctx.beginPath();
+        ctx.ellipse(u,v,size*.89,size,0,0,Math.PI*2);ctx.fill();
+      }
+    }
+    const goal=destination(s);
+    if(goal&&(s.vision||s.time-s.howl<5)){
+      ctx.fillStyle='#ffc175';
+      for(let i=0;i<35;i++){
+        const t=i/35,p={x:s.x+(goal.x-s.x)*t,z:s.z+(goal.z-s.z)*t};
+        if(depth(p)>1.4)ctx.fillRect(...project(p,.2),4,4);
+      }
+    }
+    for(const shot of s.shots){
+      if(s.time-shot.hit>.24)continue;
+      ctx.beginPath();ctx.moveTo(...point(shot.x,shot.y,shot.z));
+      ctx.lineTo(...point(shot.end.x,shot.end.y,shot.end.z));
+      ctx.lineWidth=3;ctx.strokeStyle='#ffb057';ctx.stroke();
+    }
+    ctx.lineWidth=1;
+    if(s.stage>0&&depth(s.companion)>1.25&&distance(s,s.companion)<38){
+      roamPose(wolf,s.companion,s.time,.61);
+      drawWolf(s.time,0);roamPose(wolf,s,s.time);
+    }
+    drawWolf(s.time,0);
+    const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
+    return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
+  }
   return {
+    explore(camera,s){
+      vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      return valley(camera,s);
+    },
     resize(width,height){
       const factor=Math.min(1,1100/width);
       canvas.width=w=Math.round(width*factor);canvas.height=h=Math.round(height*factor);
@@ -100,41 +171,44 @@ export function createSoftwareView(canvas,root,maps,pelt) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       if(!inspection||run.time>=duration)ground(run,camera);
       if(!inspection&&_opening===null&&run.time>0)drawFire(ctx,run,point,_reduce);
-      pelt.show(_time,0,exposed);
-      root.updateMatrixWorld();
-      const faces=[];
-      for(const {m,colors,vertices:p} of meshes){
-        if(!!m.geometry.attributes.coat===(exposed>=.5))continue;
-        const {position:positions,normal,coat}=m.geometry.attributes,idx=m.geometry.index.array;
-        // Project the light into the joint frame. A smooth normal is much
-        // steadier than screen-space triangle slopes on the fur and paws.
-        if(coat)light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
-        mat.multiplyMatrices(vp,m.matrixWorld);
-        for(let i=0;i<positions.count;i++){
-          v.fromBufferAttribute(positions,i);
-          if(m.isSkinnedMesh)m.applyBoneTransform(i,v);
-          v.applyMatrix4(mat);
-          p[i*3]=(1+v.x)*w*.5;p[i*3+1]=(1-v.y)*h*.5;p[i*3+2]=v.z;
-        }
-        const {start,count}=m.geometry.drawRange;
-        const end=Math.min(idx.length,start+count);
-        for(let i=start;i<end;i+=3){
-          const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
-          if(p[a+2]>1||p[b+2]>1||p[c+2]>1||p[a+2]<-1||p[b+2]<-1||p[c+2]<-1)continue;
-          const cross=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]);
-          if(cross>-.08)continue;
-          const tint=coat?Math.round(2+6*Math.max(0,light.x*normal.array[a]+light.y*normal.array[a+1]+light.z*normal.array[a+2])):
-            Math.floor((p[b+1]-p[a+1])/Math.max(1,Math.hypot(p[b]-p[a],p[b+1]-p[a+1]))*4+6);
-          faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:colors[a/3][tint]});
-        }
-      }
-      faces.sort((a,b)=>b.z-a.z);
-      ctx.lineWidth=.48;
-      for(const {p,a,b,c,color} of faces){
-        ctx.fillStyle=ctx.strokeStyle=color;
-        ctx.beginPath();ctx.moveTo(p[a],p[a+1]);ctx.lineTo(p[b],p[b+1]);ctx.lineTo(p[c],p[c+1]);
-        ctx.closePath();ctx.fill();ctx.stroke();
-      }
+      drawWolf(_time,exposed);
     }
   };
+  function drawWolf(time,exposed){
+    pelt.show(time,0,exposed);
+    root.updateMatrixWorld();
+    const faces=[];
+    for(const {m,colors,vertices:p} of meshes){
+      if(!!m.geometry.attributes.coat===(exposed>=.5))continue;
+      const {position:positions,normal,coat}=m.geometry.attributes,idx=m.geometry.index.array;
+      // Project the light into the joint frame. A smooth normal is much
+      // steadier than screen-space triangle slopes on the fur and paws.
+      if(coat)light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
+      mat.multiplyMatrices(vp,m.matrixWorld);
+      for(let i=0;i<positions.count;i++){
+        v.fromBufferAttribute(positions,i);
+        if(m.isSkinnedMesh)m.applyBoneTransform(i,v);
+        v.applyMatrix4(mat);
+        p[i*3]=(1+v.x)*w*.5;p[i*3+1]=(1-v.y)*h*.5;p[i*3+2]=v.z;
+      }
+      const {start,count}=m.geometry.drawRange;
+      const end=Math.min(idx.length,start+count);
+      for(let i=start;i<end;i+=3){
+        const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+        if(p[a+2]>1||p[b+2]>1||p[c+2]>1||p[a+2]<-1||p[b+2]<-1||p[c+2]<-1)continue;
+        const cross=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]);
+        if(cross>-.08)continue;
+        const tint=coat?Math.round(2+6*Math.max(0,light.x*normal.array[a]+light.y*normal.array[a+1]+light.z*normal.array[a+2])):
+          Math.floor((p[b+1]-p[a+1])/Math.max(1,Math.hypot(p[b]-p[a],p[b+1]-p[a+1]))*4+6);
+        faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:colors[a/3][tint]});
+      }
+    }
+    faces.sort((a,b)=>b.z-a.z);
+    ctx.lineWidth=.48;
+    for(const {p,a,b,c,color} of faces){
+      ctx.fillStyle=ctx.strokeStyle=color;
+      ctx.beginPath();ctx.moveTo(p[a],p[a+1]);ctx.lineTo(p[b],p[b+1]);ctx.lineTo(p[c],p[c+1]);
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }
+  }
 }

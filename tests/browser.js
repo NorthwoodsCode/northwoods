@@ -140,8 +140,15 @@ try {
   assert.match(await page.getAttribute('dialog article:first-of-type a','href'),/#case-secure-provisioning$/);
   await page.click('#close');
   await page.click('#race');
-  await page.waitForSelector('#stunt:visible',{timeout:45000});
-  await page.click('#stunt');
+  // A whole obstacle window can last two frames on software WebGL.
+  // Hit-test and activate in the same frame, then verify the timed input.
+  await page.waitForFunction(()=>{
+    const button=document.getElementById('stunt');
+    const r=button.getBoundingClientRect();
+    if(!r.width||button.disabled||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==button)return false;
+    button.click();
+    return button.disabled&&button.textContent.includes('✓');
+  },null,{timeout:45000});
   console.log('Wolf vision, photo mode and obstacle input passed');
   await page.keyboard.press('ArrowRight');
   await page.waitForSelector('#weapon:enabled',{timeout:240000});
@@ -216,6 +223,63 @@ try {
     assert.ok(fits,'Fire and steering controls overlap or clip at '+width+' × '+height);
   }
   await mobile.tap('#pause');
+  await go(mobile,'run');
+  await mobile.tap('#roamStart');
+  await mobile.waitForSelector('#roamHud:visible');
+  for(const [width,height] of [[320,568],[568,320],[844,390],[768,1024],[390,844]]){
+    await mobile.setViewportSize({width,height});
+    await fit(mobile);
+    const touchLayout=await mobile.evaluate(()=>{
+      const controls=document.querySelectorAll('#stick,.roam-tools button,.roam-nav button');
+      const targets=[...controls].map(button=>button.getBoundingClientRect());
+      return targets.every((a,i)=>a.width>=44&&a.height>=44&&targets.slice(i+1).every(b=>
+        a.bottom<=b.top||b.bottom<=a.top||a.right<=b.left||b.right<=a.left));
+    });
+    assert.ok(touchLayout,'Explore touch targets overlap or shrink at '+width+' × '+height);
+  }
+  await mobile.waitForSelector('#roamBearing:not(:empty)');
+  await mobile.tap('#roamHowl');
+  await mobile.waitForSelector('#roamToast:not(:empty)');
+  await mobile.tap('#roamVision');
+  await mobile.waitForSelector('#roamVision[aria-pressed="true"]');
+  await mobile.tap('#roamVision');
+  await mobile.tap('#roamAim');
+  await mobile.waitForSelector('#roamAim[aria-pressed="true"]');
+  assert.equal(await mobile.locator('#roamHeat').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a),0);
+  await mobile.tap('#roamSprint');
+  await mobile.waitForSelector('#roamSprint[aria-pressed="true"]');
+  await mobile.waitForSelector('#roamAim[aria-pressed="false"]');
+
+  // Playwright's tap uses one finger. Send both contacts to Chromium to
+  // exercise independent pointer capture and cancellation in the game.
+  const session=await mobile.context().newCDPSession(mobile);
+  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const stick=await mobile.locator('#stick').boundingBox();
+  const fire=await mobile.locator('#roamFire').boundingBox();
+  const left={x:stick.x+stick.width/2,y:stick.y+7,id:1};
+  const right={x:fire.x+fire.width/2,y:fire.y+fire.height/2,id:2};
+  await touch('touchStart',left);
+  await touch('touchStart',left,right);
+  await mobile.waitForFunction(()=>document.getElementById('gait').textContent==='Sprint'&&
+    new DOMMatrix(getComputedStyle(document.getElementById('roamHeat')).transform).a>0);
+  await touch('touchMove',left,{...right,x:right.x-152});
+  await mobile.waitForFunction(()=>document.getElementById('roamBearing').textContent.startsWith('↗'));
+  await touch('touchCancel');
+  await mobile.waitForFunction(()=>document.getElementById('gait').textContent==='Idle'&&
+    new DOMMatrix(getComputedStyle(document.getElementById('roamHeat')).transform).a===0);
+  await session.detach();
+  await mobile.tap('#roamPause');
+  await mobile.waitForSelector('#roamMenu:visible');
+  await mobile.tap('#roamResume');
+  await mobile.tap('#roamWeapon');
+  await mobile.waitForFunction(()=>document.querySelector('#roamWeapon span').textContent==='Laser');
+  await mobile.tap('#roamPhoto');
+  await mobile.waitForSelector('#roamCamera:visible');
+  await mobile.tap('#roamBack');
+  await mobile.tap('#roamPause');
+  await mobile.tap('#toCrossing');
+  await mobile.waitForSelector('#race:visible');
+  console.log('Two-thumb steering, aim, fire, release, vision, weapons, photo mode and pause passed');
   await mobile.close();
   const alt=await browser.newPage({reducedMotion:'reduce'});
   alt.on('pageerror',e=>errors.push(e.message));
@@ -231,11 +295,20 @@ try {
   await alt.waitForSelector('body.opening');
   await alt.click('#filmSkip');
   await alt.waitForSelector('#world[data-renderer=software]');
+  await alt.click('#roamStart');await alt.waitForSelector('#roamHud:visible');
+  await alt.keyboard.down('w');
+  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Mirror lake');
+  await alt.keyboard.up('w');
+  await alt.keyboard.press('p');
+  await alt.reload();
+  await alt.click('#roamNow');
+  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Mirror lake');
+  await alt.keyboard.press('p');await alt.click('#toCrossing');
   await alt.click('#race');await alt.keyboard.press('Space');
   await alt.waitForSelector('#bonus:visible',{timeout:5000});
   await sleep(420);await alt.click('#pause');
   await alt.close();
-  console.log('Mobile controls, reduced motion, software 3D passed');
+  console.log('Mobile controls, reduced motion, exploration save and resume, software 3D passed');
 
   // The scene menu must stay usable when the final texture is late, and
   // resolving that request should still start the requested awakening.

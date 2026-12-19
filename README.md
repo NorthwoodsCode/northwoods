@@ -1,8 +1,8 @@
 # Northwoods — Wake the Pack
 
-[**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
+[**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Explore the valley](https://northwoodscode.github.io/northwoods/#explore) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
 
-A playable engineering portfolio for Brandon S. Clark. Wake Timber, chase amber signals across a frozen lake, discover real projects from Brandon’s résumé, pause in midair to reveal the machinery beneath the fur and send a rhythm across the valley.
+A playable engineering portfolio for Brandon S. Clark. Wake Timber, explore a snowy valley and reunite the pack. Take the arcade route to chase amber signals across the lake, discover real projects from Brandon’s résumé and reveal the machinery beneath the fur.
 
 ![Timber resting on the frozen lake](site/assets/timber-winter.webp)
 
@@ -10,7 +10,39 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, chase amber 
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
-For a first run, turn on sound in the top bar, tap the power switch, then choose **Start run**. Use the chapter bar to jump straight to any part. The top bar links to Brandon’s résumé. On small phones, Contact is in the settings panel.
+## Explore the valley
+
+Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber starts near the den in a valley 152 metres across. You can stop, turn back, cross the lake or follow the frozen creek into the forest. Timber has more grip on snow, so leave room to stop on ice.
+
+![Timber at the den looking across Mirror lake toward the lost wolf, on the High graphics preset](art/stills/explore.jpg)
+
+| Action | Keyboard and mouse | Standard controller |
+| --- | --- | --- |
+| Move relative to the camera | WASD | Left stick |
+| Look around | Drag or use arrow keys | Right stick |
+| Walk or sprint | Hold C to walk or Shift to sprint | Tilt slightly to walk or press the left stick to sprint |
+| Jump or interact | Space or E | A or B |
+| Track the wolf or toggle vision | H or V | Left bumper or X |
+| Fire or change weapon | Left click to fire, hold right click to aim, Q to switch | Right trigger or right bumper |
+| Photo mode or pause | F or Esc | Y or Start |
+
+To rescue the white wolf, use **Howl** to reveal a golden trail. Fire a fireball at the ice around the wolf when the reticle locks on. Approach and choose **Befriend wolf**, then lead the wolf back to the den and choose **Reunite pack**. You can keep exploring after the rescue. Try powering the signal station with a laser to mark targets on the map, then break the six crystals with tracer rounds.
+
+Explore saves your grounded position, companion and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+
+### Phones and tablets
+
+Open **Explore** in [portrait](art/stills/explore-mobile.jpg) or [landscape](art/stills/explore-landscape.jpg). To try a local checkout on a phone, connect both devices to the same trusted Wi-Fi network. Start the server with `HOST=192.168.1.25 npm start`, replacing the example address with the computer’s Wi-Fi address. Open the address printed by the server on the phone. Stop the server with Ctrl+C when finished.
+
+- Steer with the left stick. Nudge it to walk or tap **Sprint** and push it all the way to run.
+- Swipe the landscape to turn the camera. Tap **Aim** to zoom in and slow down. Tap it again to leave aiming mode.
+- Tap the weapon name to switch. Hold **Fire** and slide that thumb to steer your shots while moving with the other thumb.
+- Tap **Jump**, **Howl** or **Vision** on the right. Nearby interactions appear just above those buttons.
+- Tap the camera, drag to orbit and pinch to zoom. Tap **Resume** to play again.
+
+## Arcade run and portfolio
+
+Tap the power switch, then choose **Start run**. Use the chapter bar to jump straight to any part. The top bar links to Brandon’s résumé. On small phones, Contact is in the settings panel.
 
 | Chapter | What to try |
 | --- | --- |
@@ -46,12 +78,12 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 3D shot lasting about seven seconds. Watch the eyelids open, the ribs expand with each breath and the snow compress under the paws. The torso and four legs share one flexible surface. Short underfur and longer guard hairs follow the muscles as Timber moves. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. Wolf vision, companions and the moving scan edge require WebGL. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title screen, cutaway and Pack chapter use interactive illustrations. Explore and the arcade crossing use real-time 3D. After ignition, the eye opens and the wolf rises from the ice in a continuous 3D shot lasting about seven seconds. Watch the eyelids open, the ribs expand with each breath and the snow compress under the paws. The torso and four legs share one flexible surface. Short underfur and longer guard hairs follow the muscles as Timber moves. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. During the crossing on Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. The full vision effect, the arcade pack and the moving scan edge require WebGL. The rescue and companion still work in Canvas. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
 - [Landscape and metal textures](art/materials/README.md)
-- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js) and [simulation rules](site/lib/mechanics.js)
+- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js), [arcade simulation](site/lib/mechanics.js) and [Explore simulation](site/lib/roam.js)
 
 ## The crossing in 3D
 

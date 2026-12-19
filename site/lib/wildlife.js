@@ -36,7 +36,7 @@ function raven(){
   return g;
 }
 
-function flock(track){
+export function ravenFlock(track){
   const material=new T.ShaderMaterial({
     side:T.DoubleSide,uniforms:{age:{value:0}},
     vertexShader:`
@@ -66,17 +66,15 @@ function flock(track){
   });
   const birds=new T.InstancedMesh(raven(),material,8),m=new T.Object3D();
   birds.frustumCulled=false;track.add(birds);
-  return t=>{
-    const side=t<14?1:-1,start=side>0?8.65:18.37;
-    const age=t-start;
+  return (age,x,y,z,side)=>{
     birds.visible=age>=0&&age<4.6;
     if(!birds.visible)return;
     material.uniforms.age.value=age;
     for(let j=0;j<birds.count;j++){
       const a=Math.max(0,age-.098*j);
-      m.position.set(side*(8+.87*Math.sin(j)-a*(4.6+.93*Math.sin(7*j))),
-        1.39+.54*Math.sin(j*4)+1.1*a+1.3*(1-Math.exp(-2*a)),
-        -start*10-23.8-j*.95+a*(.65+1.31*Math.sin(j*3.7)));
+      m.position.set(x+side*(.87*Math.sin(j)-a*(4.6+.93*Math.sin(7*j))),
+        y+.54*Math.sin(j*4)+1.1*a+1.3*(1-Math.exp(-2*a)),
+        z-j*.95+a*(.65+1.31*Math.sin(j*3.7)));
       m.rotation.set(.19*Math.cos(a*2+j),side>0?Math.PI+.18:-.18,.21+.44*Math.exp(-2*a));
       m.scale.setScalar(.8+.21*Math.cos(j*2));
       m.updateMatrix();birds.setMatrixAt(j,m.matrix);
@@ -88,7 +86,12 @@ function flock(track){
 // Each source sits on the inner edge of a nearby crown. Sample everything
 // from course distance, including release time, to support paused orbits.
 export function forestLife(track,chunks,light,low){
-  const fly=flock(track),random=seedStream(293),points=[],motion=[];
+  const birds=ravenFlock(track);
+  const fly=t=>{
+    const side=t<14?1:-1,start=side>0?8.65:18.37;
+    birds(t-start,side*8,1.39,-start*10-23.8,side);
+  };
+  const random=seedStream(293),points=[],motion=[];
   for(const {plants} of chunks)for(const p of plants){
     if(!p.near||p.h<6||p.y>1.6||random()>.27)continue;
     const x=p.x-Math.sign(p.x)*p.h*.14,y=p.y+p.h*.24;

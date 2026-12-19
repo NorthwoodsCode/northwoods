@@ -63,17 +63,32 @@ function crown(type){
   return g;
 }
 
-export function conifers(maps,low,light){
+export function conifers(maps,low,light,focus=null){
+  // Only in free camera mode, remove a tree whose lower branches sit
+  // directly between the camera and the wolf. Test the whole instance.
+  const avoid=focus?`
+    vec2 ray=focus-cameraPosition.xz;
+    vec2 delta=instanceMatrix[3].xz-cameraPosition.xz;
+    float u=dot(delta,ray)/max(dot(ray,ray),.01);
+    float radius=.25+.115*length(instanceMatrix[1].xyz);
+    if(u>-.12&&u<.97&&length(delta-u*ray)<radius){
+      gl_Position=vec4(2.,2.,2.,1.);return;
+    }
+  `:'';
+
   const uniforms={...light.uniforms,atlas:{value:maps.needles},mask:{value:maps.needleMask},
     bark:{value:maps.bark},fir:{value:maps.fir}};
+  if(focus)uniforms.focus={value:focus};
   const needles=new T.ShaderMaterial({
     side:T.DoubleSide,uniforms,
     vertexShader:`
       ${moonlight}
+      uniform vec2 focus;
       attribute vec3 branch;
       varying vec3 point,part;
       varying vec2 st;
       void main(){
+        ${avoid}
         vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
         vec3 base=instanceMatrix[3].xyz;
         float h=length(instanceMatrix[1].xyz);
@@ -118,8 +133,9 @@ export function conifers(maps,low,light){
     side:T.DoubleSide,uniforms,vertexShader:`
       varying vec2 st;
       varying vec3 point;
-      uniform vec2 weather;
+      uniform vec2 weather,focus;
       void main(){
+        ${avoid}
         vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
         p.x+=uv.y*uv.y*.13*weather.y*sin(weather.x*1.43+instanceMatrix[3].z);
         point=p.xyz;st=uv;gl_Position=projectionMatrix*viewMatrix*p;

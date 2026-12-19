@@ -17,6 +17,7 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="assets/barlow-condensed.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="explore.css">
   <script type="module" src="main.js"></script>
 </head>
 <body data-scene="wake">
@@ -49,11 +50,60 @@
       <div class="hero-copy">
         <p class="overline"><i></i> Wake the pack</p>
         <h1>Northwoods</h1>
+        <div class="launch">
+        <button class="primary" id="roamNow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 7-2.6 6.6L7 17l3-7z"/></svg>Explore</button>
         <button id="ignite" class="hold" aria-label="Wake the wolf, or press Enter">
           <span class="dial"><svg viewBox="0 0 64 64"><circle id="charge" pathLength="100" cx="32" cy="32" r="30"/></svg><svg viewBox="0 0 24 24"><path d="M12 3v9M6.4 6A9 9 0 1 0 17.6 6"/></svg></span>
           <span id="wakeLabel">Wake Timber</span>
         </button>
+        </div>
         <p id="wakeStatus" class="mono" role="status"></p>
+      </div>
+    </section>
+    <section id="explore" aria-label="Explore the valley" hidden>
+      <div id="roamWait" class="mono" role="status">Entering the valley…</div>
+      <div id="roamHud" hidden>
+        <div class="quest">
+          <canvas id="minimap" width="220" height="220" aria-label="Valley map with north at the top"></canvas>
+          <div><p class="overline" id="roamRegion"></p><h2 id="roamGoal"></h2><p id="roamBearing"></p></div>
+        </div>
+        <div id="reticle" aria-hidden="true"></div>
+        <div id="roamToast" role="status"></div>
+        <button id="roamInteract" class="primary" hidden><kbd>E</kbd><span></span></button>
+        <div class="vitals"><span id="gait"></span><span>Stamina</span><div class="track"><i id="energy"></i></div></div>
+        <div id="stick" aria-label="Move Timber" role="group"><i></i></div>
+        <div class="roam-tools">
+          <button id="roamJump"><kbd>Space</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C4 3 14 3 20 12m-7 0h7V5M3 22h4m11 0h3"/></svg>Jump</button>
+          <button id="roamSprint" aria-pressed="false"><kbd>Shift</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M5 19l7-7 7 7"/></svg>Sprint</button>
+          <button id="roamHowl"><kbd>H</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 16A9 9 0 0 1 8 4a9 9 0 1 0 11 12ZM17 3v6m-3-3h6"/></svg>Howl</button>
+          <button id="roamVision" aria-pressed="false"><kbd>V</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12Q12-3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vision</button>
+          <button id="roamWeapon" aria-label="Switch weapon"><kbd>Q</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg><span>Fireball</span></button>
+          <button id="roamAim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg>Aim</button>
+          <button id="roamFire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C5 22 2 15 7 8c0 3 1 4 2 4 3-3 1-7 5-10-1 6 6 8 5 14-1 4-3 6-7 6Z"/></svg>Fire<span class="track"><i id="roamHeat"></i></span></button>
+        </div>
+        <p class="roam-hint">WASD move · Drag to look · Right click to aim · Left click to fire</p>
+      </div>
+      <div class="roam-nav">
+        <button class="round" id="roamPhoto" aria-label="Photo mode (F)" title="Photo mode (F)" hidden><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        <button class="round" id="roamPause" aria-label="Pause exploration (P)" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+      <div id="roamMenu" class="plate" hidden>
+        <p class="overline">Explore · Northwoods</p>
+        <h2>Trail paused</h2>
+        <p id="found"></p>
+        <p class="key-guide">Move with WASD. Drag to look or use the arrow keys. Hold Shift to sprint or C to walk.</p>
+        <p class="touch-guide">Steer with the left stick. Swipe to look around. Tap Aim for a closer view, or drag on Fire to steer your shots while moving. Pinch to zoom in photo mode.</p>
+        <p>Howl to reveal the trail. Melt ice with fireballs, break crystals with tracers and power the station with the laser.</p>
+        <div class="actions">
+          <button class="primary" id="roamResume">Resume</button>
+          <button class="secondary" id="toCrossing">Arcade run</button>
+          <button class="secondary" id="roamExit">Home</button>
+          <button id="roamRestart">Restart exploration</button>
+        </div>
+      </div>
+      <div id="roamCamera" hidden>
+        <button id="roamIn" aria-label="Zoom in">+</button><button id="roamOut" aria-label="Zoom out">−</button>
+        <button id="roamSave">Save PNG</button><button id="roamBack">Resume</button>
       </div>
     </section>
     <section id="run" aria-label="The crossing" hidden>
@@ -102,7 +152,7 @@
         <h2 id="runTitle">The crossing</h2>
         <p id="runText">Move through 16 amber gates. Steer with ← and → or touch a lane.</p>
         <button id="pauseLog" class="logLink" hidden></button>
-        <div class="actions"><button class="primary" id="race">Start run</button><button class="secondary" id="skipRun">Skip to systems</button></div>
+        <div class="actions"><button class="primary" id="roamStart">Explore</button><button class="secondary" id="race">Start run</button><button id="skipRun">Skip to systems</button></div>
       </div>
     </section>
     <section id="machine" aria-label="The machinery" hidden>

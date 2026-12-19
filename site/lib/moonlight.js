@@ -1,3 +1,5 @@
+import {seedStream} from './seed.js';
+export {seedStream};
 import * as T from '../vendor/three.module.min.js';
 
 // The same course-space light field is sampled on the forest floor, in the
@@ -19,10 +21,6 @@ export const moonlight=`
     return weather.y*(.63+.28*sin(.087*q.y+.16*q.x+weather.x*.47)+.09*sin(.31*q.x+weather.x));
   }
 `;
-
-export function seedStream(seed){
-  return ()=>((seed=seed*16807%2147483647)/2147483647);
-}
 
 function field(size,bytes){
   const texture=new T.DataTexture(bytes,size,bytes.length/size,T.RedFormat);

@@ -21,7 +21,7 @@ function mesh(parent,geometry,material){
   parent.add(object);return object;
 }
 
-function glow(parent){
+export function glow(parent){
   const ball=mesh(parent,new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{light:{value:new T.Color()}},
@@ -85,7 +85,7 @@ function crystal(parent){
 
 // A hot core and a much wider falloff keep a beam visible on both the
 // direct mobile pass and the HDR pass, including the ice mirror camera.
-function bolt(parent){
+export function bolt(parent){
   const axis=new T.Vector3(0,1,0),delta=new T.Vector3();
   const group=new T.Group();parent.add(group);
   const tube=new T.CylinderGeometry(1,1,1,10,1,true);

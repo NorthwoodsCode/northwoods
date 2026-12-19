@@ -120,12 +120,12 @@ export function optics(renderer,scene,quality){
   pass.frustumCulled=false;
   return {
     sun,lighting,
-    shadow(route,grid,x){
+    shadow(route,grid,x,y=0,z=0){
       const size=[0,0,512,768,1024,1536][quality.tier];
       sun.texel.value=size?1/size:0;
       if(!size)return;
       shadow.setSize(size,size);
-      light.position.set(x+3.9,6.3,-4.1);light.lookAt(x,1,0);light.updateMatrixWorld();
+      light.position.set(x+3.9,y+6.3,z-4.1);light.lookAt(x,y+1,z);light.updateMatrixWorld();
       sun.sunMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
       const visible=route.visible,lines=grid.visible;
       route.visible=grid.visible=false;scene.overrideMaterial=depth;

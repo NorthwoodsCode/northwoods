@@ -1,3 +1,4 @@
+import {explorer} from './lib/explorer.js';
 import {fieldLog} from './lib/field-log.js';
 import {controller,saveFrame} from './lib/controller.js';
 import {levels} from './lib/quality.js';
@@ -30,6 +31,14 @@ let outcome='',lastModel=0;
 let opening=null,filmPaused=false,filmClock=0,readyTime=0;
 document.body.classList.toggle('reduced',reduce);
 const pack=createPack($,air,audio,openPanel,()=>scene==='pack'&&!changing&&!dialog.open);
+const explore=explorer({
+  exit:next=>{
+    if(location.hash==='#explore')history.replaceState(null,'',location.pathname+location.search);
+    go(next);
+  },
+  save:()=>saveFrame($('world').querySelector('canvas'),$('air'))
+});
+$('roamNow').onclick=$('roamStart').onclick=()=>go('explore');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const chapters=[...document.querySelectorAll('[data-go]')];
 const pins=systems.map((sys,i)=>{
@@ -79,6 +88,7 @@ $('options').onclick=()=>{
     '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
     '<p><strong>Wake.</strong> Tap the power switch or press Space or Enter. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
+    '<p><strong>Explore.</strong> Move with WASD or the stick. Drag or use the arrows to look around. Shift sprints, C walks, Space jumps and E interacts. H reveals the trail and V toggles vision. Click to fire, right click to aim and use Q to switch. F opens the camera. P or Esc pauses.</p>'+
     '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Jump anytime with ↑, W or Jump. Duck with ↓ at a fallen cedar. Cross a gate in midair for a secret. Pause to read your field log. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
     '<p><strong>Fire.</strong> Line up with a floating crystal. Tap or hold Space or Fire. Blue ice earns 100 bonus points and gold earns 250. Release to cool down. Collect 4 signals for tracer rounds and 8 for fireballs. Press Q or tap the weapon name to switch.</p>'+
     '<p><strong>Controller.</strong> Steer with the stick or D-pad. A jumps, B ducks, RT fires, RB switches weapons, X switches vision, Y opens the camera and Start pauses.</p>'+
@@ -161,7 +171,8 @@ async function go(next,showOpening=false,flight=false) {
   const cover=$('curtain');if(!flight)cover.classList.add('closed');
   const img=next==='pack'?$('lake'):next==='machine'?$('cutaway'):null;
   if(img&&!img.getAttribute('src'))img.src=img.dataset.src;
-  if(next==='run')loadWorld();
+  if(scene==='explore')explore.exit();
+  if(next==='run'||next==='explore')loadWorld();
   if(!flight&&!reduce)await wait(115);
   $(scene).hidden=true;
   scene=next;document.body.dataset.scene=scene;document.body.classList.remove('model');
@@ -170,6 +181,10 @@ async function go(next,showOpening=false,flight=false) {
   chapters.forEach(b=>{
     if(b.dataset.go===scene)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
   });
+  if(scene==='explore'){
+    air.clear();explore.enter();
+    loadWorld().then(()=>{if(scene==='explore')explore.ready(!!world);});
+  }
   if(scene==='run'){
     log.clear();run=startRun();unlock=null;paused=false;air.clear();
     $('race').disabled=!world;runMenu();
@@ -250,7 +265,7 @@ function finishFilm(){
   $('film').hidden=true;
   document.body.classList.remove('opening');
   readyTime=performance.now();
-  $('announce').textContent='The crossing is ready. Start the run or skip to systems.';
+  $('announce').textContent='Explore the valley, start the arcade run or skip to systems.';
   runMenu();
 }
 $('filmPause').onclick=pauseFilm;
@@ -307,9 +322,11 @@ function runMenu(){
   $('vision').hidden=$('world').dataset.renderer==='software';
   $('filmReplay').hidden=paused||reduce||!world;
   $('runCard').hidden=playing||photo;$('steer').hidden=$('runHUD').hidden=!playing;
-  $('runTitle').textContent=paused?'Paused':'The crossing';
+  $('roamStart').hidden=paused;
+  $('roamStart').disabled=!world;
+  $('runTitle').textContent=paused?'Paused':'Choose your trail';
   $('runText').textContent=paused?'Hold Fire or Space to shoot. Release to cool. Switch with Q after 4 signals.':
-    'Steer with ← → or tap a lane. Jump ↑ and duck ↓. Fire with Space or hold Fire to shatter floating ice for bonus points.';
+    'Explore the valley at your own pace or race through 16 gates in the three-lane arcade run.';
   $('race').textContent=world?(paused?'Continue':'Start run')+' · '+speed+'×':'Loading…';
   $('race').disabled=!world;
 }
@@ -450,6 +467,7 @@ document.fonts.ready.then(resize);
 
 document.addEventListener('keydown',e=>{
   if(dialog.open||changing||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(scene==='explore'){explore.key(e);return;}
   if(opening!==null){
     if(e.code==='Escape'){e.preventDefault();finishFilm();}
     else if(e.code==='KeyP'||(e.code==='Space'&&!e.target.closest('button,a'))){
@@ -505,10 +523,10 @@ document.addEventListener('keyup',e=>{
     if(scene==='wake')finishWake();if(scene==='pack')pack.end();
   }
 });
-addEventListener('blur',()=>{holdKey=false;cancelWake();pack.end();pause();});
+addEventListener('blur',()=>{if(scene==='explore')explore.pause(true);holdKey=false;cancelWake();pack.end();pause();});
 document.addEventListener('visibilitychange',()=>{
   lastTime=filmClock=performance.now();
-  if(document.hidden)pause();
+  if(document.hidden){pause();if(scene==='explore')explore.pause(true);}
 });
 
 function gamepad(key){
@@ -528,7 +546,15 @@ function gamepad(key){
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden)return;
-  const delta=runSeconds(now-lastTime,speed);lastTime=now;
+  const elapsed=now-lastTime;
+  const delta=runSeconds(elapsed,speed);lastTime=now;
+  if(scene==='explore'){
+    if(!changing){
+      world?.quality.sample(now,explore.active());
+      explore.frame(clamp(elapsed*.001,0,.18),world,reduce,air);
+    }
+    return;
+  }
   if(chargeStart!==null) {
     charge=clamp((now-chargeStart)/460,0,1);
     $('charge').style.strokeDashoffset=89*(1-charge);
@@ -592,6 +618,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 async function followLink(){
+  if(location.hash==='#explore'){if(dialog.open)dialog.close();go('explore');return;}
   if(location.hash==='#leap'){
     if(dialog.open)dialog.close();
     outcome='The fracture · Flight study';
