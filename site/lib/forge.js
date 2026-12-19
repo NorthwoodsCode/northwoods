@@ -1,3 +1,4 @@
+import {shade,shadowUniforms} from './optics.js';
 import {environment} from './wilderness.js';
 import * as T from '../vendor/three.module.min.js';
 
@@ -20,7 +21,7 @@ function finish(lite){
   texture.generateMipmaps=true;texture.needsUpdate=true;
   return new T.ShaderMaterial({
     defines:lite?{LITE:1}:{},
-    uniforms:{grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},signal:{value:new T.Vector2(0,-100)}},
+    uniforms:{...shadowUniforms(),snow:{value:1},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},signal:{value:new T.Vector2(0,-100)}},
     vertexShader:`
       attribute vec3 alloy;
       attribute float lamp;
@@ -37,7 +38,20 @@ function finish(lite){
       }`,
     fragmentShader:`
       ${environment}
+      ${shade}
       uniform sampler2D grain,metal;
+      uniform float snow,damage,health;
+      // Trowbridge-Reitz microfacets with Smith visibility and Schlick Fresnel.
+      vec3 specular(vec3 n,vec3 v,vec3 l,vec3 f0,float rough){
+        vec3 h=normalize(v+l);
+        float nl=max(dot(n,l),0.),nv=max(dot(n,v),.001);
+        float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
+        float a2=rough*rough*rough*rough;
+        float f=nh*nh*(a2-1.)+1.;
+        float D=a2/(3.14159*f*f);
+        float vis=.5/max(.0001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
+        return nl*D*vis*(f0+(1.-f0)*pow(1.-vh,5.));
+      }
       uniform vec2 signal;
       uniform float power;
       varying vec3 normalW, world, local, tint;
@@ -58,7 +72,8 @@ function finish(lite){
         vec3 env=vec3(.52,.74,1.)*(.12+.37*sky+grazing*grazing*.62);
         float key=max(0.,dot(R,vec3(.48,.69,-.53)));
         key*=key;key*=key;key*=key;key*=key;
-        vec3 col=tint*(.46+sky*.53+scrape)+env*(.076+tint*.25+key*1.44+grazing*grazing*sky);
+        vec3 col=tint*(.4+sky*.52+scrape*1.56)+env*(.05+tint*.25+key*.9+grazing*grazing*sky*.68);
+        col+=smoothstep(.37,.55,grainY)*sky*.29*snow;
         #else
         vec3 dust=texture2D(grain,uv*1.7).xyz;
         float grainY=mix(texture2D(metal,uv*vec2(.91,1.48)).r,
@@ -67,7 +82,12 @@ function finish(lite){
         dust=mix(dust,texture2D(grain,crossGrain*1.12).xyz,.54);
         float wear=texture2D(grain,crossGrain*.39).g;
         float roughness=clamp(.45+.48*(.31-grainY)+.26*(wear-.5),.12,.65);
-        vec3 N=normalize(normalW+.23*(dust-.5)+vec3(.17,.24,.13)*(grainY-.3));
+        vec3 axis=normalize(normalW);
+        vec3 dx=dFdx(world),dy=dFdy(world);
+        vec3 tangent=cross(dy,axis),bitangent=cross(axis,dx);
+        float det=dot(dx,tangent);
+        vec3 bump=sign(det)*(dFdx(grainY)*tangent+dFdy(grainY)*bitangent);
+        vec3 N=normalize(axis-.0009*bump/max(abs(det),.00000001)+.127*(dust-.5));
         vec3 V=normalize(cameraPosition-world);
         vec3 R=reflect(-V,N);
         float grazing=1.-clamp(dot(N,V),0.,1.);
@@ -92,7 +112,13 @@ function finish(lite){
         col+=env*shine*(mix(vec3(.83),tint,.46)+rim*.75);
         col+=silver*rim*(.046+.48*sky)*(.82+scrape);
         float frost=smoothstep(.49,.79,wear*.53+dust.r*.47)*smoothstep(.3,.89,N.y);
-        col=mix(col,vec3(.78,.89,1.),frost*(.63+scrape));
+        float ao=clamp(.89+.47*(wear-.4)+.4*scrape,.54,1.);
+        float sun=sunlight(world+N*.005);
+        vec3 glint=specular(N,V,moon,mix(vec3(.13),tint,.74),max(.275,roughness));
+        col*=ao*mix(.58,1.,sun);
+        col+=silver*min(vec3(.92),glint*.32)*sun;
+        col+=vec3(1.,.4,.09)*specular(N,V,normalize(light),vec3(.22),.48)*1.7/(1.+dot(light,light));
+        col=mix(col,vec3(.78,.89,1.),clamp(frost*(.66+scrape)*snow,0.,.92));
         col+=silver*(.22+wear*.4)*pow(grazing,4.)*(.34+sky);
         col*=.56+.44*smoothstep(.01,.49,world.y);
         #endif
@@ -110,18 +136,28 @@ function finish(lite){
             float lit=(.51+.83*fibers+.77*ring)*(1.-smoothstep(.71,1.,r));
             glow=vec3(1.,.39,.071)*lit+env*.23;
           }
-          col=mix(tint*.095,glow,on)+env*.15;
+          float alive=health;
+
+          col=mix(tint*.095,glow,on*alive)+env*.15;
         }
+        if(circuit<=0.&&damage>0.){
+          float nick=smoothstep(.409,.47,grainY)*smoothstep(.35,.43,abs(sin(local.x*27.+local.y*81.)));
+          col=mix(col,vec3(.87,.62,.41),damage*nick*.82);
+        }
+        if(health<.5)col=col*vec3(1.,.21,.17)+vec3(.52,.024,.01);
+
         gl_FragColor=vec4(col,1.);
       }`
   });
 }
 
-export function forge(detail,lite){
+export function forge(detail,lite,model,sculpt){
   const material=finish(lite), batches=new Map(), shapes=new Map();
   const steps=detail&&!lite?16:8;
+  const joints=new Map();
   function joint(parent,name,x=0,y=0,z=0){
     const pivot=new T.Group();
+    joints.set(name,pivot);
     pivot.name=name;pivot.position.set(x,y,z);parent.add(pivot);
     return pivot;
   }
@@ -195,17 +231,32 @@ export function forge(detail,lite){
     ],detail&&!lite?8:6,true));
     add(node,g,color,V(...tip),q,V(length,depth,width),delay);
   }
+  function attach(node,geo){
+    const part=new T.Mesh(geo,material);part.name=node.name+' shell';node.add(part);
+  }
   function assemble(){
+    if(model)for(const [name,geo] of model)attach(joints.get(name),geo);
     for(const [node,b] of batches){
+      if(sculpt?.[node.name]){
+        const [points,normals,colors,indices]=sculpt[node.name],offset=b.pos.length/3;
+        b.pos.push(...points);b.norm.push(...normals);
+        for(const c of colors){
+          b.color.push((c>>16)/255,((c>>8)&255)/255,(c&255)/255);
+          b.lamp.push(0);
+        }
+        for(const i of indices)b.index.push(offset+i);
+      }
       const geo=new T.BufferGeometry();
       for(const [name,v,d] of [['position',b.pos,3],['normal',b.norm,3],['alloy',b.color,3],['lamp',b.lamp,1]]){
         geo.setAttribute(name,new T.Float32BufferAttribute(v,d));
       }
       geo.setIndex(b.index);
-      const part=new T.Mesh(geo,material);part.name=node.name+' shell';node.add(part);
+      attach(node,geo);
     }
     batches.clear();shapes.clear();
     return material.uniforms;
   }
+  const skip=()=>{};
+  if(model)return {joint,hull:skip,tube:skip,rim:skip,cable:skip,bulb:skip,blade:skip,assemble};
   return {joint,hull,tube,rim,cable,bulb,blade,assemble};
 }

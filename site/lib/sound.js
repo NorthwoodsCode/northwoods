@@ -71,6 +71,19 @@ export function soundscape(offline=null) {
   });
   return {
     enable,
+    score(from,run){
+      if(!enabled)return;
+      const t=run.time,beat=Math.floor(t/.35);
+      if(beat!==Math.floor(from/.35)){
+        const bass=[55,65.41,49,41.2][Math.floor(beat/8)%4];
+        if(beat%4===0)note(bass,bass,1.65,.23,'triangle',0,.16);
+        if(beat%2===0||t>37)note(91,35,.28,t>37?.33:.18);
+        if(t>14&&beat%2)hiss(3100,.14,.13,Math.sin(beat)*.7);
+      }
+      if(from<26.6&&t>=26.6)this.howl(720,-.83);
+      if(from<29&&t>=29)this.howl(260,.77);
+      if(from<32&&t>=32&&run.discovery)this.howl(820,.9);
+    },
     awaken(from,to){if(enabled)for(const [time,play] of cues)if(from<time&&time<=to)play();},
     pulse(){note(98,46,1,.9);note(630,80,.18,.2,'triangle');},
     chime(ok){note(ok?523:93,ok?800:65,.55,.35,'triangle');},

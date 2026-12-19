@@ -1,4 +1,4 @@
-import {clamp} from './mechanics.js';
+import {clamp,duration,obstaclePose} from './mechanics.js';
 
 export const openingLength=8.6;
 export const mix=(a,b,t)=>a+(b-a)*t;
@@ -26,7 +26,7 @@ function plant(leg,hipX,hipY,tilt,x,y,ankle,pad){
   leg.foot.rotation.z=pad-ankle;
 }
 
-export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
+export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
   const {body,neck,head,jaw,limbs,tail,eyes,ears,plates,power}=rig;
   const k=opening??openingLength,slow=opening!==null;
   const lift=ease(1.29,2.88,k),fore=ease(2.61,4.32,k),rear=ease(3.2,4.79,k);
@@ -37,9 +37,9 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
   const stride=t*10;
   const tilt=Math.asin(.864*(fore-rear)/1.614)-.069*cos(stride+.32)*speed-.16*jump;
   const high=.56+.864*(fore+rear)*.5;
-  body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69;
+  body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69-duck*.41;
   body.rotation.z=tilt;
-  neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod;
+  neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod-.54*duck;
   neck.rotation.y=scan*.184;
   head.rotation.order='YZX';
   head.rotation.z=-tilt*.75-neck.rotation.z*.92-.145+.028*sin(t*2.06)
@@ -77,6 +77,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
   }
   for(const leg of limbs){
     const {front,s,upper}=leg;
+    upper.rotation.x=0;
     const local=upper.position;
     const hipX=local.x*cos(tilt)-local.y*sin(tilt);
     const hipY=body.position.y+local.x*sin(tilt)+local.y*cos(tilt);
@@ -88,6 +89,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
     // by exactly the distance the ice travels under the scaled torso.
     const cycle=(phase/(2*PI)+.10)%1;
     const swing=clamp((cycle-.20)/.8,0,1);
+    leg.contact=Math.floor(phase/(2*PI)+.10);
     leg.planted=speed>.65&&jump===0&&cycle<.20;
     const curl=sin(PI*swing);
     // Match both position and velocity when the paw leaves or meets the ice.
@@ -98,6 +100,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
     const pawY=.111+.086*sin(PI*step)+speed*curl*(.25+.38*curl);
     const ankle=mix(mix(front?1.49:1.19,front?.095:.413,step),
       .59*strideX+(front?-.67:.59)*curl,speed);
+    leg.ankle=ankle;
     plant(leg,hipX,hipY,tilt,pawX,pawY,ankle,-.93*speed*curl*curl);
     if(jump){
       // Extend the forepaws and trail the hocks in flight.
@@ -105,6 +108,37 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
       leg.knee.rotation.z=mix(leg.knee.rotation.z,front?.33:-.424,jump);
       leg.hock.rotation.z=mix(leg.hock.rotation.z,front?-.34:.55,jump);
       leg.foot.rotation.z=mix(leg.foot.rotation.z,front?-1.41:.62,jump);
+    }
+  }
+}
+// Lock a planted pad to a point on the moving road. Convert its previous
+// position back through the new steering angle and torso pose before IK.
+export function racePose(rig,run,spread=0,landing=0){
+  const {time,velocity,position}=run;
+  const {jump,duck}=obstaclePose(run);
+  const final=Math.sin(ease(duration-1.07,duration,time)*PI*.5);
+  const drop=ease(0,.62,landing);
+  const lift=Math.max(jump,final*(1-drop));
+  const impact=sin(PI*ease(.54,.95,landing));
+  const {root,body}=rig;
+  root.scale.setScalar(bodyScale);
+  root.position.set(position*3.1,jump*.66+final*(1-drop)*.49,0);
+  root.rotation.y=PI/2-Math.atan2(velocity*3.1,10)*.55;
+  rig.pose(time*gallopRate+landing*.71,ease(0,.32,time)*(1-.85*lift)*(1-drop),spread,lift,null,duck+.62*impact);
+  body.rotation.x=-.057*velocity;
+  rig.head.rotation.y-=.087*velocity;
+  for(const leg of rig.limbs){
+    if(!leg.planted){leg.lock=null;continue;}
+    if(!leg.lock||leg.lock.cycle!==leg.contact||time<leg.lock.time){
+      const point=leg.foot.getWorldPosition(root.position.clone());
+      leg.lock={point,time,cycle:leg.contact};
+    }else{
+      const {point,time:at}=leg.lock;
+      const target=point.clone();target.z+=10*(time-at);
+      body.worldToLocal(target).sub(leg.upper.position);
+      const tilt=body.rotation.z;
+      leg.upper.rotation.x=Math.atan2(-target.z,-target.y);
+      plant(leg,0,0,0,target.x,-Math.hypot(target.y,target.z),leg.ankle-tilt,-tilt);
     }
   }
 }

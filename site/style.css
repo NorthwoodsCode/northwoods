@@ -247,3 +247,51 @@ body.reduced *{transition:none!important}
   #runCard{max-width:min(394px,94%)}
   #film{bottom:env(safe-area-inset-bottom)}
 }
+.racing footer,.racing .identity,.racing .tools>:not(#audio,#options),.photograph header,.landing :is(header,footer,#machine>*){visibility:hidden}
+.racing header{pointer-events:none}
+.racing .tools{pointer-events:auto}
+.racing #runHUD{top:calc(2vh + env(safe-area-inset-top));width:min(400px,65vw)}
+#runTools,#cameraTools{position:absolute;display:flex;gap:5px;bottom:calc(3vh + env(safe-area-inset-bottom));left:var(--edge);align-items:center}
+#runTools button,#cameraTools button,#stunt{font-weight:700;background:#041323da;padding:10px 15px;border-radius:24px;border:1px solid var(--line);font-size:14px}
+#runTools [aria-pressed=true]{color:var(--ice);border-color:var(--ice)}
+#cameraTools p{font-size:13px;color:var(--ice);margin-right:10px}
+#cameraTools #save,#stunt{color:#15130d;background:var(--gold);border:1px solid #ffe6ab}
+.racing #steer{bottom:calc(3vh + env(safe-area-inset-bottom));right:var(--edge);left:auto;transform:none}
+#stunt{position:absolute;bottom:22vh;left:50%;transform:translateX(-50%);white-space:nowrap;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 5px 24px #0008}
+#stunt:disabled{color:#05212b;background:var(--ice);opacity:1}
+#visor{pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#52dfe60d 3px 4px);box-shadow:inset 0 0 13vh #00343988}
+#visor:before,#visor:after{content:"";position:absolute;left:50%;top:50%;width:4vh;height:4vh;border:1px solid #bdfff9;border-radius:50%;transform:translate(-50%,-50%)}
+#visor:after{width:5px;height:5px;background:#c5fdfc}
+#fps{position:absolute;top:12px;left:12px;background:#041424d1;color:var(--ice);font:12px monospace;padding:5px;z-index:5;pointer-events:none}
+#graphics{font:inherit;color:var(--gold);background:#102638;border:1px solid var(--line);padding:7px 12px;border-radius:7px}
+.pin.broken{color:white;background:#b13819;border-color:#ff9c79}
+.fault{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.fault strong{font-size:13px}
+@media(min-width:980px){
+  .model dialog.diagnostics{margin-right:2.5vw;max-width:37vw}
+  .model dialog.diagnostics::backdrop{background:linear-gradient(90deg,#020d180b,#020d1859);backdrop-filter:none}
+}
+@media(max-width:710px){
+  .racing header{height:58px;right:10px}
+  .racing #runHUD{left:9px;transform:none;top:calc(6px + env(safe-area-inset-top));width:calc(100% - 117px);padding:0 5px;font-size:11px}
+  .racing #runHUD .line{gap:2px}
+  .racing #steer{left:50%;transform:translateX(-50%);right:auto;bottom:calc(70px + env(safe-area-inset-bottom))}
+  #runTools,#cameraTools{bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+  #cameraTools p{display:none}
+  #cameraTools button{padding:10px 12px}
+  #stunt{bottom:calc(142px + env(safe-area-inset-bottom))}
+  #fps{top:67px}
+}
+@media(max-height:460px) and (orientation:landscape){
+  #runTools button,.racing #steer button{font-size:13px;padding:7px 9px}
+  .racing #steer{left:auto;right:12px;transform:none;bottom:12px}
+  #runTools{left:12px;transform:none;bottom:12px}
+  #stunt{bottom:24vh;font-size:12px}
+}
+#fps.inactive,.photograph #fps{display:none}
+.model .pin{background:#0210239c;border-color:#ffdc9bcc}
+.model .pin.broken{background:#b13819;border-color:#ff9c79}
+@media(max-width:520px){
+  .model .pin{width:34px;height:34px;font-size:11px}
+  .model .pin:before{content:"";position:absolute;inset:-5px}
+}

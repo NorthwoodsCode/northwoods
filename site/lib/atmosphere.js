@@ -23,7 +23,7 @@ export function createAir(canvas) {
     ping(t,length){pulses.push({t,length});},
     spark(t,x){spark={t,x};},
     clear(){pulses.length=0;spark=null;},
-    frame(now,scene,charge,reduce,still) {
+    frame(now,scene,charge,reduce,still,wind=.5) {
       if(w!==innerWidth||h!==innerHeight){
         w=innerWidth;h=innerHeight;
         const d=Math.min(devicePixelRatio,1.6);
@@ -88,15 +88,15 @@ export function createAir(canvas) {
         while(pulses.length && now-pulses[0].t>2000)pulses.shift();
       }
       if(!reduce){
-        const count=scene==='pack'?44:Math.min(270,w*.19);
+        const count=scene==='pack'?44:Math.min(270,w*.19*(scene==='run'?.55+wind:1));
         const time=still?0:t;
         for(let i=0;i<count;i++){
           const p=snow[i],z=.14+p.r;
           const y=(p.y*h+time*(12+42*z))%h;
-          const x=(p.x*w+time*22*z+Math.sin(time+p.phase)*9+w*2)%w;
+          const x=(p.x*w+time*(12+wind*44)*z+Math.sin(time+p.phase)*9+w*2)%w;
           c.strokeStyle='rgba(213,235,255,'+(.11+.36*z)+')';
           c.lineWidth=.6+z*1.6;c.lineCap='round';c.beginPath();
-          c.moveTo(x,y);c.lineTo(x+z*.62,y+z*1.16);c.stroke();
+          c.moveTo(x,y);c.lineTo(x+z*(.49+wind),y+z*1.16);c.stroke();
         }
       }
       c.globalCompositeOperation='source-over';

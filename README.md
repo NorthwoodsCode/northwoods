@@ -1,6 +1,6 @@
 # Northwoods — Wake the Pack
 
-[**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
+[**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
 
 A playable engineering portfolio for Brandon S. Clark. Wake a mechanical timber wolf, chase amber signals across a frozen lake, pause in midair to explore its machinery and send a rhythm across the valley.
 
@@ -15,9 +15,14 @@ For a first run, turn on sound in the top bar, hold the power switch, then choos
 | Chapter | What to try |
 | --- | --- |
 | Awake | Hold the switch or Space for 1.2 seconds. Enter starts the cinematic immediately. Press P to pause, Escape to skip, or choose **Replay intro** at the lake. |
-| Run | Steer with ← and →, A and D, the lane buttons or the left, middle and right thirds of the screen. Steer between each pair of amber beacons to collect six signals and leap across the break in the ice. Press P to pause or resume. |
-| Systems | Open any numbered component. Try sending a request without an item ID, or find a mismatch between two databases. Choose **Inspect in 3D**, drag or use the arrow keys to orbit, and press X to fit or lift the armor. |
+| Run | Steer with ← →, A and D, or touch a lane. Collect 16 signals over 480 m. Jump with ↑ or W and duck with ↓ or S when prompted. On touchscreens, tap the prompt. P pauses. Esc skips the run. |
+| Camera | V switches to first-person wolf vision. F freezes the action. Drag or use the arrow keys to orbit, adjust the zoom and choose **Save PNG** to keep the shot. |
+| Systems | At the leap, select a numbered component and trigger a fault. Try a repair, then check the assembly on the wolf. Drag or use arrows to orbit, press X to fit or lift armor, and choose **Resume time** to land. The Systems shortcut opens the illustrated cutaway. |
 | Pack | Tap or hold **Howl** or Space for up to eight notes. Leave a short silence for the reply. **Inspect signal** shows your actual timings and compares payload sizes. |
+
+Timed inputs give you a clean crossing. If you miss a jump or duck, Timber clears it automatically and picks up a scuff. Collect the first eight signals to draw a white wolf out of the trees. A standard controller uses the stick or D-pad for steering, A and B for jump and duck, X for vision, Y for photo mode and Start for pause.
+
+**Graphics** in settings offers Auto, Potato, Low, Medium, High, Ultra and Cinematic. Auto adapts to frame times. The quality override and optional FPS display persist when local storage is available. The PNG uses the active drawing buffer resolution.
 
 Sound is opt-in. The settings panel can reduce motion and skip the chase. The game also respects the system motion preference. The race pauses when the window loses focus. A score never locks anyone out of the portfolio.
 
@@ -35,7 +40,7 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. The crossing and orbit view use the same articulated design. The chase follows the wolf across cracked ice under the aurora. On hardware WebGL, a second camera captures reflections of the forest, beacons and wolf. Software rendering uses simpler reflections. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. The crossing and orbit view use the same articulated design. The chase follows the wolf across cracked ice under the aurora. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback retains the controls and 3D rig with a simpler landscape, without wolf vision or companions. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
@@ -50,12 +55,15 @@ These frames show the full-detail WebGL scene with the interface hidden. The cha
 | --- | --- |
 | ![A mechanical wolf running between lake beacons under an aurora](art/stills/crossing.jpg) | ![The wolf above shattered ice and open water](art/stills/leap.jpg) |
 
+| [The first breath](art/stills/awakening.jpg) | [A frozen moment](art/stills/inspection.jpg) |
+| --- | --- |
+| ![Close view of the lens and graphite plates](art/stills/awakening.jpg) | ![Dorsal plates raised above the airborne wolf](art/stills/inspection.jpg) |
+
 ## Animation files
 
-- [Awakening MP4](art/awakening.mp4) is a 720p, 24 fps render of the opening with stereo sound.
-- [Timber GLB](art/timber.glb) is an editable model with three animation clips. Import it into Blender or a glTF viewer to explore the joints and play **Awakening**, **Gallop**, or **Under the armor**. It uses standard metallic materials. Dynamic lighting, snow, breath, camera and audio belong to the browser scene.
-
-Both exports are optional. The game constructs the model from code. To refresh the GLB run `npm run export:wolf` with Node. To refresh the MP4 after installing the browser test dependencies and FFmpeg, run `npm run render:opening`. Rendering writes intermediate frames to a temporary folder printed at startup. It takes longer than real-time playback. If interrupted, pass that folder to `npm run render:opening -- /path/to/folder` to continue from the saved frames. Start a fresh render after changing the opening.
+- [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. The web renderer adds custom metal, frost and lighting.
+- [Earlier awakening film](art/awakening.mp4) preserves the previous 720p render. [Watch the current real-time sequence](https://northwoodscode.github.io/northwoods/#awakening) for the latest model and lighting.
+- [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 
 ## Checks
 

@@ -43,6 +43,7 @@
       <button class="round" id="options" aria-label="Game options and controls" title="Controls" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
     </div>
   </header>
+  <output hidden id="fps"></output>
   <main>
     <section id="wake" aria-label="The awakening">
       <div class="hero-copy">
@@ -66,15 +67,29 @@
         </div>
       </div>
       <div id="runHUD">
-        <div class="line"><span id="distance">Frozen lake</span><span id="score">0 / 6</span></div>
+        <div class="line"><span id="distance">Frozen lake</span><span id="score">0 / 16</span></div>
         <div class="track"><i id="travel"></i></div>
-        <div class="line"><span id="target">Follow the amber gates</span><button type="button" id="pause">Pause</button></div>
+        <div class="line"><span id="target">Follow the amber gates</span><span id="region"></span></div>
+      </div>
+      <div id="runTools" hidden>
+        <button id="vision" aria-pressed="false" title="Wolf vision (V)">Vision</button>
+        <button id="photo" title="Photo mode (F)">Photo</button>
+        <button id="pause" title="Pause (P)">Pause</button>
+      </div>
+      <div id="visor" hidden aria-hidden="true"></div>
+      <button id="stunt" hidden></button>
+      <div id="cameraTools" hidden>
+        <p>Drag to orbit</p>
+        <button id="near" aria-label="Zoom in">+</button>
+        <button id="far" aria-label="Zoom out">−</button>
+        <button id="save">Save PNG</button>
+        <button id="return">Resume</button>
       </div>
       <div id="steer" aria-label="Steer the wolf"><button data-lane="-1" aria-label="Left">←</button><button data-lane="0" aria-label="Center">•</button><button data-lane="1" aria-label="Right">→</button></div>
       <div id="runCard" class="plate">
         <div class="line"><p class="overline">02 &nbsp; / &nbsp; Frozen lake</p><button id="filmReplay" aria-label="Replay awakening" title="Replay awakening"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Replay intro</button></div>
         <h2 id="runTitle">The crossing</h2>
-        <p id="runText">Move through six amber gates. Steer with ← and → or touch a lane.</p>
+        <p id="runText">Move through 16 amber gates. Steer with ← and → or touch a lane.</p>
         <div class="actions"><button class="primary" id="race">Start run</button><button class="secondary" id="skipRun">Skip to systems</button></div>
       </div>
     </section>

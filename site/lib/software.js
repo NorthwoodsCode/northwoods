@@ -1,5 +1,5 @@
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
-import {duration,gateAt,lanes} from './mechanics.js';
+import {duration,gateAt,lanes,crossings} from './mechanics.js';
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
@@ -51,6 +51,15 @@ export function createSoftwareView(canvas,root,maps) {
       for(let i=22;i>=-22;i--)ctx.lineTo(...point(i*.35,0,z-4.5*t+.18*Math.sin(i*4)));
       ctx.closePath();ctx.fillStyle='#041828';ctx.fill();ctx.stroke();
     }
+    for(const c of crossings){
+      const z=(run.time-c.time)*10;
+      if(z < -40||z>.95)continue;
+      const log=c.action==='duck';
+      const y=log?1.65:.12;
+      ctx.beginPath();ctx.moveTo(...point(-8,y,z));ctx.lineTo(...point(8,y,z));
+      ctx.lineWidth=Math.max(2,Math.abs(point(0,y,z)[1]-point(0,y+.45,z)[1]));
+      ctx.strokeStyle=log?'#625647':'#81aabc';ctx.stroke();
+    }
     for(let i=lanes.length-1;i>=run.visited;i--){
       const z=(run.time-gateAt(i))*10;
       if(z < -50)continue;
@@ -73,7 +82,7 @@ export function createSoftwareView(canvas,root,maps) {
     },
     draw(camera,run,inspection) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      if(!inspection)ground(run,camera);
+      if(!inspection||run.time>=duration)ground(run,camera);
       const faces=[];
       for(const {m,colors,vertices:p} of meshes){
         mat.multiplyMatrices(vp,m.matrixWorld);

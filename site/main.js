@@ -1,9 +1,11 @@
-import {advanceRun,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
+import {controller,saveFrame} from './lib/controller.js';
+import {levels} from './lib/quality.js';
+import {advanceRun,crossings,maneuver,region,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
 import {openingLength} from './lib/motion.js';
 import {createAir} from './lib/atmosphere.js';
 import {soundscape} from './lib/sound.js';
 import {createPack} from './lib/pack.js';
-import {systems,showSystem} from './lib/systems.js';
+import {systems,showSystem,diagnostics} from './lib/systems.js';
 
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
@@ -12,6 +14,13 @@ let scene='wake',changing=false,model=false,world,worldPromise;
 let run=startRun(),playing=false,paused=false,chargeStart=null,charge=0;
 let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastTime=performance.now(),lastDraw=0,dirty=true,spin=null,holdKey=false;
+let mode='Auto',vision=false,photo=false,capture=false,landing=0;
+const poll=controller(),faults=new Set();
+try{
+  const stored=localStorage.getItem('northwoods.quality');
+  if(levels.includes(stored))mode=stored;
+  $('fps').hidden=localStorage.getItem('northwoods.fps')!=='true';
+}catch{/* Storage is optional. */}
 let outcome='',lastModel=0;
 let opening=null,filmPaused=false,filmClock=0,readyTime=0;
 document.body.classList.toggle('reduced',reduce);
@@ -22,11 +31,21 @@ const pins=systems.map((sys,i)=>{
   const btn=document.createElement('button');
   btn.className='pin';btn.setAttribute('aria-label',sys.name+' · '+sys.field);
   btn.innerHTML=(i+1)+'<span>'+sys.field+'</span>';
-  btn.onclick=()=>{if(!moved)showSystem(i,openPanel);};
+  btn.onclick=()=>{
+    if(moved)return;
+    showSystem(i,openPanel);
+    dialog.classList.add('diagnostics');
+    diagnostics(i,$('panel'),faults.has(i),value=>{
+      if(value)faults.add(i);else faults.delete(i);
+      btn.classList.toggle('broken',value);
+      world?.fault(i,value);dirty=true;
+    });
+  };
   $('pinboard').append(btn);return btn;
 });
 
 function openPanel(context,title) {
+  dialog.classList.remove('diagnostics');
   if(playing)pause();
   if(opening!==null&&!filmPaused)pauseFilm();
   cancelWake();pack.end();
@@ -50,14 +69,40 @@ function contact(){
 $('contact').onclick=contact;
 $('options').onclick=()=>{
   const p=openPanel('Northwoods / Settings','How to play');
-  p.innerHTML='<p><strong>Wake.</strong> Hold the power switch or Space. Enter starts the opening immediately. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
-    '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Press P to pause.</p>'+
+  p.innerHTML='<label>Graphics <select id="graphics">'+['Auto',...levels].map(name=>'<option>'+name+'</option>').join('')+'</select></label>'+
+    '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
+    '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
+    '<p><strong>Wake.</strong> Hold the power switch or Space. Enter starts the opening immediately. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
+    '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Press ↑ to jump and ↓ to duck when prompted. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
+    '<p><strong>Controller.</strong> Steer with the stick or D-pad. A jumps, B ducks, X switches vision, Y opens the camera and Start pauses.</p>'+
     '<p><strong>Systems.</strong> Open numbered components. In 3D, drag to rotate or use the arrow keys. Press X to toggle armor.</p>'+
     '<p><strong>Pack.</strong> Tap or hold Space to call. Pause between rhythms to let the pack respond.</p>'+
-    '<label><input type="checkbox"> Reduce motion and skip the run on wake</label>'+
+    '<label><input id="reduce" type="checkbox"> Reduce motion and skip the run on wake</label>'+
     '<div class="actions"><button class="secondary" id="getInTouch">Contact Brandon</button><button class="secondary" id="restart">Restart</button></div>'+
     '<small>Original interactive story. The wolf, device scenarios and network are simulations. Professional work is identified in the linked case studies.</small>';
-  const input=p.querySelector('input');input.checked=reduce;
+  $('graphics').value=mode;
+  $('fpsChoice').checked=!$('fps').hidden;
+  $('fpsChoice').onchange=()=>{
+    $('fps').hidden=!$('fpsChoice').checked;
+    try{localStorage.setItem('northwoods.fps',String(!$('fps').hidden));}catch{}
+  };
+  $('graphics').onchange=async e=>{
+    const select=e.target;
+    mode=select.value;
+    try{localStorage.setItem('northwoods.quality',mode);}catch{}
+    if(!worldPromise)return;
+    select.disabled=true;
+    await worldPromise;
+    world?.dispose();world=worldPromise=null;
+    $('race').disabled=true;
+    await loadWorld();select.disabled=false;
+    if(world){
+      for(const i of faults)world.fault(i,true);
+      $('toggleArmor').textContent='Fit armor';
+      if(scene==='run'&&opening===null)runMenu();
+    }
+  };
+  const input=$('reduce');input.checked=reduce;
   input.onchange=()=>{
     reduce=input.checked;document.body.classList.toggle('reduced',reduce);dirty=true;
     if(scene==='run')runMenu();
@@ -77,7 +122,7 @@ $('full').onclick=async()=>{
 
 function loadWorld(){
   worldPromise??=import('./lib/world.js').then(async({createWorld})=>{
-    world=await createWorld($('world'),{onStep:audio.paw});dirty=true;
+    world=await createWorld($('world'),{onStep:audio.paw,mode});dirty=true;
   }).catch(e=>{
     console.error(e);worldPromise=null;
     $('runTitle').textContent='Scene unavailable';
@@ -88,15 +133,23 @@ function loadWorld(){
   return worldPromise;
 }
 
-async function go(next,showOpening=false) {
+async function go(next,showOpening=false,flight=false) {
   if(changing || !$(next))return;
   changing=true;cancelWake();pack.stop();playing=false;spin=null;model=false;
+  photo=vision=false;landing=0;
+  document.body.classList.remove('racing','photograph','landing');
+  if(!flight){
+    faults.clear();pins.forEach(p=>p.classList.remove('broken'));
+    if(next!=='machine')outcome='';
+    world?.reset();$('toggleArmor').textContent='Fit armor';
+    if(next==='machine')run=startRun();
+  }
   if(opening!==null)finishFilm();
-  const cover=$('curtain');cover.classList.add('closed');
+  const cover=$('curtain');if(!flight)cover.classList.add('closed');
   const img=next==='pack'?$('lake'):next==='machine'?$('cutaway'):null;
   if(img&&!img.getAttribute('src'))img.src=img.dataset.src;
   if(next==='run')loadWorld();
-  if(!reduce)await wait(235);
+  if(!flight&&!reduce)await wait(235);
   $(scene).hidden=true;
   scene=next;document.body.dataset.scene=scene;document.body.classList.remove('model');
   $(next).hidden=false;
@@ -126,6 +179,11 @@ async function go(next,showOpening=false) {
     $('orbit').textContent='Inspect in 3D';$('toggleArmor').hidden=true;
     $('inspectHint').textContent='Select a component to run its engineering demo.';
     locate();
+    if(flight){
+      model=true;document.body.classList.add('model');
+      $('toggleArmor').hidden=false;$('orbit').textContent='Show cutaway';
+      $('inspectHint').textContent='Drag to orbit · X toggles armor · Select a part to test it';
+    }
   }
   if(scene==='pack')pack.enter();
   $('announce').textContent=opening!==null?'Awakening. Press Escape to skip.':$(next).getAttribute('aria-label');
@@ -189,6 +247,17 @@ $('filmReplay').onclick=startFilm;
 
 const directions=['Left','Center','Right'];
 function hud() {
+  $('region').textContent=region(run.time);
+  const c=crossings.find(c=>c.time>=run.time&&c.time-run.time<=1.4);
+  $('stunt').hidden=!c||!playing;
+  if(c){
+    $('stunt').disabled=c===run.stunt;
+    $('stunt').textContent=(c===run.stunt?'✓ ':c.action==='jump'?'↑ Jump · ':'↓ Duck · ')+c.label;
+  }
+  if(run.time>=duration-1.5)vision=false;
+  $('vision').disabled=run.time>=duration-1.5;
+  $('vision').setAttribute('aria-pressed',String(vision));
+  $('visor').hidden=!vision||!playing;
   $('score').textContent=run.score+' / '+lanes.length;
   $('travel').style.width=100*run.time/duration+'%';
   $('distance').textContent=Math.ceil((duration-run.time)*10)+' m remaining';
@@ -198,26 +267,53 @@ function hud() {
 }
 function steer(index){if(playing){run.lane=clamp(index,-1,1);hud();}}
 function runMenu(){
+  document.body.classList.toggle('racing',playing||photo);
+  document.body.classList.toggle('photograph',photo);
+  $('cameraTools').hidden=!photo;
+  $('runTools').hidden=!playing;
+  $('stunt').hidden=true;
+  $('visor').hidden=!playing||!vision;
+  $('vision').hidden=$('world').dataset.renderer==='software';
   $('filmReplay').hidden=paused||reduce||!world;
-  $('runCard').hidden=playing;$('steer').hidden=$('runHUD').hidden=!playing;
+  $('runCard').hidden=playing||photo;$('steer').hidden=$('runHUD').hidden=!playing;
   $('runTitle').textContent=paused?'Paused':'The crossing';
-  $('runText').textContent='Steer with ← and → or touch a lane. Collect the six amber signals before the ice breaks.';
+  $('runText').textContent='Steer with ← → or tap a lane. Follow 16 signals. Jump ↑ or duck ↓ at the prompts.';
   $('race').textContent=paused?'Continue':'Start run';$('race').disabled=!world;
 }
 $('race').onclick=async()=>{
   if(!world){
     $('race').disabled=true;await loadWorld();if(!world||scene!=='run')return;
   }
-  playing=true;runMenu();hud();lastTime=performance.now();audio.pulse();
+  playing=true;paused=false;runMenu();hud();lastTime=performance.now();audio.pulse();
 };
 function pause(){
   if(!playing)return;
   playing=false;paused=true;runMenu();dirty=true;
 }
 $('pause').onclick=pause;
+$('vision').onclick=()=>{
+  if(playing&&!$('vision').hidden){vision=!vision;hud();}
+};
+function stunt(action){
+  if(playing&&maneuver(run,action)){audio.chime(true);hud();}
+}
+$('stunt').onclick=()=>stunt(crossings.find(c=>c.time>=run.time)?.action);
+$('photo').onclick=()=>{
+  playing=false;photo=true;runMenu();dirty=true;
+};
+$('return').onclick=()=>{
+  photo=false;playing=true;lastTime=performance.now();runMenu();hud();dirty=true;
+};
+$('save').onclick=()=>{capture=dirty=true;};
+$('near').onclick=()=>{world.zoom(-.09);dirty=true;};
+$('far').onclick=()=>{world.zoom(.09);dirty=true;};
 $('skipRun').onclick=()=>{outcome='';go('machine');};
 $('run').onpointerdown=e=>{
-  if(!playing||e.target.closest('button'))return;
+  if(e.target.closest('button'))return;
+  if(photo){
+    $('run').setPointerCapture(e.pointerId);spin={x:e.clientX,y:e.clientY};return;
+  }
+  if(!playing)return;
   steer(Math.floor(e.clientX*3/innerWidth)-1);
 };
 document.querySelectorAll('[data-lane]').forEach(b=>b.onclick=()=>steer(Number(b.dataset.lane)));
@@ -226,17 +322,17 @@ let moved=false;
 const board=$('pinboard');
 board.onpointerdown=e=>{
   moved=false;
-  if(!model||e.target.closest('button'))return;
+  if(!world||!model||e.target.closest('button'))return;
   board.setPointerCapture(e.pointerId);spin={x:e.clientX,y:e.clientY};
 };
-board.onpointermove=e=>{
+board.onpointermove=$('run').onpointermove=e=>{
   if(!spin)return;
   const dx=e.clientX-spin.x,dy=e.clientY-spin.y;
-  world.rotate(dx,dy);dirty=true;
+  world.rotate(dx,dy,photo);dirty=true;
   if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
   spin={x:e.clientX,y:e.clientY};
 };
-board.onlostpointercapture=()=>{spin=null;moved=false;};
+board.onlostpointercapture=$('run').onlostpointercapture=()=>{spin=null;moved=false;};
 function locate(points){
   const rect=$('cutaway').getBoundingClientRect();
   const width=Math.min(rect.width,rect.height*2),height=width/2;
@@ -268,6 +364,7 @@ $('orbit').onclick=async()=>{
     $('orbit').disabled=true;await loadWorld();$('orbit').disabled=false;
     if(!world||scene!=='machine')return;
   }
+  if(world)for(const i of faults)world.fault(i,true);
   model=!model;document.body.classList.toggle('model',model);dirty=true;
   $('toggleArmor').hidden=!model;
   $('orbit').textContent=model?'Show cutaway':'Inspect in 3D';
@@ -275,9 +372,14 @@ $('orbit').onclick=async()=>{
   if(!model)locate();
 };
 $('toggleArmor').onclick=()=>{
+  if(!world)return;
   $('toggleArmor').textContent=world.toggleArmor()?'Fit armor':'Lift armor';dirty=true;
 };
-$('toPack').onclick=()=>{audio.pulse();go('pack');};
+$('toPack').onclick=()=>{
+  if(model&&run.time===duration&&!reduce){
+    landing=performance.now();document.body.classList.add('landing');dirty=true;
+  }else{audio.pulse();go('pack');}
+};
 function resize(){dirty=true;if(scene==='machine'&&!model)locate();}
 addEventListener('resize',resize);
 document.fonts.ready.then(resize);
@@ -290,6 +392,21 @@ document.addEventListener('keydown',e=>{
       e.preventDefault();if(!e.repeat)pauseFilm();
     }
     return;
+  }
+  if(photo){
+    if(!e.repeat&&['Escape','KeyF'].includes(e.code))$('return').click();
+    const angle={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,14],ArrowDown:[0,-14]}[e.code];
+    if(angle){e.preventDefault();world.rotate(...angle,true);dirty=true;}
+    return;
+  }
+  if(scene==='run'&&!e.repeat){
+    if(e.code==='Escape'){$('skipRun').click();return;}
+    if(playing){
+      if(e.code==='KeyF'){$('photo').click();return;}
+      if(e.code==='KeyV')$('vision').click();
+      if(['KeyW','ArrowUp'].includes(e.code))stunt('jump');
+      if(['KeyS','ArrowDown'].includes(e.code))stunt('duck');
+    }
   }
   if(e.code==='Space'&&(!e.target.closest('button,a')||['ignite','howl'].includes(e.target.id))){
     e.preventDefault();if(e.repeat)return;
@@ -307,7 +424,7 @@ document.addEventListener('keydown',e=>{
   if(scene==='machine'&&model){
     if(e.code==='KeyX'&&!e.repeat){$('toggleArmor').click();}
     const offsets={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,14],ArrowDown:[0,-14]};
-    if(offsets[e.key]){e.preventDefault();world.rotate(...offsets[e.key]);dirty=true;}
+    if(offsets[e.key]){e.preventDefault();world?.rotate(...offsets[e.key]);dirty=true;}
   }
 });
 document.addEventListener('keyup',e=>{
@@ -322,6 +439,18 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pause();
 });
 
+function gamepad(key){
+  if(dialog.open||changing)return;
+  if(scene==='wake'&&key==='jump'){wake();return;}
+  if(scene!=='run')return;
+  if(opening!==null){if(key==='start')pauseFilm();else if(key==='duck')finishFilm();return;}
+  if(photo){if(key==='photo'||key==='start')$('return').click();return;}
+  if(!playing){if(key==='start'||key==='jump')$('race').click();return;}
+  if(key==='left'||key==='right')steer(run.lane+(key==='left'?-1:1));
+  if(key==='jump'||key==='duck')stunt(key);
+  if(key==='vision'||key==='photo')$(key).click();
+  if(key==='start')pause();
+}
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden)return;
@@ -332,17 +461,27 @@ function frame(now){
     $('wakeStatus').textContent=charge<.36?'Registering device':charge<.68?'Loading identity':'Link established';
     if(charge===1)wake();
   }
+  poll(gamepad);
+  $('fps').classList.toggle('inactive',!(scene==='run'||model));
+  if(world){
+    const q=world.quality;
+    q.sample(now,playing||opening!==null&&!filmPaused);
+    if(!$('fps').hidden)$('fps').textContent=q.label+(q.fps?' · '+q.fps+' FPS':'');
+  }
   if(playing) {
-    const n=run.visited,complete=advanceRun(run,delta);
+    const previous=run.time,n=run.visited;
+    const slow=reduce?1:clamp((duration-previous)*1.45,.18,1);
+    const complete=advanceRun(run,delta*slow);
+    audio.score(previous,run);
     if(n!==run.visited){
       audio.chime(run.last.hit);
       if(run.last.hit)air.spark(now,run.position);
     }
-    if(run.time>=duration-1.12 && run.time-delta<duration-1.12)audio.crack();
+    if(run.time>=duration-1.12 && previous<duration-1.12)audio.crack();
     hud();
     if(complete){
-      outcome=run.score+' / '+lanes.length+' signals collected';
-      audio.pulse();go('machine');
+      outcome=run.score+' / '+lanes.length+' signals collected · '+run.cleared+' / 4 clean';
+      audio.pulse();go('machine',false,true);
     }
   }
   if(opening!==null){
@@ -356,20 +495,37 @@ function frame(now){
       if(opening>=openingLength)finishFilm();
     }
   }
+  if(landing&&now-landing>=980){audio.pulse();go('pack');}
   if(!dirty&&!playing&&!spin&&opening===null&&now-lastDraw<(reduce?95:32))return;
   lastDraw=now;
-  if(world&&(scene==='run'||model)&&(dirty||playing||opening!==null||(!reduce&&!paused&&now-lastModel>=world.idleInterval)||spin)){
+  if(world&&(scene==='run'||model)&&(dirty||playing||opening!==null||landing||model&&world.animating||(!reduce&&!paused&&!photo&&(!model||run.time<duration)&&now-lastModel>=world.idleInterval)||spin)){
     lastModel=now;
     const resting=openingLength+Math.max(0,(now-readyTime)/1000);
-    const pts=world.draw(run,model,model?now/1000:resting,playing,reduce,opening);
+    const pts=world.draw(run,model,model?now/1000:resting,playing,reduce,opening,{vision,photo,landing:landing?(now-landing)/1000:0});
     if(pts)locate(pts);
   }
-  air.frame(now,opening!==null?'film':scene,charge,reduce,scene==='machine');
+  air.frame(photo?run.time*1000:now,opening!==null?'film':scene,charge,reduce,scene==='machine',run.wind);
+  if(capture&&world){saveFrame($('world').querySelector('canvas'),$('air'));capture=false;}
   if(opening!==null)world.effects($('air'),opening);
   dirty=false;
 }
 requestAnimationFrame(frame);
-function followLink(){
+async function followLink(){
+  if(location.hash==='#leap'){
+    if(dialog.open)dialog.close();
+    outcome='The fracture · Flight study';
+    await go('machine');
+    if(reduce||scene!=='machine')return;
+    const preview=run;
+    $('orbit').disabled=true;
+    $('inspectHint').textContent='Loading the flight model…';
+    await loadWorld();
+    $('orbit').disabled=false;
+    if(!world||scene!=='machine'||preview!==run)return;
+    run.time=duration;run.visited=lanes.length;
+    go('machine',false,true);
+    return;
+  }
   if(location.hash==='#awakening'){
     if(dialog.open)dialog.close();
     go(reduce?'machine':'run',true);

@@ -120,3 +120,60 @@ export function showSystem(index,open) {
   more.textContent=index===1?'See the recorded Quadflow run ↗':'Explore related work ↗';
   panel.append(intro,label,demo,more);s.demo(demo);
 }
+// A simulated fault stays on the assembly until recovery or a new run.
+const scenarios=[
+  ['Drop heartbeat','Optics offline','Reconnect',2,3],
+  ['Reject build','QA blocked the release','Rebuild and approve','fail','next'],
+  ['Omit item ID','Request stopped at validation','Retry with ID','send','send'],
+  ['Saturate link','Full state exceeds the 32-byte radio budget','Send delta',0,1],
+  ['Send peer data','Unauthorized topic blocked','Send own data',1,0],
+  ['Reset identity','Registration required','Provision device',0,1],
+  ['Corrupt reading','NW-02 failed parity check','Repair and verify',0,1]
+];
+
+export function diagnostics(index,root,failed,change){
+  const [trigger,issue,restore,on,off]=scenarios[index];
+  const card=document.createElement('div');
+  card.className='fault';
+  card.innerHTML='<strong role="status"></strong><button class="secondary" id="faultAction"></button>';
+  const demo=root.querySelector('.demo');
+  demo.before(card);
+  const action=card.querySelector('button'),status=card.querySelector('strong');
+  const control=key=>demo.querySelector('[data-key="'+key+'"]');
+  function display(value){
+    failed=value;
+    status.textContent=failed?issue:'Assembly online';
+    action.textContent=failed?restore:trigger;
+    change(failed);
+  }
+  demo.addEventListener('click',e=>{
+    const key=e.target.dataset.key;
+    if(key===undefined)return;
+    if(index===1){
+      if(key==='fail')display(true);
+      if(demo.querySelector('output').textContent==='Patch accepted')display(false);
+    }else if(index===2)display(demo.querySelector('input').checked);
+    else if(key===String(on)||index===4&&key==='2')display(true);
+    else if(key===String(off)||index===0&&key==='0')display(false);
+  });
+  action.onclick=()=>{
+    if(index===1){
+      const next=control('next');
+      for(let i=0;i<6;i++){
+        if(failed?next.textContent==='New run':!control('fail').disabled)break;
+        next.click();
+      }
+      if(!failed&&!control('fail').disabled)control('fail').click();
+      return;
+    }
+    if(index===2)demo.querySelector('input').checked=!failed;
+    control(failed?off:on).click();
+  };
+  if(index===2){
+    const send=control('send');
+    new MutationObserver(()=>{action.disabled=send.disabled;}).observe(send,{attributes:true,attributeFilter:['disabled']});
+  }
+  if(failed) {
+    failed=false;action.click();
+  }else display(false);
+}

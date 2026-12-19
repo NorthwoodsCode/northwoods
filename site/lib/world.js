@@ -1,6 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
-import {chaseShot,openingShot,createEffects,pawSpray} from './cinema.js';
-import {bodyScale,ease,gallopRate,openingLength} from './motion.js';
+import {chaseShot,flightRadius,openingShot,createEffects,pawSpray} from './cinema.js';
+import {loadModel} from './model.js';
+import {graphics} from './quality.js';
+import {optics} from './optics.js';
+import {companions} from './trail.js';
+import {bodyScale,ease,openingLength,racePose} from './motion.js';
 import {createWolf} from './wolf.js';
 import {loadTextures,wilderness} from './wilderness.js';
 import {clamp,duration,gateAt,lanes} from './mechanics.js';
@@ -17,10 +21,10 @@ function random() {
 function fracture(route,maps){
   const split=new T.Group();route.add(split);
   const edge=Array.from({length:137},(_,i)=>({
-    x:i*.125-8.5,z:.23*Math.sin(i*.27)+.22*Math.cos(i*.39)+random()*.21
+    x:i*.125-8.5,z:.23*Math.sin(i*.27)+.22*Math.cos(i*.39)
   }));
   const strip=new T.BufferGeometry();
-  const band=new T.Float32BufferAttribute(edge.flatMap(({x,z})=>[x,.014,z,x,.014,z-1]),3);
+  const band=new T.Float32BufferAttribute(edge.flatMap(({x,z})=>[x,-.61,z+.12,x,-.61,z-1]),3);
   strip.setAttribute('position',band);
   strip.setAttribute('uv',new T.Float32BufferAttribute(edge.flatMap(({x})=>[x,0,x,1]),2));
   strip.setIndex(edge.slice(1).flatMap((_,i)=>{
@@ -53,12 +57,23 @@ function fracture(route,maps){
       }`
   });
   split.add(new T.Mesh(strip,water));
+  const walls=[0,1].map(side=>{
+    const shell=strip.clone();
+    const p=shell.attributes.position;
+    edge.forEach(({x,z},i)=>{
+      p.setXYZ(i*2,x,.025,z+(side?-.058:.058));
+      p.setXYZ(i*2+1,x,-.71,z+(side?.13:-.13));
+    });
+    shell.computeVertexNormals();
+    const wall=new T.Mesh(shell,new T.MeshStandardMaterial({side:T.DoubleSide,color:0xb3ddef,roughness:.33,map:maps.lake,emissive:0x0e2b3b}));
+    split.add(wall);return wall;
+  });
   const chips=Array.from({length:390},(_,i)=>({
-    origin:edge[i%edge.length],velocity:random()*3.8+1.05,
-    size:.008+random()**3*.113,delay:random()*.41,drift:random()-.5
+    origin:edge[i%edge.length],velocity:random()*5.8+1.8,
+    size:.012+random()**3*.168,delay:random()*.41,drift:random()-.5
   }));
   const shards=new T.MeshStandardMaterial({
-    color:0x7eabc6,map:maps.lake,roughness:.22,transparent:true,opacity:.84,flatShading:true
+    color:0xbad8e9,emissive:0x375879,map:maps.lake,roughness:.13,transparent:true,opacity:.68,flatShading:true
   });
   const pieces=new T.InstancedMesh(new T.IcosahedronGeometry(1),shards,chips.length);
   pieces.frustumCulled=false;split.add(pieces);
@@ -70,13 +85,15 @@ function fracture(route,maps){
     const width=clamp(t*4.5,.01,6.1);
     water.uniforms.gap.value=width;water.uniforms.age.value=t;
     split.position.z=(t-1)*10;
-    edge.forEach(({z},i)=>band.setZ(2*i+1,z-width));
+    edge.forEach(({z},i)=>band.setZ(2*i+1,z-width-.12));
+    walls[1].position.z=-width;
     chips.forEach(({origin,velocity,size,delay,drift},i)=>{
       const u=t-.58-delay;
       const y=velocity*u-4.905*u*u;
-      m.position.set(origin.x+drift*u*2,Math.max(.03,y),origin.z-u*(.5+velocity));
+      m.position.set(origin.x+drift*u*2,Math.max(.03,y),origin.z-u*(1.3+velocity));
       m.rotation.set(i+u*6,u*3,i*3);
-      const r=y>0?size:0;
+      const dx=Math.abs(m.position.x-run.position*3.1);
+      const r=y>0?size*.68*(1-.85*ease(1.7,3.15,dx)):0;
       m.scale.set(r*1.7,r*.46,r*.84);
       m.updateMatrix();pieces.setMatrixAt(i,m.matrix);
     });
@@ -84,17 +101,20 @@ function fracture(route,maps){
   };
 }
 
-function hardware(canvas,scene,gl,wolf,offline,maps,software) {
+function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:false});
   const route=new T.Group();scene.add(route);
   const runner=software?createWolf(false,true):null;
   if(runner)scene.add(runner.root);
   const crack=fracture(route,maps),powder=pawSpray(route,wolf);
-  const landscape=wilderness(route,maps,renderer,scene,software);
+  const lens=optics(renderer,scene,quality);
+  const pack=companions(route,maps,software,lens.sun);
+  const landscape=wilderness(route,maps,renderer,scene,software,quality,lens.sun);
   for(const rig of [wolf,runner]){
     if(!rig)continue;
     rig.finish.horizon.value=maps.horizon;
     rig.finish.metal.value=maps.alloy;
+    Object.assign(rig.finish,lens.sun);
   }
   // Reject hidden layers of the interleaved collar and cheek plates before
   // the expensive material pass, especially in the opening macro shot.
@@ -118,10 +138,17 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software) {
   let screenW,screenH,budget;
   return {
     resize(w,h){screenW=w;screenH=h;budget=0;},
-    draw(camera,run,inspection,opening,reduce){
+    dispose(){
+      lens.dispose();landscape.dispose();
+      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+      for(const tex of Object.values(maps))tex.dispose();
+      renderer.dispose();renderer.forceContextLoss();
+    },
+    draw(camera,run,inspection,opening,reduce,vision,photo,landing){
+      if(landing)run={...run,time:duration+landing*(1-.46*landing)};
       const portrait=opening!==null||(!inspection&&!run.time);
-      const simplified=!!runner&&!portrait&&!inspection&&run.time<duration-1.36;
-      const pixels=software?(simplified?179000:opening===null?377000:249000):2950000;
+      const simplified=!!runner&&!portrait&&!inspection&&!photo&&run.time<duration-1.36;
+      const pixels=quality.budget(!inspection&&!photo&&(simplified||opening!==null));
       if(pixels!==budget){
         renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,offline||software?1:1.45),1.6,Math.sqrt(pixels/(screenW*screenH))));
         renderer.setSize(screenW,screenH,false);budget=pixels;
@@ -130,19 +157,18 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software) {
         runner.root.visible=simplified;
         wolf.root.visible=!simplified;
         if(simplified){
-          runner.root.position.copy(wolf.root.position);
-          runner.root.rotation.copy(wolf.root.rotation);
-          runner.root.scale.copy(wolf.root.scale);
-          const lift=Math.sin(clamp((run.time-duration+1.1)/1.1,0,1)*Math.PI*.52);
-          runner.pose(run.time*gallopRate,ease(0,.32,run.time)*(1-.85*lift),0,lift);
+          racePose(runner,run);
         }
       }
-      grid.visible=inspection;route.visible=!inspection;
+      grid.visible=inspection&&run.time<duration;route.visible=!grid.visible;
+      if(vision){wolf.root.visible=false;if(runner)runner.root.visible=false;}
       scene.fog.density=opening===null?(portrait?.036:.026):.036+.049*(1-ease(1.6,5.4,opening));
       scene.fog.color.set(0x19364e);
       const i=run.visited;
       for(const rig of [wolf,runner]){
         if(!rig)continue;
+        rig.finish.damage.value=run.damage*.16;
+        rig.finish.snow.value=opening!==null?1-.79*ease(4.71,5.64,opening):.21+run.wind*.13;
         rig.finish.signal.value.set((lanes[i]??0)*3.1,inspection||i>=lanes.length?-100:(run.time-gateAt(i))*10);
       }
       pads.forEach((pad,i)=>{
@@ -151,14 +177,16 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software) {
       });
       crack(run);powder(run.time,canvas.height,reduce);
       shadow.position.set(run.position*3.1,.02,0);
-      if(!inspection)landscape(camera,run,opening);
-      renderer.render(scene,camera);
+      lens.shadow(route,grid,wolf.root.position.x);
+      if(route.visible){pack(run);landscape(camera,run,opening);}
+      const focus=opening===null?0:camera.position.distanceTo(wolf.eyes[0].iris.getWorldPosition(new T.Vector3()));
+      lens.draw(camera,vision&&!reduce?(run.time*19)%42:focus,vision);
     }
   };
 }
 
-export async function createWorld(host,{offline=false,onStep}={}) {
-  const maps=await loadTextures();
+export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
+  const textures=loadTextures();
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.023,150);
   const fx=createEffects();
   const canvas=document.createElement('canvas');
@@ -176,8 +204,11 @@ export async function createWorld(host,{offline=false,onStep}={}) {
   }catch{/* Canvas fallback below. */}
   const ext=gl?.getExtension('WEBGL_debug_renderer_info');
   const software=!offline&&ext&&/SwiftShader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
-  let wolf=createWolf(!!gl,software);scene.add(wolf.root);
-  try{if(gl)view=hardware(canvas,scene,gl,wolf,offline,maps,software);}catch(e){console.warn('Switching to software rendering.',e);}
+  const quality=graphics(mode,software,offline);
+  const [maps,model]=await Promise.all([textures,gl?loadModel(quality.light):null]);
+  host.dataset.model=model?(quality.light?'lite':'full'):'procedural';
+  let wolf=createWolf(!!gl,quality.light,model);scene.add(wolf.root);
+  try{if(gl)view=hardware(canvas,scene,gl,wolf,offline,maps,quality.light,quality);}catch(e){console.warn('Switching to software rendering.',e);}
   function fallback(){
     if(gl){scene.remove(wolf.root);gl=null;wolf=createWolf(false);scene.add(wolf.root);}
     const alt=document.createElement('canvas');
@@ -188,46 +219,114 @@ export async function createWorld(host,{offline=false,onStep}={}) {
   else fallback();
   const v=new T.Vector3();
   const down=new Set();
-  let w=0,h=0,yaw=.28,pitch=.17,spread=.68;
-  canvas.addEventListener('webglcontextlost',()=>{if(host.dataset.renderer==='webgl'){fallback();w=0;}});
+  let w=0,h=0,yaw=.28,pitch=.17,spread=.68,target=.68,clock=0,flight=false;
+  let photoYaw=1.27,photoPitch=.16,zoom=1;
+  const failed=new Set();
+  function lost(){if(host.dataset.renderer==='webgl'){fallback();w=0;}}
+  canvas.addEventListener('webglcontextlost',lost);
+  // The seven numbered assemblies share a material. Update the circuit
+  // state at the draw boundary, including for the reflected copy.
+  const groups=[wolf.eyes.map(e=>e.iris.parent),[wolf.head],
+    [wolf.limbs[1].upper],[wolf.body],wolf.plates.map(p=>p.plate),
+    [wolf.limbs[1].knee],[wolf.limbs[3].knee]];
+  const circuits=new Map();
+  groups.forEach((group,i)=>group.forEach(part=>{
+    const targets=i===0||i>4?[]:[part];
+    if(!targets.length)part.traverse(p=>{if(p.isGroup)targets.push(p);});
+    for(const target of targets)for(const mesh of target.children)circuits.set(mesh,i);
+  }));
+  wolf.root.traverse(mesh=>{
+    if(!mesh.material?.uniforms?.health)return;
+    mesh.onBeforeRender=(_renderer,_scene,_camera,_geo,material)=>{
+      if(!material.uniforms?.health)return;
+      const health=failed.has(circuits.get(mesh))?0:1;
+      if(health!==material.uniforms.health.value){
+        material.uniforms.health.value=health;
+        material.uniformsNeedUpdate=true;
+      }
+    };
+  });
   return {
-    idleInterval:software?Infinity:66,
-    rotate(dx,dy){yaw+=dx*.009;pitch=clamp(pitch+dy*.007,-.26,.82);},
-    toggleArmor(){spread=spread>0?0:.68;return spread>0;},
+    quality,
+    get animating(){return Math.abs(spread-target)>.004;},
+    idleInterval:quality.light?Infinity:66,
+    dispose(){canvas.removeEventListener('webglcontextlost',lost);view.dispose?.();},
+    rotate(dx,dy,photo=false){
+      if(photo){photoYaw+=dx*.009;photoPitch=clamp(photoPitch+dy*.007,-.2,.94);}
+      else {yaw+=dx*.009;pitch=clamp(pitch+dy*.007,-.19,.82);}
+    },
+    zoom(by){zoom=clamp(zoom+by,.64,1.65);},
+    toggleArmor(){target=target?0:.68;return target>0;},
+    fault(i,broken){if(broken)failed.add(i);else failed.delete(i);},
+    reset(){
+      failed.clear();flight=false;target=spread=.68;yaw=.28;pitch=.17;
+    },
     effects(air,opening){fx.overlay(air,wolf,camera,opening);},
-    draw(run,inspection,time,active,reduce,opening=null) {
+    draw(run,inspection,time,active,reduce,opening=null,options={}) {
+      const {photo=false,landing=0}=options;
+      const vision=options.vision&&!photo&&run.time<duration-1.5&&!inspection;
       if(w!==host.clientWidth || h!==host.clientHeight){
         w=host.clientWidth;h=host.clientHeight;view.resize(w,h);
         camera.aspect=w/h;
       }
-      const a=camera.aspect;
+      const a=camera.aspect,x=3.1*run.position;
       const t=reduce?0:time;
+      const airborne=inspection&&run.time>=duration;
+      const dt=clamp(time-clock,0,.18);clock=time;
+      if(airborne&&!flight){
+        flight=true;yaw=a<1?.72:1.4;pitch=0;spread=0;target=.68;
+      }
       if(inspection){
+        if(landing)target=0;
+        spread=reduce?target:spread+(target-spread)*(1-Math.exp(-dt*(landing?13:4)));
+      }
+      if(inspection&&!airborne){
         wolf.root.position.set(0,0,0);wolf.root.rotation.y=0;wolf.root.scale.setScalar(1);
         wolf.pose(t,0,spread);
         const radius=Math.max(6.1,6.55/a);
         const center=1.36-Math.max(.34,(.48-(a<.8?.38:.425))*radius);
         camera.fov=47;camera.position.set(radius*Math.sin(yaw)*Math.cos(pitch),center+radius*Math.sin(pitch),radius*Math.cos(yaw)*Math.cos(pitch));
         camera.lookAt(0,center,0);
-      } else {
+      }else if(airborne||photo){
+        racePose(wolf,run,airborne?spread:0,landing);
+        const angle=photo?photoYaw:yaw,up=photo?photoPitch:pitch;
+        const narrow=a<.74;
+        const center=1.03+wolf.root.position.y+(airborne?.18:0);
+        const radius=(photo?zoom:1)*flightRadius(a);
+        camera.fov=narrow?67:52;
+        camera.position.set(x+radius*Math.sin(angle)*Math.cos(up),Math.max(.19,center+radius*Math.sin(up)),radius*Math.cos(angle)*Math.cos(up));
+        camera.lookAt(x,center,0);
+      }else{
         const q=reduce?1:ease(0,1.49,run.time);
         const bank=reduce||host.dataset.renderer==='software'?0:T.MathUtils.smoothstep(run.time,duration-1.4,duration);
-        const x=run.position*3.1;
-        wolf.root.scale.setScalar(bodyScale);wolf.root.position.set(x,0,0);
-        wolf.root.rotation.y=Math.PI/2-(run.lane-run.position)*.24;
-        const leap=clamp((run.time-duration+1.1)/1.1,0,1);
-        const lift=Math.sin(leap*Math.PI*.52);
-        wolf.pose(opening??(run.time?run.time*gallopRate:t),ease(0,.32,run.time)*(1-.85*lift),0,lift,opening);
+        if(run.time)racePose(wolf,run);
+        else{
+          wolf.root.scale.setScalar(bodyScale);wolf.root.position.set(x,0,0);
+          wolf.root.rotation.y=Math.PI/2;wolf.pose(opening??t,0,0,0,opening);
+        }
         const focus=openingShot(wolf,camera,opening??openingLength);
         if(q>0)chaseShot(camera,focus,run,q,bank,reduce);
+        if(vision){
+          camera.fov=a<.8?88:74;
+          camera.position.set(x,1.28+wolf.root.position.y+(reduce?0:.035*Math.sin(run.time*14)),0);
+          camera.lookAt(x*.75,1,-11);
+        }
         if(opening!==null)fx.emit(wolf,opening);
+      }
+      if(inspection&&failed.size){
+        if(failed.has(1))wolf.head.rotation.z-=.33;
+        if(failed.has(2))wolf.limbs[1].upper.rotation.z-=.72;
+        if(failed.has(3))wolf.power.value=1.68;
+        if(failed.has(4))wolf.plates[3].plate.position.y+=.46;
+        if(failed.has(5))wolf.limbs[1].knee.rotation.z+=.95;
+        if(failed.has(6))wolf.limbs[3].knee.rotation.z-=.86;
       }
       for(const leg of wolf.limbs){
         if(!active||!leg.planted)down.delete(leg);
         else if(!down.has(leg)){down.add(leg);onStep?.(leg.s);}
       }
       camera.updateProjectionMatrix();camera.updateMatrixWorld();wolf.root.updateMatrixWorld();
-      view.draw(camera,run,inspection,opening,reduce);
+      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing);
       if(inspection)return wolf.pins.map(pin=>{
         pin.getWorldPosition(v).project(camera);
         return [(1+v.x)*w*.5,(1-v.y)*h*.5];

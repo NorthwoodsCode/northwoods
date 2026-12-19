@@ -1,6 +1,6 @@
 # Art direction
 
-The three original concept paintings are preserved at full resolution. The playable site uses WebP copies under [site/assets](../site/assets), keeps controls in HTML and builds the moving wolf procedurally. Source images were created with the built-in ImageGen tool.
+The three original concept paintings are preserved at full resolution. The playable site uses WebP copies under [site/assets](../site/assets), keeps controls in HTML and combines Blender surfaces with an articulated mechanical rig. Source images were created with the built-in ImageGen tool.
 
 | Original | Role |
 | --- | --- |
@@ -35,3 +35,18 @@ Reference image 01.
 - Three.js 0.180.0, [MIT license](../site/vendor/THREE-LICENSE.txt).
 - Barlow Condensed and Manrope from Fontsource 5.2.6, [Barlow license](../site/vendor/barlow-condensed-LICENSE.txt) and [Manrope license](../site/vendor/manrope-LICENSE.txt).
 - The SVG wolf mark, 3D geometry, rig animation, procedural environment and synthesized audio are local to this project.
+## Building Timber
+
+From the repository root with Blender 4.3 and Node installed, run the following commands in order.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/sculpt.py
+npm run export:wolf
+blender --background --factory-startup --python-exit-code 1 --python scripts/sculpt.py -- --project
+```
+
+1. The first Blender pass evaluates the subdivision surfaces for 34 moving parts and writes `art/sculpt.json.gz`. Edit the profiles in `scripts/sculpt.py` to change those surfaces.
+2. The exporter adds joints, mechanical parts and animations. It writes the full GLB here and two compressed, geometry-only versions in `site/assets`. The runtime maps their mesh names onto the same joint hierarchy and uses `_POWER` for the timed lamps.
+3. The last pass imports the animated GLB and creates `art/timber.blend` with constrained bones and rigid meshes. Back up direct edits to the Blender project before rebuilding. This export is one-way.
+
+The images in [stills](stills) are frames captured from the WebGL renderer. The concept paintings remain separate. To render an updated copy of the archived movie, install the browser test dependencies and FFmpeg, then run `npm run render:opening`.

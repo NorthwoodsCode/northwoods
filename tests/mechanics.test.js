@@ -20,7 +20,7 @@ test('steering to each gate works independently of tick size',()=>{
       while(run.visited===i)advanceRun(run,Math.min(step,gateAt(i)-run.time+.000001));
       assert.equal(run.last.hit,true);
     });
-    assert.equal(run.score,6);
+    assert.equal(run.score,lanes.length);assert.equal(run.discovery,true);
   }
 });
 
@@ -124,3 +124,74 @@ test('camera parallax keeps left and right targets on the correct side of the ru
     }
   }
 });
+test('jump and duck prompts reward timing and assist missed inputs',async()=>{
+  const {crossings,maneuver,obstaclePose}=await import('../site/lib/mechanics.js');
+  assert.equal(duration,48);
+  for(const manual of [true,false]){
+    const run=startRun();
+    for(const c of crossings){
+      assert.equal(maneuver(run,c.action),false);
+      advanceRun(run,c.time-run.time-.75);
+      assert.equal(maneuver(run,c.action==='jump'?'duck':'jump'),false);
+      if(manual)assert.equal(maneuver(run,c.action),true);
+      advanceRun(run,.75);
+      assert.equal(obstaclePose(run)[c.action],1);
+    }
+    assert.equal(advanceRun(run,200),true);
+    assert.equal(run.damage,manual?0:4);
+    assert.equal(run.cleared,manual?4:0);
+  }
+});
+
+test('planted pads stay on the same patch of ice during lane changes',async()=>{
+  const {racePose}=await import('../site/lib/motion.js');
+  const w=createWolf(false,true),run=startRun();
+  let contacts=0;
+  for(const lane of [1,0,-1,1]){
+    advanceRun(run,.4);run.lane=lane;
+    for(let j=0;j<240;j++){
+      advanceRun(run,1/240);
+      racePose(w,run);
+      for(const leg of w.limbs)if(leg.lock){
+        const {point,time}=leg.lock,p=leg.foot.getWorldPosition(w.root.position.clone());
+        assert.ok(Math.abs(point.x-p.x)<.03);
+        assert.ok(Math.abs(p.z-point.z-10*(run.time-time))<.03);
+        assert.ok(Math.abs(point.y-p.y)<.04);
+        contacts++;
+      }
+    }
+  }
+  assert.ok(contacts>500);
+});
+
+test('both compressed meshes match the rig and retain powered surfaces',async()=>{
+  const {gunzipSync}=await import('node:zlib');
+  const {readFileSync}=await import('node:fs');
+  const {decodeModel}=await import('../site/lib/model.js');
+  let count=Infinity;
+  for(const lite of [false,true]){
+    const bytes=gunzipSync(readFileSync('site/assets/timber'+(lite?'-lite':'')+'.glb.gz'));
+    const model=decodeModel(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+    const rig=createWolf(true,lite,model);
+    assert.equal(model.size,41);assert.equal(rig.pins.length,7);
+    let triangles=0,powered=0;
+    for(const part of model.values()){
+      triangles+=part.index.count/3;
+      if(part.attributes.lamp.array.some(v=>v>0))powered++;
+      assert.ok(part.index.array.every(i=>i<part.attributes.position.count));
+    }
+    assert.ok(triangles>30000&&triangles<count);
+    assert.ok(powered>6);
+    count=triangles;
+  }
+});
+
+test('only adaptive quality changes during a slow frame sequence',async()=>{
+  const {graphics}=await import('../site/lib/quality.js');
+  const auto=graphics('Auto',true),fixed=graphics('Ultra',true);
+  for(let t=50;t<=2150;t+=80){
+    auto.sample(t,true);fixed.sample(t,true);
+  }
+  assert.equal(auto.label,'Potato');assert.equal(fixed.label,'Ultra');
+  assert.ok(auto.fps>10&&auto.fps<15);
+})

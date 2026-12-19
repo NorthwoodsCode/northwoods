@@ -1,10 +1,12 @@
-// Dependency-free glTF 2.0 export of the rigid hierarchy. The runtime builds
-// the mesh procedurally, so browsers never download this interchange file.
-import {writeFileSync} from 'node:fs';
+// Combine Blender's evaluated subdivision surfaces with the moving machinery.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {createWolf} from '../site/lib/wolf.js';
 import {openingLength,ease} from '../site/lib/motion.js';
 
-const rig=createWolf();
+const web=process.argv.includes('--web'),lite=process.argv.includes('--lite');
+const sculpt=JSON.parse(gunzipSync(readFileSync('art/sculpt.json.gz')));
+const rig=createWolf(true,lite,null,sculpt);
 const gltf={
   asset:{version:'2.0',generator:'Northwoods / Timber'},
   scene:0,scenes:[{nodes:[0]}],nodes:[],meshes:[],animations:[],
@@ -51,6 +53,7 @@ function mesh(node){
     NORMAL:accessor(a.normal.array,'VEC3',false,34962),
     COLOR_0:accessor(colors,'VEC4',false,34962)
   };
+  if(web)attributes._POWER=accessor(a.lamp.array,'SCALAR',false,34962);
   const faces=[[],[]];
   for(let i=0;i<index.count;i+=3){
     const material=Number(a.lamp.getX(index.array[i])>0);
@@ -97,10 +100,13 @@ function clip(name,length,pose){
   }
   gltf.animations.push({name,channels,samplers});
 }
+if(!web){
 clip('Awakening',openingLength,t=>rig.pose(t,0,0,0,t));
 clip('Gallop',Math.PI/5,t=>rig.pose(t>=Math.PI/5-1e-6?0:t,1));
 clip('Under the armor',2.4,t=>rig.pose(0,0,.68*ease(0,1,t)*(1-ease(1.4,2.4,t))));
 
+clip('Flight',2,t=>rig.pose(0,0,.78*ease(.48,1.8,t),ease(0,.48,t)));
+}else delete gltf.animations;
 gltf.buffers.push({byteLength:size});
 const json=Buffer.from(JSON.stringify(gltf));
 const header=Buffer.alloc(20),bin=Buffer.alloc(8),pad=Buffer.alloc((4-json.length%4)%4,32);
@@ -109,5 +115,7 @@ header.writeUInt32LE(28+json.length+pad.length+size,8);
 header.writeUInt32LE(json.length+pad.length,12);header.write('JSON',16);
 bin.writeUInt32LE(size);bin.write('BIN\0',4);
 const file=Buffer.concat([header,json,pad,bin,...chunks]);
-writeFileSync('art/timber.glb',file);
-console.log('Saved art/timber.glb',file.length,'bytes,',gltf.meshes.length,'moving parts,',gltf.animations.map(a=>a.name));
+const path=web?'site/assets/timber'+(lite?'-lite':'')+'.glb.gz':'art/timber.glb';
+const output=web?gzipSync(file,{level:9}):file;
+writeFileSync(path,output);
+console.log(path,output.length,'bytes,',gltf.meshes.length,'moving parts');

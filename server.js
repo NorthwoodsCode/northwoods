@@ -5,7 +5,7 @@ import {extname} from 'node:path';
 import {validCall} from './site/lib/mechanics.js';
 
 const root=fileURLToPath(new URL('site/',import.meta.url));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.woff2':'font/woff2','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
+const types={'.gz':'application/gzip','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.woff2':'font/woff2','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
 
 // Single-process, ephemeral room relay. A static host serves the same site
 // without the marker, and the client uses BroadcastChannel instead.

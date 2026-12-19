@@ -1,0 +1,162 @@
+"""Blender 4.3 in background mode. Coordinates are local to the runtime joints."""
+import bpy, bmesh, gzip, json, math, sys
+from mathutils import Vector
+from pathlib import Path
+from math import sin, cos, pi
+
+root = Path(__file__).resolve().parents[1]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version = 0
+
+def project():
+    # Preserve the four animation clips as NLA tracks. A bone copies each
+    # rigid pivot, so editors can attach extra geometry to the skeleton.
+    bpy.context.scene.render.fps = 30
+    bpy.ops.import_scene.gltf(filepath=str(root/'art/timber.glb'))
+    pivots = [o for o in bpy.context.scene.objects if o.type == 'EMPTY']
+    arm = bpy.data.armatures.new("Timber")
+    rig = bpy.data.objects.new("Timber skeleton", arm)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    for pivot in pivots:
+        bone = arm.edit_bones.new(pivot.name)
+        bone.head = pivot.matrix_world.translation
+        bone.tail = pivot.matrix_world @ Vector((.09,0,0))
+    for pivot in pivots:
+        if pivot.parent in pivots:
+            arm.edit_bones[pivot.name].parent = arm.edit_bones[pivot.parent.name]
+    bpy.ops.object.mode_set(mode='POSE')
+    for p in pivots:
+        constraint = rig.pose.bones[p.name].constraints.new('COPY_TRANSFORMS')
+        constraint.target = p
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # The armature drives the original rigid meshes through bone parenting.
+    bpy.context.view_layer.update()
+    for o in list(bpy.context.scene.objects):
+        if o.type == 'MESH' and o.parent in pivots:
+            p = o.parent
+            m = o.matrix_world.copy()
+            o.parent, o.parent_type, o.parent_bone = rig, 'BONE', p.name
+            o.matrix_world = m
+    bpy.context.scene.frame_end = 258
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/timber.blend'), compress=True)
+
+parts = {}
+def loft(joint, rings, tint, n=10, upright=False, sharp=False):
+    # Five parameters per section: along-axis coordinate, two offsets and
+    # two radii. A flattened underside and raised keel form a folded plate.
+    points, faces = [], []
+    for k,(x,y,z,h,w) in enumerate(rings):
+        for i in range(n):
+            a = i*2*pi/n
+            height=cos(a)
+            if sharp:
+                height = 1.45 if i==0 else height*(.32 if height<0 else .83)
+            vx,vy,vz=x,y+h*height,z+w*sin(a)
+            points.append((vy,-vx,vz) if upright else (vx,vy,vz))
+            if k:
+                left,right=k*n+i,k*n+(i+1)%n
+                faces.append((left-n,right-n,right,left))
+    faces += [list(reversed(range(n))),list(range(len(points)-n,len(points)))]
+    mesh=bpy.data.meshes.new(joint)
+    mesh.from_pydata(points,[],faces)
+    mesh.update()
+    obj=bpy.data.objects.new(joint,mesh)
+    bpy.context.collection.objects.link(obj)
+    mod=obj.modifiers.new('Milled radius','SUBSURF')
+    mod.levels=1
+    mod.render_levels=1
+    parts.setdefault(joint,[]).append((obj,tint))
+
+def sculpt():
+    dark,graphite,steel,bright=0x19232e,0x384555,0x55687c,0x96aabe
+    # Domed nasal bridge, broad muzzle and lower jaw.
+    loft('Skull',[(-.21,.19,0,.19,.254),(.04,.185,0,.242,.298),
+          (.22,.166,0,.163,.208),(.36,.066,0,.116,.183),
+          (.55,-.039,0,.185,.188),(.704,-.082,0,.144,.158),
+          (.754,-.083,0,.12,.134)],graphite,16)
+    loft('Skull',[(.684,-.08,0,.1,.135),(.74,-.058,0,.112,.17),
+          (.81,-.046,0,.111,.155),(.857,-.046,0,.086,.124),
+          (.876,-.053,0,.046,.068)],dark,16)
+    loft('Mandible',[(.062,-.085,0,.113,.21),(.27,-.112,0,.115,.196),
+          (.47,-.085,0,.11,.173),(.69,-.065,0,.095,.14),
+          (.778,-.047,0,.052,.123)],graphite,12)
+    # Swept scapular shields and haunches. The arcs leave a circular
+    # recess for the exposed rotor on each shoulder.
+    for s in (-1,1):
+        for k in range(5):
+            t=k/4
+            loft('Skull',[(x,y-.075*k,s*z,h,w) for x,y,z,h,w in [
+                (-.52+.18*t,.27-.31*t,.477,.004,.004),
+                (-.32,.31-.23*t,.456,.061,.047),
+                (-.08,.247-.123*t,.411,.099,.085),
+                (.13,.155-.042*t,.338,.081,.068),(.205,.135,.287,.017,.029)]],
+                [steel,graphite,steel,graphite,dark][k],8,sharp=True)
+        for front in (True,False):
+            base=('Fore' if front else 'Hind')+str(s)+' '
+            width=.218 if front else .275
+            loft(base+'motor',[(-.154,0,.02*s,.149,.088),(.047,0,0,width,.136),
+                 (.25,.013,.025*s,width*1.07,.18),(.38,.031,.031*s,width,.159),
+                 (.54,-.012,.01*s,.14,.142),(.65,-.043,0,.103,.10)],
+                 graphite,14,True)
+            for k in range(3):
+                x=-.16+k*.126
+                loft(base+'motor',[(.168,x,.12*s,.076,.037),(.246,x+.047,.166*s,.11,.063),
+                     (.35,x+.068,.194*s,.119,.056),(.45,x+.05,.183*s,.082,.051),
+                     (.593,x-.076,.128*s,.039,.017),(.653,x-.14,.111*s,.005,.005)],
+                     [graphite,steel,graphite][k],8,True,True)
+            loft(base+'knee',[(.025,0,-.026*s,.094,.108),(.12,-.017,-.041*s,.137,.099),
+                 (.28,-.01,-.045*s,.109,.085),(.41,0,-.025*s,.082,.064),(.58,0,0,.062,.061)],
+                 graphite,10,True)
+            loft(base+'ankle',[(.036,0,0,.095,.075),(.097,0,.018*s,.115,.108),
+                 (.193,.035,.035*s,.119,.082),(.297,.073,.018*s,.084,.087)],steel,10,True)
+            for toe in (-1,0,1):
+                z=toe*.106
+                loft(base+'paw',[(.014,.026,z*.56,.058,.061),(.09,.023,z*.89,.106,.072),
+                     (.20,.003,z,.11,.064),(.27,-.012,z,.084,.056),(.292,-.021,z,.046,.045)],graphite,8)
+                loft(base+'paw',[(.223,-.012,z,.04,.028),(.266,.013,z,.047,.036),
+                     (.328,.002,z,.035,.026),(.36,-.046,z,.024,.019),
+                     (.367,-.106,z,.003,.003)],bright,8)
+        for k in range(4):
+            x=.04+.205*k
+            loft('Cervical pivot',[(x-.62,.18+.49*x,.57*s,.007,.006),
+                (x-.45,.305+.49*x,.53*s,.085,.074),
+                (x-.22,.35+.49*x,.405*s,.154,.12),
+                (x,.278+.49*x,.24*s,.154,.138),(x+.128,.22+.49*x,.208*s,.082,.073)],
+                steel if k%2 else graphite,10,sharp=True)
+    for k in range(8):
+        w=.355+.1*cos((k-6)*.93)
+        loft('Vertebra '+str(k),[(-.372,.314,0,.012,w*.46),(-.316,.3,0,.089,w*.96),
+             (-.198,.255,0,.128,w*1.19),(.029,.156,0,.165,w*1.16),
+             (.146,.101,0,.09,w*.861)],steel if k%2 else graphite,14,sharp=True)
+    for k in range(7):
+        r=(.12,.17,.205,.213,.187,.14,.081)[k]
+        loft('Tail '+str(k),[(-.412,.041,0,r*.59,r*.52),(-.235,.023,0,r*1.28,r*1.12),
+             (-.11,0,0,r*1.3,r*1.22),(.02,0,0,r*.99,r*.92)],graphite,10)
+    bpy.context.view_layer.update()
+    graph=bpy.context.evaluated_depsgraph_get()
+    data={}
+    for joint,items in parts.items():
+        pos,norm,col,idx=[],[],[],[]
+        for obj,tint in items:
+            m=obj.evaluated_get(graph).data
+            m.calc_loop_triangles()
+            start=len(pos)//3
+            for vert in m.vertices:
+                pos.extend(round(v,6) for v in vert.co)
+                norm.extend(round(v,6) for v in vert.normal)
+                col.append(tint)
+            for tri in m.loop_triangles:
+                idx.extend(start+v for v in tri.vertices)
+        data[joint]=[pos,norm,col,idx]
+    packed=json.dumps(data,separators=(',',':')).encode()
+    (root/'art/sculpt.json.gz').write_bytes(gzip.compress(packed,mtime=0))
+    print('Sculpted',len(parts),'groups',sum(len(a[3])//3 for a in data.values()),'triangles')
+
+if '--project' in sys.argv:
+    project()
+else:
+    sculpt()
