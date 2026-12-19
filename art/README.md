@@ -45,7 +45,7 @@ npm run export:wolf
 blender --background --factory-startup --python-exit-code 1 --python scripts/sculpt.py -- --project
 ```
 
-1. The first Blender pass evaluates the subdivision surfaces for 34 moving parts and writes `art/sculpt.json.gz`. Edit the profiles in `scripts/sculpt.py` to change those surfaces.
+1. The first Blender pass evaluates the subdivision surfaces for 36 moving parts and writes `art/sculpt.json.gz`. Edit the profiles in `scripts/sculpt.py` to change those surfaces.
 2. The exporter adds joints, mechanical parts and animations. It writes the full GLB here and two compressed, geometry-only versions in `site/assets`. The runtime maps their mesh names onto the same joint hierarchy and uses `_POWER` for the timed lamps.
 3. The last pass imports the animated GLB and creates `art/timber.blend` with constrained bones and rigid meshes. Back up direct edits to the Blender project before rebuilding. This export is one-way.
 

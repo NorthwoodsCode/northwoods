@@ -1,7 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
-import {chaseShot,flightRadius,openingShot,createEffects,pawSpray} from './cinema.js';
+import {chaseShot,submergedShot,flightRadius,openingShot,createEffects,pawSpray} from './cinema.js';
 import {loadModel} from './model.js';
 import {graphics} from './quality.js';
+import {pressureMarks,fractureGlass,spray} from './ice.js';
+import {winterCoat} from './coat.js';
 import {optics} from './optics.js';
 import {companions} from './trail.js';
 import {bodyScale,ease,openingLength,racePose} from './motion.js';
@@ -18,7 +20,7 @@ function random() {
 
 // A split across the lake. The jagged rims open in world space and shed
 // fragments as the wolf takes off. Its progress is tied to simulation time.
-function fracture(route,maps){
+function fracture(route,maps,low){
   const split=new T.Group();route.add(split);
   const edge=Array.from({length:137},(_,i)=>({
     x:i*.125-8.5,z:.23*Math.sin(i*.27)+.22*Math.cos(i*.39)
@@ -49,7 +51,8 @@ function fracture(route,maps){
         float wave=texture2D(ice,p*vec2(.28,1.3)+age*.075).g;
         float foam=texture2D(ice,p*vec2(2.,3.)+vec2(0.,wave)).g;
         float glint=smoothstep(.25,.41,wave)*(.1+foam*2.);
-        vec3 water=vec3(.016,.051,.083)+vec3(.31,.57,.76)*(glint+wave*.38);
+        vec3 water=vec3(.022,.067,.091)+vec3(.36,.61,.76)*(glint+wave*.63);
+        water+=vec3(.38,.71,.82)*smoothstep(.23,.42,foam)*(.4+wave)*smoothstep(.58,1.17,age);
         float wall=exp(-d*6.)*(.67+wave*2.7);
         water+=vec3(.14,.33,.46)*wall;
         water+=vec3(.68,.88,1.)*exp(-d*24.)*(.11+foam*2.);
@@ -65,23 +68,45 @@ function fracture(route,maps){
       p.setXYZ(i*2+1,x,-.71,z+(side?.13:-.13));
     });
     shell.computeVertexNormals();
-    const wall=new T.Mesh(shell,new T.MeshStandardMaterial({side:T.DoubleSide,color:0xb3ddef,roughness:.33,map:maps.lake,emissive:0x0e2b3b}));
+    const wall=new T.Mesh(shell,new T.ShaderMaterial({
+      uniforms:{ice:{value:maps.lake},grains:{value:maps.inclusions}},side:T.DoubleSide,
+      vertexShader:`
+        varying vec2 st;
+        void main(){
+          st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform sampler2D ice,grains;
+        varying vec2 st;
+        void main(){
+          float haze=texture2D(ice,st*vec2(.46,.21)).r;
+          vec3 air=texture2D(grains,st*vec2(.46,.32)).rgb;
+          float striation=.06*sin(st.y*42.+haze*10.);
+          float a=exp(-st.y*2.)*(.22+haze*1.4+air.r+air.g*.7+striation);
+          gl_FragColor=vec4(vec3(.027,.095,.153)+vec3(.52,.83,1.)*a,1.);
+        }`
+    }));
     split.add(wall);return wall;
   });
   const chips=Array.from({length:390},(_,i)=>({
     origin:edge[i%edge.length],velocity:random()*5.8+1.8,
     size:.012+random()**3*.168,delay:random()*.41,drift:random()-.5
   }));
-  const shards=new T.MeshStandardMaterial({
-    color:0xbad8e9,emissive:0x375879,map:maps.lake,roughness:.13,transparent:true,opacity:.68,flatShading:true
-  });
-  const pieces=new T.InstancedMesh(new T.IcosahedronGeometry(1),shards,chips.length);
+  const shards=fractureGlass(maps);
+  const chip=new T.IcosahedronGeometry(1);
+  const points=chip.attributes.position;
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i),y=points.getY(i);
+    points.setXYZ(i,x*(1.+y*.57),y,points.getZ(i)*(.88-.46*x));
+  }
+  const pieces=new T.InstancedMesh(chip,shards,chips.length);
   pieces.frustumCulled=false;split.add(pieces);
-  const m=new T.Object3D();
+  const m=new T.Object3D(),splash=spray(split,low);
   return run=>{
     const t=run.time-duration+1.45;
     split.visible=t>0;
     if(t<=0)return;
+    splash(t);
     const width=clamp(t*4.5,.01,6.1);
     water.uniforms.gap.value=width;water.uniforms.age.value=t;
     split.position.z=(t-1)*10;
@@ -94,7 +119,7 @@ function fracture(route,maps){
       m.rotation.set(i+u*6,u*3,i*3);
       const dx=Math.abs(m.position.x-run.position*3.1);
       const r=y>0?size*.68*(1-.85*ease(1.7,3.15,dx)):0;
-      m.scale.set(r*1.7,r*.46,r*.84);
+      m.scale.set(r*(1.12+size*3.6),r*(.17+.04*(i%9)),r*(.47+.06*(i%10)));
       m.updateMatrix();pieces.setMatrixAt(i,m.matrix);
     });
     pieces.instanceMatrix.needsUpdate=band.needsUpdate=true;
@@ -106,7 +131,8 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   const route=new T.Group();scene.add(route);
   const runner=software?createWolf(false,true):null;
   if(runner)scene.add(runner.root);
-  const crack=fracture(route,maps),powder=pawSpray(route,wolf);
+  const marks=pressureMarks(route,wolf,software);
+  const crack=fracture(route,maps,software),powder=pawSpray(route,wolf);
   const lens=optics(renderer,scene,quality);
   const pack=companions(route,maps,software,lens.sun);
   const landscape=wilderness(route,maps,renderer,scene,software,quality,lens.sun);
@@ -114,6 +140,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     if(!rig)continue;
     rig.finish.horizon.value=maps.horizon;
     rig.finish.metal.value=maps.alloy;
+    rig.finish.machining.value=maps.machining;
     Object.assign(rig.finish,lens.sun);
   }
   // Reject hidden layers of the interleaved collar and cheek plates before
@@ -125,6 +152,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     const prepass=new T.Mesh(part.geometry,depth);
     prepass.renderOrder=-10;part.add(prepass);
   }
+  const coat=winterCoat(wolf,lens.sun,software);
   const disk=document.createElement('canvas');disk.width=disk.height=128;
   const brush=disk.getContext('2d'),fade=brush.createRadialGradient(64,64,2,64,64,64);
   fade.addColorStop(0,'#ffffff');fade.addColorStop(.46,'#ffffffa8');fade.addColorStop(1,'#ffffff00');
@@ -175,12 +203,13 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
         wolf.limbs[i].foot.getWorldPosition(pad.position);
         pad.visible=pad.position.y<.22;pad.position.y=.011;pad.position.z-=.06;
       });
-      crack(run);powder(run.time,canvas.height,reduce);
+      marks(run);crack(run);powder(run.time,canvas.height,reduce);
       shadow.position.set(run.position*3.1,.02,0);
+      coat.update(opening??run.time,reduce?0:run.time?1.6+run.wind:run.wind);
       lens.shadow(route,grid,wolf.root.position.x);
       if(route.visible){pack(run);landscape(camera,run,opening);}
       const focus=opening===null?0:camera.position.distanceTo(wolf.eyes[0].iris.getWorldPosition(new T.Vector3()));
-      lens.draw(camera,vision&&!reduce?(run.time*19)%42:focus,vision);
+      lens.draw(camera,vision&&!reduce?(run.time*19)%42:focus,vision,route.visible);
     }
   };
 }
@@ -306,6 +335,11 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         }
         const focus=openingShot(wolf,camera,opening??openingLength);
         if(q>0)chaseShot(camera,focus,run,q,bank,reduce);
+        // No input targets remain after the final signal. Keep the
+        // accessible, first-person and photo cameras uninterrupted.
+        const until=duration-run.time;
+        if(!vision&&!reduce&&gl&&!quality.light&&until<2.74&&until>1.39)
+          submergedShot(camera,run,(2.74-until)/1.35);
         if(vision){
           camera.fov=a<.8?88:74;
           camera.position.set(x,1.28+wolf.root.position.y+(reduce?0:.035*Math.sin(run.time*14)),0);

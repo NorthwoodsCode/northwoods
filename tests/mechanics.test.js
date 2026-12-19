@@ -195,3 +195,60 @@ test('only adaptive quality changes during a slow frame sequence',async()=>{
   assert.equal(auto.label,'Potato');assert.equal(fixed.label,'Ultra');
   assert.ok(auto.fps>10&&auto.fps<15);
 })
+test('the under-ice camera keeps the running wolf in view',async()=>{
+  const {submergedShot}=await import('../site/lib/cinema.js');
+  const {PerspectiveCamera,Vector3}=await import('../site/vendor/three.module.min.js');
+  for(const aspect of [.462,1,1.78]){
+    const camera=new PerspectiveCamera(48,aspect,.023,150);
+    for(const position of [-1,0,1])for(const u of [0,.25,.5,.75,1]){
+      submergedShot(camera,{position},u);
+      camera.updateProjectionMatrix();camera.updateMatrixWorld();
+      assert.ok(camera.position.y<-.61);
+      for(const z of [-1.5,0,1.27]){
+        const p=new Vector3(position*3.1,.8,z).project(camera);
+        assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1&&p.z<1);
+      }
+    }
+  }
+});
+
+test('runtime snow and fibers attach to the rig with bounded detail',async()=>{
+  const {gunzipSync}=await import('node:zlib');
+  const {readFileSync}=await import('node:fs');
+  const {decodeModel}=await import('../site/lib/model.js');
+  const {winterCoat}=await import('../site/lib/coat.js');
+  for(const lite of [false,true]){
+    const bytes=gunzipSync(readFileSync('site/assets/timber'+(lite?'-lite':'')+'.glb.gz'));
+    const model=decodeModel(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+    const wolf=createWolf(true,lite,model);
+    const {flakes,fibers,update}=winterCoat(wolf,{},lite);
+    assert.ok(flakes>500&&fibers>800);
+    assert.ok(flakes*4+fibers*3<(lite?13000:95000));
+    update(1.5,.3);
+    let count=0;
+    wolf.root.traverse(m=>{
+      if(m.name!=='Surface detail')return;
+      count+=m.geometry.attributes.position.count;
+      assert.equal(m.material.uniforms.snow,wolf.finish.snow);
+      assert.ok(m.geometry.attributes.offset.array.every(Number.isFinite));
+    });
+    assert.equal(count,(flakes*4+fibers*3)*3);
+  }
+});
+
+test('pressure marks freeze with the run and clear on restart',async()=>{
+  const {pressureMarks}=await import('../site/lib/ice.js');
+  const {Group}=await import('../site/vendor/three.module.min.js');
+  const {racePose}=await import('../site/lib/motion.js');
+  const wolf=createWolf(false,true),route=new Group(),run=startRun();
+  const update=pressureMarks(route,wolf,true);
+  for(let frame=0;frame<66;frame++){
+    advanceRun(run,1/60);racePose(wolf,run);update(run);
+  }
+  const marks=route.children[0];
+  assert.ok(marks.count>1&&marks.count<=10);
+  const saved=marks.instanceMatrix.array.slice();
+  update(run);assert.deepEqual(marks.instanceMatrix.array,saved);
+  const fresh=startRun();racePose(wolf,fresh);update(fresh);
+  assert.equal(marks.count,0);
+});

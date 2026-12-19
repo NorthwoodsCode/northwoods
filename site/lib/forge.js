@@ -1,5 +1,5 @@
 import {shade,shadowUniforms} from './optics.js';
-import {environment} from './wilderness.js';
+import {environment} from './environment.js';
 import * as T from '../vendor/three.module.min.js';
 
 // Mesh construction stays in the local frame of each joint. Hundreds of screws,
@@ -21,7 +21,7 @@ function finish(lite){
   texture.generateMipmaps=true;texture.needsUpdate=true;
   return new T.ShaderMaterial({
     defines:lite?{LITE:1}:{},
-    uniforms:{...shadowUniforms(),snow:{value:1},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},signal:{value:new T.Vector2(0,-100)}},
+    uniforms:{...shadowUniforms(),snow:{value:1},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},machining:{value:null},signal:{value:new T.Vector2(0,-100)}},
     vertexShader:`
       attribute vec3 alloy;
       attribute float lamp;
@@ -39,7 +39,7 @@ function finish(lite){
     fragmentShader:`
       ${environment}
       ${shade}
-      uniform sampler2D grain,metal;
+      uniform sampler2D grain,metal,machining;
       uniform float snow,damage,health;
       // Trowbridge-Reitz microfacets with Smith visibility and Schlick Fresnel.
       vec3 specular(vec3 n,vec3 v,vec3 l,vec3 f0,float rough){
@@ -61,6 +61,8 @@ function finish(lite){
         // the material into long streaks along the brow and upper spine.
         vec2 uv=local.xy+vec2(.53,-.88)*local.z;
         vec2 crossGrain=local.xz+vec2(-.55,.23)*local.y;
+        vec3 scoring=texture2D(machining,uv*vec2(1.67,2.6)).rgb;
+        float scoringMask=smoothstep(.3,.65,scoring.b);
         #ifdef LITE
         vec3 N=normalize(normalW);
         vec3 V=normalize(cameraPosition-world);
@@ -73,7 +75,8 @@ function finish(lite){
         float key=max(0.,dot(R,vec3(.48,.69,-.53)));
         key*=key;key*=key;key*=key;key*=key;
         vec3 col=tint*(.4+sky*.52+scrape*1.56)+env*(.05+tint*.25+key*.9+grazing*grazing*sky*.68);
-        col+=smoothstep(.37,.55,grainY)*sky*.29*snow;
+        col+=smoothstep(.3,.46,grainY)*sky*.45*snow;
+        col+=scoringMask*vec3(.18,.17,.16);
         #else
         vec3 dust=texture2D(grain,uv*1.7).xyz;
         float grainY=mix(texture2D(metal,uv*vec2(.91,1.48)).r,
@@ -81,29 +84,34 @@ function finish(lite){
         float chips=texture2D(metal,uv*.29).g;
         dust=mix(dust,texture2D(grain,crossGrain*1.12).xyz,.54);
         float wear=texture2D(grain,crossGrain*.39).g;
-        float roughness=clamp(.45+.48*(.31-grainY)+.26*(wear-.5),.12,.65);
+        float copper=smoothstep(.045,.24,tint.r-tint.b);
+        float dark=1.-smoothstep(.053,.186,max(tint.b,tint.r));
+        float roughness=clamp(.37+.55*(.29-grainY)+.24*(wear-.5)+.22*dark-.106*scoringMask,.175,.78);
         vec3 axis=normalize(normalW);
         vec3 dx=dFdx(world),dy=dFdy(world);
         vec3 tangent=cross(dy,axis),bitangent=cross(axis,dx);
         float det=dot(dx,tangent);
         vec3 bump=sign(det)*(dFdx(grainY)*tangent+dFdy(grainY)*bitangent);
-        vec3 N=normalize(axis-.0009*bump/max(abs(det),.00000001)+.127*(dust-.5));
+        vec3 T=normalize(cross(abs(axis.y)>.92?vec3(0.,0.,1.):vec3(0.,1.,0.),axis));
+        vec3 B=cross(axis,T);
+        vec3 N=normalize(axis-.00032*bump/max(abs(det),.00000001)+.068*(dust-.5)
+          +.46*((scoring.r-.502)*T+(scoring.g-.502)*B));
         vec3 V=normalize(cameraPosition-world);
         vec3 R=reflect(-V,N);
         float grazing=1.-clamp(dot(N,V),0.,1.);
         float rim=grazing*grazing;
         float sky=smoothstep(-.27,.78,N.y);
         float bright=max(tint.r,max(tint.g,tint.b));
-        float shine=(.13+bright*.84)*(.78+grainY*.72);
+        float shine=(.102+bright*.67)*(.86+grainY*.55)*(1.-.61*dark);
         vec3 env=mountains(vec3(R.x,abs(R.y),R.z),roughness*14.);
         env*=mix(.57,.97,smoothstep(-.32,.02,R.y));
         // A cold rim from high behind the animal catches the leading edges
         // of the vanes. A warm reflection sweeps across each passing joint.
         vec3 moon=normalize(vec3(.48,.69,-.56));
-        vec3 silver=vec3(.75,.88,1.);
+        vec3 silver=mix(vec3(.81,.916,1.),vec3(1.,.562,.253),copper);
         env+=silver*pow(max(0.,dot(R,moon)),mix(118.,13.,roughness))*1.95;
         env+=silver*pow(max(0.,dot(R,normalize(vec3(-.48,.72,.5)))),32.)*.76;
-        env+=vec3(.87,.58,.38)*pow(max(0.,dot(R,normalize(vec3(.89,.24,.36)))),57.)*.78;
+        env+=vec3(1.,.572,.239)*pow(max(0.,dot(R,normalize(vec3(-.92,.27,-.23)))),21.)*1.6;
         vec3 light=vec3(signal.x,1.45,signal.y)-world;
         light.x+=light.x>0.?-1.3:1.3;
         env+=vec3(1.,.46,.11)*pow(max(0.,dot(R,normalize(light))),6.)*6./(1.+dot(light,light));
@@ -111,14 +119,21 @@ function finish(lite){
         vec3 col=tint*(.17+.53*sky+.39*max(dot(N,moon),0.))*(.79+scrape);
         col+=env*shine*(mix(vec3(.83),tint,.46)+rim*.75);
         col+=silver*rim*(.046+.48*sky)*(.82+scrape);
-        float frost=smoothstep(.49,.79,wear*.53+dust.r*.47)*smoothstep(.3,.89,N.y);
+        float frost=smoothstep(.463,.691,wear*.49+dust.r*.31+grainY*.35)*smoothstep(.24,.86,N.y);
+        float iceEdge=smoothstep(.66,.96,N.y)*smoothstep(.19,.44,chips);
+        frost=max(frost,iceEdge*.42);
         float ao=clamp(.89+.47*(wear-.4)+.4*scrape,.54,1.);
         float sun=sunlight(world+N*.005);
         vec3 glint=specular(N,V,moon,mix(vec3(.13),tint,.74),max(.275,roughness));
         col*=ao*mix(.58,1.,sun);
-        col+=silver*min(vec3(.92),glint*.32)*sun;
+        col+=silver*min(vec3(1.81),glint*.34)*sun;
+        vec3 fire=normalize(vec3(-.7,.42,-.58));
+        vec3 flash=specular(N,V,fire,vec3(.37),roughness);
+        col+=vec3(1.,.56,.26)*min(vec3(1.2),flash*.79)*(.4+.6*sun);
+        col+=silver*scoringMask*(.14+rim*.35+max(0.,dot(N,moon))*.16);
+        col+=vec3(.23,.11,.04)*smoothstep(.86,1.,grazing)*sun;
         col+=vec3(1.,.4,.09)*specular(N,V,normalize(light),vec3(.22),.48)*1.7/(1.+dot(light,light));
-        col=mix(col,vec3(.78,.89,1.),clamp(frost*(.66+scrape)*snow,0.,.92));
+        col=mix(col,vec3(.78,.89,1.),clamp(frost*(.96+scrape)*snow,0.,.95));
         col+=silver*(.22+wear*.4)*pow(grazing,4.)*(.34+sky);
         col*=.56+.44*smoothstep(.01,.49,world.y);
         #endif
@@ -127,7 +142,7 @@ function finish(lite){
           // Preserve brushed micro-scratches and reflected light on the
           // clear covers even after the underlying lamps have ignited.
           vec3 glow=tint*vec3(1.23,.98,.83)*(.72+grainY+.21*scrape);
-          if(abs(circuit-.14)<.001){
+          if(abs(circuit-.14)<.0004){
             vec2 iris=local.xy/.084;
             float r=length(iris);
             float theta=atan(iris.y,iris.x);
@@ -139,6 +154,25 @@ function finish(lite){
           float alive=health;
 
           col=mix(tint*.095,glow,on*alive)+env*.15;
+        }
+        if(abs(circuit-.143)<.0001){
+          // Curved cornea. Intersect the refracted ray with a recessed iris.
+          vec2 cap=local.xy/vec2(.103,.095);
+          vec3 lensNormal=normalize(vec3(cap*.47,sqrt(max(.001,1.-dot(cap,cap)))));
+          vec2 ray=cap+.29*refract(vec3(0.,0.,-1.),lensNormal,.72).xy;
+          float r=length(ray),phi=atan(ray.y,ray.x);
+          float fibers=texture2D(grain,vec2(phi*.485,r*.042)).g;
+          float iris=exp(-abs(r-.47)*5.)*(.164+.96*fibers+.118*cos(phi*47.+1.42*r)+.14*sin(91.*phi-3.5*r));
+          float pupil=mix(.61,.19,smoothstep(.11,.72,power))+.069*smoothstep(.72,1.1,power);
+          float alive=smoothstep(.12,.43,power)*health;
+          float inner=1.-smoothstep(.58,.9,r);
+          vec3 lens=vec3(1.,.415,.064)*iris*inner*alive*1.83*smoothstep(pupil-.02,pupil+.026,r);
+          lens+=vec3(1.,.66,.22)*exp(-abs(r-pupil-.045)*62.)*alive*1.53;
+          lens*=.68+.32*smoothstep(.0,.34,-cap.y);
+          lens+=vec3(1.,.88,.67)*exp(-240.*dot(cap-vec2(.244,.238),cap-vec2(.244,.238)));
+          float rimLight=pow(1.-max(dot(N,V),0.),3.);
+          col=lens+env*(.065+.61*rimLight)+vec3(.019,.021,.026);
+          col+=vec3(1.,.92,.77)*pow(max(0.,dot(reflect(-V,N),normalize(vec3(-.83,.52,-.22)))),48.)*1.8;
         }
         if(circuit<=0.&&damage>0.){
           float nick=smoothstep(.409,.47,grainY)*smoothstep(.35,.43,abs(sin(local.x*27.+local.y*81.)));

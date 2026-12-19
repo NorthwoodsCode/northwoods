@@ -3,31 +3,19 @@ import {shade} from './optics.js';
 import {spruce,obstacles} from './trail.js';
 import {duration,gateAt,lanes} from './mechanics.js';
 
-// The same distant radiance field is used by the sky and the metal. The
-// treeline in the panorama is 17% from the bottom (WebGL UV convention).
-export const environment=`
-  uniform sampler2D horizon;
-  vec3 mountains(vec3 ray,float blur){
-    vec2 st=vec2(.53+atan(ray.x,-ray.z)/2.12,.178+asin(clamp(ray.y,-1.,1.))*1.18);
-    // Overlap two panorama windows at each side. Never put a reflected
-    // mountain seam behind the wolf during either profile shot.
-    float lon=atan(ray.x,-ray.z);
-    float side=abs(lon);
-    float v=clamp(st.y,.156,.995);
-    vec3 sky=textureLod(horizon,vec2(st.x,v),blur).rgb;
-    if(side>.72){
-      vec3 flank=textureLod(horizon,vec2(.5+(side-1.57)*.43,v),blur).rgb;
-      sky=mix(sky,flank,smoothstep(.72,.98,side));
-    }
-    return mix(sky,vec3(.004,.024,.059),smoothstep(.91,1.18,st.y));
-  }`;
+import {environment} from './environment.js';
+import {drift,strata,underside} from './ice.js';
 
 export async function loadTextures(){
   const loader=new T.TextureLoader();
   const maps={};
-  await Promise.all(['horizon','fir','lake','alloy'].map(async key=>{
+  await Promise.all(['horizon','fir','lake','alloy','machining','inclusions'].map(async key=>{
     const map=await loader.loadAsync(new URL('../assets/'+key+'.webp',import.meta.url).href);
     if(key!=='fir')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
+    if(key==='machining'||key==='inclusions'){
+      map.wrapS=map.wrapT=T.RepeatWrapping;
+      map.anisotropy=4;
+    }
     if(key==='lake')map.anisotropy=4;
     maps[key]=map;
   }));
@@ -166,6 +154,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
   }));
   sky.renderOrder=10;route.add(sky);
   const track=new T.Group();route.add(track);
+  const snowPatch=drift(track,maps,sun,low);
   const banks=new T.Group();track.add(banks);
   shore(banks,maps,low,wind);
   const hazards=obstacles(track,maps);
@@ -193,13 +182,14 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=new T.Vector3();
   const uniforms={
-    ...sun,split:{value:new T.Vector2(0,0)},lake:{value:maps.lake},mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},
+    ...sun,inclusions:{value:maps.inclusions},ignition:{value:0},split:{value:new T.Vector2(0,0)},lake:{value:maps.lake},mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},
     distanceRun:{value:0},signal:{value:new T.Vector2()},nextSignal:{value:new T.Vector2()}
   };
   const ice=new T.Mesh(new T.PlaneGeometry(160,160).rotateX(-Math.PI*.5),new T.ShaderMaterial({
     uniforms,vertexShader:vertex,
     fragmentShader:`
       ${shade}
+      ${strata}
       uniform sampler2D lake,mirror;
       uniform vec2 split;
       uniform vec2 resolution,signal,nextSignal;
@@ -227,7 +217,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
         float frost=smoothstep(.17,.46,slab.g+.5*(powder.g-.165));
         vec2 st=gl_FragCoord.xy/resolution;
         st.x=1.-st.x;
-        vec2 scratches=vec2(slab.g-.175,powder.g-.17);
+        vec2 scratches=vec2(slab.g-.175,powder.g-.17)*.71;
         st+=scratches*vec2(.052,.23);
         vec2 smear=vec2(.001,.003+.023*frost);
         vec3 reflected=texture2D(mirror,st).rgb*.46;
@@ -237,6 +227,11 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
         deep*=.84+(powder.g-.1)*2.;
         vec3 surface=mix(deep,reflected*vec3(.86,.95,1.),fresnel*(1.-.7*frost));
         surface+=vec3(.44,.62,.75)*frost*.55;
+        surface+=strata(p,view,scratches,frost);
+        vec3 fine=normalize(vec3(.28*scratches.x,1.,.31*scratches.y));
+        vec3 ray=reflect(-view,fine);
+        float key=pow(max(0.,dot(ray,normalize(vec3(.77,.22,.58)))),67.);
+        surface+=vec3(.54,.77,1.)*key*(.24+slab.r+.4*frost);
         float amber=spill(signal,view)+spill(nextSignal,view);
         surface+=vec3(1.,.42,.078)*amber*clamp(.21+scratches.x*3.,.1,.6);
         float mist=smoothstep(18.,82.,length(cameraPosition-point));
@@ -246,15 +241,21 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
         float fissure=abs(seam+max(.0,split.y)*.5+.23*sin(point.x*13.+powder.g*6.));
         float reach=clamp(front*12.-abs(point.x),0.,1.);
         surface+=vec3(.29,.69,1.)*reach*exp(-fissure*18.);
+        float edgeDistance=min(abs(seam),abs(seam+split.y));
+        float breaking=texture2D(inclusions,p*vec2(.153,.44)).r*front;
+        surface+=vec3(.42,.84,1.)*exp(-edgeDistance*1.61)*(breaking+front*.19);
         if(texel>0.)surface*=sunlight(point);
         gl_FragColor=vec4(surface,1.);
       }`
   }));
   ice.position.z=-44;route.add(ice);
+  const ceiling=underside(route,uniforms);
   const draw=(camera,run,opening)=>{
     const show=opening===null;
     focus.value=show?0:4.8*(1.-T.MathUtils.smoothstep(opening,1.6,5.4));
     const travel=run.time*10;
+    snowPatch(travel);
+    uniforms.ignition.value=show?0:T.MathUtils.smoothstep(opening,.13,.61);
     haze.uniforms.clock.value=run.time;
     wind.value.set(run.time+run.wind*7,.37+.39*run.wind+.32*Math.sin(run.time*.23));
     hazards(travel);
@@ -269,13 +270,20 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
     // Reflect the camera through Y=0. Inverting its up vector also reverses
     // the horizontal axis, undone when sampling the target on the lake.
     renderer.getDrawingBufferSize(uniforms.resolution.value);
-    const {x,y}=uniforms.resolution.value,scale=quality.reflection;
+    const below=camera.position.y<0;
+    const {x,y}=uniforms.resolution.value,scale=below?.94:quality.reflection;
     reflection.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
     mirror.copy(camera);mirror.position.y*=-1;
     camera.getWorldDirection(toward);toward.y*=-1;
     mirror.up.set(0,-1,0);mirror.lookAt(toward.add(mirror.position));
     for(const part of banks.children)part.visible=Math.abs(part.userData.center+travel)<(low?55:86);
-    ice.visible=false;
+    ice.visible=ceiling.visible=false;
+    if(below){
+      renderer.setRenderTarget(reflection);
+      renderer.render(scene,camera);
+      renderer.setRenderTarget(null);ceiling.visible=true;
+      return;
+    }
     // In software WebGL the clear ice becomes a frosted sky reflection.
     // Keep the two lamps but avoid drawing the entire rig and forest twice.
     if(low)for(const obj of scene.children)if(obj.isGroup&&obj!==route){

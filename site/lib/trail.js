@@ -105,7 +105,7 @@ export function companions(route,maps,light,sun){
   const pack=[-1,1,0].map((side,i)=>{
     const wolf=createWolf(false,true);
     route.add(wolf.root);
-    wolf.finish.horizon.value=maps.horizon;wolf.finish.metal.value=maps.alloy;
+    wolf.finish.horizon.value=maps.horizon;wolf.finish.metal.value=maps.alloy;wolf.finish.machining.value=maps.machining;
     Object.assign(wolf.finish,sun);
     wolf.root.scale.setScalar(.61-i*.02);
     wolf.root.rotation.y=Math.PI/2;

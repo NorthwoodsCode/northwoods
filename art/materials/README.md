@@ -26,3 +26,13 @@ ffmpeg -i art/materials/alloy.png -c:v libwebp -quality 92 -pix_fmt yuv420p site
 ### [Graphite and titanium](alloy.png)
 
 > A square seamless 1:1 tileable photogrammetry albedo texture of one uninterrupted dark gray weathered gunmetal titanium sheet for machined mechanical armor. Macro scan, 35 centimeters square, orthographic perfectly perpendicular flat evenly illuminated. Subtle horizontal anisotropic brushed metallic grain. Hairline silver scratches at varying angles, fine mottled patina, microscopic dark pits from exposure to cold, tiny nicked silver speckles and very fine random etched wear. Intricate understated detail covering the whole field. Predominantly mid-to-dark neutral cool graphite metal gray, very subtle tonal variation. Absolutely flat surface. No composition, no vignette, no banded lighting, no visible light source or highlights, no perspective, no rust or dirt stains, no lines of construction, no edges, no bolts, no holes, no seams, no text, no illustration. A realistic, unbranded photographic material scan that can be repeated across an object.
+## Packed surface maps
+
+Run `node scripts/surfaces.js` from the repository root with FFmpeg installed to rebuild the two lossless WebP files. The script uses seeded geometry and noise. Treat their channels as numerical data, with repeating edges and no sRGB conversion.
+
+| Map | Red | Green | Blue |
+| --- | --- | --- | --- |
+| [machining.webp](../../site/assets/machining.webp) | Horizontal surface slope | Vertical surface slope | Wear and roughness variation |
+| [inclusions.webp](../../site/assets/inclusions.webp) | Branching fracture network | Larger pockets of trapped air | Fine bubbles and granular ice |
+
+The game loads these maps alongside the four original textures when the 3D scene opens. FFmpeg is only needed to regenerate them.

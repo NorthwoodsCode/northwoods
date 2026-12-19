@@ -75,8 +75,8 @@ try {
   assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
   assert.ok(['full','lite'].includes(await page.getAttribute('#world','data-model')));
   const loaded=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>entry.name.split('/').pop()));
-  for(const texture of ['fir','alloy','horizon','lake'])assert.ok(loaded.includes(texture+'.webp'));
-  console.log('WebGL and all four landscape and armor maps loaded');
+  for(const texture of ['fir','alloy','horizon','lake','inclusions','machining'])assert.ok(loaded.includes(texture+'.webp'));
+  console.log('WebGL and all six landscape and armor maps loaded');
   await page.waitForSelector('body.opening');
   await page.waitForSelector('#filmPause[aria-label="Resume awakening"]');
   const progress=await page.getAttribute('#filmProgress','style');

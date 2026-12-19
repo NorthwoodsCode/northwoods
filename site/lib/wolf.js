@@ -170,7 +170,28 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
       blade(head,slate,[.276,.184,.131*s],[-.279,.45,.177*s],[.2,1,s*.4],.091,.054);
       tube(ear,copper,[.118,.045,s*.009],[.045,.308,s*.062],.011,.006);
       tube(ear,amber,[.125,.051,s*.014],[.089,.186,s*.041],.006,.004,.82);
-      bulb(head,0x020407,[.813,-.065,.098*s],[.025,.034,.044]);
+      // Nostrils are recessed behind a rounded lip.
+      bulb(head,0x08090b,[.834,-.061,.144*s],[.043,.028,.018]);
+      cable(head,0x25282d,[[.789,-.055,.161*s],[.812,-.026,.172*s],
+        [.841,-.029,.156*s],[.859,-.061,.138*s],[.846,-.077,.147*s]],.009);
+      cable(head,carbon,[[.711,-.163,.152*s],[.56,-.171,.195*s],
+        [.398,-.159,.225*s],[.244,-.147,.268*s]],.009);
+      for(let j=0;j<4;j++){
+        const x=.419+j*.062,z=(.232-j*.013)*s;
+        tube(head,iron,[x,-.075,z-s*.006],[x,-.075,z+s*.004],.012,.01,0,8);
+        tube(head,brass,[x,-.075,z+s*.004],[x,-.075,z+s*.006],.005,.005,0,6);
+      }
+      // Braided conductors tucked into the recesses between the cheek vanes.
+      for(const y of [.122,-.099]){
+        for(let strand=0;strand<3;strand++){
+          const wire=Array.from({length:12},(_,i)=>{
+            const t=i/11,a=strand*tau/3+t*tau*2;
+            return [.144-t*.46,y+.061*t+.006*Math.sin(a),
+              s*(.384+.1*t+.006*Math.cos(a))];
+          });
+          cable(head,strand?copper:brass,wire,.005);
+        }
+      }
       for(let k=0;k<5;k++){
         const x=.282+k*.086,z=(.172-k*.008)*s;
         tube(head,k===4?chrome:steel,[x,-.185,z],[x-.016,-.205-(k===4?.062:.022),z],.021,.004);
@@ -189,7 +210,19 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     // A forward cant makes the two optics converge on the same subject.
     const socket=joint(head,'Optics '+s,.238,.064,.293*s);
     socket.rotation.y=s*.71;
-    socket.scale.set(.84,.73,.95);
+    socket.scale.set(.86,.61,.95);
+    socket.rotation.z=-.145;
+    // Two curved eyelids mask the edges of the aperture. The cornea
+    // lives on an ellipsoid in front of the motorized diaphragm.
+    for(const top of [-1,1]){
+      const path=Array.from({length:11},(_,j)=>{
+        const x=j/5-1;
+        return [x*.132,.013-.01*x+top*(.015+(1-x*x)*(top>0?.033:.056)),s*(.081-.014*x*x)];
+      });
+      cable(socket,carbon,path,.01);
+      cable(socket,top>0?slate:steel,path.map(([x,y,z])=>[x,y+top*.029,z-.01*s]),.024);
+    }
+    bulb(socket,0x493321,[0,0,.057*s],[.103,.095,.035],.143);
     const casing=(color,z,r,r2,d=0)=>tube(socket,color,[0,0,(z-.025)*s],[0,0,z*s],r,r2,d,detail?40:12);
     casing(carbon,.018,.138,.128);
     casing(steel,.035,.129,.118);
@@ -198,7 +231,7 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     casing(0xa2440c,.055,.084,.084,.14);
     const iris=joint(socket,'Aperture '+s,0,0,.061*s);
     tube(iris,carbon,[0,0,-.003],[0,0,.003],.047,.047,0,detail?24:10);
-    const optic=glow(socket,0,0,s*.077,.137,.14,s);
+    const optic=glow(socket,0,0,s*.093,.105,.14,s);
     eyes.push({iris,s,optic});
     if(s===-1)pins.push(joint(head,'Optical sensor',.285,.072,.381));
     if(detail){
@@ -218,8 +251,8 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
         }
         blade(iris,iron,xy(.041,a,.003),xy(.015,a+.55*s,.004),[0,0,s],.012,.002);
       }
-      bulb(socket,white,[.023,.026,.075*s],[.006,.004,.003],.21);
-      bulb(socket,white,[.037,.016,.074*s],[.003,.003,.002],.21);
+      bulb(socket,white,[.023,.026,.091*s],[.005,.003,.002],.21);
+      bulb(socket,white,[.037,.016,.091*s],[.002,.002,.001],.21);
       cable(head,copper,[[-.26,-.079,.424*s],[-.012,-.056,.383*s],[.151,.008,.336*s]],.014);
     }
     if(detail&&!lite){

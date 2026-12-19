@@ -20,19 +20,23 @@ export function shadowUniforms(){
   return {sunMatrix:{value:new T.Matrix4()},texel:{value:0},shadowDepth:{value:null}};
 }
 
-function target(){
-  return new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)});
+function target(hdr=false){
+  return new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1),type:hdr?T.HalfFloatType:T.UnsignedByteType});
 }
 
 // The shadow pass follows the rig, independent of the chase camera. The
 // orthographic bounds stay small enough to resolve gaps between the plates.
 export function optics(renderer,scene,quality){
   const light=new T.OrthographicCamera(-3.4,3.4,3.4,-3.4,.1,16);
-  const shadow=target(),frame=target();
+  // Preserve peak intensity until after bloom. Keep an 8-bit path for
+  // devices that cannot render a floating-point color attachment.
+  const hdr=renderer.extensions.has('EXT_color_buffer_float');
+  const shadow=target(),frame=target(hdr);
   const depth=new T.MeshBasicMaterial({colorWrite:false});
   const sun=shadowUniforms();
   const screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  const uniforms={image:{value:frame.texture},range:{value:frame.depthTexture},
+  const uniforms={extent:{value:new T.Vector2()},occlusion:{value:0},
+    worldFromEye:{value:new T.Matrix3()},air:{value:0},image:{value:frame.texture},range:{value:frame.depthTexture},
     pixel:{value:new T.Vector2()},focus:{value:0},vision:{value:0}};
   const pass=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms,depthWrite:false,depthTest:false,
@@ -41,23 +45,60 @@ export function optics(renderer,scene,quality){
       void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`
       uniform sampler2D image,range;
-      uniform vec2 pixel;
+      uniform vec2 pixel,extent;
+      uniform mat3 worldFromEye;
+      uniform float occlusion,air;
       uniform float focus,vision;
       varying vec2 st;
+      // Reconstruct camera space from the non-linear depth buffer.
+      vec3 eyePoint(vec2 uv){
+        float d=.023/(1.-texture2D(range,uv).r*(1.-.023/150.));
+        return d*vec3((uv-.5)*extent,-1.);
+      }
+      float contact(vec3 p,vec3 n){
+        if(occlusion==0.||p.z< -18.)return 1.;
+        float radius=clamp(-.042*p.z,.021,.289);
+        float phase=6.283*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
+        float blocked=0.;
+        for(int i=0;i<12;i++){
+          if(float(i)>=occlusion)break;
+          float a=phase+float(i)*2.39996;
+          float dist=(float(i)+.55)/occlusion;
+          vec2 stepUV=vec2(cos(a),sin(a))*(dist*radius)/(-p.z*extent);
+          vec3 q=eyePoint(st+stepUV)-p;
+          float d=max(length(q),.00001);
+          blocked+=max(dot(n,q)/d-.105,0.)*(1.-smoothstep(.1,1.,d/radius));
+        }
+        return max(.56,1.-blocked*2.3/occlusion);
+      }
+      // A soft shoulder compresses highlights while retaining hue.
+      vec3 resolve(vec3 c){
+        float peak=max(c.r,max(c.g,c.b));
+        if(peak<.79)return c;
+        return c*((.79+.21*(1.-exp((.79-peak)*4.76)))/peak);
+      }
       void main(){
         float z=texture2D(range,st).r;
         float depth=.023/(1.-z*(1.-.023/150.));
         float blur=focus>0.&&vision<.5?smoothstep(focus*1.57,focus*5.,depth):0.;
         vec3 base=texture2D(image,st).rgb;
+        vec3 p=eyePoint(st);
+        vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
+        float ao=contact(p,normal);
         vec3 sum=vec3(0.),light=vec3(0.);
         for(int i=0;i<8;i++){
           float a=float(i)*2.4;
           vec2 d=vec2(cos(a),sin(a))*pixel;
-          sum+=texture2D(image,st+d*(.58+blur*(1.+float(i)*.69))).rgb;
-          light+=max(vec3(0.),texture2D(image,st+d*(2.+float(i)*1.41)).rgb-.66);
+          sum+=texture2D(image,st+d*(.72+blur*(1.+float(i)*.69))).rgb;
+          light+=max(vec3(0.),min(vec3(2.),texture2D(image,st+d*(2.+float(i)*1.41)).rgb)-.72);
         }
-        vec3 color=mix(base,sum/8.,.14+.86*blur)+light*.17;
-        color=(color-.25)*1.045+.25;
+        float edge=smoothstep(.072,.28,length(fwidth(base)));
+        vec3 color=mix(base,sum/8.,mix(.11+.29*edge,1.,blur))*ao+light*.095;
+        vec3 ray=worldFromEye*normalize(p);
+        float moon=max(0.,dot(ray,normalize(vec3(.56,.46,-.73))));
+        float haze=air*(1.-exp(-depth*.047))*(.21+.79*pow(moon,11.));
+        color+=vec3(.153,.241,.29)*haze*(1.-smoothstep(.1,.75,ray.y));
+        color=resolve(max(vec3(0.),(color-.19)*1.053+.19));
         color+=vec3(.003,.012,.021)*(1.-color.r);
         if(vision>.5){
           float heat=smoothstep(.025,.59,color.r-color.b);
@@ -86,11 +127,16 @@ export function optics(renderer,scene,quality){
       route.visible=visible;grid.visible=lines;
       sun.shadowDepth.value=shadow.depthTexture;
     },
-    draw(camera,focus,vision){
+    draw(camera,focus,vision,air=true){
       if(quality.tier<3&&!vision){renderer.render(scene,camera);return;}
       const {width,height}=renderer.domElement;
       frame.setSize(width,height);
       uniforms.pixel.value.set(1/width,1/height);
+      const vertical=2*Math.tan(camera.fov*Math.PI/360);
+      uniforms.extent.value.set(vertical*camera.aspect,vertical);
+      uniforms.worldFromEye.value.setFromMatrix4(camera.matrixWorld);
+      uniforms.occlusion.value=quality.tier<3?0:quality.tier===3?8:12;
+      uniforms.air.value=air?1:0;
       uniforms.focus.value=focus;uniforms.vision.value=vision?1:0;
       renderer.setRenderTarget(frame);renderer.render(scene,camera);
       renderer.setRenderTarget(null);renderer.render(pass,screen);

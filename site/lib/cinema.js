@@ -23,11 +23,12 @@ export function openingShot(rig,camera,t=openingLength){
   const horizontal=mix(.46,.89,profile)+.43*rise*(1-profile);
   distance*=Math.max(1,horizontal*1.36/a)*(1+.16*ease(1.15,.8,a)*profile);
   // A close portrait needs a little more room at the sides of the face.
-  distance+=portrait*reveal*(1-profile)*.86;
-  target.x+=portrait*reveal*(1-profile)*.176;
+  // Preserve the nose silhouette through the portrait pullback.
+  distance+=portrait*reveal*(1-profile)*1.19;
+  target.x+=portrait*reveal*(1-profile)*.236;
   target.y+=reveal*(1-rise)*.113;
   const azimuth=.563-.286*reveal+.47*rise-.70*profile-.886*track;
-  const elevation=.036+.069*reveal-.21*rise+.047*profile+.257*track;
+  const elevation=.036+.035*reveal-.21*rise+.047*profile+.257*track;
   from.set(Math.sin(azimuth),elevation,-Math.cos(azimuth)).multiplyScalar(distance).add(target);
   rig.root.localToWorld(target);rig.root.localToWorld(from);
   camera.fov=31+9*reveal+4*rise+2*track;
@@ -37,6 +38,14 @@ export function openingShot(rig,camera,t=openingLength){
 
 // Limit parallax while steering. A wide sweep can put the next beacon on
 // the wrong side of the runner at the far end of a straightaway.
+export function submergedShot(camera,run,progress){
+  const x=run.position*3.1;
+  const distance=Math.max(2.64,2.85/camera.aspect);
+  camera.fov=60;
+  camera.position.set(x-distance,-1.34-distance*.19-.48*(distance-2.64),1.63-2.42*progress);
+  camera.lookAt(x,.74,-.19);
+}
+
 export const flightRadius=a=>Math.max(a<.74?5.5:4.28,(a<.74?3.6:4.95)/a);
 
 export function chaseShot(camera,focus,run,q,bank,reduce){
@@ -105,8 +114,8 @@ export function createEffects(){
       const strength=clamp(facing*1.6-.28,0,1)*amt;
       const size=clamp(p.z*r*.74,3,h*.31);
       const optic=delay<.2,flash=optic?Math.exp(-((k-.58)**2)*13):0;
-      mist(p.x,p.y,size*2.4,'255,118,20',strength*(optic?.36:.28));
-      mist(p.x,p.y,size*.7,'255,190,70',strength*(.42+.48*flash));
+      mist(p.x,p.y,size*2.4,'255,118,20',strength*(optic?.18:.28));
+      mist(p.x,p.y,size*.7,'255,190,70',strength*(optic?.125+.235*flash:.42));
       if(flash>.02){
         const flare=ctx.createLinearGradient(0,0,w,0);
         flare.addColorStop(0,'#ff9e2900');flare.addColorStop(.5,'#ffe8a1');flare.addColorStop(1,'#ff9e2900');

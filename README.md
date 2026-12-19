@@ -49,6 +49,8 @@ The title image, cutaway and valley are interactive illustrations. After ignitio
 
 ## The crossing in 3D
 
+For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
+
 These frames show the full-detail WebGL scene with the interface hidden. The chase camera follows the wolf into the next gate, then swings around for the leap.
 
 | [Chasing the signals](art/stills/crossing.jpg) | [Crossing the fracture](art/stills/leap.jpg) |
@@ -58,6 +60,10 @@ These frames show the full-detail WebGL scene with the interface hidden. The cha
 | [The first breath](art/stills/awakening.jpg) | [A frozen moment](art/stills/inspection.jpg) |
 | --- | --- |
 | ![Close view of the lens and graphite plates](art/stills/awakening.jpg) | ![Dorsal plates raised above the airborne wolf](art/stills/inspection.jpg) |
+
+| [The iris powers up](art/stills/iris.jpg) | [Beneath the ice](art/stills/under-ice.jpg) |
+| --- | --- |
+| ![Amber iris behind a curved lens](art/stills/iris.jpg) | ![Timber passing overhead through the ice](art/stills/under-ice.jpg) |
 
 ## Animation files
 

@@ -46,7 +46,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     +lift*.098-.33*speed+.32*nod-.072*sin(stride)*speed;
   head.rotation.y=scan*.748+shake*.36*sin(k*20)+.026*sin(t*1.19);
   head.rotation.x=scan*.075+shake*.34*sin(k*20+.6);
-  jaw.rotation.z=-.022-.018*breath-.119*nod-.066*speed-.035*lift*(1-fore);
+  jaw.rotation.z=.047-.009*breath-.18*nod-.113*speed-.045*lift*(1-fore);
   power.value=slow?k:12;
   for(const {iris,s} of eyes){
     const dilation=ease(.13,.74,k)-.27*ease(.73,1.22,k);
