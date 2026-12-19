@@ -108,7 +108,9 @@ export function createSoftwareView(canvas,root,maps) {
           v.fromBufferAttribute(positions,i).applyMatrix4(mat);
           p[i*3]=(1+v.x)*w*.5;p[i*3+1]=(1-v.y)*h*.5;p[i*3+2]=v.z;
         }
-        for(let i=0;i<idx.length;i+=3){
+        const {start,count}=m.geometry.drawRange;
+        const end=Math.min(idx.length,start+count);
+        for(let i=start;i<end;i+=3){
           const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
           if(p[a+2]>1||p[b+2]>1||p[c+2]>1||p[a+2]<-1||p[b+2]<-1||p[c+2]<-1)continue;
           const cross=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]);

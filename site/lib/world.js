@@ -150,7 +150,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     prepass.renderOrder=-10;part.add(prepass);
   }
   const coat=winterCoat(wolf,lens.sun,software);
-  const pelt=winterWolf(wolf,lens.sun,software);
+  const pelt=winterWolf(wolf,lens.sun,software,false,false,maps.mask);
   const disk=document.createElement('canvas');disk.width=disk.height=128;
   const brush=disk.getContext('2d'),fade=brush.createRadialGradient(64,64,2,64,64,64);
   fade.addColorStop(0,'#ffffff');fade.addColorStop(.46,'#ffffffa8');fade.addColorStop(1,'#ffffff00');
@@ -180,7 +180,8 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
         renderer.setSize(screenW,screenH,false);budget=pixels;
       }
       wolf.root.visible=!vision;
-      pelt.show(opening??run.time,reduce?0:run.time?1.25+run.wind:run.wind,exposed);
+      const chase=!portrait&&!inspection&&!photo&&quality.tier<4&&run.time<duration-1.4;
+      pelt.show(opening??run.time,reduce?0:run.time?1.25+run.wind:run.wind,exposed,chase);
       grid.visible=inspection&&run.time<duration;route.visible=!grid.visible;
       scene.fog.density=opening===null?(portrait?.036:.026):.036+.049*(1-ease(1.6,5.4,opening));
       scene.fog.color.set(0x19364e);
@@ -194,7 +195,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       });
       marks(run);crack(run);powder(run.time,canvas.height,reduce);
       shadow.position.set(run.position*3.1,.02,0);
-      coat.update(opening??run.time,reduce?0:run.time?1.6+run.wind:run.wind);
+      if(exposed===1)coat.update(opening??run.time,reduce?0:run.time?1.6+run.wind:run.wind);
       lens.shadow(route,grid,wolf.root.position.x);
       const clock=reduce?0:opening??(run.time?run.time+openingLength:time);
       if(route.visible){pack(run);landscape(camera,run,opening,clock,reduce);}
@@ -317,7 +318,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         camera.position.set(x+radius*Math.sin(angle)*Math.cos(up),Math.max(.19,center+radius*Math.sin(up)),radius*Math.cos(angle)*Math.cos(up));
         camera.lookAt(x,center,0);
       }else{
-        const q=reduce?1:ease(0,1.49,run.time);
+        const q=reduce?1:ease(0,1.0,run.time);
         const bank=reduce||host.dataset.renderer==='software'?0:T.MathUtils.smoothstep(run.time,duration-1.4,duration);
         if(run.time)racePose(wolf,run);
         else{

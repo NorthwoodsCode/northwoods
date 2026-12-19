@@ -61,27 +61,28 @@ export function obstacles(track,maps,light){
 }
 
 export function companions(route,maps,light,sun){
-  const pack=[-1,1,0].map((side,i)=>{
+  const pack=[-1,1,0].flatMap((side,i)=>{
+    if(light&&side===1)return [];
     const wolf=createWolf(false,true);
     route.add(wolf.root);
     wolf.finish.horizon.value=maps.horizon;wolf.finish.metal.value=maps.alloy;wolf.finish.machining.value=maps.machining;
     Object.assign(wolf.finish,sun);
     wolf.root.scale.setScalar(.61-i*.02);
     wolf.root.rotation.y=Math.PI/2;
-    return {side,wolf,i,pelt:winterWolf(wolf,sun,true,!side,true)};
+    return {side,wolf,i,pelt:winterWolf(wolf,sun,true,!side,true,maps.mask)};
   });
   return run=>{
     const t=run.time;
     for(const {wolf,side,i,pelt} of pack){
       const enter=ease(25+i*.67,28+i*.67,t),leave=ease(39,43+i,t);
-      wolf.root.visible=enter>0&&leave<1&&(side?(!light||side<0):run.discovery);
+      wolf.root.visible=enter>0&&leave<1&&(side!==0||run.discovery);
       if(!wolf.root.visible)continue;
       const x=(side||1)*(side?5.12:6.45);
       const z=7-11*enter+Math.sin(t*1.21+i*3)*1.56+13*leave-(side?0:3);
       wolf.root.position.set(x+.25*Math.sin(t*2),0,z);
       const jump=Math.max(0,1-((t-35.2-z/10)/.51)**2);
       wolf.root.position.y+=jump*.68;
-      pelt.show(t,1);
+      pelt.show(t,1,0,true);
       wolf.pose(t*gallopRate*1.22+i*3.7,1-.81*jump,0,jump);
     }
   };

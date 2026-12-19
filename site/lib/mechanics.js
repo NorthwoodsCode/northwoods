@@ -3,6 +3,13 @@ export const lanes=[0,-1,0,1,-1,1,0,1,0,-1,1,-1,0,1,-1,0];
 export const gateAt=i=>3+i*2.8;
 export const duration=gateAt(lanes.length-1)+3;
 export const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
+// Keep gates, steps and camera cues on a single course clock. Long
+// foreground frames still count. Bound a debugger or device sleep stall.
+export const speeds=[1,1.5,2];
+export const runSpeed=value=>speeds.includes(Number(value))?Number(value):1.5;
+export function runSeconds(ms,speed){
+  return clamp(ms,0,600)*speed/1000;
+}
 export const crossings=[
   {time:7.25,action:'duck',label:'Fallen cedar'},
   {time:15.6,action:'jump',label:'Creek'},
@@ -63,7 +70,7 @@ export function advanceRun(run,seconds){
     // Critically damped lateral response. Keep velocity continuous through
     // reversals. The closed form makes gate scoring independent of FPS.
     const dt=t-run.time,offset=run.position-run.lane;
-    const k=4.6,b=run.velocity+k*offset,decay=Math.exp(-k*dt);
+    const k=6.4,b=run.velocity+k*offset,decay=Math.exp(-k*dt);
     run.position=run.lane+(offset+b*dt)*decay;
     run.velocity=(run.velocity-k*b*dt)*decay;
     for(const c of crossings)if(run.time<c.time&&t>=c.time){

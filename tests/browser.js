@@ -64,18 +64,27 @@ async function fit(page) {
 try {
   const page=await visit({viewport:{width:1160,height:720}});
   await fit(page);
+  await page.click('#options');
+  assert.equal(await page.inputValue('#speed'),'1.5');
+  await page.selectOption('#speed','2');
+  await page.reload();
+  await page.click('#options');
+  assert.equal(await page.inputValue('#speed'),'2');
+  await page.selectOption('#speed','1.5');
+  await page.click('#close');
   await page.click('#audio');
   assert.equal(await page.getAttribute('#audio','aria-pressed'),'true');
   await page.locator('#ignite').hover();
   await page.mouse.down();
   await at(page,'run');
+  await page.waitForSelector('body.opening');
   await page.keyboard.press('p');
   await page.mouse.up();
   await page.waitForSelector('#world[data-renderer]');
   assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
   assert.ok(['full','lite'].includes(await page.getAttribute('#world','data-model')));
   const loaded=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>entry.name.split('/').pop()));
-  for(const texture of ['fir','alloy','horizon','lake','inclusions','machining','granite','graniteNormal','bark'])assert.ok(loaded.includes(texture+'.webp'));
+  for(const texture of ['fir','mask','alloy','horizon','lake','inclusions','machining','granite','graniteNormal','bark'])assert.ok(loaded.includes(texture+'.webp'));
   if(await page.getAttribute('#world','data-model')==='lite'){
     assert.ok(!loaded.includes('needles.webp')&&!loaded.includes('needleMask.webp'));
   }
@@ -91,7 +100,8 @@ try {
   await page.waitForSelector('body.opening');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#runCard:visible');
-  console.log('Awakening, pause, finish, replay and skip passed');
+  assert.match(await page.textContent('#race'),/1\.5×/);
+  console.log('Speed preference, awakening, pause, finish, replay and skip passed');
   await page.click('#race');
   await page.keyboard.press('ArrowUp');
   await page.waitForSelector('#jump:disabled');
@@ -178,7 +188,7 @@ try {
   await alt.click('#options');
   await alt.uncheck('#reduce');
   await alt.click('#close');
-  await alt.press('#ignite','Enter');
+  await alt.click('#ignite');
   await alt.waitForSelector('body.opening');
   await alt.click('#filmSkip');
   await alt.waitForSelector('#world[data-renderer=software]');
@@ -195,6 +205,8 @@ try {
   await slow.goto(url+'#awakening',{waitUntil:'domcontentloaded'});
   await at(slow,'run');
   assert.equal(await slow.textContent('#race'),'Loading…');
+  assert.equal(await slow.isVisible('#sleep img'),true);
+  assert.equal(await slow.isEnabled('#skipRun'),true);
   release();
   await slow.waitForSelector('body.opening');
   await slow.close();

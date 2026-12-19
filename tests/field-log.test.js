@@ -50,7 +50,17 @@ test('the coat follows each joint and the inspection scan reveals the inner mode
   rig.root.position.set(6,0,-11);
   show(1,1);
   assert.deepEqual(rig.finish.scan.value.toArray(),[0,0,1]);
+  const count=()=>skin.reduce((n,m)=>n+m.geometry.drawRange.count,0);
+  const portrait=count();
+  show(1.2,1,0,true);
+  assert.ok(count()>0&&count()<portrait*.5);
+  for(const {geometry:g} of skin){
+    const {start,count}=g.drawRange;
+    assert.equal(count%3,0);
+    assert.ok(start+count<=g.index.count);
+  }
   show(2,1,.5);
+  assert.equal(count(),portrait);
   assert.equal(rig.finish.scan.value.z,6);
   assert.ok(metal.visible&&skin.every(o=>o.visible));
   show(3,0,1);

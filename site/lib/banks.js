@@ -202,7 +202,7 @@ export function shore(banks,maps,low,lighting){
     const center=start-15,group=new T.Group(),boulders=[],logs=[],plants=[];
     const random=seedStream(917+start*start+7*start);
     for(const side of [-1,1]){
-      const land=new T.PlaneGeometry(24,30,low?17:39,low?29:64).rotateX(-Math.PI/2);
+      const land=new T.PlaneGeometry(24,30,low?13:39,low?20:64).rotateX(-Math.PI/2);
       const p=land.attributes.position;
       for(let i=0;i<p.count;i++){
         const z=p.getZ(i)+center;

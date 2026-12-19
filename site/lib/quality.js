@@ -14,19 +14,20 @@ export function graphics(mode,software,offline=false){
     get reflection(){return reflection[tier];},
     budget(moving){
       if(offline)return Infinity;
-      if(software&&adaptive)return moving?(tier?192000:145000):(tier?422000:345000);
+      if(software&&adaptive)return moving?(tier?192000:119000):(tier?422000:345000);
       return limits[tier];
     },
     sample(now,active){
       const delta=last?now-last:0;last=active?now:0;
-      if(!active||delta<=0||delta>1200)return;
+      if(!active){elapsed=samples=fast=0;return;}
+      if(delta<=0||delta>1200)return;
       elapsed+=delta;samples++;
-      if(elapsed<1000)return;
+      if(elapsed<800)return;
       fps=Math.round(samples*1000/elapsed);
       elapsed=samples=0;
       if(!adaptive)return;
       fast=fps>=54?fast+1:0;
-      if(fps<25&&tier>(software?0:2))tier--;
+      if(fps<34&&tier>0)tier--;
       if(fast>=3&&tier<(software?1:4)){tier++;fast=0;}
     }
   };

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceRun,gateAt,lanes,startRun,duration,validCall,addNote,payloadInfo,timeline,howlFragment,readHowl} from '../site/lib/mechanics.js';
+import {advanceRun,runSpeed,runSeconds,gateAt,lanes,startRun,duration,validCall,addNote,payloadInfo,timeline,howlFragment,readHowl} from '../site/lib/mechanics.js';
 import {createWolf} from '../site/lib/wolf.js';
 
 test('a centered run scores only center gates and stops at the leap',()=>{
@@ -22,6 +22,31 @@ test('steering to each gate works independently of tick size',()=>{
     });
     assert.equal(run.score,lanes.length);assert.equal(run.discovery,true);
   }
+});
+
+test('the course clock preserves foreground frames and caps long interruptions',()=>{
+  assert.equal(runSpeed(null),1.5);
+  assert.equal(runSpeed('Infinity'),1.5);
+  assert.equal(runSpeed('0'),1.5);
+  assert.equal(runSeconds(-2,1.5),0);
+  assert.equal(runSeconds(320,1.5),.48);
+  assert.equal(runSeconds(5000,2),1.2);
+  for(const [setting,seconds] of [['1',48],['1.5',32],['2',24]]){
+    const speed=runSpeed(setting),run=startRun();
+    for(let i=0;i<seconds*4;i++)advanceRun(run,runSeconds(250,speed));
+    assert.equal(run.time,duration);
+    assert.equal(run.visited,16);
+    assert.equal(run.damage,4);
+  }
+});
+
+test('a single lane change clears the gate threshold in 200 ms at chase speed',()=>{
+  const run=startRun();run.lane=1;
+  advanceRun(run,runSeconds(200,runSpeed()));
+  assert.ok(run.position>.47&&run.position<1);
+  run.lane=-1;
+  advanceRun(run,runSeconds(350,runSpeed()));
+  assert.ok(run.position<-.47&&run.position>-1);
 });
 
 test('the relay accepts only one bounded 8-note phrase',()=>{

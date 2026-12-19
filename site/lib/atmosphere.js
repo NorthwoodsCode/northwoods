@@ -2,7 +2,7 @@ import {clamp} from './mechanics.js';
 
 export function createAir(canvas) {
   const c=canvas.getContext('2d'),cursor={x:0,y:0};
-  let w,h;
+  let w,h,scale;
   const snow=Array.from({length:270},()=>({x:Math.random(),y:Math.random(),r:Math.random()**3,phase:Math.random()*6}));
   const pulses=[];
   let spark;
@@ -23,10 +23,11 @@ export function createAir(canvas) {
     ping(t,length){pulses.push({t,length});},
     spark(t,x){spark={t,x};},
     clear(){pulses.length=0;spark=null;},
-    frame(now,scene,charge,reduce,still,wind=.5) {
-      if(w!==innerWidth||h!==innerHeight){
+    frame(now,scene,charge,reduce,still,wind=.5,lightweight=false) {
+      const d=lightweight?.65:Math.min(devicePixelRatio,1.6);
+      if(w!==innerWidth||h!==innerHeight||scale!==d){
         w=innerWidth;h=innerHeight;
-        const d=Math.min(devicePixelRatio,1.6);
+        scale=d;
         canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0);
       }
       const t=reduce?0:now/1000;
@@ -88,7 +89,7 @@ export function createAir(canvas) {
         while(pulses.length && now-pulses[0].t>2000)pulses.shift();
       }
       if(!reduce){
-        const count=scene==='pack'?44:Math.min(270,w*.19*(scene==='run'?.55+wind:1));
+        const count=scene==='pack'?44:Math.min(lightweight?86:270,w*.19*(scene==='run'?.55+wind:1));
         const time=still?0:t;
         for(let i=0;i<count;i++){
           const p=snow[i],z=.14+p.r;

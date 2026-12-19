@@ -21,8 +21,8 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 #lake{object-position:24% 50%}
 #cutaway{object-fit:contain}
 #sleep,#set>img,#world{visibility:hidden}
-[data-scene=wake] #sleep,[data-scene=pack] #lake,[data-scene=machine]:not(.model) #cutaway,[data-scene=run] #world,.model #world{visibility:visible}
-#curtain{opacity:0;background:#030a10;z-index:9;transition:opacity .24s}
+.starting #sleep,[data-scene=wake] #sleep,[data-scene=pack] #lake,[data-scene=machine]:not(.model) #cutaway,[data-scene=run] #world,.model #world{visibility:visible}
+#curtain{opacity:0;background:#030a10;z-index:9;transition:opacity .115s}
 #curtain.closed{opacity:1}
 #air{z-index:1}
 #set:after{content:"";position:absolute;inset:0;background:linear-gradient(#01060bd9,transparent 21%,transparent 69%,#01060bdf);z-index:2}
@@ -62,7 +62,7 @@ h1{font-size:min(8.3vw,16vh);line-height:1.04;letter-spacing:.016em;margin:7px 0
 #run{touch-action:none}
 #runHUD{position:absolute;left:50%;top:calc(var(--head) + 1.5vh);transform:translateX(-50%);width:min(88%,380px);padding:8px 17px;background:linear-gradient(90deg,transparent,#0614269c 14%,#0614269c 86%,transparent);text-shadow:0 1px 4px #000;font-size:13px;font-weight:600}
 .track{height:2px;background:var(--line);margin:5px 0}
-.track i{display:block;height:100%;background:var(--gold);width:0}
+.track i{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
 #score,#target{color:var(--gold)}
 #steer{display:flex;gap:12px;position:absolute;bottom:calc(var(--foot) + 16px);left:50%;transform:translateX(-50%)}
 #steer button{width:56px;height:46px;border-radius:24px;background:#03102170;border:1px solid var(--line);font-size:21px}
@@ -263,7 +263,7 @@ body.reduced *{transition:none!important}
 #visor:before,#visor:after{content:"";position:absolute;left:50%;top:50%;width:4vh;height:4vh;border:1px solid #bdfff9;border-radius:50%;transform:translate(-50%,-50%)}
 #visor:after{width:5px;height:5px;background:#c5fdfc}
 #fps{position:absolute;top:12px;left:12px;background:#041424d1;color:var(--ice);font:12px monospace;padding:5px;z-index:5;pointer-events:none}
-#graphics{font:inherit;color:var(--gold);background:#102638;border:1px solid var(--line);padding:7px 12px;border-radius:7px}
+#graphics,#speed{font:inherit;color:var(--gold);background:#102638;border:1px solid var(--line);padding:7px 12px;border-radius:7px}
 .pin.broken{color:white;background:#b13819;border-color:#ff9c79}
 .fault{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px}
 .fault strong{font-size:13px}

@@ -44,6 +44,14 @@ The current title uses original images generated with the built-in image generat
 
 The two WebP copies in `site/assets` use FFmpeg with `-c:v libwebp -quality 92 -pix_fmt yuv420p`.
 
+## Timber’s facial markings
+
+[Original profile](timber-mask.png) generated with the built-in image generator. The WebGL coat maps the fur to the cheeks, bridge, ears and ruff. Each eye has its own curved surface and animated material. Convert the source with `ffmpeg -i art/timber-mask.png -c:v libwebp -quality 94 -pix_fmt yuv420p site/assets/mask.webp`.
+
+The source prompt follows.
+
+> Use case: photorealistic material reference for a 3D character in an original wildlife game. Square full-resolution image. One real mature North American timber wolf head viewed in STRICT LEFT-FACING SIDE PROFILE, muzzle pointing straight horizontally left, head upright and level, exactly one eye visible, far ear directly behind near ear. Tight framing, big head filling square, whole wet black nose near left edge, one complete naturally erect triangular ear near top, full chin visible. Thick neck continues off right and bottom edges. Wildlife atlas detail, telephoto orthographic look. This is a neutral diffuse albedo source plate. Large softbox lighting, very soft shadowless overcast, deep focus so every hair is crisp. Beautiful rugged, broad-skulled adult wild gray wolf. Charcoal agouti crown, dense silver-gray and warm ash brown short facial fur, complex layered dark guard hair markings, lighter brows, natural dark eyeliner framing a small alert muted honey amber eye, sweeping cream cheek markings, cream and pale gray whisker pads, tiny dark whisker follicle marks, thin dark relaxed CLOSED lip seam, pale cream chin. Stoic, observant expression. Fur strands change direction across the head, true-to-life microdetail, clear photographic quality. Even dark midgray studio background, no snow, no environment, no harness, no rim lighting, no glow, no drama, no lettering, no design elements, no illustration, no CG look.
+
 ## Local assets
 
 - Three.js 0.180.0, [MIT license](../site/vendor/THREE-LICENSE.txt).

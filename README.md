@@ -10,11 +10,11 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, chase amber 
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
-For a first run, turn on sound in the top bar, hold the power switch, then choose **Start run**. Use the chapter bar to jump straight to any part. The top bar links to Brandon’s résumé. On small phones, Contact is in the settings panel.
+For a first run, turn on sound in the top bar, tap the power switch, then choose **Start run**. Use the chapter bar to jump straight to any part. The top bar links to Brandon’s résumé. On small phones, Contact is in the settings panel.
 
 | Chapter | What to try |
 | --- | --- |
-| Awake | Hold the switch or Space for 1.2 seconds. Enter starts the cinematic immediately. Press P to pause, Escape to skip, or choose **Replay intro** at the lake. |
+| Awake | Tap the switch or press Space or Enter to start the cinematic. Press P to pause, Escape to skip, or choose **Replay intro** at the lake. |
 | Run | Steer with ← →, A and D, or touch a lane. Collect 16 signals over 480 m. Jump from the ground with ↑, W, controller A or the Jump button. Press ↓ or S to duck at a fallen tree, or tap the prompt. |
 | Field log | Pause or finish the crossing and choose **Field log** to read discovered project results and open their case studies. Catch a gate in midair to find the fifth entry. P pauses. Esc skips the run. |
 | Camera | V switches to first-person wolf vision. F freezes the action. Drag or use the arrow keys to orbit, adjust the zoom and choose **Save PNG** to keep the shot. |
@@ -22,6 +22,8 @@ For a first run, turn on sound in the top bar, hold the power switch, then choos
 | Pack | Tap or hold **Howl** or Space for up to eight notes. Leave a short silence for the reply. **Inspect signal** shows your actual timings and compares payload sizes. |
 
 Timed inputs give you a clean crossing. If you miss a jump or duck, Timber clears it automatically and picks up a scuff. Collect the first eight signals to draw a white wolf out of the trees. A standard controller uses the stick or D-pad for steering, A and B for jump and duck, X for vision, Y for photo mode and Start for pause.
+
+**Run speed** in settings controls the crossing. Chase (1.5×) takes about 32 seconds, Sprint (2×) takes 24 seconds and Cruise (1×) takes 48 seconds. Open settings during a run to pause and change speed. Your choice is saved on this device when storage is available.
 
 **Graphics** in settings offers Auto, Potato, Low, Medium, High, Ultra and Cinematic. Auto adapts to frame times. The quality override and optional FPS display persist when local storage is available. The PNG uses the active drawing buffer resolution.
 
@@ -41,7 +43,7 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. A winter coat covers the articulated skeleton during the run. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. Wolf vision, companions and the moving scan edge require WebGL. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 3D shot lasting about seven seconds. The brow and muzzle share one surface. Moving eyelids, a changing pupil and reflections animate each eye. A winter coat covers the articulated skeleton during the run. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. Wolf vision, companions and the moving scan edge require WebGL. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
@@ -52,7 +54,7 @@ The title image, cutaway and valley are interactive illustrations. After ignitio
 
 For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
 
-These frames show the full-detail WebGL scene with the interface hidden. The chase camera follows the wolf into the next gate, then swings around for the leap.
+These frames show the full-detail WebGL scene with the interface hidden. The chase camera follows the wolf into the next gate, then swings around for the leap. See the [three-quarter view](art/stills/alert.jpg) and [phone framing](art/stills/portrait.jpg) for two more angles on the awakening.
 
 | [Timber in profile](art/stills/profile.jpg) | [Through the firs](art/stills/wilderness.jpg) |
 | --- | --- |
@@ -70,7 +72,7 @@ These frames show the full-detail WebGL scene with the interface hidden. The cha
 | --- | --- |
 | ![Close view of Timber’s cheek markings and amber eye](art/stills/awakening.jpg) | ![Dorsal plates raised above the airborne wolf](art/stills/inspection.jpg) |
 
-| [The iris powers up](art/stills/iris.jpg) | [Beneath the ice](art/stills/under-ice.jpg) |
+| [The first blink](art/stills/iris.jpg) | [Beneath the ice](art/stills/under-ice.jpg) |
 | --- | --- |
 | ![Amber iris and guard hairs](art/stills/iris.jpg) | ![Timber passing overhead through the ice](art/stills/under-ice.jpg) |
 

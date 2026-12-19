@@ -1,7 +1,7 @@
 import {fieldLog} from './lib/field-log.js';
 import {controller,saveFrame} from './lib/controller.js';
 import {levels} from './lib/quality.js';
-import {advanceRun,crossings,inFlight,maneuver,region,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
+import {advanceRun,speeds,runSpeed,runSeconds,crossings,inFlight,maneuver,region,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
 import {openingLength} from './lib/motion.js';
 import {createAir} from './lib/atmosphere.js';
 import {soundscape} from './lib/sound.js';
@@ -16,9 +16,10 @@ let scene='wake',changing=false,model=false,world,worldPromise;
 let run=startRun(),playing=false,paused=false,chargeStart=null,charge=0;
 let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastTime=performance.now(),lastDraw=0,dirty=true,spin=null,holdKey=false;
-let mode='Auto',vision=false,photo=false,capture=false,landing=0;
+let speed=runSpeed(),mode='Auto',vision=false,photo=false,capture=false,landing=0;
 const poll=controller(),faults=new Set();
 try{
+  speed=runSpeed(localStorage.getItem('northwoods.speed'));
   const stored=localStorage.getItem('northwoods.quality');
   if(levels.includes(stored))mode=stored;
   $('fps').hidden=localStorage.getItem('northwoods.fps')!=='true';
@@ -71,10 +72,11 @@ function contact(){
 $('contact').onclick=contact;
 $('options').onclick=()=>{
   const p=openPanel('Northwoods / Settings','How to play');
-  p.innerHTML='<label>Graphics <select id="graphics">'+['Auto',...levels].map(name=>'<option>'+name+'</option>').join('')+'</select></label>'+
+  p.innerHTML='<label>Run speed <select id="speed">'+speeds.map((rate,i)=>'<option value="'+rate+'">'+['Cruise','Chase','Sprint'][i]+' · '+rate+'×</option>').join('')+'</select></label>'+
+    '<label>Graphics <select id="graphics">'+['Auto',...levels].map(name=>'<option>'+name+'</option>').join('')+'</select></label>'+
     '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
-    '<p><strong>Wake.</strong> Hold the power switch or Space. Enter starts the opening immediately. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
+    '<p><strong>Wake.</strong> Tap the power switch or press Space or Enter. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
     '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Jump anytime with ↑, W or Jump. Duck with ↓ at a fallen cedar. Cross a gate in midair for a secret. Pause to read your field log. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
     '<p><strong>Controller.</strong> Steer with the stick or D-pad. A jumps, B ducks, X switches vision, Y opens the camera and Start pauses.</p>'+
     '<p><strong>Systems.</strong> Open numbered components. In 3D, drag to rotate or use the arrow keys. Press X to toggle armor.</p>'+
@@ -82,6 +84,12 @@ $('options').onclick=()=>{
     '<label><input id="reduce" type="checkbox"> Reduce motion and skip the run on wake</label>'+
     '<div class="actions"><button class="secondary" id="getInTouch">Contact Brandon</button><button class="secondary" id="restart">Restart</button></div>'+
     '<small>Original interactive story. The wolf, device scenarios and network are simulations. Professional work is identified in the linked case studies.</small>';
+  $('speed').value=String(speed);
+  $('speed').onchange=e=>{
+    speed=runSpeed(e.target.value);
+    try{localStorage.setItem('northwoods.speed',String(speed));}catch{}
+    if(scene==='run'&&opening===null&&!photo)runMenu();
+  };
   $('graphics').value=mode;
   $('fpsChoice').checked=!$('fps').hidden;
   $('fpsChoice').onchange=()=>{
@@ -139,7 +147,7 @@ async function go(next,showOpening=false,flight=false) {
   if(changing || !$(next))return;
   changing=true;cancelWake();pack.stop();playing=false;spin=null;model=false;
   photo=vision=false;landing=0;
-  document.body.classList.remove('racing','photograph','landing');
+  document.body.classList.remove('racing','photograph','landing','starting');
   if(!flight){
     faults.clear();pins.forEach(p=>p.classList.remove('broken'));
     if(next!=='machine')outcome='';
@@ -151,7 +159,7 @@ async function go(next,showOpening=false,flight=false) {
   const img=next==='pack'?$('lake'):next==='machine'?$('cutaway'):null;
   if(img&&!img.getAttribute('src'))img.src=img.dataset.src;
   if(next==='run')loadWorld();
-  if(!flight&&!reduce)await wait(235);
+  if(!flight&&!reduce)await wait(115);
   $(scene).hidden=true;
   scene=next;document.body.dataset.scene=scene;document.body.classList.remove('model');
   $(next).hidden=false;
@@ -165,15 +173,15 @@ async function go(next,showOpening=false,flight=false) {
     const pendingRun=run;
     function ready(){
       if(!world||scene!=='run'||run!==pendingRun)return;
+      document.body.classList.remove('starting');
       readyTime=performance.now();runMenu();
       if(showOpening&&!reduce&&!dialog.open)startFilm();
     }
     if(world)ready();
     else{
-      // Uncover navigation on a slow link, but keep the requested shot
-      // queued until the last texture arrives or the visitor leaves.
-      $('race').textContent='Loading…';
-      await Promise.race([loadWorld().then(ready),wait(4000)]);
+      // Keep the poster and navigation available while the 3D scene loads.
+      document.body.classList.add('starting');
+      loadWorld().then(()=>{if(!changing)ready();});
     }
   }
   if(scene==='machine'){
@@ -209,8 +217,7 @@ function cancelWake(){
 }
 function finishWake(){
   if(chargeStart===null)return;
-  if(performance.now()-chargeStart>=1200)wake();
-  else {cancelWake();$('wakeStatus').textContent='Hold for 1.2 seconds';}
+  wake();
 }
 $('ignite').onpointerdown=e=>{if(e.button===0){$('ignite').setPointerCapture(e.pointerId);beginWake();}};
 $('ignite').onpointerup=finishWake;
@@ -248,27 +255,32 @@ $('filmSkip').onclick=finishFilm;
 $('filmReplay').onclick=startFilm;
 
 const directions=['Left','Center','Right'];
+const lanesUI=[...document.querySelectorAll('[data-lane]')];
+function label(id,value){
+  const node=$(id);
+  if(node.textContent!==value)node.textContent=value;
+}
 function hud() {
-  $('jump').disabled=inFlight(run);
+  if($('jump').disabled!==inFlight(run))$('jump').disabled=inFlight(run);
   log.update(run,playing);
-  $('region').textContent=region(run.time);
+  label('region',region(run.time));
   const c=crossings.find(c=>c.time>=run.time&&c.time-run.time<=1.4);
   $('stunt').hidden=!c||!playing;
   if(c){
     $('stunt').disabled=c===run.stunt;
-    $('stunt').textContent=(c===run.stunt?'✓ ':c.action==='jump'?'↑ Jump · ':'↓ Duck · ')+c.label;
+    label('stunt',(c===run.stunt?'✓ ':c.action==='jump'?'↑ Jump · ':'↓ Duck · ')+c.label);
   }
   if(run.time>=duration-1.5)vision=false;
   $('vision').disabled=run.time>=duration-1.5;
-  $('vision').setAttribute('aria-pressed',String(vision));
+  if($('vision').getAttribute('aria-pressed')!==String(vision))$('vision').setAttribute('aria-pressed',String(vision));
   $('visor').hidden=!vision||!playing;
-  $('score').textContent=run.score+' / '+lanes.length;
-  $('travel').style.width=100*run.time/duration+'%';
-  $('distance').textContent=Math.ceil((duration-run.time)*10)+' m remaining';
+  label('score',run.score+' / '+lanes.length);
+  $('travel').style.transform='scaleX('+run.time/duration+')';
+  label('distance',Math.ceil((duration-run.time)*10)+' m remaining');
   const target=run.visited===lanes.length?'Leap across the ice':directions[lanes[run.visited]+1]+' gate';
   const collected=run.airGate===run.last?.time?'★ Airborne signal':'Signal collected';
-  $('target').textContent=run.last&&run.time-run.last.time<.72?(run.last.hit?collected:'Signal missed'):target;
-  document.querySelectorAll('[data-lane]').forEach(b=>b.classList.toggle('active',Number(b.dataset.lane)===run.lane));
+  label('target',run.last&&run.time-run.last.time<.72?(run.last.hit?collected:'Signal missed'):target);
+  lanesUI.forEach(b=>b.classList.toggle('active',Number(b.dataset.lane)===run.lane));
 }
 function steer(index){if(playing){run.lane=clamp(index,-1,1);hud();}}
 function runMenu(){
@@ -284,12 +296,14 @@ function runMenu(){
   $('runCard').hidden=playing||photo;$('steer').hidden=$('runHUD').hidden=!playing;
   $('runTitle').textContent=paused?'Paused':'The crossing';
   $('runText').textContent=paused?'Steer with ← → or tap a lane. Duck ↓ under fallen trees.':'Steer with ← → or tap a lane. Jump ↑ anytime. Duck ↓ under trees. Try jumping through a gate.';
-  $('race').textContent=paused?'Continue':'Start run';$('race').disabled=!world;
+  $('race').textContent=world?(paused?'Continue':'Start run')+' · '+speed+'×':'Loading…';
+  $('race').disabled=!world;
 }
 $('race').onclick=async()=>{
   if(!world){
     $('race').disabled=true;await loadWorld();if(!world||scene!=='run')return;
   }
+  document.body.classList.remove('starting');
   playing=true;paused=false;runMenu();hud();lastTime=performance.now();audio.pulse();
 };
 function pause(){
@@ -462,9 +476,9 @@ function gamepad(key){
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden)return;
-  const delta=Math.min(.16,Math.max(0,(now-lastTime)/1000));lastTime=now;
+  const delta=runSeconds(now-lastTime,speed);lastTime=now;
   if(chargeStart!==null) {
-    charge=clamp((now-chargeStart)/1200,0,1);
+    charge=clamp((now-chargeStart)/460,0,1);
     $('charge').style.strokeDashoffset=89*(1-charge);
     $('wakeStatus').textContent=charge<.36?'Listening':charge<.68?'Heartbeat detected':'Timber stirs';
     if(charge===1)wake();
@@ -474,12 +488,11 @@ function frame(now){
   if(world){
     const q=world.quality;
     q.sample(now,playing||opening!==null&&!filmPaused);
-    if(!$('fps').hidden)$('fps').textContent=q.label+(q.fps?' · '+q.fps+' FPS':'');
+    if(!$('fps').hidden)label('fps',q.label+(q.fps?' · '+q.fps+' FPS':''));
   }
   if(playing) {
     const previous=run.time,n=run.visited;
-    const slow=reduce?1:clamp((duration-previous)*1.45,.18,1);
-    const complete=advanceRun(run,delta*slow);
+    const complete=advanceRun(run,delta);
     audio.score(previous,run);
     if(n!==run.visited){
       audio.chime(run.last.hit);
@@ -496,7 +509,7 @@ function frame(now){
     if(filmPaused&&!dirty)return;
     if(!filmPaused){
       const previous=opening;
-      opening+=Math.max(0,Math.min(.38,(now-filmClock)/1000));
+      opening+=clamp((now-filmClock)/800,0,.55);
       filmClock=now;
       audio.awaken(previous,opening);
       $('filmProgress').style.transform='scaleX('+Math.min(1,opening/openingLength)+')';
@@ -512,7 +525,7 @@ function frame(now){
     const pts=world.draw(run,model,model?now/1000:resting,playing,reduce,opening,{vision,photo,landing:landing?(now-landing)/1000:0});
     if(pts)locate(pts);
   }
-  air.frame(photo?run.time*1000:now,opening!==null?'film':scene,charge,reduce,scene==='machine',run.wind);
+  air.frame(photo?run.time*1000:now,opening!==null?'film':scene,charge,reduce,scene==='machine',run.wind,playing&&world?.quality.light);
   if(capture&&world){saveFrame($('world').querySelector('canvas'),$('air'));capture=false;}
   if(opening!==null)world.effects($('air'),opening);
   dirty=false;

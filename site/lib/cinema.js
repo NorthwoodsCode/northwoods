@@ -26,11 +26,11 @@ export function openingShot(rig,camera,t=openingLength){
   const frame=distance*Math.max(1,horizontal*1.36/a)*(1+.16*ease(1.15,.8,a)*profile);
   // A close portrait needs a little more room at the sides of the face.
   // Preserve the nose silhouette through the portrait pullback.
-  const extra=portrait*reveal*(1-profile)*1.19;
+  const extra=portrait*reveal*(1-profile)*1.46;
   distance=Math.min(distance+extra,5.6+1.16*track);
   const square=ease(.8,1.05,a)*(1-ease(1.23,1.56,a));
   const zoom=(frame+extra)/distance*(1-.39*portrait*portrait*track+.12*square*profile);
-  target.x+=portrait*(reveal*(1-profile)*.236-.12*profile*(1-track))-.21*square*profile;
+  target.x+=portrait*(reveal*(1-profile)*.474-.12*profile*(1-track))-.21*square*profile;
   target.y+=reveal*(1-rise)*.113;
   const azimuth=.563-.286*reveal+.47*rise-.70*profile-.886*track;
   const elevation=.036+.035*reveal-.21*rise+.047*profile+.257*track;
@@ -60,8 +60,8 @@ export function chaseShot(camera,focus,run,q,bank,reduce){
   const distance=mix(narrow?7.4:5.04,flightRadius(a),bank);
   const drift=reduce?0:.59*Math.sin(run.time*.67)*(1-Math.abs(run.position));
   const trail=x+(drift-x*(narrow?.32:.54))*(1-bank)+Math.sin(angle)*distance;
-  camera.fov=mix(camera.fov,narrow?67:52,q);
-  camera.position.lerp(from.set(trail,2.05-.35*bank,Math.cos(angle)*distance),q);
+  camera.fov=mix(camera.fov,narrow?68:56-4*bank,q);
+  camera.position.lerp(from.set(trail,1.78-.08*bank,Math.cos(angle)*distance),q);
   camera.lookAt(focus.lerp(aim.set(x*(.73+.27*bank),1.45+.25*bank,-3.75*(1-bank)),q));
 }
 
@@ -109,27 +109,6 @@ export function createEffects(){
       ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
     }
     ctx.save();ctx.globalCompositeOperation='lighter';
-    for(const {anchor,side,r,delay} of rig.lights){
-      if(delay>.2)continue;
-      const amt=ease(delay,delay+.24,k);
-      if(!amt)continue;
-      anchor.getWorldPosition(v);
-      if(!project(v))continue;
-      axis.set(0,side?0:1,side).transformDirection(anchor.matrixWorld);
-      const facing=axis.dot(v.subVectors(cam.position,v).normalize());
-      if(facing<.16)continue;
-      const strength=clamp(facing*1.6-.28,0,1)*amt;
-      const size=clamp(p.z*r*.74,3,h*.31);
-      const flash=Math.exp(-((k-.58)**2)*13);
-      mist(p.x,p.y,size*2.4,'255,118,20',strength*.075);
-      mist(p.x,p.y,size*.7,'255,190,70',strength*(.044+.087*flash));
-      if(flash>.02){
-        const flare=ctx.createLinearGradient(0,0,w,0);
-        flare.addColorStop(0,'#ff9e2900');flare.addColorStop(.5,'#ffe8a1');flare.addColorStop(1,'#ff9e2900');
-        ctx.globalAlpha=.125*flash*strength;ctx.fillStyle=flare;ctx.fillRect(0,p.y-1,w,2);
-        ctx.globalAlpha=1;
-      }
-    }
     for(const particle of flakes){
       const age=k-particle.time;
       if(age<0||age>particle.life||!particle.start)continue;

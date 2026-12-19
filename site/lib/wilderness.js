@@ -13,7 +13,7 @@ export async function loadTextures(gl=true,light=false){
   const loader=new T.TextureLoader();
   const maps={};
   const names=['horizon','fir','lake','alloy','machining','inclusions'];
-  if(gl)names.push('granite','graniteNormal','bark');
+  if(gl)names.push('granite','graniteNormal','bark','mask');
   if(gl&&!light)names.push('needles','needleMask');
   await Promise.all(names.map(async key=>{
     const map=await loader.loadAsync(new URL('../assets/'+key+'.webp',import.meta.url).href);
@@ -22,7 +22,7 @@ export async function loadTextures(gl=true,light=false){
       map.wrapS=map.wrapT=T.RepeatWrapping;
       map.anisotropy=4;
     }
-    if(key==='lake')map.anisotropy=4;
+    if(key==='lake'||key==='mask')map.anisotropy=4;
     if(key==='needles'||key==='needleMask')map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
     maps[key]=map;
   }));
@@ -69,6 +69,21 @@ function signals(route,maps){
     const plume=new T.Mesh(new T.PlaneGeometry(4.1,4.2),flare);
     plume.position.set(x,1.15,.13);template.add(plume);
   }
+  // All sixteen gates share three batches. One draw per material per
+  // visible gate, including the reflection pass.
+  for(const material of [metal,lamp,flare]){
+    const pieces=template.children.filter(o=>o.material===material);
+    const attrs={position:[],normal:[],uv:[]};
+    for(const o of pieces){
+      const g=o.geometry.toNonIndexed().translate(...o.position.toArray());
+      for(const key of Object.keys(attrs))attrs[key].push(...g.attributes[key].array);
+      template.remove(o);
+    }
+    const geometry=new T.BufferGeometry();
+    for(const [key,values] of Object.entries(attrs))
+      geometry.setAttribute(key,new T.Float32BufferAttribute(values,key==='uv'?2:3));
+    template.add(new T.Mesh(geometry,material));
+  }
   const gates=lanes.map((lane,i)=>{
     const gate=template.clone();
     gate.position.set(lane*3.1,0,-gateAt(i)*10);
@@ -83,7 +98,7 @@ function signals(route,maps){
 export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
   if(low)maps.lake.anisotropy=1;
   const focus={value:0},wind=lighting.uniforms.weather;
-  const sky=new T.Mesh(new T.SphereGeometry(123,48,24),new T.ShaderMaterial({
+  const sky=new T.Mesh(new T.SphereGeometry(123,low?24:48,low?12:24),new T.ShaderMaterial({
     uniforms:{horizon:{value:maps.horizon},focus,wind,...lighting.uniforms},side:T.BackSide,depthWrite:false,vertexShader:vertex,
     fragmentShader:`
       varying vec3 point;
@@ -145,7 +160,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
     distanceRun:{value:0},signal:{value:new T.Vector2()},nextSignal:{value:new T.Vector2()}
   };
   const ice=new T.Mesh(new T.PlaneGeometry(160,160).rotateX(-Math.PI*.5),new T.ShaderMaterial({
-    uniforms,vertexShader:vertex,
+    defines:low?{FROSTED:1}:{},uniforms,vertexShader:vertex,
     fragmentShader:`
       ${shade}
       ${strata}
@@ -187,7 +202,12 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
         deep*=.84+(powder.g-.1)*2.;
         vec3 surface=mix(deep,reflected*vec3(.86,.95,1.),fresnel*(1.-.7*frost));
         surface+=vec3(.44,.62,.75)*frost*.55;
-        surface+=strata(p,view,scratches,frost);
+        #ifdef FROSTED
+          vec3 veins=texture2D(inclusions,p*.228).rgb;
+          surface+=vec3(.41,.78,.94)*dot(veins,vec3(.79,.42,.44))*(1.-frost*.63);
+        #else
+          surface+=strata(p,view,scratches,frost);
+        #endif
         vec3 fine=normalize(vec3(.28*scratches.x,1.,.31*scratches.y));
         vec3 ray=reflect(-view,fine);
         float key=pow(max(0.,dot(ray,normalize(vec3(.77,.22,.58)))),67.);
@@ -246,7 +266,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
     for(const {group,center,select} of chunks){
       const d=center+travel;
       group.visible=d>-(low?58:94)&&d<(camera.position.z<0?89:42);
-      if(group.visible)select(Math.abs(d)<(quality.tier<3?38:58));
+      if(group.visible)select(quality.tier>=2&&Math.abs(d)<(quality.tier===2?28:58));
     }
     ice.visible=ceiling.visible=false;
     if(below){
@@ -257,14 +277,17 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
     }
     // In software WebGL the clear ice becomes a frosted sky reflection.
     // Keep the two lamps but avoid drawing the entire rig and forest twice.
-    if(low)for(const obj of scene.children)if(obj.isGroup&&obj!==route){
+    const frosted=quality.light;
+    if(frosted)for(const obj of scene.children)if(obj.isGroup&&obj!==route){
       obj.userData.visibleBeforeReflection=obj.visible;obj.visible=false;
     }
-    banks.visible=!low;
+    banks.visible=!frosted;
+    // For frosted ice the lake shader already adds both gate lights.
+    track.visible=!frosted;
     renderer.setRenderTarget(reflection);
     renderer.render(scene,mirror);
-    renderer.setRenderTarget(null);ice.visible=true;banks.visible=true;
-    if(low)for(const obj of scene.children)if(obj.isGroup&&obj!==route)obj.visible=obj.userData.visibleBeforeReflection;
+    renderer.setRenderTarget(null);ice.visible=true;banks.visible=track.visible=true;
+    if(frosted)for(const obj of scene.children)if(obj.isGroup&&obj!==route)obj.visible=obj.userData.visibleBeforeReflection;
   };
   draw.dispose=()=>reflection.dispose();
   return draw;
