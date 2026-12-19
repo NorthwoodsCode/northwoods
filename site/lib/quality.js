@@ -1,6 +1,10 @@
 export const levels=['Potato','Low','Medium','High','Ultra','Cinematic'];
 const limits=[145000,335000,840000,1540000,2540000,4300000];
 const reflection=[.22,.28,.38,.5,.63,.8];
+// Explore fills the screen even at rest. Shed expensive effects before
+// sacrificing the pixels that resolve fur and trees against the snow.
+const travelPixels=[518400,737280,1036800,1540000,2540000];
+const restingPixels=[1036800,1280000,1540000,2073600,2540000];
 export function graphics(mode,software,offline=false){
   const manual=levels.indexOf(mode);
   // A phone held sideways can have a viewport wider than 750 CSS pixels.
@@ -14,8 +18,12 @@ export function graphics(mode,software,offline=false){
     get fps(){return fps;},
     get label(){return levels[tier];},
     get reflection(){return reflection[tier];},
-    budget(moving){
+    budget(moving,explore=false){
       if(offline)return Infinity;
+      if(explore&&adaptive){
+        if(software)return moving?(tier?460800:307200):(tier?921600:720000);
+        return (moving?travelPixels:restingPixels)[tier];
+      }
       if(software&&adaptive)return moving?(tier?192000:119000):(tier?422000:345000);
       return limits[tier];
     },
@@ -24,12 +32,13 @@ export function graphics(mode,software,offline=false){
       if(!active){elapsed=samples=fast=0;return;}
       if(delta<=0||delta>1200)return;
       elapsed+=delta;samples++;
-      if(elapsed<800)return;
+      // Don't drop a tier on a couple of shader compilation frames.
+      if(elapsed<800||samples<8)return;
       fps=Math.round(samples*1000/elapsed);
       elapsed=samples=0;
       if(!adaptive)return;
       fast=fps>=54?fast+1:0;
-      if(fps<34&&tier>0)tier--;
+      if(fps<28&&tier>0)tier--;
       if(fast>=3&&tier<(software?1:4)){tier++;fast=0;}
     }
   };

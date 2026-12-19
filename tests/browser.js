@@ -270,6 +270,11 @@ try {
   await session.detach();
   await mobile.tap('#roamPause');
   await mobile.waitForSelector('#roamMenu:visible');
+  await mobile.waitForFunction(()=>document.getElementById('roamAuto').textContent.startsWith('Auto · '));
+  await mobile.selectOption('#roamGraphics','Low');
+  await mobile.waitForSelector('#roamGraphics:enabled',{timeout:60000});
+  assert.equal(await mobile.evaluate(()=>localStorage.getItem('northwoods.quality')),'Low');
+  assert.ok(await mobile.isVisible('#roamMenu'));
   await mobile.tap('#roamResume');
   await mobile.tap('#roamWeapon');
   await mobile.waitForFunction(()=>document.querySelector('#roamWeapon span').textContent==='Laser');

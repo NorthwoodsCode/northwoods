@@ -27,6 +27,10 @@
 #roamMenu{bottom:auto;max-height:min(90%,100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;width:min(442px,92%)}
 #roamMenu p+p{margin-top:12px}
 #roamMenu #found{color:var(--gold)}
+.roam-quality{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:14px;font-weight:600}
+#roamGraphics{font:inherit;color:var(--gold);background:#102638;border:1px solid var(--line);border-radius:7px;min-height:40px;padding:5px 10px}
+#roamGraphics:disabled{opacity:.6}
+[data-scene=explore] #fps:not(.inactive){top:calc(140px + env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left))}
 #roamCamera{top:auto;bottom:var(--bottom);transform:translateX(-50%);white-space:nowrap}
 .vitals{position:absolute;bottom:calc(var(--bottom) + 29px);left:var(--left);display:grid;grid-template-columns:auto auto;gap:7px;width:clamp(152px,17vw,240px);text-transform:uppercase;font-size:11px;letter-spacing:.12em;font-weight:700}
 .vitals span+span{text-align:right;color:#b7ccd3}
@@ -87,6 +91,9 @@
   #runCard .actions{margin-top:8px}
 }
 @media(max-height:420px) and (min-width:520px){
+  [data-scene=explore] #fps:not(.inactive){top:calc(77px + env(safe-area-inset-top));left:calc(122px + env(safe-area-inset-left))}
+  .roam-quality{margin:6px 0}
+  #roamMenu p+p{margin-top:5px}
   #roamMenu{width:min(560px,100% - 126px);max-width:none;padding:14px 156px 14px 16px}
   #roamMenu p:not(.overline){font-size:12px;line-height:1.4}
   #roamMenu .actions{position:absolute;top:14px;right:14px;margin:0;width:126px;gap:4px}

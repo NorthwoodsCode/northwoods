@@ -7,7 +7,7 @@ import {moonlight} from './moonlight.js';
 import {duration,gateAt,lanes} from './mechanics.js';
 
 import {environment} from './environment.js';
-import {drift,strata,underside} from './ice.js';
+import {drift,strata,underside,reflectCamera} from './ice.js';
 
 export async function loadTextures(gl=true,light=false){
   const loader=new T.TextureLoader();
@@ -277,9 +277,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
     const below=camera.position.y<0;
     const {x,y}=uniforms.resolution.value,scale=below?.94:quality.reflection;
     reflection.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
-    mirror.copy(camera);mirror.position.y*=-1;
-    camera.getWorldDirection(toward);toward.y*=-1;
-    mirror.up.set(0,-1,0);mirror.lookAt(toward.add(mirror.position));
+    reflectCamera(mirror,camera,toward);
     for(const {group,center,select} of chunks){
       const d=center+travel;
       group.visible=d>-(low?58:94)&&d<(camera.position.z<0?89:42);

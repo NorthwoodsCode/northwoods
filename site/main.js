@@ -81,10 +81,33 @@ function contact(){
     '<a href="https://northwoodscode.github.io/resume/" target="_blank" rel="noopener">Full portfolio ↗</a>';
 }
 $('contact').onclick=contact;
+const graphicsOptions=['Auto',...levels].map(name=>'<option value="'+name+'">'+name+'</option>').join('');
+const roamGraphics=$('roamGraphics');
+roamGraphics.innerHTML=graphicsOptions;
+roamGraphics.options[0].id='roamAuto';
+roamGraphics.value=mode;
+async function changeGraphics(e){
+  const select=e.target;
+  mode=roamGraphics.value=select.value;
+  try{localStorage.setItem('northwoods.quality',mode);}catch{}
+  if(!worldPromise)return;
+  select.disabled=roamGraphics.disabled=true;
+  await worldPromise;
+  world?.dispose();world=worldPromise=null;
+  $('race').disabled=true;
+  await loadWorld();select.disabled=roamGraphics.disabled=false;
+  if(world){
+    for(const i of faults)world.fault(i,true);
+    $('toggleArmor').textContent='Fit armor';
+    if(scene==='run'&&opening===null)runMenu();
+    if(scene==='explore')explore.refresh();
+  }
+}
+roamGraphics.onchange=changeGraphics;
 $('options').onclick=()=>{
   const p=openPanel('Northwoods / Settings','How to play');
   p.innerHTML='<label>Run speed <select id="speed">'+speeds.map((rate,i)=>'<option value="'+rate+'">'+['Cruise','Chase','Sprint'][i]+' · '+rate+'×</option>').join('')+'</select></label>'+
-    '<label>Graphics <select id="graphics">'+['Auto',...levels].map(name=>'<option>'+name+'</option>').join('')+'</select></label>'+
+    '<label>Graphics <select id="graphics">'+graphicsOptions+'</select></label>'+
     '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
     '<p><strong>Wake.</strong> Tap the power switch or press Space or Enter. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
@@ -109,22 +132,7 @@ $('options').onclick=()=>{
     $('fps').hidden=!$('fpsChoice').checked;
     try{localStorage.setItem('northwoods.fps',String(!$('fps').hidden));}catch{}
   };
-  $('graphics').onchange=async e=>{
-    const select=e.target;
-    mode=select.value;
-    try{localStorage.setItem('northwoods.quality',mode);}catch{}
-    if(!worldPromise)return;
-    select.disabled=true;
-    await worldPromise;
-    world?.dispose();world=worldPromise=null;
-    $('race').disabled=true;
-    await loadWorld();select.disabled=false;
-    if(world){
-      for(const i of faults)world.fault(i,true);
-      $('toggleArmor').textContent='Fit armor';
-      if(scene==='run'&&opening===null)runMenu();
-    }
-  };
+  $('graphics').onchange=changeGraphics;
   const input=$('reduce');input.checked=reduce;
   input.onchange=()=>{
     reduce=input.checked;document.body.classList.toggle('reduced',reduce);dirty=true;
@@ -548,9 +556,16 @@ function frame(now){
   if(document.hidden)return;
   const elapsed=now-lastTime;
   const delta=runSeconds(elapsed,speed);lastTime=now;
+  const exploring=scene==='explore'&&!changing&&explore.active();
+  $('fps').classList.toggle('inactive',!(scene==='run'||model||exploring));
+  if(world){
+    const q=world.quality;
+    q.sample(now,exploring||playing||opening!==null&&!filmPaused);
+    if(!$('fps').hidden)label('fps',q.label+(q.fps?' · '+q.fps+' FPS':''));
+    if(scene==='explore'&&!exploring)label('roamAuto',mode==='Auto'?'Auto · '+q.label:'Auto');
+  }
   if(scene==='explore'){
     if(!changing){
-      world?.quality.sample(now,explore.active());
       explore.frame(clamp(elapsed*.001,0,.18),world,reduce,air);
     }
     return;
@@ -562,12 +577,6 @@ function frame(now){
     if(charge===1)wake();
   }
   poll(gamepad);
-  $('fps').classList.toggle('inactive',!(scene==='run'||model));
-  if(world){
-    const q=world.quality;
-    q.sample(now,playing||opening!==null&&!filmPaused);
-    if(!$('fps').hidden)label('fps',q.label+(q.fps?' · '+q.fps+' FPS':''));
-  }
   if(playing) {
     const previous=run.time,n=run.visited,{fired,bonus,score}=run;
     const complete=advanceRun(run,delta);

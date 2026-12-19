@@ -1,7 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {graphics} from '../site/lib/quality.js';
+import {woodsLight} from '../site/lib/moonlight.js';
+import {roamPose} from '../site/lib/valley.js';
+import {createWolf} from '../site/lib/wolf.js';
 import {startExplore,action,advanceExplore,fireExplore,aimAt,ground,distance,den,prison,
   prompt,destination,cameraArm,radius,progress,resumeExplore} from '../site/lib/roam.js';
+
+test('Auto protects stationary detail and holds a stable 30 FPS tier',()=>{
+  for(const software of [false,true]){
+    const q=graphics('Auto',software),initial=q.tier;
+    q.sample(10,true);q.sample(960,true);
+    assert.equal(q.tier,initial);
+    q.sample(1000,false);
+    for(let i=1;i<=72;i++)q.sample(i*100/3,true);
+    assert.equal(q.tier,initial);
+    for(let i=1;i<=70;i++)q.sample(2400+i*90,true);
+    assert.equal(q.tier,0);
+    assert.ok(q.budget(true,true)>=307200);
+    assert.ok(q.budget(false,true)>q.budget(true,true));
+    assert.ok(q.budget(false,true)>=(software?720000:921600));
+  }
+  for(const name of ['Low','High','Cinematic']){
+    const q=graphics(name,false);
+    assert.equal(q.budget(true,true),q.budget(false,true));
+    assert.equal(q.budget(true,true),q.budget(true,false));
+  }
+});
+
+test('exploration and arcade keep separate tree shadow maps',()=>{
+  const light=woodsLight(),u=light.uniforms,original=u.canopy.value;
+  light.landscape(startExplore().props);
+  const valley=u.canopy.value;
+  assert.notEqual(valley,original);
+  assert.ok(valley.image.data.some(value=>value<80));
+  assert.equal(valley.image.width,valley.image.height);
+  light.landscape(null);
+  assert.equal(u.canopy.value,original);
+  light.landscape(startExplore().props);
+  assert.equal(u.canopy.value,valley);
+  light.dispose();
+});
+
+test('standing paws stay planted on the drift by the den and flat ice',()=>{
+  const s=startExplore(),rig=createWolf(false,true);
+  for(const z of [22,21,0,29]){
+    s.z=z;roamPose(rig,s,0);
+    for(const leg of rig.limbs){
+      const p=leg.foot.getWorldPosition(rig.root.position.clone());
+      assert.ok(Math.abs(p.y-ground(p.x,p.z)-.075)<.016);
+    }
+  }
+});
 
 test('no automatic travel or finish, diagonal speed is bounded, and movement follows the camera',()=>{
   const s=startExplore(),initial={...s};

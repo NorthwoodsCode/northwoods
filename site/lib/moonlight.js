@@ -8,12 +8,13 @@ export const moonlight=`
   uniform vec2 weather;
   uniform float course;
   uniform sampler2D canopy;
+  uniform vec4 canopyBounds;
   const vec3 moonRay=normalize(vec3(.47,.314,-.87));
   vec2 coursePoint(vec3 p){return vec2(p.x,p.z-course);}
   float clearing(vec3 p){
     if(course<0.)return 1.;
     vec2 land=coursePoint(p)-p.y*moonRay.xz/moonRay.y;
-    float open=texture2D(canopy,(land+vec2(32.,576.))/vec2(64.,640.)).r;
+    float open=texture2D(canopy,(land+canopyBounds.xy)/canopyBounds.zw).r;
     return mix(open,1.,smoothstep(6.,16.,p.y));
   }
   float northernLight(vec3 p){
@@ -51,14 +52,13 @@ function billows(){
 
 // Project the crown whorls into a shared, filtered transmittance map once.
 // This avoids re-rendering a second forest shadow map every frame.
-export function woodsLight(){
-  const width=192,height=1920;
+function canopyMap(left,back,span,length){
+  const width=span*3,height=length*3;
   const data=new Uint8Array(width*height).fill(255);
-  const canopy=field(width,data),clouds=billows();
   function crown(x,y,z,h,span){
     for(let j=0;j<26;j++){
       const k=.1+.9*j/26,alt=y+h*k;
-      const cx=(x-alt*.47/.314+32)*3,cy=(z+alt*.87/.314+576)*3;
+      const cx=(x-alt*.47/.314+left)*3,cy=(z+alt*.87/.314+back)*3;
       const r=1+3*span*(1-k)*(.81+.23*Math.cos(j*2.4+z));
       for(let v=Math.max(0,Math.floor(cy-r));v<=Math.min(height-1,cy+r);v++)
         for(let u=Math.max(0,Math.floor(cx-r));u<=Math.min(width-1,cx+r);u++){
@@ -67,9 +67,27 @@ export function woodsLight(){
         }
     }
   }
-  const uniforms={canopy:{value:canopy},clouds:{value:clouds},
+  return {texture:field(width,data),bounds:new T.Vector4(left,back,span,length),crown};
+}
+
+export function woodsLight(){
+  const route=canopyMap(32,576,64,640),clouds=billows();
+  let valley;
+  const uniforms={canopy:{value:route.texture},canopyBounds:{value:route.bounds},clouds:{value:clouds},
     course:{value:-1},weather:{value:new T.Vector2(0,.5)}};
-  return {uniforms,crown,dispose(){canopy.dispose();clouds.dispose();}};
+  // The rig, terrain and mist all sample the active landscape's light map.
+  // Build the fixed valley once, independently of the moving arcade route.
+  function landscape(props){
+    if(props&&!valley){
+      valley=canopyMap(112,112,224,224);
+      for(const p of props)if(p.tree)valley.crown(p.x,p.y,p.z,p.h,p.h*.205);
+    }
+    const map=props?valley:route;
+    uniforms.canopy.value=map.texture;uniforms.canopyBounds.value=map.bounds;
+  }
+  return {uniforms,landscape,crown:route.crown,dispose(){
+    route.texture.dispose();valley?.texture.dispose();clouds.dispose();
+  }};
 }
 
 // Depth-bounded single scattering at reduced resolution. The alpha channel

@@ -164,9 +164,9 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     const s=shadow.clone();s.scale.set(.21,.29,1);route.add(s);return s;
   });
   const grid=new T.GridHelper(30,40,0x7298ab,0x2c475b);scene.add(grid);
-  let screenW,screenH,budget,area;
-  function resizeBuffer(moving){
-    const pixels=quality.budget(moving);
+  let screenW,screenH,budget,area,lastTravel=-1;
+  function resizeBuffer(moving,explore=false){
+    const pixels=quality.budget(moving,explore);
     if(pixels===budget)return;
     renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,offline||software?1:1.45),1.6,Math.sqrt(pixels/(screenW*screenH))));
     renderer.setSize(screenW,screenH,false);budget=pixels;
@@ -174,28 +174,33 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   return {
     resize(w,h){screenW=w;screenH=h;budget=0;},
     dispose(){
-      lens.dispose();landscape.dispose();
+      lens.dispose();landscape.dispose();area?.dispose();
       scene.traverse(o=>{o.skeleton?.dispose();o.geometry?.dispose();o.material?.dispose();});
       for(const tex of Object.values(maps))tex.dispose();
       renderer.dispose();renderer.forceContextLoss();
     },
     explore(camera,s,reduce,photo){
-      resizeBuffer(!photo);
-      area??=valley(scene,s,maps,software,lens,quality,shadow);
+      // Keep a steady drawing buffer through brief stops and reversals.
+      if(s.time<lastTravel)lastTravel=-1;
+      if(s.pace>.1||s.lift)lastTravel=s.time;
+      const moving=!photo&&s.time-lastTravel<.35;
+      resizeBuffer(moving,true);
+      area??=valley(scene,s,maps,software,lens,quality,renderer);
       area.group.visible=true;
       route.visible=grid.visible=false;wolf.root.visible=true;
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.snow.value=.21;wolf.finish.damage.value=0;
-      pelt.show(s.time,reduce?0:.58,0,!photo&&quality.tier<4);
-      const marker=area.draw(camera,s,reduce);
+      pelt.show(s.time,reduce?0:.58,0,moving&&!s.aim&&quality.tier<3);
+      const marker=area.draw(camera,s,reduce,wolf);
       const {x,y,z}=wolf.root.position;
       lens.shadow(area.group,grid,x,y,z);
+      area.reflect(camera,s);
       lens.draw(camera,s.vision?(s.time*11)%38:0,s.vision);
       return marker;
     },
     draw(camera,run,inspection,opening,reduce,vision,photo,landing,time,exposed){
-      if(area)area.group.visible=false;
+      if(area?.group.visible){area.group.visible=false;lens.lighting.landscape(null);}
       if(landing)run={...run,time:duration+landing*(1-.46*landing)};
       const portrait=opening!==null||(!inspection&&!run.time);
       const simplified=software&&!portrait&&!inspection&&!photo&&run.time<duration-1.36;

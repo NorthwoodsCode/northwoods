@@ -247,6 +247,7 @@ export function explorer({exit,save}){
     drawMap(s,base);
   }
   return {key,pause,active,
+    refresh(){lastWidth=0;},
     enter(){
       s??=loadTrail();base??=mapLayer(s);
       ready=paused=photo=capture=sprint=false;

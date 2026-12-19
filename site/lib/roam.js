@@ -57,7 +57,7 @@ export function startExplore(){
   }
   const solids=props.filter(o=>o.x**2+o.z**2<(radius+5)**2&&!targets.some(t=>distance(t,o)<o.r+t.r+2));
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
-  return {...walker(0,22),time:0,yaw:0,pitch:.24,zoom:1,aim:false,vision:false,
+  return {...walker(0,22),time:0,yaw:0,pitch:.18,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
     message:'',until:0,targets,props:solids,solids:[...solids,...targets,...arch],
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};

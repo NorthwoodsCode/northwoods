@@ -60,7 +60,7 @@ Timed inputs give you a clean crossing. If you miss a jump or duck, Timber clear
 
 **Run speed** in settings controls the crossing. Chase (1.5×) takes about 32 seconds, Sprint (2×) takes 24 seconds and Cruise (1×) takes 48 seconds. Open settings during a run to pause and change speed. Your choice is saved on this device when storage is available.
 
-**Graphics** in settings offers Auto, Potato, Low, Medium, High, Ultra and Cinematic. Auto adapts to frame times. The quality override and optional FPS display persist when local storage is available. The PNG uses the active drawing buffer resolution.
+**Graphics** in Settings or the Explore pause menu offers Auto, Potato, Low, Medium, High, Ultra and Cinematic. The pause menu shows the current level when Auto is selected. Auto adapts to frame times and restores more detail when Timber stops. Medium and higher levels show live reflections near the frozen lake and creek. The quality override and optional FPS display persist when local storage is available. The PNG uses the active drawing buffer resolution.
 
 Sound is opt-in. The settings panel can reduce motion and skip the chase. The game also respects the system motion preference. The race pauses when the window loses focus. A score never locks anyone out of the portfolio.
 

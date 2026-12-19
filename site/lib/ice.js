@@ -2,6 +2,14 @@ import * as T from '../vendor/three.module.min.js';
 import {environment} from './environment.js';
 import {shade} from './optics.js';
 
+// Reflect across the lake plane. The reversed horizontal axis is corrected
+// in the material when sampling the mirror texture.
+export function reflectCamera(mirror,camera,toward){
+  mirror.copy(camera);mirror.position.y*=-1;
+  camera.getWorldDirection(toward);toward.y*=-1;
+  mirror.up.set(0,-1,0);mirror.lookAt(toward.add(mirror.position));
+}
+
 // Air pockets and veins sit on separate planes within the ice. Refraction
 // displaces their apparent positions as the eye moves past the surface.
 export const strata=`
