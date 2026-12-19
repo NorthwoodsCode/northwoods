@@ -32,7 +32,7 @@ Reference image 01.
 
 ## Winter title artwork
 
-The current title uses original images generated with the built-in image generation tool. The prompts below produced the desktop artwork and its portrait variation. The game builds the torso and limbs in [anatomy.js](../site/lib/anatomy.js). [pelt.js](../site/lib/pelt.js) adds the animated face, ruff, toes and tail. The mechanical model and the earlier concept images remain available separately.
+The current title uses original images generated with the built-in image generation tool. The prompts below produced the desktop artwork and its portrait variation. The game builds the torso and limbs in [anatomy.js](../site/lib/anatomy.js). [head.js](../site/lib/head.js) shapes the skull, jaw, nose and ears. [pelt.js](../site/lib/pelt.js) adds the animated eyes, ruff, toes and tail. The mechanical model and the earlier concept images remain available separately.
 
 ### [Timber on the lake](timber-winter.png)
 
@@ -46,7 +46,7 @@ The two WebP copies in `site/assets` use FFmpeg with `-c:v libwebp -quality 92 -
 
 ## Timber’s facial markings
 
-[Original profile](timber-mask.png) generated with the built-in image generator. The WebGL coat maps the fur to the cheeks, bridge, ears and ruff. Each eye has its own curved surface and animated material. Convert the source with `ffmpeg -i art/timber-mask.png -c:v libwebp -quality 94 -pix_fmt yuv420p site/assets/mask.webp`.
+[Original profile](timber-mask.png) generated with the built-in image generator. The WebGL coat maps the fur to the cheeks, bridge, ears and ruff. Each cornea and eyelid follows the sculpted eye socket. The shader samples fur above the original iris so the visible eye can close fully. Compare the [front](stills/front.jpg) and [three-quarter](stills/head.jpg) views. Convert the source with `ffmpeg -i art/timber-mask.png -c:v libwebp -quality 94 -pix_fmt yuv420p site/assets/mask.webp`.
 
 The source prompt follows.
 

@@ -1,14 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Group,Vector3} from '../site/vendor/three.module.min.js';
+import {Group,PerspectiveCamera,Raycaster,Vector3} from '../site/vendor/three.module.min.js';
 import {createWolf} from '../site/lib/wolf.js';
 import {winterWolf} from '../site/lib/pelt.js';
 import {advanceRun,startRun} from '../site/lib/mechanics.js';
 import {gallopRate,racePose} from '../site/lib/motion.js';
 import {drift} from '../site/lib/ice.js';
-import {pawSpray} from '../site/lib/cinema.js';
+import {openingShot,pawSpray} from '../site/lib/cinema.js';
 import {companions} from '../site/lib/trail.js';
 import {woodBuilder,rockShape} from '../site/lib/banks.js';
+
+test('the opening frames the sculpted eye and the jaws meet until the howl',()=>{
+  for(const light of [true,false]){
+    const rig=createWolf(false,true),pelt=winterWolf(rig,{},light);
+    const head=pelt.skin.find(m=>m.parent===rig.head);
+    const jaw=pelt.skin.find(m=>m.parent===rig.jaw);
+    const camera=new PerspectiveCamera(45,16/9,.023,150);
+    const pose=t=>{
+      rig.pose(t,0,0,0,t);pelt.show(t,0);rig.root.updateMatrixWorld();
+    };
+    // Cast in skull coordinates even when the head turns or tilts.
+    const hit=(mesh,p,d)=>{
+      const ray=new Raycaster(rig.head.localToWorld(p),d.transformDirection(rig.head.matrixWorld));
+      const [surface]=ray.intersectObject(mesh,false);
+      assert.ok(surface);
+      return rig.head.worldToLocal(surface.point);
+    };
+    pose(.45);
+    for(const {focus,s} of rig.eyes){
+      const {x,y}=focus.position;
+      const eye=hit(head,new Vector3(x,y,s),new Vector3(0,0,-s));
+      assert.ok(eye.distanceTo(focus.position)<.018);
+    }
+    for(const aspect of [16/9,390/844]){
+      camera.aspect=aspect;
+      openingShot(rig,camera,.45);
+      camera.updateProjectionMatrix();camera.updateMatrixWorld();
+      const eye=rig.eyes[0].focus.getWorldPosition(new Vector3()).project(camera);
+      assert.ok(Math.hypot(eye.x,eye.y)<.001);
+    }
+    function gap(t){
+      pose(t);
+      const upper=hit(head,new Vector3(.61,-1,0),new Vector3(0,1,0));
+      const lower=hit(jaw,new Vector3(.61,0,0),new Vector3(0,-1,0));
+      return upper.y-lower.y;
+    }
+    for(const t of [.45,1.97,3.5,7.4])assert.ok(gap(t)<=0);
+    assert.ok(gap(6.2)>.035);
+  }
+});
 
 test('the four legs, paws and back share one closed, consistently wound skin',()=>{
   for(const light of [true,false]){

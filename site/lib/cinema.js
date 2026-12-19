@@ -12,7 +12,8 @@ export function openingShot(rig,camera,t=openingLength){
   const reveal=ease(.54,2.64,t),rise=ease(2.1,4.91,t);
   const profile=ease(4.08,6.58,t),track=ease(6.23,openingLength,t);
   const portrait=1-ease(.54,1.28,a);
-  rig.eyes[0].optic.getWorldPosition(eye);
+  const {focus,optic}=rig.eyes[0];
+  (focus??optic).getWorldPosition(eye);
   rig.root.worldToLocal(eye);
   target.set(1.605,.35+ease(1.4,2.81,t)*.56,-.07);
   target.lerp(new V(.61,1.38,-.11),rise);
@@ -33,7 +34,7 @@ export function openingShot(rig,camera,t=openingLength){
   target.x+=portrait*(reveal*(1-profile)*.474-.12*profile*(1-track))-.21*square*profile;
   target.y+=reveal*(1-rise)*.113;
   const azimuth=.563-.286*reveal+.47*rise-.70*profile-.886*track;
-  const elevation=.036+.035*reveal-.21*rise+.047*profile+.257*track;
+  const elevation=.036+.035*reveal-.21*rise+.178*rise*(1-profile)+.047*profile+.257*track;
   from.set(Math.sin(azimuth),elevation,-Math.cos(azimuth)).multiplyScalar(distance).add(target);
   rig.root.localToWorld(target);rig.root.localToWorld(from);
   const fov=31+9*reveal+4*rise+2*track;

@@ -1,6 +1,7 @@
 import {clamp,duration,obstaclePose} from './mechanics.js';
 
 export const openingLength=8.6,openingRate=1.25;
+export const restingJaw=.048;
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const ease=(a,b,t)=>{
   const u=clamp((t-a)/(b-a),0,1);
@@ -49,17 +50,17 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
   body.rotation.x=0;
   const flex=sin(stride-.44)*speed;
   Object.assign(motion,{flex,speed,breath});
-  neck.position.y=.159+.028*flex+.009*breath;
+  neck.position.y=.159+.028*flex+.009*breath+.056*(1-lift);
   neck.position.x=.76-.04*flex-.048*gather+.029*push;
   neck.rotation.x=-.037*speed*cos(stride+.24);
   neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod-.54*duck;
   neck.rotation.y=scan*.184;
   head.rotation.order='YZX';
   head.rotation.z=-tilt*.75-neck.rotation.z*.92-.145+.028*sin(t*2.06)
-    +lift*.098-.33*speed+.32*nod-.044*sin(stride-.23)*speed;
+    +lift*.098-.33*speed+.32*nod+.086*(1-lift)-.044*sin(stride-.23)*speed;
   head.rotation.y=scan*.568+shake*.31*sin(k*20)+.026*sin(t*1.19);
   head.rotation.x=scan*.075+shake*.34*sin(k*20+.6);
-  jaw.rotation.z=.053-.012*breath-.215*nod-.098*speed-.05*lift*(1-fore);
+  jaw.rotation.z=restingJaw-.005*breath-.216*nod-.084*speed-.006*lift*(1-fore);
   power.value=slow?k:12;
   for(const {iris,s} of eyes){
     const dilation=ease(.13,.74,k)-.27*ease(.73,1.22,k);

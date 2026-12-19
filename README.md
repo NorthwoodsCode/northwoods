@@ -51,13 +51,17 @@ The title image, cutaway and valley are interactive illustrations. After ignitio
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
 - [Landscape and metal textures](art/materials/README.md)
-- [The wolf rig](site/lib/wolf.js), [body and leg geometry](site/lib/anatomy.js) and [simulation rules](site/lib/mechanics.js)
+- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js) and [simulation rules](site/lib/mechanics.js)
 
 ## The crossing in 3D
 
 For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
 
-The gallery shows the Cinematic preset with the interface hidden, except for the field log screenshot, which shows the controls on Auto. The chase camera follows the wolf into the next gate, then swings around for the leap. See the [three-quarter view](art/stills/alert.jpg) and [phone framing](art/stills/portrait.jpg) for two more angles on the awakening.
+The gallery shows the Cinematic preset with the interface hidden, except for the field log screenshot, which shows the controls on Auto. The first two close-ups use a camera aligned with Timber’s head to show the facial proportions. See Timber [rising from the snow](art/stills/alert.jpg) and the [phone framing](art/stills/portrait.jpg) for two views from the opening.
+
+| [Timber face-on](art/stills/front.jpg) | [Three-quarter view](art/stills/head.jpg) |
+| --- | --- |
+| ![Timber looking forward with both ears raised](art/stills/front.jpg) | ![A close view of the brow, muzzle and jaw against the lake](art/stills/head.jpg) |
 
 | [Timber in profile](art/stills/profile.jpg) | [Through the firs](art/stills/wilderness.jpg) |
 | --- | --- |

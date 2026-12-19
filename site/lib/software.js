@@ -1,5 +1,6 @@
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes,crossings} from './mechanics.js';
+import {orbit} from './head.js';
 import {drawFire} from './weapons.js';
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
@@ -11,16 +12,17 @@ export function createSoftwareView(canvas,root,maps,pelt) {
   let w,h;
   root.traverse(m=>{
     if(!m.isMesh)return;
-    const {alloy,coat,uv,lamp}=m.geometry.attributes;
+    const {alloy,coat,position,lamp}=m.geometry.attributes;
     const paint=alloy??coat,cache=new Map(),colors=[];
     for(let j=0;j<paint.count;j++){
       const color=new Color();
       let lit;
       if(coat){
         const t=Math.round(coat.getX(j)*16)/16;
-        const eye=coat.getY(j)===2;
-        lit=eye&&Math.hypot(uv.getX(j),uv.getY(j))<.8;
-        if(eye)color.setHex(lit?0xffb045:0x131617);
+        const u=(position.getX(j)-orbit.x)/orbit.rx,v=(position.getY(j)-orbit.y)/orbit.ry;
+        const r=coat.getY(j)===3?Math.hypot(u,v+.46*u):Infinity;
+        lit=r<.71;
+        if(r<1.19)color.setHex(lit?0xffb045:0x131617);
         else color.setRGB(t*.87,t*.94,t).convertSRGBToLinear();
       }else{
         color.fromBufferAttribute(paint,j).convertSRGBToLinear();
