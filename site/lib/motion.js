@@ -1,6 +1,6 @@
 import {clamp,duration,obstaclePose} from './mechanics.js';
 
-export const openingLength=8.6;
+export const openingLength=8.6,openingRate=1.25;
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const ease=(a,b,t)=>{
   const u=clamp((t-a)/(b-a),0,1);
@@ -33,24 +33,33 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
   const shake=ease(4.71,5.08,k)*(1-ease(5.19,5.78,k));
   const scan=ease(1.54,3.54,k)*(1-ease(5.78,6.94,k));
   const nod=ease(5.58,6.14,k)*(1-ease(6.28,6.99,k));
-  const breath=sin(t*2.03);
+  const breath=.82*sin(t*2.03)+.18*sin(t*4.06-.7);
+  const motion=rig.motion ??= {};
   const stride=t*10;
   const tilt=Math.asin(.864*(fore-rear)/1.614)-.069*cos(stride+.32)*speed-.16*jump;
-  const high=.56+.864*(fore+rear)*.5;
+  // Rock back before pushing up on the forefeet. The targets below
+  // are solved after the weight shift, so a loaded paw stays in place.
+  const gather=sin(PI*fore),push=sin(PI*rear);
+  // Once the hind paws are under the pelvis, extend out of the crouch.
+  // The scapula rides up the rib cage so the wrists sit under the elbows.
+  const stand=rear*(1-speed)*(1-jump)*(1-duck);
+  const high=.56+.864*(fore+rear)*.5-.026*gather+.019*push+.056*stand;
   body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69-duck*.41;
   body.rotation.z=tilt;
+  body.rotation.x=0;
   const flex=sin(stride-.44)*speed;
+  Object.assign(motion,{flex,speed,breath});
   neck.position.y=.159+.028*flex+.009*breath;
-  neck.position.x=.76-.04*flex;
+  neck.position.x=.76-.04*flex-.048*gather+.029*push;
   neck.rotation.x=-.037*speed*cos(stride+.24);
   neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod-.54*duck;
   neck.rotation.y=scan*.184;
   head.rotation.order='YZX';
   head.rotation.z=-tilt*.75-neck.rotation.z*.92-.145+.028*sin(t*2.06)
-    +lift*.098-.33*speed+.32*nod-.072*sin(stride)*speed;
-  head.rotation.y=scan*.748+shake*.36*sin(k*20)+.026*sin(t*1.19);
+    +lift*.098-.33*speed+.32*nod-.044*sin(stride-.23)*speed;
+  head.rotation.y=scan*.568+shake*.31*sin(k*20)+.026*sin(t*1.19);
   head.rotation.x=scan*.075+shake*.34*sin(k*20+.6);
-  jaw.rotation.z=.047-.009*breath-.18*nod-.113*speed-.045*lift*(1-fore);
+  jaw.rotation.z=.053-.012*breath-.215*nod-.098*speed-.05*lift*(1-fore);
   power.value=slow?k:12;
   for(const {iris,s} of eyes){
     const dilation=ease(.13,.74,k)-.27*ease(.73,1.22,k);
@@ -69,8 +78,12 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     const raised=ease(3.08+i*.087,5+i*.093,k);
     const angle=i===0?.483-.213*speed-.348*jump:[0,.201,.09,-.036,-.158,-.177,-.087][i];
     if(!i)p.position.y=.199-.02*flex;
-    p.rotation.z=mix(i===0?.32:i===2?-.26:0,angle,raised)+.036*sin(t*3-i*.74);
-    p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.084*shake
+    const follow=k-i*.068;
+    const shakeWave=ease(4.75,5.11,follow)*(1-ease(5.16,5.9,follow));
+    const spring=sin(stride-.59*i-1.2)*(.032+.005*i)*speed;
+    p.rotation.z=mix(i===0?.32:i===2?-.26:0,angle,raised)+.034*sin(t*3-i*.74)
+      +spring+.063*sin(follow*12)*shakeWave+.025*jump*cos(i*.79);
+    p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.088*shakeWave*sin(follow*15)
       +speed*(.044*sin(stride-i*.54)+.026);
   }
   for(const [i,{plate,bow}] of plates.entries()){
@@ -90,22 +103,24 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     const local=upper.position;
     // Shoulder slides forward while the opposite haunch retracts. Solve
     // the paw after moving the pivot so contact remains in road space.
-    const drive=sin(stride+(s===1?0:.67)+(front?0:PI));
-    local.x=(front?.779:-.835)+speed*drive*(front?.045:.029);
-    local.y=(front?.015:.033)+.017*speed*drive;
-    local.z=s*(front?.357:.319)+.016*speed*cos(stride+(front?0:PI));
+    const phase=stride+(s===1?0:.67)+(front?0:PI);
+    const drive=sin(phase);
+    const load=speed*ease(.78,1,cos(phase));
+    local.x=(front?.779:-.835)+speed*drive*(front?.061:.038)-.042*gather+.03*push;
+    local.y=(front?.015+.1*stand:.033)+.017*speed*drive-.031*load;
+    local.z=s*(front?.357:.319)+.019*speed*cos(phase-.44);
     const hipX=local.x*cos(tilt)-local.y*sin(tilt);
     const hipY=body.position.y+local.x*sin(tilt)+local.y*cos(tilt);
-    const phase=stride+(s===1?0:.67)+(front?0:PI);
     const step=ease((front?2.67:3.46)+s*.21,(front?3.96:4.47)+s*.21,k);
     const rest=front?1.198+s*.035:-.552+s*.042;
-    const stance=front?.809+.081*s:-.997+.087*s;
+    const stance=front?.732+.075*s:-1.032+.076*s;
     // Travel is 10 m/s. In the contact window the planted pad must recede
     // by exactly the distance the ice travels under the scaled torso.
     const cycle=(phase/(2*PI)+.10)%1;
     const swing=clamp((cycle-.20)/.8,0,1);
     leg.contact=Math.floor(phase/(2*PI)+.10);
     leg.planted=speed>.65&&jump===0&&cycle<.20;
+    leg.load=leg.planted?sin(PI*cycle/.20):(1-speed)*(front?gather:push);
     const curl=sin(PI*swing);
     // Match both position and velocity when the paw leaves or meets the ice.
     const reach=cycle<.20?.10-cycle:
@@ -113,7 +128,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     const strideX=strideLength*reach;
     const pawX=mix(mix(rest,stance,step),(front?.779:-.835)+strideX,speed);
     const pawY=.111+.086*sin(PI*step)+speed*curl*(.25+.38*curl);
-    const ankle=mix(mix(front?1.49:1.19,front?.095:.413,step),
+    const ankle=mix(mix(front?1.49:1.19,front?.031:.258,step),
       .59*strideX+(front?-.67:.59)*curl,speed);
     leg.ankle=ankle;
     plant(leg,hipX,hipY,tilt,pawX,pawY,ankle,-.93*speed*curl*curl);
@@ -142,6 +157,9 @@ export function racePose(rig,run,spread=0,landing=0){
   rig.pose(time*gallopRate+landing*.71,ease(0,.32,time)*(1-.85*lift)*(1-drop),spread,lift,null,duck+.62*impact);
   body.rotation.x=-.057*velocity;
   rig.head.rotation.y-=.087*velocity;
+  for(const [i,p] of rig.tail.entries()){
+    p.rotation.y+=.032*velocity*cos(i*.37-.83);
+  }
   for(const leg of rig.limbs){
     if(jump){
       // Fold at takeoff and reach into the landing, leading with one paw.

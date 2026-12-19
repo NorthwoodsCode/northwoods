@@ -19,12 +19,13 @@ function crown(type){
     point(.002*Math.sin(a),.991,.002*Math.cos(a),[k/8,7],0,.54,0);
     if(k)faces.push(n-2,n-1,n,n,n-1,n+1);
   }
-  const total=[76,65,91][type];
+  const total=[79,68,88,83,71,81][type];
   for(let j=0;j<total;j++){
-    const u=j/total,angle=2.4*j+random()*.5;
-    const y=.094+u*.91+(type===1?.123*(1-u):0);
-    const reach=(.134+random()*.093)*(.109+Math.pow(1-u,.74))*(type===1?.74:1);
-    const sag=.26+random()*.31-(type===2?.15:0);
+    const u=j/total,angle=2.4*j+random()*.86;
+    const whorl=.82+.19*Math.sin(u*36+type)+.091*Math.cos(angle+type);
+    const y=.073+u*.91+(type%3===1?.143*(1-u):.019*Math.sin(u*29+type));
+    const reach=(.153+random()*.114)*(.057+Math.pow(1-u,.74))*whorl*(type%3===1?.74:1);
+    const sag=.24+random()*.29-(type%3===2?.18:0);
     const snow=random()>.19;
     const tilt=.015*(random()-.5);
     const baseLight=.4+.5*random();
@@ -34,14 +35,15 @@ function crown(type){
       const x=t*reach*Math.cos(angle),z=t*reach*Math.sin(angle);
       const h=y-reach*sag*t+tilt*t+(kind===2?.004:0.);
       const index=vertices.length/3;
-      for(let k=0;k<3;k++)for(const sign of [-1,1]){
-        const s=k*.5;
-        const w=breadth*sign*(kind===2?(k===2?.043:k===1?1:.41):1);
-        const vertical=roll*w+length*s*(.42*s-sag-.11)+(kind===2&&k===1?.009:0.);
+      const curl=(random()-.5)*length*.59;
+      for(let k=0;k<4;k++)for(const sign of [-1,1]){
+        const s=k/3;
+        const w=breadth*sign*(kind===2?.12+.84*Math.sin(s*3.14):1)+curl*s*(1-s);
+        const vertical=roll*w+length*s*(.6*s-sag-.24)+(kind===2?.008*Math.sin(s*3.14):0.);
         point(x+dx*length*s-dz*w,h+vertical,z+dz*length*s+dx*w,
           [sign===1?uv[2]:uv[0],uv[1]+(uv[3]-uv[1])*s],kind,shade,t+s);
       }
-      for(let i=index;i<=index+2;i+=2)faces.push(i,i+1,i+2,i+1,i+3,i+2);
+      for(let i=index;i<=index+4;i+=2)faces.push(i,i+1,i+2,i+1,i+3,i+2);
     }
     // A woody centre with pendulous side shoots and discontinuous snow.
     sprig(.016,0,reach*.94,reach*.164,.16,1,baseLight);
@@ -100,8 +102,9 @@ export function conifers(maps,low,light){
           shade+=vec3(.146,.247,.292)*pow(1.-coverage,2.)*nearLight;
         }else{
           float frost=texture2D(clouds,coursePoint(point)*.59+point.y*.47).r;
-          if(frost<.34)discard;
-          shade=vec3(.67,.81,.92)*part.y*(.27+.91*frost);
+          float gaps=texture2D(mask,st).r;
+          if(frost+.31*gaps<.47)discard;
+          shade=vec3(.67,.81,.92)*part.y*(.25+.68*frost+.19*gaps);
         }
         float range=distance(point,cameraPosition);
         shade*=.49+.62*nearLight;
@@ -133,7 +136,7 @@ export function conifers(maps,low,light){
       }`
   });
   const billboard=new T.PlaneGeometry(.59,1).translate(0,.5,0);
-  const geometry=low?[]:[0,1,2].map(crown);
+  const geometry=low?[]:[0,1,2,3,4,5].map(crown);
   const m=new T.Object3D();
   return (group,plants)=>{
     const detail=[],simple=[];
@@ -143,8 +146,9 @@ export function conifers(maps,low,light){
       let i=0;
       for(const p of items){
         m.position.set(p.x,p.y,p.z);
-        m.rotation.set(0,p.angle,.07*Math.sin(p.z));
-        m.scale.set(p.h*(crossed?.63+.22*Math.sin(p.angle):1),p.h,p.h);
+        m.rotation.set(.048*Math.cos(p.x+p.z),p.angle,.082*Math.sin(p.z));
+        const span=crossed?.72+.19*Math.sin(p.angle):1+.16*Math.cos(p.z);
+        m.scale.set(p.h*span,p.h,p.h*span);
         m.updateMatrix();mesh.setMatrixAt(i++,m.matrix);
         if(crossed){
           m.rotation.y+=Math.PI/2;m.updateMatrix();mesh.setMatrixAt(i++,m.matrix);

@@ -4,12 +4,17 @@ export function controller(){
   let previous=[];
   return function poll(press){
     const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
-    if(!pad){previous=[];return;}
-    const keys=['left','right','jump','duck','vision','photo','start'];
+    if(!pad){
+      if(previous[7])press('release');
+      previous=[];return;
+    }
+    const keys=['left','right','jump','duck','vision','photo','start','fire','weapon'];
     const button=i=>pad.buttons[i]?.pressed;
     const down=[button(14)||pad.axes[0]<-.52,button(15)||pad.axes[0]>.52,
-      button(0)||button(12),button(1)||button(13),button(2),button(3),button(9)];
+      button(0)||button(12),button(1)||button(13),button(2),button(3),button(9),
+      button(7)||pad.buttons[7]?.value>.35,button(5)];
     down.forEach((active,i)=>{if(active&&!previous[i])press(keys[i]);});
+    if(previous[7]&&!down[7])press('release');
     previous=down;
   };
 }

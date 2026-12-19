@@ -86,6 +86,22 @@ export function soundscape(offline=null) {
     },
     awaken(from,to){if(enabled)for(const [time,play] of cues)if(from<time&&time<=to)play();},
     pulse(){note(98,46,1,.9);note(630,80,.18,.2,'triangle');},
+    fire(weapon,side){
+      const pan=side*.38;
+      if(weapon===0){
+        note(1340,186,.24,.33,'sine',pan,.004);
+        note(645,86,.16,.17,'triangle',pan,.006);
+      }else if(weapon===1){
+        hiss(2750,.085,.61,pan);note(216,61,.1,.32,'triangle',pan,.002);
+      }else{
+        hiss(630,.47,.89,pan);note(187,37,.44,.5,'triangle',pan,.018);
+      }
+    },
+    shatter(side){
+      const pan=side*.57;
+      hiss(4300,.31,.63,pan);note(230,48,.23,.42,'triangle',pan,.002);
+      for(const f of [1494,2736,3527])note(f,f*.82,.34,.085,'sine',pan,.004);
+    },
     chime(ok){note(ok?523:93,ok?800:65,.55,.35,'triangle');},
     paw(side){
       hiss(2270,.094,.14,side*.29);

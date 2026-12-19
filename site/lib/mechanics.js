@@ -18,10 +18,60 @@ export const crossings=[
 ];
 export const region=t=>t<14?'Black spruce':t<26?'Raven creek':t<38?'Mirror lake':'The fracture';
 
+// Cooldowns and projectile speeds are measured on the course clock, as
+// are the gates. The laser reaches its target on the trigger edge.
+export const weapons=[
+  {name:'Laser',unlock:0,interval:.34,heat:.26,speed:Infinity},
+  {name:'Tracers',unlock:4,interval:.18,heat:.14,speed:180},
+  {name:'Fireball',unlock:8,interval:.68,heat:.56,speed:53}
+];
+export const targetHeight=2.54,range=29;
+const cooldown=1.75;
+
 export function startRun(){
   return {time:0,position:0,velocity:0,lane:0,visited:0,score:0,last:null,
+    weapon:0,heat:0,overheated:false,firing:false,nextShot:0,shots:[],fired:0,bonus:0,
+    targets:lanes.map((lane,i)=>({lane,distance:gateAt(i)*10-8,points:i%4===3?250:100,hitAt:Infinity})),
     stunt:null,jumpAt:-Infinity,jumpPeak:-Infinity,airGate:null,cleared:0,damage:0,wind:Math.random(),discovery:false};
 }
+
+export function cycleWeapon(run){
+  const next=weapons[run.weapon+1];
+  run.weapon=next&&run.score>=next.unlock?run.weapon+1:0;
+}
+
+export function inRange(run,target){
+  const distance=target.distance-run.time*10;
+  return distance>=3&&distance<=range&&Math.abs(target.lane-run.position)<.48;
+}
+
+function shoot(run){
+  const {time,position,weapon}=run;
+  const {interval,heat,speed}=weapons[weapon];
+  const target=run.targets.find(t=>t.hitAt===Infinity&&inRange(run,t));
+  // Without a lock, let the shot glance off the ice just alongside the
+  // running line where its sparks are visible past Timber's back.
+  const distance=target?.distance??time*10+14;
+  const side=Math.abs(position)>.4?-Math.sign(position):run.fired%2?1:-1;
+  const endX=target?target.lane*3.1:position*3.1+side*2.44;
+  const hitAt=time+(distance-time*10-1.6)/speed;
+  const {jump,duck}=obstaclePose(run);
+  const shot={id:++run.fired,weapon,time,x:position*3.1,y:1.37+1.18*jump-.46*duck,
+    endX,distance,hitAt,points:target?.points??0};
+  // Reserve an ice crystal until impact so multiple rounds can't score it twice.
+  if(target)target.hitAt=hitAt;
+  run.shots.push(shot);
+  run.heat=Math.min(1,run.heat+heat);
+  run.overheated=run.heat>=1;
+  run.nextShot=time+(run.overheated?cooldown:interval);
+  if(hitAt===time)run.bonus+=shot.points;
+}
+
+export function trigger(run,down){
+  run.firing=down&&run.time<duration;
+  if(run.firing&&run.time>=run.nextShot)shoot(run);
+}
+
 // The player controls takeoff. The prompt only determines whether the
 // crossing earns a clean line. Times are in simulation seconds.
 const rise=.43,fall=.45;
@@ -77,11 +127,24 @@ export function advanceRun(run,seconds){
       if(c===run.stunt)run.cleared++;
       else run.damage++;
     }
+    if(run.overheated){
+      run.heat=Math.max(0,(run.nextShot-t)/cooldown);
+      if(t>=run.nextShot)run.overheated=false;
+    }else run.heat=Math.max(0,run.heat-dt*.16);
+    for(const shot of run.shots)if(run.time<shot.hitAt&&shot.hitAt<=t)run.bonus+=shot.points;
     run.time=t;
+  }
+  // Resolve held fire at each scheduled instant, even on a slow frame
+  // covering several shots and a lane change.
+  function moveTo(t){
+    while(run.firing&&run.nextShot<=t&&run.nextShot<duration){
+      step(run.nextShot);shoot(run);
+    }
+    step(t);
   }
   while(run.visited<lanes.length&&gateAt(run.visited)<=end){
     const index=run.visited++;
-    step(gateAt(index));
+    moveTo(gateAt(index));
     const hit=Math.abs(lanes[index]-run.position)<.53;
     if(hit){
       run.score++;
@@ -90,7 +153,9 @@ export function advanceRun(run,seconds){
     if(index===7&&run.score===8)run.discovery=true;
     run.last={time:run.time,hit};
   }
-  step(end);
+  moveTo(end);
+  while(run.shots.length&&run.time-run.shots[0].hitAt>1.3)run.shots.shift();
+  if(run.time>=duration)run.firing=false;
   return run.time>=duration;
 }
 

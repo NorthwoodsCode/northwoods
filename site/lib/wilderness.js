@@ -157,7 +157,8 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
   const mirror=new T.PerspectiveCamera(),toward=new T.Vector3();
   const uniforms={
     ...sun,inclusions:{value:maps.inclusions},ignition:{value:0},split:{value:new T.Vector2(0,0)},lake:{value:maps.lake},mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},
-    distanceRun:{value:0},signal:{value:new T.Vector2()},nextSignal:{value:new T.Vector2()}
+    distanceRun:{value:0},signal:{value:new T.Vector2()},nextSignal:{value:new T.Vector2()},
+    flash:{value:new T.Vector3()}
   };
   const ice=new T.Mesh(new T.PlaneGeometry(160,160).rotateX(-Math.PI*.5),new T.ShaderMaterial({
     defines:low?{FROSTED:1}:{},uniforms,vertexShader:vertex,
@@ -168,6 +169,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
       uniform sampler2D lake,mirror;
       uniform vec2 split;
       uniform vec2 resolution,signal,nextSignal;
+      uniform vec3 flash;
       uniform float distanceRun;
       varying vec3 point;
       float beam(vec2 delta,vec3 sight){
@@ -214,6 +216,11 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
         surface+=vec3(.54,.77,1.)*key*(.24+slab.r+.4*frost);
         float amber=spill(signal,view)+spill(nextSignal,view);
         surface+=vec3(1.,.42,.078)*amber*clamp(.21+scratches.x*3.,.1,.6);
+        if(flash.z>0.){
+          vec2 d=point.xz-flash.xy;
+          float spark=beam(d,view)+exp(-dot(d,d)*.63);
+          surface+=vec3(1.,.34,.046)*flash.z*spark*(.35+slab.g);
+        }
         float mist=smoothstep(18.,82.,length(cameraPosition-point));
         surface=mix(surface,vec3(.088,.191,.275),mist*.8);
         surface+=vec3(.051,.097,.133)*smoothstep(4.,20.,length(cameraPosition-point));
@@ -234,11 +241,15 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
   }));
   ice.position.z=-44;route.add(ice);
   const ceiling=underside(route,uniforms);
-  const draw=(camera,run,opening,clock,reduce)=>{
+  const draw=(camera,run,opening,clock,reduce,wolf)=>{
     const show=opening===null;
     focus.value=show?0:4.8*(1.-T.MathUtils.smoothstep(opening,1.6,5.4));
     const travel=run.time*10;
-    snowPatch(travel);
+    const shot=run.shots.at(-1);
+    const strength=shot&&show?Math.max(0,1-Math.abs(run.time-shot.hitAt)/.48):0;
+    if(strength)uniforms.flash.value.set(shot.endX,travel-shot.distance,strength*(reduce?.28:1));
+    else uniforms.flash.value.z=0;
+    snowPatch(travel,wolf);
     uniforms.ignition.value=show?0:T.MathUtils.smoothstep(opening,.13,.61);
     haze.uniforms.clock.value=run.time;
     haze.visible=quality.tier<3;

@@ -16,12 +16,15 @@ For a first run, turn on sound in the top bar, tap the power switch, then choose
 | --- | --- |
 | Awake | Tap the switch or press Space or Enter to start the cinematic. Press P to pause, Escape to skip, or choose **Replay intro** at the lake. |
 | Run | Steer with ← →, A and D, or touch a lane. Collect 16 signals over 480 m. Jump from the ground with ↑, W, controller A or the Jump button. Press ↓ or S to duck at a fallen tree, or tap the prompt. |
+| Fire | Line up with a floating crystal. Tap or hold **Space**, **Fire** or the right trigger. The meter under Fire shows heat. Release to cool down. **Q**, the right bumper or the weapon name cycles through unlocked weapons. |
 | Field log | Pause or finish the crossing and choose **Field log** to read discovered project results and open their case studies. Catch a gate in midair to find the fifth entry. P pauses. Esc skips the run. |
 | Camera | V switches to first-person wolf vision. F freezes the action. Drag or use the arrow keys to orbit, adjust the zoom and choose **Save PNG** to keep the shot. |
 | Systems | At the leap, select a numbered component and trigger a fault. Try a repair, then check the assembly on the wolf. Drag or use arrows to orbit, press X to fit or lift armor, and choose **Resume time** to land. The Systems shortcut opens the illustrated cutaway. |
 | Pack | Tap or hold **Howl** or Space for up to eight notes. Leave a short silence for the reply. **Inspect signal** shows your actual timings and compares payload sizes. |
 
 Timed inputs give you a clean crossing. If you miss a jump or duck, Timber clears it automatically and picks up a scuff. Collect the first eight signals to draw a white wolf out of the trees. A standard controller uses the stick or D-pad for steering, A and B for jump and duck, X for vision, Y for photo mode and Start for pause.
+
+**Ice bonus** is optional. The ring brightens when a crystal comes into range in your lane. Blue ice earns 100 points and gold earns 250, up to 2,200 per run. Timber starts with twin amber lasers. Collect four signals to unlock rapid tracer rounds and eight to unlock arcing fireballs. All three share a heat meter. When it fills, firing stops for 1.75 simulation seconds and resumes if you are still holding the trigger. Each crossing starts fresh.
 
 **Run speed** in settings controls the crossing. Chase (1.5×) takes about 32 seconds, Sprint (2×) takes 24 seconds and Cruise (1×) takes 48 seconds. Open settings during a run to pause and change speed. Your choice is saved on this device when storage is available.
 
@@ -43,18 +46,18 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 3D shot lasting about seven seconds. The brow and muzzle share one surface. Moving eyelids, a changing pupil and reflections animate each eye. A winter coat covers the articulated skeleton during the run. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. Wolf vision, companions and the moving scan edge require WebGL. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 3D shot lasting about seven seconds. Watch the eyelids open, the ribs expand with each breath and the snow compress under the paws. The torso and four legs share one flexible surface. Short underfur and longer guard hairs follow the muscles as Timber moves. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. Wolf vision, companions and the moving scan edge require WebGL. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
 - [Landscape and metal textures](art/materials/README.md)
-- [The wolf rig](site/lib/wolf.js) and [simulation rules](site/lib/mechanics.js)
+- [The wolf rig](site/lib/wolf.js), [body and leg geometry](site/lib/anatomy.js) and [simulation rules](site/lib/mechanics.js)
 
 ## The crossing in 3D
 
 For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
 
-These frames show the full-detail WebGL scene with the interface hidden. The chase camera follows the wolf into the next gate, then swings around for the leap. See the [three-quarter view](art/stills/alert.jpg) and [phone framing](art/stills/portrait.jpg) for two more angles on the awakening.
+The gallery shows the Cinematic preset with the interface hidden, except for the field log screenshot, which shows the controls on Auto. The chase camera follows the wolf into the next gate, then swings around for the leap. See the [three-quarter view](art/stills/alert.jpg) and [phone framing](art/stills/portrait.jpg) for two more angles on the awakening.
 
 | [Timber in profile](art/stills/profile.jpg) | [Through the firs](art/stills/wilderness.jpg) |
 | --- | --- |
@@ -80,10 +83,18 @@ These frames show the full-detail WebGL scene with the interface hidden. The cha
 | --- | --- |
 | ![A voluntary jump through an amber gate](art/stills/jump.jpg) | ![A résumé milestone appears to the side while Timber runs](art/stills/field-log.jpg) |
 
+| [Breaking a crystal](art/stills/laser.jpg) | [Wolf vision](art/stills/wolf-vision.jpg) |
+| --- | --- |
+| ![Timber firing twin amber lasers at a blue crystal](art/stills/laser.jpg) | ![First-person view of the beams converging ahead of a gate](art/stills/wolf-vision.jpg) |
+
+| [Tracer rounds](art/stills/tracer.jpg) | [Fireball](art/stills/fireball.jpg) |
+| --- | --- |
+| ![A tracer catching the light as it approaches a crystal](art/stills/tracer.jpg) | ![A fireball trailing embers over the lake](art/stills/fireball.jpg) |
+
 ## Animation files
 
 - [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. These are the mechanical assembly files. The web renderer adds the [winter coat](site/lib/pelt.js), scan, frost and lighting.
-- [Earlier awakening film](art/awakening.mp4) preserves the previous 720p render. [Watch the current real-time sequence](https://northwoodscode.github.io/northwoods/#awakening) for the latest model and lighting.
+- [Awakening film](art/awakening.mp4) shows the winter coat, first breath and rise from the snow at 1280 × 720 and 24 fps with stereo sound. [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay the same sequence in the browser.
 - [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 
 ## Checks

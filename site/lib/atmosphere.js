@@ -1,9 +1,9 @@
 import {clamp} from './mechanics.js';
 
-export function createAir(canvas) {
+export function createAir(canvas,random=Math.random) {
   const c=canvas.getContext('2d'),cursor={x:0,y:0};
   let w,h,scale;
-  const snow=Array.from({length:270},()=>({x:Math.random(),y:Math.random(),r:Math.random()**3,phase:Math.random()*6}));
+  const snow=Array.from({length:270},()=>({x:random(),y:random(),r:random()**3,phase:random()*6}));
   const pulses=[];
   let spark;
   window.addEventListener('pointermove',e=>{

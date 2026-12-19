@@ -1,9 +1,10 @@
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes,crossings} from './mechanics.js';
+import {drawFire} from './weapons.js';
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
-export function createSoftwareView(canvas,root,maps) {
+export function createSoftwareView(canvas,root,maps,pelt) {
   const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
   const v=new Vector3(), meshes=[];
   const light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
@@ -96,6 +97,9 @@ export function createSoftwareView(canvas,root,maps) {
     draw(camera,run,inspection,_opening,_reduce,_vision,_photo,_landing,_time,exposed) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       if(!inspection||run.time>=duration)ground(run,camera);
+      if(!inspection&&_opening===null&&run.time>0)drawFire(ctx,run,point,_reduce);
+      pelt.show(_time,0,exposed);
+      root.updateMatrixWorld();
       const faces=[];
       for(const {m,colors,vertices:p} of meshes){
         if(!!m.geometry.attributes.coat===(exposed>=.5))continue;
@@ -105,7 +109,9 @@ export function createSoftwareView(canvas,root,maps) {
         if(coat)light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
         mat.multiplyMatrices(vp,m.matrixWorld);
         for(let i=0;i<positions.count;i++){
-          v.fromBufferAttribute(positions,i).applyMatrix4(mat);
+          v.fromBufferAttribute(positions,i);
+          if(m.isSkinnedMesh)m.applyBoneTransform(i,v);
+          v.applyMatrix4(mat);
           p[i*3]=(1+v.x)*w*.5;p[i*3+1]=(1-v.y)*h*.5;p[i*3+2]=v.z;
         }
         const {start,count}=m.geometry.drawRange;

@@ -1,8 +1,8 @@
 import {fieldLog} from './lib/field-log.js';
 import {controller,saveFrame} from './lib/controller.js';
 import {levels} from './lib/quality.js';
-import {advanceRun,speeds,runSpeed,runSeconds,crossings,inFlight,maneuver,region,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
-import {openingLength} from './lib/motion.js';
+import {advanceRun,speeds,runSpeed,runSeconds,crossings,inFlight,maneuver,region,clamp,duration,lanes,readHowl,startRun,weapons,trigger,cycleWeapon} from './lib/mechanics.js';
+import {openingLength,openingRate} from './lib/motion.js';
 import {createAir} from './lib/atmosphere.js';
 import {soundscape} from './lib/sound.js';
 import {createPack} from './lib/pack.js';
@@ -18,6 +18,8 @@ let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastTime=performance.now(),lastDraw=0,dirty=true,spin=null,holdKey=false;
 let speed=runSpeed(),mode='Auto',vision=false,photo=false,capture=false,landing=0;
 const poll=controller(),faults=new Set();
+const triggers=new Set();
+let unlock=null;
 try{
   speed=runSpeed(localStorage.getItem('northwoods.speed'));
   const stored=localStorage.getItem('northwoods.quality');
@@ -78,7 +80,8 @@ $('options').onclick=()=>{
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
     '<p><strong>Wake.</strong> Tap the power switch or press Space or Enter. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
     '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Jump anytime with ↑, W or Jump. Duck with ↓ at a fallen cedar. Cross a gate in midair for a secret. Pause to read your field log. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
-    '<p><strong>Controller.</strong> Steer with the stick or D-pad. A jumps, B ducks, X switches vision, Y opens the camera and Start pauses.</p>'+
+    '<p><strong>Fire.</strong> Line up with a floating crystal. Tap or hold Space or Fire. Blue ice earns 100 bonus points and gold earns 250. Release to cool down. Collect 4 signals for tracer rounds and 8 for fireballs. Press Q or tap the weapon name to switch.</p>'+
+    '<p><strong>Controller.</strong> Steer with the stick or D-pad. A jumps, B ducks, RT fires, RB switches weapons, X switches vision, Y opens the camera and Start pauses.</p>'+
     '<p><strong>Systems.</strong> Open numbered components. In 3D, drag to rotate or use the arrow keys. Press X to toggle armor.</p>'+
     '<p><strong>Pack.</strong> Tap or hold Space to call. Pause between rhythms to let the pack respond.</p>'+
     '<label><input id="reduce" type="checkbox"> Reduce motion and skip the run on wake</label>'+
@@ -145,7 +148,7 @@ function loadWorld(){
 
 async function go(next,showOpening=false,flight=false) {
   if(changing || !$(next))return;
-  changing=true;cancelWake();pack.stop();playing=false;spin=null;model=false;
+  changing=true;cancelWake();pack.stop();stopFiring();playing=false;spin=null;model=false;
   photo=vision=false;landing=0;
   document.body.classList.remove('racing','photograph','landing','starting');
   if(!flight){
@@ -168,7 +171,7 @@ async function go(next,showOpening=false,flight=false) {
     if(b.dataset.go===scene)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
   });
   if(scene==='run'){
-    log.clear();run=startRun();paused=false;air.clear();
+    log.clear();run=startRun();unlock=null;paused=false;air.clear();
     $('race').disabled=!world;runMenu();
     const pendingRun=run;
     function ready(){
@@ -263,7 +266,16 @@ function label(id,value){
 function hud() {
   if($('jump').disabled!==inFlight(run))$('jump').disabled=inFlight(run);
   log.update(run,playing);
-  label('region',region(run.time));
+  label('region',unlock&&run.time-unlock.time<2.2?unlock.name+' ready':region(run.time));
+  label('weaponName',weapons[run.weapon].name);
+  $('weapon').disabled=run.score<weapons[1].unlock;
+  $('weapon').title=$('weapon').disabled?'Collect 4 signals to unlock tracers':'Switch weapon (Q)';
+  label('fireLabel',run.overheated?'Hot':'Fire');
+  $('fire').classList.toggle('hot',run.overheated);
+  $('fire').classList.toggle('active',run.firing&&!run.overheated);
+  $('heat').style.transform='scaleX('+run.heat+')';
+  $('bonus').hidden=!run.bonus;
+  label('bonus','+'+run.bonus);
   const c=crossings.find(c=>c.time>=run.time&&c.time-run.time<=1.4);
   $('stunt').hidden=!c||!playing;
   if(c){
@@ -284,6 +296,7 @@ function hud() {
 }
 function steer(index){if(playing){run.lane=clamp(index,-1,1);hud();}}
 function runMenu(){
+  if(!playing)stopFiring();
   if(!playing)log.update(run,false);
   document.body.classList.toggle('racing',playing||photo);
   document.body.classList.toggle('photograph',photo);
@@ -295,7 +308,8 @@ function runMenu(){
   $('filmReplay').hidden=paused||reduce||!world;
   $('runCard').hidden=playing||photo;$('steer').hidden=$('runHUD').hidden=!playing;
   $('runTitle').textContent=paused?'Paused':'The crossing';
-  $('runText').textContent=paused?'Steer with ← → or tap a lane. Duck ↓ under fallen trees.':'Steer with ← → or tap a lane. Jump ↑ anytime. Duck ↓ under trees. Try jumping through a gate.';
+  $('runText').textContent=paused?'Hold Fire or Space to shoot. Release to cool. Switch with Q after 4 signals.':
+    'Steer with ← → or tap a lane. Jump ↑ and duck ↓. Fire with Space or hold Fire to shatter floating ice for bonus points.';
   $('race').textContent=world?(paused?'Continue':'Start run')+' · '+speed+'×':'Loading…';
   $('race').disabled=!world;
 }
@@ -311,6 +325,35 @@ function pause(){
   playing=false;paused=true;runMenu();dirty=true;
 }
 $('pause').onclick=pause;
+function stopFiring(){
+  triggers.clear();trigger(run,false);
+}
+function fireSound(){
+  const shot=run.shots.at(-1);
+  audio.fire(shot.weapon,shot.x/3.1);
+}
+function fireInput(source,down){
+  if(!playing||dialog.open||changing)return;
+  if(down)triggers.add(source);else triggers.delete(source);
+  if(run.firing===!!triggers.size)return;
+  const {fired,bonus}=run;
+  trigger(run,!!triggers.size);
+  if(fired!==run.fired)fireSound();
+  if(bonus!==run.bonus)audio.shatter(run.position);
+  hud();
+}
+const fire=$('fire');
+fire.onpointerdown=e=>{
+  if(e.button!==0)return;
+  fire.setPointerCapture(e.pointerId);fireInput(e.pointerId,true);
+};
+fire.onpointerup=fire.onpointercancel=fire.onlostpointercapture=e=>fireInput(e.pointerId,false);
+fire.oncontextmenu=e=>e.preventDefault();
+// Keyboard and assistive activation don't send a pointer press.
+fire.onclick=e=>{
+  if(!e.detail){fireInput('click',true);fireInput('click',false);}
+};
+$('weapon').onclick=()=>{if(playing){cycleWeapon(run);hud();}};
 $('vision').onclick=()=>{
   if(playing&&!$('vision').hidden){vision=!vision;hud();}
 };
@@ -420,12 +463,18 @@ document.addEventListener('keydown',e=>{
     if(angle){e.preventDefault();world.rotate(...angle,true);dirty=true;}
     return;
   }
+  if(scene==='run'&&playing&&e.code==='Space'&&!e.target.closest('header,a,input,select')){
+    e.preventDefault();
+    if(!e.repeat)fireInput('space',true);
+    return;
+  }
   if(scene==='run'&&playing&&['ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
   if(scene==='run'&&!e.repeat){
     if(e.code==='Escape'){$('skipRun').click();return;}
     if(playing){
       if(e.code==='KeyF'){$('photo').click();return;}
       if(e.code==='KeyV')$('vision').click();
+      if(e.code==='KeyQ')$('weapon').click();
       if(['KeyW','ArrowUp'].includes(e.code))stunt('jump');
       if(['KeyS','ArrowDown'].includes(e.code))stunt('duck');
     }
@@ -433,7 +482,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&(!e.target.closest('button,a')||['ignite','howl'].includes(e.target.id))){
     e.preventDefault();if(e.repeat)return;
     holdKey=true;if(scene==='wake')beginWake();else if(scene==='pack')pack.begin();
-    else if(scene==='run'){if(playing)pause();else $('race').click();}
+    else if(scene==='run'&&!playing)$('race').click();
     return;
   }
   if(scene==='wake'&&e.key==='Enter'&&!e.target.closest('button,a'))wake();
@@ -450,6 +499,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.addEventListener('keyup',e=>{
+  if(e.code==='Space')fireInput('space',false);
   if(e.code==='Space'&&holdKey){
     e.preventDefault();holdKey=false;
     if(scene==='wake')finishWake();if(scene==='pack')pack.end();
@@ -470,6 +520,8 @@ function gamepad(key){
   if(!playing){if(key==='start'||key==='jump')$('race').click();return;}
   if(key==='left'||key==='right')steer(run.lane+(key==='left'?-1:1));
   if(key==='jump'||key==='duck')stunt(key);
+  if(key==='fire'||key==='release')fireInput('pad',key==='fire');
+  if(key==='weapon')$('weapon').click();
   if(key==='vision'||key==='photo')$(key).click();
   if(key==='start')pause();
 }
@@ -491,8 +543,15 @@ function frame(now){
     if(!$('fps').hidden)label('fps',q.label+(q.fps?' · '+q.fps+' FPS':''));
   }
   if(playing) {
-    const previous=run.time,n=run.visited;
+    const previous=run.time,n=run.visited,{fired,bonus,score}=run;
     const complete=advanceRun(run,delta);
+    if(run.fired!==fired)fireSound();
+    if(run.bonus!==bonus)audio.shatter(run.position);
+    const earned=weapons.find(w=>score<w.unlock&&run.score>=w.unlock);
+    if(earned){
+      unlock={time:run.time,name:earned.name};
+      $('announce').textContent=earned.name+' unlocked. Press Q or tap the weapon name to switch.';
+    }
     audio.score(previous,run);
     if(n!==run.visited){
       audio.chime(run.last.hit);
@@ -502,6 +561,7 @@ function frame(now){
     hud();
     if(complete){
       outcome=run.score+' / '+lanes.length+' signals collected · '+run.cleared+' / 4 clean';
+      if(run.bonus)outcome+=' · +'+run.bonus+' ice bonus';
       audio.pulse();go('machine',false,true);
     }
   }
@@ -509,7 +569,7 @@ function frame(now){
     if(filmPaused&&!dirty)return;
     if(!filmPaused){
       const previous=opening;
-      opening+=clamp((now-filmClock)/800,0,.55);
+      opening+=clamp((now-filmClock)*openingRate/1000,0,.55);
       filmClock=now;
       audio.awaken(previous,opening);
       $('filmProgress').style.transform='scaleX('+Math.min(1,opening/openingLength)+')';

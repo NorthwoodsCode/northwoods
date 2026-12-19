@@ -67,7 +67,7 @@
         </div>
       </div>
       <div id="runHUD">
-        <div class="line"><span id="distance">Frozen lake</span><span id="score">0 / 16</span></div>
+        <div class="line"><span id="distance">Frozen lake</span><span id="bonus" hidden></span><span id="score">0 / 16</span></div>
         <div class="track"><i id="travel"></i></div>
         <div class="line"><span id="target">Follow the amber gates</span><span id="region"></span></div>
       </div>
@@ -76,6 +76,7 @@
         <div><small id="station"></small><strong id="highlight"></strong></div>
       </aside>
       <div id="runTools" hidden>
+        <button id="fire" title="Hold to fire (Space)" aria-keyshortcuts="Space"><span id="fireLabel">Fire</span><span class="track"><i id="heat"></i></span></button>
         <button id="jump" title="Jump (↑ or W)">↑ Jump</button>
         <button id="vision" aria-pressed="false" title="Wolf vision (V)">Vision</button>
         <button id="photo" title="Photo mode (F)">Photo</button>
@@ -90,7 +91,12 @@
         <button id="save">Save PNG</button>
         <button id="return">Resume</button>
       </div>
-      <div id="steer" aria-label="Steer the wolf"><button data-lane="-1" aria-label="Left">←</button><button data-lane="0" aria-label="Center">•</button><button data-lane="1" aria-label="Right">→</button></div>
+      <div id="steer" aria-label="Steering and weapon">
+        <button data-lane="-1" aria-label="Left">←</button><button data-lane="0" aria-label="Center">•</button><button data-lane="1" aria-label="Right">→</button>
+        <button id="weapon" title="Switch weapon (Q)" aria-keyshortcuts="Q" disabled><span id="weaponName">Laser</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>
+        </button>
+      </div>
       <div id="runCard" class="plate">
         <div class="line"><p class="overline">02 &nbsp; / &nbsp; Frozen lake</p><button id="filmReplay" aria-label="Replay awakening" title="Replay awakening"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Replay intro</button></div>
         <h2 id="runTitle">The crossing</h2>

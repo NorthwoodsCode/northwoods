@@ -1,9 +1,9 @@
 import {winterWolf} from './pelt.js';
 import * as T from '../vendor/three.module.min.js';
 import {crossings} from './mechanics.js';
-import {ease,gallopRate} from './motion.js';
+import {bodyScale,ease,gallopRate} from './motion.js';
 import {createWolf} from './wolf.js';
-import {stoneAndSnow} from './banks.js';
+import {woodBuilder,rockShape,stoneAndSnow} from './banks.js';
 
 export function obstacles(track,maps,light){
   const bark=stoneAndSnow(maps,light,'wood');
@@ -27,7 +27,7 @@ export function obstacles(track,maps,light){
         gl_FragColor=vec4(vec3(.011,.048,.077)+vec3(.3,.48,.62)*(light+smoothstep(.21,.49,ripples)),1.);
       }`
   });
-  const stone=new T.DodecahedronGeometry(1);
+  const stone=rockShape(true);
   const objects=crossings.map(c=>{
     const obj=new T.Group();track.add(obj);obj.position.z=-10*c.time;
     function add(geometry,material,x,y,z){
@@ -35,14 +35,15 @@ export function obstacles(track,maps,light){
       return mesh;
     }
     if(c.action==='duck'){
-      for(const [y,r,mat] of [[1.68,.331,bark],[1.858,.25,snow]]){
-        const log=add(new T.CylinderGeometry(r,r*.85,21,15),mat,0,y,0);
-        log.rotation.z=Math.PI/2+.022;
-      }
+      const wood=woodBuilder(false),V=(...v)=>new T.Vector3(...v);
+      const cedar=wood.limb(V(-10.5,1.58,.09),V(10.5,1.74,-.12),.332,.26,V(.4,.13,.33));
       for(let i=0;i<23;i++){
-        const twig=add(new T.CylinderGeometry(.009,.094,.34+i%5*.155,7),bark,8*Math.sin(i*4),1.94,.04);
-        twig.rotation.set(Math.sin(i)*.88,.17,Math.cos(i*4)*1.21);
+        const base=cedar.getPointAt(.08+i*.038);
+        const tip=base.clone().add(V(.57*Math.sin(i*2.1),.34+(i%5)*.145,.41*Math.cos(i)));
+        const branch=wood.limb(base,tip,.087,.013,V(.16,.31,.03));
+        wood.limb(branch.getPointAt(.52),tip.clone().add(V(.24,.12,.14)),.034,.004,V(.12,0,.08));
       }
+      add(wood.geometry(),bark,0,0,0);
     }else{
       const creek=c.label==='Creek';
       if(creek)add(new T.BoxGeometry(16,.03,3.1),water,0,.005,0);
@@ -60,6 +61,56 @@ export function obstacles(track,maps,light){
   });
 }
 
+// Companions can be well beyond the hero shadow camera. Project a broad
+// penumbra under each rib cage and a tighter patch at each planted paw.
+function packShadows(route,count){
+  const ground=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);
+  const opacity=new T.InstancedBufferAttribute(new Float32Array(count*5),1);
+  ground.setAttribute('weight',opacity);
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 p;
+      varying float shade;
+      attribute float weight;
+      void main(){
+        p=uv*2.-1.;shade=weight;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      varying float shade;
+      void main(){
+        float fade=1.-smoothstep(0.,1.,dot(p,p));
+        gl_FragColor=vec4(.008,.029,.053,shade*fade*fade);
+      }`
+  });
+  const shadows=new T.InstancedMesh(ground,material,count*5);
+  shadows.frustumCulled=false;shadows.name='Pack shadows';route.add(shadows);
+  const m=new T.Object3D(),point=new T.Vector3();
+  function patch(x,z,width,length,weight){
+    m.position.set(x,.009,z);m.scale.set(width,1,length);m.updateMatrix();
+    opacity.setX(shadows.count,weight);shadows.setMatrixAt(shadows.count++,m.matrix);
+  }
+  return {
+    begin(){shadows.count=0;},
+    add(wolf){
+      const {x,y,z}=wolf.root.position;
+      patch(x-.12,z+.18,.82+y*.45,1.62+y*.54,.58/(1+3*y));
+      for(const {foot} of wolf.limbs){
+        foot.getWorldPosition(point);
+        if(point.y>.32)continue;
+        patch(point.x,point.z-.046,.154+point.y*.42,.22+point.y*.52,
+          .86*(1-ease(.071,.32,point.y)));
+      }
+    },
+    finish(){
+      shadows.visible=shadows.count>0;
+      opacity.needsUpdate=shadows.instanceMatrix.needsUpdate=true;
+    }
+  };
+}
+
 export function companions(route,maps,light,sun){
   const pack=[-1,1,0].flatMap((side,i)=>{
     if(light&&side===1)return [];
@@ -71,8 +122,10 @@ export function companions(route,maps,light,sun){
     wolf.root.rotation.y=Math.PI/2;
     return {side,wolf,i,pelt:winterWolf(wolf,sun,true,!side,true,maps.mask)};
   });
+  const shadows=packShadows(route,pack.length);
   return run=>{
     const t=run.time;
+    shadows.begin();
     for(const {wolf,side,i,pelt} of pack){
       const enter=ease(25+i*.67,28+i*.67,t),leave=ease(39,43+i,t);
       wolf.root.visible=enter>0&&leave<1&&(side!==0||run.discovery);
@@ -82,8 +135,14 @@ export function companions(route,maps,light,sun){
       wolf.root.position.set(x+.25*Math.sin(t*2),0,z);
       const jump=Math.max(0,1-((t-35.2-z/10)/.51)**2);
       wolf.root.position.y+=jump*.68;
+      // Take shorter, faster strides when a smaller wolf catches up.
+      // The moving road advances 10 metres per simulation second.
+      const distance=t*10-z;
+      const stride=distance*.1*gallopRate*bodyScale/wolf.root.scale.x;
+      wolf.pose(stride+i*3.7,1-.81*jump,0,jump);
       pelt.show(t,1,0,true);
-      wolf.pose(t*gallopRate*1.22+i*3.7,1-.81*jump,0,jump);
+      shadows.add(wolf);
     }
+    shadows.finish();
   };
 }

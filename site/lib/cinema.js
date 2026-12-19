@@ -137,62 +137,96 @@ export function createEffects(){
 // The contact patch drifts back with the ice. Each clump of snow keeps the
 // lateral position where it was kicked up, even if the runner changes lane.
 export function pawSpray(route,wolf){
-  const count=480;
+  const count=512;
   const geometry=new T.BufferGeometry();
   const position=new T.BufferAttribute(new Float32Array(count*3),3);
-  const strength=new T.BufferAttribute(new Float32Array(count),1);
-  geometry.setAttribute('position',position);geometry.setAttribute('strength',strength);
+  const intensity=new T.BufferAttribute(new Float32Array(count),1);
+  const radius=new T.BufferAttribute(new Float32Array(count),1);
+  geometry.setAttribute('position',position);
+  geometry.setAttribute('strength',intensity);
+  geometry.setAttribute('radius',radius);
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{height:{value:1}},
     vertexShader:`
-      attribute float strength;
+      attribute float strength,radius;
       uniform float height;
-      varying float intensity;
+      varying float power;
       void main(){
-        intensity=strength;
+        power=strength;
         vec4 p=modelViewMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*p;
-        gl_PointSize=clamp(height*.015/max(.25,-p.z),1.,12.);
+        gl_PointSize=clamp(height*radius/max(.25,-p.z),1.,22.);
       }`,
     fragmentShader:`
-      varying float intensity;
+      varying float power;
       void main(){
         float d=length(gl_PointCoord-.5);
-        gl_FragColor=vec4(.67,.86,1.,intensity*(1.-smoothstep(.05,.49,d)));
+        gl_FragColor=vec4(.68,.87,1.,power*(1.-smoothstep(.02,.49,d)));
       }`
   });
   const snow=new T.Points(geometry,material);
   snow.frustumCulled=false;route.add(snow);
-  const grains=Array.from({length:count},(_,i)=>({
-    origin:new V(),born:-1,dx:Math.sin(i*9.62)*2.4,dy:.62+1.83*Math.cos(i*5)**2,dz:Math.cos(i*3.1)*1.8
-  }));
-  const planted=new Set();
-  let cursor=0;
-  return (time,height,reduce)=>{
+  // Ice splinters tumble out through the powder. Keep the heavier chips
+  // in a separate instanced batch so they can catch directional light.
+  const chips=new T.InstancedMesh(new T.OctahedronGeometry(1),
+    new T.MeshStandardMaterial({color:0xaad8ed,roughness:.19,metalness:.22,flatShading:true}),count/8);
+  chips.frustumCulled=false;route.add(chips);
+  const m=new T.Object3D(),contact=new V();
+  const grains=Array.from({length:count},(_,i)=>{
+    const mist=i%4===1,chip=i%8===0;
+    const size=.006+.009*Math.cos(i*13.15)**4;
+    radius.setX(i,mist?.068:size);
+    return {origin:new V(),born:-1,mist,chip,size};
+  });
+  const planted=new Map();
+  let cursor=0,last=0;
+  return (time,height,reduce,velocity=0)=>{
     material.uniforms.height.value=height;
     snow.visible=time>0&&!reduce;
-    if(!snow.visible){
-      planted.clear();for(const g of grains)g.born=-1;
-      return;
+    chips.visible=false;
+    if(!snow.visible||time<last){
+      planted.clear();cursor=0;
+      for(const g of grains)g.born=-1;
     }
+    last=time;
+    if(!snow.visible)return;
     for(const leg of wolf.limbs){
-      if(!leg.planted){planted.delete(leg);continue;}
-      if(planted.has(leg))continue;
-      planted.add(leg);
-      for(let i=0;i<58;i++){
-        const grain=grains[cursor++%count];
-        leg.foot.getWorldPosition(grain.origin);
-        grain.born=time;
+      if(!leg.planted||planted.get(leg)===leg.contact)continue;
+      planted.set(leg,leg.contact);
+      contact.set(.106,0,0);leg.foot.localToWorld(contact);
+      const kick=leg.front?.87:1.16;
+      for(let i=0;i<56;i++){
+        const id=cursor++%count,g=grains[id];
+        const angle=2.4*id,speed=kick*(.37+1.31*Math.cos(id*7.92)**2);
+        g.origin.copy(contact);g.origin.x+=.066*Math.sin(angle);
+        g.origin.z+=.063*Math.cos(angle);
+        g.dx=speed*(Math.sin(angle)+.29*leg.s)-.37*velocity;
+        g.dy=(g.mist?.36:.68)*(.69+speed*1.44);
+        g.dz=speed*(.93+.62*Math.cos(angle));
+        g.born=time;
       }
     }
-    grains.forEach(({born,origin,dx,dy,dz},i)=>{
+    chips.count=0;
+    let end=0;
+    grains.forEach(({born,origin,dx,dy,dz,mist,chip,size},i)=>{
+      if(born<0){intensity.setX(i,0);return;}
       const age=time-born;
-      const y=.024+dy*age-4.905*age*age;
-      const live=age>=0&&y>0;
-      strength.setX(i,live?.82*(1-age*1.8):0);
-      if(live)position.setXYZ(i,origin.x+age*dx,y,origin.z+age*(10+dz));
+      const y=.018+dy*age-4.905*age*age;
+      if(age<0||y<=0){intensity.setX(i,0);return;}
+      const travel=mist?(1-Math.exp(-age*6))/6:age;
+      const x=origin.x+travel*dx,z=origin.z+10*age+travel*dz;
+      position.setXYZ(i,x,y,z);
+      intensity.setX(i,(mist?.16:.83)*Math.max(0,1-age*(mist?4:1.64)));
+      end=i+1;
+      if(chip){
+        m.position.set(x,y,z);m.scale.set(size,size*.39,size*1.4);
+        m.rotation.set(i+age*21,i*9,age*34);
+        m.updateMatrix();chips.setMatrixAt(chips.count++,m.matrix);
+      }
     });
-    position.needsUpdate=strength.needsUpdate=true;
+    geometry.setDrawRange(0,end);
+    chips.visible=chips.count>0;
+    chips.instanceMatrix.needsUpdate=position.needsUpdate=intensity.needsUpdate=true;
   };
 }

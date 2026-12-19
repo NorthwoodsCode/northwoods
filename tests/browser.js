@@ -14,7 +14,7 @@ const pagesURL=url+'northwoods/';
 async function visit(options={},path=url,staticOnly=false,context=null) {
   const page=context?await context.newPage():await browser.newPage(options);
   page.on('console',message=>{
-    if(message.type()==='error'&&message.text().includes('THREE.WebGLProgram'))errors.push(message.text());
+    if(message.type()==='error'&&/THREE\.|WebGL: INVALID/.test(message.text()))errors.push(message.text());
   });
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',resp=>{if(resp.status()>=400)errors.push(resp.url());});
@@ -103,12 +103,23 @@ try {
   assert.match(await page.textContent('#race'),/1\.5×/);
   console.log('Speed preference, awakening, pause, finish, replay and skip passed');
   await page.click('#race');
+  await page.keyboard.press('Space');
+  await page.waitForSelector('#bonus:visible',{timeout:5000});
+  assert.equal(await page.textContent('#bonus'),'+100');
+  assert.equal(await page.textContent('#weaponName'),'Laser');
+  assert.ok(await page.isDisabled('#weapon'));
+  assert.ok(await page.isHidden('#runCard'));
   await page.keyboard.press('ArrowUp');
   await page.waitForSelector('#jump:disabled');
   await page.keyboard.press('ArrowLeft');
   await page.waitForSelector('[data-lane="-1"].active');
+  await page.keyboard.down('Space');
+  await page.waitForSelector('#fire.active');
   await page.keyboard.press('p');await page.waitForSelector('#runCard:visible');
+  await page.keyboard.up('Space');
   await page.click('#race');
+  assert.equal(await page.locator('#fire.active').count(),0);
+  console.log('Laser hit, bonus score and held fire cancellation passed');
   await page.keyboard.press('v');
   await page.waitForSelector('#visor:visible');
   await page.keyboard.press('f');
@@ -132,8 +143,14 @@ try {
   await page.waitForSelector('#stunt:visible',{timeout:45000});
   await page.click('#stunt');
   console.log('Wolf vision, photo mode and obstacle input passed');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForSelector('#weapon:enabled',{timeout:240000});
+  await page.keyboard.press('q');
+  assert.equal(await page.textContent('#weaponName'),'Tracers');
+  await page.keyboard.press('Space');
   await page.waitForSelector('#machine:visible',{timeout:250000});
   assert.match(await page.textContent('#result'),/signals collected/);
+  assert.match(await page.textContent('#result'),/ice bonus/);
   await page.click('#finishLog');
   assert.ok(await page.locator('dialog article').count()>=4);
   await page.click('#close');
@@ -177,6 +194,28 @@ try {
   }
   await mobile.setViewportSize({width:390,height:844});
   await go(mobile,'wake');await mobile.tap('#ignite');await inspect(mobile);
+  await go(mobile,'run');
+  await mobile.tap('#race',{timeout:60000});
+  // A slow touch device may pass the first crystal before the tap. Read
+  // the heat meter at release, before another frame can cool it down.
+  await mobile.evaluate(()=>{
+    window.touchShot=new Promise(resolve=>document.getElementById('fire').addEventListener('pointerup',()=>{
+      const meter=document.getElementById('heat');
+      resolve(new DOMMatrix(getComputedStyle(meter).transform).a);
+    },{once:true}));
+  });
+  await mobile.tap('#fire');
+  assert.ok(await mobile.evaluate(()=>window.touchShot)>0);
+  for(const [width,height] of [[390,844],[320,568],[568,320],[844,390],[768,1024]]){
+    await mobile.setViewportSize({width,height});
+    const fits=await mobile.evaluate(()=>{
+      const [a,b]=['runTools','steer'].map(id=>document.getElementById(id).getBoundingClientRect());
+      return [a,b].every(r=>r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)&&
+        (a.right<=b.left||b.bottom<=a.top);
+    });
+    assert.ok(fits,'Fire and steering controls overlap or clip at '+width+' × '+height);
+  }
+  await mobile.tap('#pause');
   await mobile.close();
   const alt=await browser.newPage({reducedMotion:'reduce'});
   alt.on('pageerror',e=>errors.push(e.message));
@@ -192,7 +231,9 @@ try {
   await alt.waitForSelector('body.opening');
   await alt.click('#filmSkip');
   await alt.waitForSelector('#world[data-renderer=software]');
-  await alt.click('#race');await sleep(420);await alt.click('#pause');
+  await alt.click('#race');await alt.keyboard.press('Space');
+  await alt.waitForSelector('#bonus:visible',{timeout:5000});
+  await sleep(420);await alt.click('#pause');
   await alt.close();
   console.log('Mobile controls, reduced motion, software 3D passed');
 

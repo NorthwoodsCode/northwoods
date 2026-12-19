@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {moonlight,seedStream} from './moonlight.js';
+import {anatomy} from './anatomy.js';
 import {shade} from './optics.js';
 
 const V=(...a)=>new T.Vector3(...a);
@@ -16,16 +17,21 @@ function material(rig,sun,white,face){
       face:{value:face},white:{value:white?1:0},clock:{value:0},breeze:{value:0}},
     side:T.DoubleSide,
     vertexShader:`
+      #include <skinning_pars_vertex>
       attribute vec3 coat;
       varying vec3 N,P,C,local;
       varying vec2 st;
       uniform float clock,breeze;
       void main(){
-        vec3 p=position;local=p;
+        vec3 transformed=position,objectNormal=normal;
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <skinning_vertex>
+        vec3 p=transformed;local=position;
         float gust=sin(clock*6.+p.y*5.+p.z*4.)+sin(clock*9.+p.x*8.);
         if(coat.y!=2.)p.z+=.006*gust*breeze*coat.z;
         P=(modelMatrix*vec4(p,1.)).xyz;
-        N=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
+        N=normalize((vec4(normalMatrix*objectNormal,0.)*viewMatrix).xyz);
         C=coat;st=uv;
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
       }`,
@@ -37,6 +43,12 @@ function material(rig,sun,white,face){
       uniform sampler2D grain,face;
       uniform float snow,awake,white,clock;
       uniform vec3 scan;
+      vec3 groom(vec2 q){
+        float tuft=texture2D(grain,q*vec2(.038,.16)).g;
+        q.y+=.013*tuft+.016*sin(q.x*4.+q.y*12.);
+        return vec3(tuft,texture2D(grain,q*vec2(.13,1.31)).r,
+          texture2D(grain,q*vec2(.32,3.1)).b);
+      }
       void main(){
         float boundary=scan.z-dot(P.xz,scan.xy);
         if(boundary<0.)discard;
@@ -51,20 +63,35 @@ function material(rig,sun,white,face){
         vec3 col;
         bool eye=kind>1.5&&kind<2.5;
         vec2 chart=eye?C.xz*1254.:st;
-        if(kind<.5||(kind>1.5&&kind<5.5)||kind>6.5){
+        if(kind<.5||(kind>1.5&&kind<5.5)||(kind>6.5&&kind<8.5)){
           // The streaks are elongated along the groom. Stable surface
           // coordinates keep the markings attached through a stride.
-          vec2 q=kind>1.5?chart*.002:chart;
-          float clump=texture2D(grain,q*vec2(.038,.16)).g;
-          q.y+=.015*clump+.035*sin(q.x*4.+q.y*12.);
-          float streak=texture2D(grain,q*vec2(.13,1.31)).r;
-          float detail=texture2D(grain,q*vec2(.32,3.1)).b;
+          bool body=kind>7.5;
+          vec2 q=kind>1.5&&!body?chart*.002:chart;
+          if(body)q=vec2(local.x,local.y-.28*local.x-.54*abs(local.z));
+          vec3 fleece=groom(q);
+          if(body){
+            // Blend two samples, keeping both charts undistorted through
+            // the shoulders, and let the short hairs turn down the leg.
+            vec2 shank=vec2(local.y,-local.x+.38*abs(local.z));
+            fleece=mix(fleece,groom(shank),smoothstep(.05,.63,-local.y));
+          }
+          float clump=fleece.x,streak=fleece.y,detail=fleece.z;
           float dust=texture2D(grain,q*.89).r;
           float level=clamp(t+.24*(streak-.5)+.14*(detail-.5)+.20*(clump-.5),0.,1.);
           level=mix(level,.56+.44*level,white);
           vec3 fur=mix(vec3(.034,.046,.061),vec3(.49,.442,.377),smoothstep(.02,.66,level));
           fur=mix(fur,vec3(.96,.934,.87),smoothstep(.52,.97,level));
-          if(kind>1.5){
+          if(body){
+            // The fine fleece is sampled from the ruff, folded within the
+            // patch to avoid tiling seams. Broader bands follow the spine.
+            vec2 tuftUV=vec2(local.x-.51*local.z,local.y+.63*local.z+.14*local.x);
+            vec2 patchUV=abs(fract(tuftUV*vec2(1.18,1.33)+.014*clump)-.5);
+            float fibers=texture2D(face,vec2(.795,.126)+patchUV*vec2(.37,.45)).g;
+            fur*=.64+.86*fibers;
+            fur*=1.-.21*smoothstep(.95,1.4,-local.y);
+            fur+=vec3(.067,.065,.063)*smoothstep(.31,.73,-local.y);
+          }else if(kind>1.5){
             // Project the two sides independently. Let the groom fill the
             // crown and the join at the ruff, away from the reference edges.
             vec2 uv=chart;
@@ -76,6 +103,7 @@ function material(rig,sun,white,face){
               weight=1.-smoothstep(835.,1090.,uv.x);
             }
             if(kind>6.5)weight=.68*smoothstep(-.21,.36,local.x);
+            if(kind>3.5&&kind<4.5)weight=.58+.28*smoothstep(.02,.125,abs(local.z));
             vec3 strands=texture2D(face,vec2(uv.x/1254.,1.-uv.y/1254.)).rgb;
             if(kind<3.5){
               // A separate dorsal chart avoids stretching across the
@@ -89,11 +117,31 @@ function material(rig,sun,white,face){
             strands=pow(strands,vec3(1.42))*vec3(1.15,1.21,1.24);
             strands=mix(strands,.48+.52*strands,white);
             fur=mix(fur,strands*(.91+.18*detail),weight);
+            if(kind>3.5&&kind<4.5){
+              vec2 chin=vec2(local.x,local.z-.31*local.y);
+              fur*=.86+.28*texture2D(grain,chin*vec2(.31,1.56)).g;
+            }
           }
-          fur*=.91+.26*(eye?0.:C.z);
-          col=fur*(vec3(.39,.51,.66)*(.62+.48*sky)+vec3(.57,.67,.79)*max(0.,key)*sun);
-          col+=vec3(.55,.76,1.)*(.055+.245*sky)*rim*(.52+.78*detail)*sun;
-          col+=vec3(.72,.85,.99)*snow*(kind<.5?1.:.19)*smoothstep(.35,.9,n.y)*smoothstep(.5,.96,dust)*.64;
+          if(kind>4.5&&kind<5.5){
+            float d=length(vec2((abs(local.z)-.039)/.119,(local.y-.22)/.18));
+            float ear=smoothstep(-.052,.051,local.x+.16*local.y);
+            vec3 velvet=mix(vec3(.165,.105,.095),vec3(.52,.417,.33),smoothstep(.27,1.,d));
+            fur=mix(fur,velvet*(.52+.9*detail),ear*(.69+.21*detail)*(1.-smoothstep(.77,1.08,d)));
+          }
+          fur*=.98+.22*(eye?0.:C.z);
+          col=fur*(vec3(.49,.586,.706)*(.71+.37*sky)+vec3(.54,.62,.73)*max(0.,key)*sun);
+          // Wrap moonlight through the tips and put a narrow longitudinal
+          // sheen on fibers grazing the view, with cooler light off the ice.
+          vec3 flow=mix(vec3(.16,-.33,.87),vec3(.04,-1.,.19),body?smoothstep(.04,.87,-local.y):0.);
+          vec3 axis=normalize(flow-n*dot(n,flow)+.046*n);
+          float glint=dot(axis,normalize(v+moonRay));
+          float silk=pow(max(0.,1.-glint*glint),12.);
+          float back=pow(max(0.,-dot(v,moonRay)),3.);
+          float tips=eye?0.:min(1.,C.z*1.54);
+          col+=vec3(.57,.78,1.)*((.087+.34*sky+.18*back)*rim+.092*silk*(.18+tips)+.091*tips)
+            *(.47+.82*detail)*sun;
+          col+=vec3(.067,.088,.12)*(1.-sky)*(.39+streak)*smoothstep(.14,.64,level);
+          col+=vec3(.72,.85,.99)*snow*(body||kind<.5?.52:.18)*smoothstep(.35,.9,n.y)*smoothstep(.5,.96,dust)*.64;
           col+=vec3(.005,.049,.042)*northernLight(P)*sky;
           if(eye){
             vec3 surround=col;
@@ -103,8 +151,8 @@ function material(rig,sun,white,face){
             float blink=smoothstep(.06,.14,cycle)*(1.-smoothstep(.14,.29,cycle));
             float lift=smoothstep(.05,.44,awake)*(1.-blink);
             float x=st.x,y=st.y,span=max(0.,1.-x*x);
-            float top=mix(-.69,.57,lift)*span-.28*x+.1*x*x;
-            float bottom=-.72*span-.28*x+.1*x*x;
+            float top=mix(-.71,.57,lift)*span-.264*x+.1*x*x+.079*sin(3.14*x)*lift;
+            float bottom=-.72*span-.264*x+.1*x*x;
             vec2 p=vec2(x*1.55-.153-.092*sin(clock*2.1),.857*y-.093-.035*cos(clock*1.3));
             float r=length(p),a=atan(p.y,p.x);
             float grain1=texture2D(grain,vec2(a*.21,r*.027)).r;
@@ -123,27 +171,37 @@ function material(rig,sun,white,face){
             col+=vec3(.72,.91,1.1)*exp(-distance(p,vec2(.06,.22))*32.);
             float line=min(top-y,y-bottom);
             vec3 edge=vec3(.026,.03,.038)*(.71+.44*grain1);
-            edge+=vec3(.102,.13,.16)*exp(-abs(y-bottom+.055)*41.)*span;
+            edge+=vec3(.24,.32,.39)*exp(-abs(y-bottom+.034)*53.)*span*lift;
+            edge+=vec3(.15,.16,.17)*exp(-abs(y-top-.073)*33.)*span*(.31+grain1);
+            float lashes=texture2D(grain,vec2(.54*x-.07*y,.031*y)).r;
+            edge*=1.-.68*smoothstep(.12,.52,lashes)*smoothstep(top,top+.09,y);
             vec3 lid=texture2D(face,vec2(519.-67.*x,774.-42.*y)/1254.).rgb;
             edge=mix(edge,lid*vec3(.39,.44,.51),smoothstep(.082,.28,-line));
             float feather=(1.-smoothstep(.81,1.,abs(x)))*(1.-smoothstep(.72,.99,abs(y+.25*x)));
             col=mix(surround,mix(edge,col,smoothstep(.0,.052,line)),feather);
           }
+        }else if(kind>8.5){
+          col=vec3(.19,.079,.086)*(.43+.3*sky)+vec3(.09,.065,.07)*spec;
         }else if(kind<1.5){
           float grainy=texture2D(grain,st*vec2(6.,1.9)).r;
           col=vec3(.73,.81,.91)*(t*(.51+.62*sky)+smoothstep(.008,.05,t)*(.13*spec+.08*rim+.032*sky)*(.13+grainy));
         }else{
           // Moist, pebbled nose leather, with a curved opening on each side.
-          vec2 p=vec2(abs(st.x),st.y+.143+.34*(.84-local.x));
-          float pores=texture2D(grain,(st+vec2(.41,.23)*local.x)*2.05).r;
-          float fold=p.y+.016-.036*smoothstep(.063,.15,p.x);
-          float nostril=length(vec2((p.x-.103)/.052,fold/.029));
-          vec3 leather=vec3(.038,.045,.053)*(.38+sky+1.32*pores);
-          float sheen=.22*spec+.113*rim+.38*sky;
-          leather+=vec3(.43,.56,.72)*sheen*pores*pores;
-          leather*=1.-.48*exp(-p.x*129.)*(1.-smoothstep(-.033,.018,p.y));
-          leather+=vec3(.051,.066,.078)*exp(-abs(nostril-1.1)*8.)*smoothstep(.0,.03,fold);
-          col=mix(vec3(.006,.008,.01),leather,smoothstep(.64,1.11,nostril));
+          vec2 p=vec2(abs(local.z),local.y+.142+.19*(.827-local.x));
+          vec2 leatherUV=vec2(local.z+local.x*.61,local.y-local.x*.83);
+          vec3 pores=texture2D(grain,leatherUV*1.16).rgb;
+          vec3 wetN=normalize(n+.22*(pores-.5));
+          float fold=p.y+.012-.039*smoothstep(.078,.151,p.x);
+          float nostril=length(vec2((p.x-.102)/.044,fold/.023));
+          float slit=abs(fold+.012)*122.+max(0.,.108-p.x)*51.;
+          float opening=min(nostril,slit)+max(0.,.791-local.x)*47.;
+          vec3 leather=vec3(.048,.051,.056)*(.42+sky+1.08*pores.b);
+          float wet=pow(max(0.,dot(wetN,normalize(v+vec3(.09,.85,-.41)))),58.);
+          float fresnel=pow(1.-clamp(dot(wetN,v),0.,1.),3.);
+          leather+=vec3(.57,.72,.89)*(.42*wet+.21*fresnel+.21*sky*pores.g*pores.g);
+          leather*=1.-.53*exp(-p.x*164.)*(1.-smoothstep(-.034,.018,p.y));
+          leather+=vec3(.092,.111,.133)*exp(-abs(opening-1.16)*7.)*smoothstep(-.01,.021,fold);
+          col=mix(vec3(.006,.008,.01),leather,smoothstep(.73,1.14,opening));
         }
         col+=vec3(.32,.91,1.)*exp(-boundary*68.);
         gl_FragColor=vec4(col,1.);
@@ -210,8 +268,8 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
     }
     // The chase camera sees each paw at only a few pixels. Reuse the
     // same vertices with a sparse grid, keeping whole rings at both ends.
-    if(!fine){
-      const step=companion?1:light?2:3,around=2;
+    if(!fine||b.paw){
+      const step=fine?2:companion?1:light?2:3,around=2;
       for(let i=0;i<rings;i+=step)for(let j=0;j<sides;j+=around){
         const lo=start+i*(sides+1)+j,hi=lo+around;
         const next=lo+Math.min(step,rings-i)*(sides+1);
@@ -222,7 +280,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
     if(!fur)return;
     const at=(key,i)=>V().fromArray(b[key],3*i);
     // Distribute roots by area so the density doesn't bunch at the poles.
-    const count=(companion?110:light?425:1950)*density;
+    const count=(companion?110:light?460:2720)*density;
     for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
       const k=start+i*(sides+1)+j;
       const a=at('pos',k),dx=at('pos',k+sides+1).sub(a),dy=at('pos',k+1).sub(a);
@@ -232,18 +290,20 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
         const u=random(),v=random(),tone=b.coat[k*3]*(1-u)+b.coat[(k+sides+1)*3]*u;
         const root=a.clone().addScaledVector(dx,u).addScaledVector(dy,v);
         const normal=n.clone().addScaledVector(dn,u).addScaledVector(dm,v).normalize();
-        const length=(typeof fur==='function'?fur(root,normal):fur)*(.42+.75*random());
+        const under=random()<.43;
+        const tuft=sin(root.y*39+root.z*23+3*sin(root.x*12));
+        const length=(under?.53:1)*(1+.18*tuft)*(typeof fur==='function'?fur(root,normal):fur)*(.42+.75*random());
         if(length<=0)continue;
         const vector=(axis?V(-.23,-1,0):V(-1,tilt-.13,0));
-        vector.addScaledVector(normal,-vector.dot(normal)+.29+.29*random());
-        vector.z+=.39*(random()-.5)+.17*sin(root.y*24+root.z*19);
-        vector.y+=.39*(random()-.5)+.118*cos(root.z*24+root.x*11);
+        vector.addScaledVector(normal,-vector.dot(normal)+(under?.59:.26)+.21*random());
+        vector.z+=.18*(random()-.5)+.16*sin(root.y*24+root.z*19);
+        vector.y+=.13*tuft+.15*(random()-.5)+.118*cos(root.z*24+root.x*11);
         vector.normalize();
         const breadth=vector.clone().cross(normal).normalize();
         const end=root.clone().addScaledVector(vector,length);
-        const w=(light?.0058:.0035)*(.46+random())*Math.min(1,length*25);
+        const w=(light?.0045:.00215)*(.46+random())*Math.min(1,length*25);
         const mid=root.clone().lerp(end,.48).addScaledVector(normal,length*.098);
-        const color=tone+.26*(random()-.46);
+        const color=tone+.23*(random()-.46)+.047*tuft;
         const s=b.uv[k*2],t=b.uv[k*2+1]+v/sides;
         root.addScaledVector(normal,-.003);
         const id=put(b,root.clone().addScaledVector(breadth,w),normal,s,t,color*.79);
@@ -276,37 +336,27 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
       if(j)b.indices.push(id-2,id-1,id,id,id-1,id+1);
     }
   }
-  const {body,neck,head,jaw}=rig;
-  // The dark saddle is broken by silver guard hairs along the flanks.
-  const saddle=(p,n)=>.18+.58*smooth(-n.y,-.7,.81)+.081*cos(6*p.x+2*p.y)+.045*sin(12*p.z);
-  shape(body,[[-1.29,.07,.02,.02],[-1.19,.09,.29,.235],[-.96,.051,.438,.395],
-    [-.66,.07,.415,.37],[-.37,.09,.378,.321],[-.02,.033,.441,.365],
-    [.38,-.012,.558,.441],[.69,.004,.608,.451],[.91,.058,.531,.402],[1.14,.147,.23,.21],[1.18,.16,.02,.02]],
-    saddle,{fur:.083});
+  const {neck,head,jaw}=rig;
+  const body=anatomy(rig,paint,light,companion);
+  hairs+=body.hairs;
+  skin.push(body.mesh);
   batch(neck).mask=7;
   shape(neck,[[-.36,.012,.018,.018],[-.17,.021,.488,.41],[.12,.078,.58,.495],
     [.36,.152,.568,.493],[.56,.246,.512,.462],[.84,.358,.376,.371],[.98,.45,.04,.03]],
     (p,n)=>.256+.574*smooth(-n.y,-.31,.68)+.069*sin(p.x*13-p.y*5)+.052*cos(19*p.z+p.x*16),
     {fur:(p,n)=>.112+.079*(1-Math.abs(n.y)),tilt:-.51,density:1.15});
-  for(const {front,s,upper,knee,hock,foot} of rig.limbs){
-    const haunch=front?.334:.378;
-    shape(upper,[[-.76,0,.012,.013],[-.64,0,.145,.133],[-.46,-.02,.186,.147],
-      [-.23,-.035,haunch*.78,.195],[-.027,-.004,haunch,.217],[.16,-.021,haunch*.91,.19],
-      [.33,-.07,haunch*.58,.13],[.394,-.086,.02,.02]],
-      (p,n)=>.33+.27*smooth(-p.y,-.12,.56)+.09*n.x+.084*cos(8*p.x+3*p.y),{axis:true,fur:.079});
-    shape(knee,[[-.69,0,.012,.012],[-.595,0,.094,.083],[-.36,.009,.085,.076],
-      [-.16,.014,.117,.103],[0,0,.141,.133],[.1,0,.018,.018]],
-      (p,n)=>.57+.17*smooth(-p.y,0,.56)+.046*n.z*s,{axis:true,fur:.045});
-    shape(hock,[[-.375,0,.01,.01],[-.31,.02,.091,.087],[-.19,.007,.074,.069],
-      [-.034,0,.081,.074],[.069,-.011,.041,.05],[.098,0,.01,.01]],.701,{axis:true,fur:.033});
-    shape(foot,[[-.114,.002,.015,.021],[-.06,.015,.086,.089],[.024,.011,.115,.119],
-      [.14,-.003,.091,.127],[.206,-.034,.06,.085],[.234,-.042,.009,.012]],.73,{fur:.026});
-    if(!companion)oval(foot,.038,-.085,0,.076,.025,.083,.079);
+  for(const {foot,front} of rig.limbs){
+    batch(foot).paw=true;
+    const width=front?1:.91;
+    if(!companion)oval(foot,.035,-.085,0,.082,.026,.09,.085);
     for(let j=0;j<4;j++){
-      const z=(j-1.5)*.061,x=.209-abs(z)*.5;
-      oval(foot,x,-.046,z,.081,.061,.037,.68,0);
-      if(!companion)oval(foot,x,-.096,z,.049,.014,.029,.081);
-      if(!companion)shape(foot,[[x+.061,-.045,.019,.016,z],[x+.09,-.055,.012,.01,z],[x+.119,-.085,.001,.001,z]],.091,{kind:1,fine:true});
+      const z=(j-1.5)*.066*width,x=.204-abs(z)*.52;
+      shape(foot,[[x-.112,-.024,.028,.021,z*.82],[x-.04,-.028,.075,.049,z],
+        [x+.028,-.046,.061,.045,z],[x+.072,-.066,.039,.035,z],[x+.086,-.069,.009,.011,z]],
+        (p,n)=>.63+.14*n.y+.04*cos(p.x*42),{fur:.021,density:1.45,tilt:-.72,fine:true});
+      if(!companion)oval(foot,x,-.096,z,.048,.014,.031,.078);
+      if(!companion)shape(foot,[[x+.058,-.061,.017,.014,z],[x+.086,-.066,.013,.011,z],
+        [x+.102,-.076,.007,.006,z],[x+.11,-.092,.001,.001,z]],.134,{kind:1,fine:true});
     }
   }
   const widths=[.143,.172,.197,.211,.206,.169,.114,.005];
@@ -371,19 +421,42 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
     [.636,-.32,.025,.114],[.717,-.30,.02,.088],[.761,-.267,.012,.06]],.013,{kind:1});
   shape(head,[[.66,-.13,.027,.062],[.706,-.126,.063,.126],[.754,-.134,.083,.158],
     [.798,-.137,.079,.145],[.826,-.125,.047,.12],[.842,-.123,.011,.047],
-    [.844,-.12,.002,.004]],.077,{kind:6});
+    [.844,-.12,.002,.004]],.077,{kind:6,sculpt:p=>{
+      const d=((abs(p.z)-.096)/.049)**2+((p.y+.146)/.032)**2;
+      p.x-=.026*Math.exp(-d)*smooth(p.x,.739,.811);p.z*=.91;
+      return p;
+    }});
   for(const {ear,s} of rig.ears){
     Object.assign(batch(ear),{mask:5,side:s});
     shape(ear,[[-.091,-.014,.091,.087,0],[.066,-.019,.146,.177,.014*s],
       [.212,-.03,.122,.159,.031*s],[.344,-.061,.084,.104,.061*s],
       [.427,-.084,.052,.066,.073*s],[.459,-.092,.016,.021,.078*s],[.465,-.096,.004,.006,.077*s]],
-      (p,n)=>.26+.22*smooth(n.x,.4,1),{axis:true,fur:p=>.017+.044*(1-smooth(p.y,.07,.31)),density:1.6});
-    if(!companion)for(let j=0;j<(light?7:15);j++){
+      (p,n)=>.26+.22*smooth(n.x,.4,1),{axis:true,fur:p=>.013+.056*(1-smooth(p.y,.07,.31)),density:2.3,sculpt:p=>{
+        const bowl=((p.z-.039*s)/.132)**2+((p.y-.211)/.195)**2;
+        p.x-=.103*Math.max(0,1-bowl)**2*smooth(p.x,-.028,.041);
+        return p;
+      }});
+    if(!companion)for(let j=0;j<(light?7:13);j++){
       const x=.543+random()*.154,y=-.181-.068*random(),z=(.201-.15*abs(x-.588))*s;
-      const reach=.104+.118*random(),drop=.095*(random()-.6);
+      const reach=.133+.131*random(),drop=.145*(random()-.64);
+      oval(head,x,y,z,.005,.005,.008,.061);
       whisker(head,[V(x,y,z),V(x-.076,y+drop*.29,z+reach*.39*s),
         V(x-.193,y+drop*.54,z+reach*.77*s),V(x-.199-.118*random(),y+drop-.019,z+reach*s)],
-        .00095,.066+.126*random());
+        .00137,j%4===0?.39:.144+.085*random());
+    }
+  }
+  if(!companion){
+    // The tongue follows the hinge. The upper canines and rolled lip
+    // stay on the skull as the lower lip parts during the howl.
+    shape(jaw,[[.22,-.106,.014,.092],[.46,-.126,.028,.121],
+      [.606,-.141,.023,.098],[.673,-.146,.009,.054]],.12,{kind:9});
+    for(const s of [-1,1]){
+      shape(head,[[-.373,.588,.003,.004,.112*s],[-.354,.596,.011,.01,.114*s],
+        [-.312,.61,.019,.017,.116*s],[-.293,.606,.02,.018,.115*s]],.48,{axis:true,kind:1});
+      for(let j=0;j<6;j++){
+        const x=.215+.036*random(),y=.182+random()*.023;
+        whisker(head,[V(x,y,.289*s),V(x+.012,y+.038,.33*s),V(x-.031,y+.085,.368*s)],.0011,.214);
+      }
     }
   }
   // Conform the wet lid margins to the profile under the brow. Sampling
@@ -425,6 +498,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
     joint.add(mesh);skin.push(mesh);
   }
   function show(t,wind,exposed=0,chase=false){
+    body.animate();
     const {rotation,position,scale}=rig.root;
     const x=cos(rotation.y),z=-sin(rotation.y);
     const plane=rig.finish.scan.value;

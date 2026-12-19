@@ -54,12 +54,20 @@ export function stoneAndSnow(maps,light,kind='rock'){
         vec3 N=normalize(n);
         vec2 q=coursePoint(vPoint);
         vec2 uv=vec2(.57*q.x+.74*q.y,vPoint.y+.16*q.x-.13*q.y);
-        vec2 st=mix(uv,q,smoothstep(.56,.91,abs(N.y)));
-        vec3 albedo=texture2D(rock,st*.39).rgb;
-        vec3 bump=texture2D(relief,st*.39).rgb*2.-1.;
+        vec2 st=uv;
+        // Blend the three projections, never their UVs. A steep face
+        // retains its grain around the snowy shoulder of a boulder.
+        vec3 weights=pow(abs(N),vec3(4.));
+        weights/=dot(weights,vec3(1.));
+        vec3 coord=vec3(q.x,vPoint.y,q.y)*.49;
+        vec3 albedo=texture2D(rock,coord.zy).rgb*weights.x+
+          texture2D(rock,coord.xz).rgb*weights.y+texture2D(rock,coord.xy).rgb*weights.z;
+        vec3 bump=texture2D(relief,coord.zy).rgb*weights.x+
+          texture2D(relief,coord.xz).rgb*weights.y+texture2D(relief,coord.xy).rgb*weights.z;
+        bump=bump*2.-1.;
         float grain=texture2D(ice,st*.56).r;
         float dust=texture2D(ice,st*2.43).g;
-        float snow=smoothstep(.46,.72,N.y+.23*bump.x+.48*(grain-.17));
+        float snow=smoothstep(.40,.81,N.y+.35*bump.x+.73*(grain-.17)+dust*.35);
         #ifdef SOIL
           snow=smoothstep(.24,.7,N.y+.47*bump.x+.19*grain);
         #endif
@@ -86,17 +94,22 @@ export function stoneAndSnow(maps,light,kind='rock'){
   });
 }
 
-function rockShape(low){
-  const g=new T.IcosahedronGeometry(1,low?1:2),p=g.attributes.position;
+export function rockShape(low,variant=0){
+  // Indexed rings share normals at the seams. Differential erosion
+  // rounds the shoulders but leaves thin bands of exposed granite.
+  const g=new T.SphereGeometry(1,low?10:19,low?7:13),p=g.attributes.position;
+  const phase=variant*2.69;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-    const r=1+.093*Math.sin(4*x+7*z+2*y)+.13*Math.cos(6*y-3*z);
-    p.setXYZ(i,x*r+.14*y,(y*.65+.18*Math.tanh(y*5))*r+.096*x,z*r);
+    const strata=Math.sin((y+.19*x-.13*z)*14+phase);
+    const r=1+.096*Math.sin(4*x+6*z+2*y+phase)+.102*Math.cos(5*y-3*z+phase)
+      +.04*strata+.023*Math.sin(13*x+9*z);
+    p.setXYZ(i,(x+.19*y)*r,(.54*y+.24*Math.tanh(y*3.5))*r+.097*x,z*r*(1+.13*variant));
   }
   g.computeVertexNormals();
-  const n=g.attributes.normal,v=new T.Vector3(),smooth=new T.Vector3();
+  const n=g.attributes.normal,v=new T.Vector3(),radial=new T.Vector3();
   for(let i=0;i<p.count;i++){
-    v.fromBufferAttribute(n,i).lerp(smooth.fromBufferAttribute(p,i).normalize(),.49).normalize();
+    v.fromBufferAttribute(n,i).lerp(radial.fromBufferAttribute(p,i).normalize(),.36).normalize();
     n.setXYZ(i,v.x,v.y,v.z);
   }
   return g;
@@ -110,33 +123,58 @@ export function instances(group,geometry,material,transforms){
   return mesh;
 }
 
-export function segment(matrices,a,b,width){
-  const direction=b.clone().sub(a);
-  const rotation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),direction.clone().normalize());
-  matrices.push(new T.Matrix4().compose(a.clone().lerp(b,.5),rotation,
-    new T.Vector3(width,direction.length(),width)));
+const V=(...xyz)=>new T.Vector3(...xyz);
+
+// One batched mesh per bank section. Forks start on the parent curve,
+// with a drooping tip and a tapered, uneven bark cross section.
+export function woodBuilder(low){
+  const position=[],uv=[],indices=[];
+  function limb(start,end,r,tip,bend){
+    const sides=low?5:8,steps=low?4:8;
+    const curve=new T.QuadraticBezierCurve3(start,start.clone().lerp(end,.52).add(bend),end);
+    const frames=curve.computeFrenetFrames(steps,false);
+    const p=V();
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,center=curve.getPointAt(t);
+      for(let j=0;j<=sides;j++){
+        const angle=2*Math.PI*j/sides;
+        const width=(r+(tip-r)*t)*(1+.095*Math.cos(3*angle+2*t)+.052*Math.sin(5*angle+12*t));
+        p.copy(center).addScaledVector(frames.normals[i],Math.cos(angle)*width)
+          .addScaledVector(frames.binormals[i],Math.sin(angle)*width);
+        const k=position.length/3;
+        position.push(p.x,p.y,p.z);uv.push(j/sides,t*curve.getLength()*.46);
+        if(i&&j)indices.push(k-sides-2,k-sides-1,k-1,k-sides-1,k,k-1);
+      }
+    }
+    return curve;
+  }
+  function geometry(){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.setIndex(indices);g.computeVertexNormals();return g;
+  }
+  return {limb,geometry};
 }
 
-const V=(...xyz)=>new T.Vector3(...xyz);
 function deadwood(logs,random,side,z){
   const x=side*(shoreline(side,z)+1.28),length=2.8+2*random();
   const top=side*(shoreline(side,z-length)+.89+random()*1.8);
-  const trunk=V(x,elevation(x,z)-.13,z);
-  const end=V(top,elevation(top,z-length)-.09,z-length);
-  segment(logs,trunk,end,.19);
-  for(let i=0;i<5;i++){
-    const start=trunk.clone().lerp(end,random()*.8);
-    const limb=start.clone().add(V(-side*(.22+.92*random()),random()*.42,-.67*random()));
-    segment(logs,start,limb,.062);
-    segment(logs,limb,limb.clone().add(V(-side*.2,-.19,-.36)),.032);
+  const trunk=V(x,elevation(x,z)-.13,z),end=V(top,elevation(top,z-length)-.09,z-length);
+  const tree=logs.limb(trunk,end,.183,.071,V(.15*side,.17,0));
+  for(let i=0;i<9;i++){
+    const start=tree.getPointAt(.08+i*.096);
+    const tip=start.clone().add(V(-side*(.19+.71*random()),random()*.38-.06,-.23-.67*random()));
+    tip.y=Math.max(elevation(tip.x,tip.z)-.04,tip.y);
+    const fork=logs.limb(start,tip,.049,.008,V(side*.08,.22,-.09));
+    const twig=fork.getPointAt(.47);
+    logs.limb(twig,tip.clone().add(V(-side*.17,-.21,.34)),.024,.003,V(0,.18,.04));
   }
-  for(let i=0;i<5;i++){
-    const angle=(i/4-.5)*2.71;
-    const root=trunk.clone().add(V(-side*.43*Math.cos(angle),.38,.77*Math.sin(angle)));
-    segment(logs,trunk,root,.119);
-    const toe=root.clone().add(V(-side*.61,0,.32*Math.sin(angle)));
-    toe.y=elevation(toe.x,toe.z)-.21;
-    segment(logs,root,toe,.081);
+  for(let i=0;i<6;i++){
+    const angle=(i/5-.5)*2.71;
+    const toe=trunk.clone().add(V(-side*.78*Math.cos(angle),0,.92*Math.sin(angle)));
+    toe.y=elevation(toe.x,toe.z)-.11;
+    logs.limb(trunk,toe,.092,.022,V(-side*.108,.39+.091*i,0));
   }
 }
 
@@ -195,11 +233,11 @@ export function shore(banks,maps,low,lighting){
   const soil=stoneAndSnow(maps,lighting.uniforms,'soil');
   const stone=stoneAndSnow(maps,lighting.uniforms);
   const wood=stoneAndSnow(maps,lighting.uniforms,'wood');
-  const rock=rockShape(low),trunk=new T.CylinderGeometry(.62,1,1,low?5:8);
+  const rocks=[0,1,2].map(i=>rockShape(low,i));
   const trees=conifers(maps,low,lighting);
   const m=new T.Object3D(),chunks=[];
   for(let start=24;start>-duration*10-100;start-=30){
-    const center=start-15,group=new T.Group(),boulders=[],logs=[],plants=[];
+    const center=start-15,group=new T.Group(),boulders=[],logs=woodBuilder(low),plants=[];
     const random=seedStream(917+start*start+7*start);
     for(const side of [-1,1]){
       const land=new T.PlaneGeometry(24,30,low?13:39,low?20:64).rotateX(-Math.PI/2);
@@ -233,11 +271,11 @@ export function shore(banks,maps,low,lighting){
         const x=side*(shoreline(side,z)+d);
         const h=(near?(i%3===0?1.71+random()*2.81:6.3+random()*6.84):5.45+random()*10.22)*(gap?.77:1);
         const y=Math.max(-.122,elevation(x,z))-.15;
-        const type=Math.floor(random()*3);
+        const type=Math.floor(random()*6);
         if(Math.abs(z+182)<5.6&&side===-1&&d<4.7)continue;
         if(gap&&i%4===0)continue;
         plants.push({x,y,z,h,type,near,angle:random()*6.283});
-        if(near||i%3===0)lighting.crown(x,y,z,h,h*(type===1?.157:.215));
+        if(near||i%3===0)lighting.crown(x,y,z,h,h*(type%3===1?.157:.215));
       }
     }
     if(start===-156){
@@ -250,8 +288,8 @@ export function shore(banks,maps,low,lighting){
         m.scale.set(2.55,1.21+random(),1.78);m.updateMatrix();boulders.push(m.matrix.clone());
       }
     }
-    instances(group,rock,stone,boulders);
-    instances(group,trunk,wood,logs);
+    rocks.forEach((rock,j)=>instances(group,rock,stone,boulders.filter((_,i)=>i%3===j)));
+    group.add(new T.Mesh(logs.geometry(),wood));
     const select=trees(group,plants);
     group.userData.center=center;
     banks.add(group);chunks.push({group,center,select,plants});

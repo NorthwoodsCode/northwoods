@@ -7,6 +7,7 @@ import {pressureMarks,fractureGlass,spray} from './ice.js';
 import {winterCoat} from './coat.js';
 import {optics} from './optics.js';
 import {companions} from './trail.js';
+import {weaponEffects} from './weapons.js';
 import {bodyScale,ease,openingLength,racePose} from './motion.js';
 import {createWolf} from './wolf.js';
 import {loadTextures,wilderness} from './wilderness.js';
@@ -135,6 +136,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   const crack=fracture(route,maps,software),powder=pawSpray(route,wolf);
   const lens=optics(renderer,scene,quality);
   const pack=companions(route,maps,software,lens.sun);
+  const weapons=weaponEffects(route,wolf);
   const landscape=wilderness(route,maps,renderer,scene,software,quality,lens.sun,lens.lighting);
   wolf.finish.horizon.value=maps.horizon;
   wolf.finish.metal.value=maps.alloy;
@@ -166,7 +168,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     resize(w,h){screenW=w;screenH=h;budget=0;},
     dispose(){
       lens.dispose();landscape.dispose();
-      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+      scene.traverse(o=>{o.skeleton?.dispose();o.geometry?.dispose();o.material?.dispose();});
       for(const tex of Object.values(maps))tex.dispose();
       renderer.dispose();renderer.forceContextLoss();
     },
@@ -193,12 +195,13 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
         wolf.limbs[i].foot.getWorldPosition(pad.position);
         pad.visible=pad.position.y<.22;pad.position.y=.011;pad.position.z-=.06;
       });
-      marks(run);crack(run);powder(run.time,canvas.height,reduce);
+      marks(run);crack(run);powder(run.time,canvas.height,reduce,run.velocity);
       shadow.position.set(run.position*3.1,.02,0);
       if(exposed===1)coat.update(opening??run.time,reduce?0:run.time?1.6+run.wind:run.wind);
       lens.shadow(route,grid,wolf.root.position.x);
+      weapons(run,reduce,vision,!inspection&&opening===null);
       const clock=reduce?0:opening??(run.time?run.time+openingLength:time);
-      if(route.visible){pack(run);landscape(camera,run,opening,clock,reduce);}
+      if(route.visible){pack(run);landscape(camera,run,opening,clock,reduce,wolf);}
       else lens.lighting.uniforms.course.value=-1;
       const focus=opening===null?0:camera.position.distanceTo(wolf.eyes[0].iris.getWorldPosition(new T.Vector3()));
       lens.draw(camera,vision&&!reduce?(run.time*19)%42:focus,vision,route.visible);
@@ -233,8 +236,8 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
     if(gl){scene.remove(wolf.root);gl=null;wolf=createWolf(false);scene.add(wolf.root);}
     const alt=document.createElement('canvas');
     alt.style.position='absolute';canvas.replaceWith(alt);
-    winterWolf(wolf,{},true,false,true);
-    view=createSoftwareView(alt,wolf.root,maps);host.dataset.renderer='software';
+    const pelt=winterWolf(wolf,{},true,false,true);
+    view=createSoftwareView(alt,wolf.root,maps,pelt);host.dataset.renderer='software';
   }
   if(view)host.dataset.renderer='webgl';
   else fallback();
@@ -337,7 +340,10 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
           camera.position.set(x,1.28+wolf.root.position.y+(reduce?0:.035*Math.sin(run.time*14)),0);
           camera.lookAt(x*.75,1,-11);
         }
-        if(opening!==null)fx.emit(wolf,opening);
+        if(opening!==null){
+          fx.emit(wolf,opening);
+          if(offline&&options.poseOnly)return;
+        }
       }
       if(inspection&&failed.size){
         if(failed.has(1))wolf.head.rotation.z-=.33;

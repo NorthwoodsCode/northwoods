@@ -27,28 +27,45 @@ export function drift(track,maps,sun,light){
   const g=new T.PlaneGeometry(3.1,4.9,light?56:152,light?84:226).rotateX(-Math.PI/2);
   g.translate(0,0,-.41);
   const p=g.attributes.position;
+  const feet=Array.from({length:4},()=>new T.Vector3());
   const hill=(x,z,rx,rz)=>Math.exp(-(x*x/(rx*rx)+z*z/(rz*rz)));
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),u=Math.abs(x);
     const body=hill(u-.4,z+.32,.4,1.06);
     const muzzle=hill(u-.227,z+1.35,.159,.294);
-    const toe=hill(u-.29,z+1.01,.13,.152);
-    const noise=.016*Math.cos(z*23+x*11)*Math.sin(x*17-z*6)+.012*Math.sin(x*153+z*69);
-    p.setY(i,-.045+(body*.177+muzzle*.17-.127*toe)*(1+.12*Math.sin(12*z+14*x))+noise);
+    const blanket=hill(u-.19,z+.27,.48,1.29);
+    const noise=.011*Math.cos(z*23+x*11)*Math.sin(x*17-z*6)+.004*Math.sin(x*67+z*49);
+    const compression=hill(u-.264,z+.976,.142,.234)+.83*hill(u-.238,z-.422,.165,.193);
+    p.setY(i,-.036+(body*.121+muzzle*.137+blanket*.052)*(1+.13*Math.sin(12*z+14*x))
+      +noise-.066*compression);
   }
   g.computeVertexNormals();
   const material=new T.ShaderMaterial({
-    uniforms:{...sun,ice:{value:maps.lake},grains:{value:maps.inclusions}},
+    uniforms:{...sun,ice:{value:maps.lake},grains:{value:maps.inclusions},feet:{value:feet}},
     vertexShader:`
+      uniform vec3 feet[4];
+      varying float compression;
       varying vec3 p,n;
       varying vec2 st;
       void main(){
         p=(modelMatrix*vec4(position,1.)).xyz;n=normal;st=position.xz;
+        compression=0.;
+        for(int i=0;i<4;i++){
+          vec2 d=(p.xz-feet[i].xz)*vec2(8.6,6.2);
+          float r=dot(d,d);
+          float load=1.-smoothstep(.081,.17,feet[i].y);
+          float imprint=load*exp(-r);
+          float displaced=.019*load*exp(-3.*(r-1.48)*(r-1.48));
+          p.y+=displaced-imprint*max(.04,p.y+.014);
+          n.xz-=d*imprint*1.6;
+          compression+=imprint;
+        }
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
       ${shade}
       uniform sampler2D ice,grains;
+      varying float compression;
       varying vec2 st;
       varying vec3 p,n;
       void main(){
@@ -59,11 +76,18 @@ export function drift(track,maps,sun,light){
         float diffuse=.49+.49*max(0.,dot(normalize(n),key));
         vec3 snow=vec3(.72,.85,.96)*(.86+coat*1.47)*diffuse*(.26+.74*lit);
         snow+=vec3(.55,.78,1.)*grainsNear*lit;
+        snow*=1.-.53*min(1.,compression);
         gl_FragColor=vec4(snow*(.46+.54*smoothstep(-.021,.076,p.y)),1.);
       }`
   });
   const snow=new T.Mesh(g,material);track.add(snow);
-  return distance=>{snow.visible=distance<11;};
+  return (distance,wolf)=>{
+    snow.visible=distance<11;
+    if(!snow.visible)return;
+    wolf.limbs.forEach(({foot},i)=>{
+      feet[i].set(.085,0,0).applyMatrix4(foot.matrixWorld);
+    });
+  };
 }
 
 // Each contact records a position on the lake, not relative to the camera.
@@ -93,17 +117,23 @@ export function pressureMarks(route,wolf,low){
         float phase=atan(st.x,st.y);
         float angle=phase*4.+.57*sin(phase*5.)+.22*sin(r*49.)+.073*sin(r*148.+phase*7.);
         float crack=(1.-smoothstep(.0001,.006,r*abs(sin(angle))))*(1.-smoothstep(.03,.43,r));
-        float claw=0.;
-        for(int i=-1;i<=1;i++){
-          vec2 q=(st-vec2(float(i)*.055,.092-.019*abs(float(i))))*vec2(33.,18.);
-          claw+=1.-smoothstep(.25,1.,dot(q,q));
-        }
-        float pad=1.-smoothstep(.31,1.,length(st*vec2(10.,11.)));
-        float pressure=max(pad,claw);
-        float light=crack*smoothstep(r,r+.022,.08+t*2.);
+        // Two forward toes, two splayed outside toes and a lobed pad.
+        vec2 p=vec2(abs(st.x),st.y);
+        float inner=length((p-vec2(.026,.064))*vec2(42.,27.));
+        float outer=length((p-vec2(.071,.033))*vec2(44.,29.));
+        float pad=length((p-vec2(.024,-.038))*vec2(22.,21.));
+        pad=min(pad,length((p-vec2(.0,-.016))*vec2(24.,22.)));
+        float toe=min(inner,outer);
+        float claw=min(length((p-vec2(.025,.108))*vec2(147.,59.)),
+                       length((p-vec2(.079,.073))*vec2(151.,71.)));
+        float depth=min(pad,min(toe,claw));
+        float pressure=1.-smoothstep(.66,1.07,depth);
+        float lip=smoothstep(.78,1.06,depth)*(1.-smoothstep(1.06,1.45,depth));
+        float light=crack*smoothstep(r,r+.022,.08+t*2.)*(1.-pressure);
         float f=1.-smoothstep(.57,1.8,t);
-        gl_FragColor=vec4(mix(vec3(.014,.04,.066),vec3(.6,.87,1.),light),
-          f*min(.84,pressure*.65+light*(.34+.45*exp(-t*8.))));
+        float frost=lip*(.47+.28*sin(181.*p.x+117.*p.y));
+        gl_FragColor=vec4(mix(vec3(.014,.04,.066),vec3(.6,.87,1.),max(light,lip)),
+          f*min(.89,pressure*.76+frost+light*(.34+.45*exp(-t*8.))));
       }`
   });
   const marks=new T.InstancedMesh(geometry,material,count);
@@ -116,9 +146,9 @@ export function pressureMarks(route,wolf,low){
     last=run.time;
     for(const leg of wolf.limbs){
       if(!leg.planted||leg.lock===records.get(leg))continue;
-      leg.foot.getWorldPosition(point);
+      point.set(.089,0,0);leg.foot.localToWorld(point);
       records.set(leg,leg.lock);
-      trail[cursor++%count]={time:last,x:point.x,z:point.z-.053,heading:wolf.root.rotation.y-Math.PI/2};
+      trail[cursor++%count]={time:last,x:point.x,z:point.z,heading:wolf.root.rotation.y-Math.PI/2};
     }
     marks.count=0;
     for(const step of trail){

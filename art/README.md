@@ -32,7 +32,7 @@ Reference image 01.
 
 ## Winter title artwork
 
-The current title uses original images generated with the built-in image generation tool. The prompts below produced the desktop artwork and its portrait variation. The in-game wolf is animated geometry built in `site/lib/pelt.js`. The mechanical model and the earlier concept images remain available separately.
+The current title uses original images generated with the built-in image generation tool. The prompts below produced the desktop artwork and its portrait variation. The game builds the torso and limbs in [anatomy.js](../site/lib/anatomy.js). [pelt.js](../site/lib/pelt.js) adds the animated face, ruff, toes and tail. The mechanical model and the earlier concept images remain available separately.
 
 ### [Timber on the lake](timber-winter.png)
 
@@ -73,4 +73,4 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/scu
 2. The exporter adds joints, mechanical parts and animations. It writes the full GLB here and two compressed, geometry-only versions in `site/assets`. The runtime maps their mesh names onto the same joint hierarchy and uses `_POWER` for the timed lamps.
 3. The last pass imports the animated GLB and creates `art/timber.blend` with constrained bones and rigid meshes. Back up direct edits to the Blender project before rebuilding. This export is one-way.
 
-The images in [stills](stills) are frames captured from the WebGL renderer. The concept paintings remain separate. To render an updated copy of the archived movie, install the browser test dependencies and FFmpeg, then run `npm run render:opening`.
+The images in [stills](stills) are frames captured from the WebGL renderer. The concept paintings remain separate. The [awakening movie](awakening.mp4) uses the in-game camera and wolf with the Cinematic preset. To regenerate it, install the browser test dependencies and FFmpeg, then run `npm run render:opening`. The renderer captures 166 frames at 24 fps and schedules the stereo soundtrack at the same 1.25× playback speed as the interactive opening.
