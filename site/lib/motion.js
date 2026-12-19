@@ -39,6 +39,10 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
   const high=.56+.864*(fore+rear)*.5;
   body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69-duck*.41;
   body.rotation.z=tilt;
+  const flex=sin(stride-.44)*speed;
+  neck.position.y=.159+.028*flex+.009*breath;
+  neck.position.x=.76-.04*flex;
+  neck.rotation.x=-.037*speed*cos(stride+.24);
   neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod-.54*duck;
   neck.rotation.y=scan*.184;
   head.rotation.order='YZX';
@@ -63,22 +67,33 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
   }
   for(const [i,p] of tail.entries()){
     const raised=ease(3.08+i*.087,5+i*.093,k);
-    const angle=i===0?.656-.251*speed-.59*jump:i===4?-.18:i===5?-.20:-.037;
+    const angle=i===0?.483-.213*speed-.348*jump:[0,.201,.09,-.036,-.158,-.177,-.087][i];
+    if(!i)p.position.y=.199-.02*flex;
     p.rotation.z=mix(i===0?.32:i===2?-.26:0,angle,raised)+.036*sin(t*3-i*.74);
     p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.084*shake
-      +speed*(.068*sin(stride-i*.37)+.036);
+      +speed*(.044*sin(stride-i*.54)+.026);
   }
   for(const [i,{plate,bow}] of plates.entries()){
     const phase=k-(2.6-i*.215);
     const latch=ease(-.14,.16,phase)*(1-ease(.22,.72,phase));
     const openingGap=spread*(.53+.18*sin(i*.6));
     plate.position.y=bow+openingGap+.145*latch+.057*shake*sin(i+t*21);
-    plate.rotation.z=.145*spread+.18*latch;
+    const arch=sin(i*PI/7);
+    plate.position.y+=.068*arch*flex+.012*breath*arch;
+    plate.position.z=.021*speed*sin(stride-.34*i);
+    plate.rotation.z=.145*spread+.18*latch+.086*flex*cos(i*PI/7);
+    plate.rotation.x=.054*speed*sin(stride-i*.46);
   }
   for(const leg of limbs){
     const {front,s,upper}=leg;
     upper.rotation.x=0;
     const local=upper.position;
+    // Shoulder slides forward while the opposite haunch retracts. Solve
+    // the paw after moving the pivot so contact remains in road space.
+    const drive=sin(stride+(s===1?0:.67)+(front?0:PI));
+    local.x=(front?.779:-.835)+speed*drive*(front?.045:.029);
+    local.y=(front?.015:.033)+.017*speed*drive;
+    local.z=s*(front?.357:.319)+.016*speed*cos(stride+(front?0:PI));
     const hipX=local.x*cos(tilt)-local.y*sin(tilt);
     const hipY=body.position.y+local.x*sin(tilt)+local.y*cos(tilt);
     const phase=stride+(s===1?0:.67)+(front?0:PI);
@@ -96,7 +111,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0){
     const reach=cycle<.20?.10-cycle:
       -.10*cos(PI*swing)-.8*swing*(1-swing)*(1-2*swing);
     const strideX=strideLength*reach;
-    const pawX=mix(mix(rest,stance,step),local.x+strideX,speed);
+    const pawX=mix(mix(rest,stance,step),(front?.779:-.835)+strideX,speed);
     const pawY=.111+.086*sin(PI*step)+speed*curl*(.25+.38*curl);
     const ankle=mix(mix(front?1.49:1.19,front?.095:.413,step),
       .59*strideX+(front?-.67:.59)*curl,speed);
@@ -136,9 +151,19 @@ export function racePose(rig,run,spread=0,landing=0){
       const {point,time:at}=leg.lock;
       const target=point.clone();target.z+=10*(time-at);
       body.worldToLocal(target).sub(leg.upper.position);
+      // At the limit of reach the ankle straightens. Any remaining
+      // distance comes from scapular glide, not stretching the bones.
+      const reach=target.length();
+      const glide=clamp(reach-1.514,0,.103);
+      if(glide){
+        leg.upper.position.addScaledVector(target,glide/reach);
+        target.multiplyScalar(1-glide/reach);
+      }
       const tilt=body.rotation.z;
       leg.upper.rotation.x=Math.atan2(-target.z,-target.y);
-      plant(leg,0,0,0,target.x,-Math.hypot(target.y,target.z),leg.ankle-tilt,-tilt);
+      const height=Math.hypot(target.y,target.z);
+      const ankle=mix(leg.ankle-tilt,Math.atan2(target.x,height),ease(1.404,1.51,reach));
+      plant(leg,0,0,0,target.x,-height,ankle,-tilt);
     }
   }
 }

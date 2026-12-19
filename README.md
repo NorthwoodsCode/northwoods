@@ -40,11 +40,11 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. The crossing and orbit view use the same articulated design. The chase follows the wolf across cracked ice under the aurora. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback retains the controls and 3D rig with a simpler landscape, without wolf vision or companions. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. The crossing and orbit view use the same articulated design. The chase passes through dense firs and a frozen gorge before opening onto the lake. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback retains the controls and 3D rig with a simpler landscape, without wolf vision or companions. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
-- [Lake, sky, spruce and graphite textures](art/materials/README.md)
+- [Landscape and metal textures](art/materials/README.md)
 - [The wolf rig](site/lib/wolf.js) and [simulation rules](site/lib/mechanics.js)
 
 ## The crossing in 3D
@@ -52,6 +52,14 @@ The title image, cutaway and valley are interactive illustrations. After ignitio
 For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
 
 These frames show the full-detail WebGL scene with the interface hidden. The chase camera follows the wolf into the next gate, then swings around for the leap.
+
+| [Timber in profile](art/stills/profile.jpg) | [Through the firs](art/stills/wilderness.jpg) |
+| --- | --- |
+| ![The new shoulder and back plates as Timber howls](art/stills/profile.jpg) | ![The tail following a turn along the forest shore](art/stills/wilderness.jpg) |
+
+| [Ravens taking flight](art/stills/ravens.jpg) | [Frozen falls](art/stills/waterfall.jpg) |
+| --- | --- |
+| ![Ravens breaking from the forest over the trail](art/stills/ravens.jpg) | ![A frozen waterfall reflected in the creek](art/stills/waterfall.jpg) |
 
 | [Chasing the signals](art/stills/crossing.jpg) | [Crossing the fracture](art/stills/leap.jpg) |
 | --- | --- |

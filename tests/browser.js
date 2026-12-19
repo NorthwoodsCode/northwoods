@@ -75,8 +75,11 @@ try {
   assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
   assert.ok(['full','lite'].includes(await page.getAttribute('#world','data-model')));
   const loaded=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>entry.name.split('/').pop()));
-  for(const texture of ['fir','alloy','horizon','lake','inclusions','machining'])assert.ok(loaded.includes(texture+'.webp'));
-  console.log('WebGL and all six landscape and armor maps loaded');
+  for(const texture of ['fir','alloy','horizon','lake','inclusions','machining','granite','graniteNormal','bark'])assert.ok(loaded.includes(texture+'.webp'));
+  if(await page.getAttribute('#world','data-model')==='lite'){
+    assert.ok(!loaded.includes('needles.webp')&&!loaded.includes('needleMask.webp'));
+  }
+  console.log('WebGL and local landscape and armor maps loaded');
   await page.waitForSelector('body.opening');
   await page.waitForSelector('#filmPause[aria-label="Resume awakening"]');
   const progress=await page.getAttribute('#filmProgress','style');
@@ -193,6 +196,8 @@ try {
   await study.waitForFunction(()=>!document.getElementById('graphics').disabled,null,{timeout:60000});
   await study.click('#close');
   await study.waitForFunction(()=>document.getElementById('fps').textContent.startsWith('Medium'));
+  const highMaps=await study.evaluate(()=>performance.getEntriesByType('resource').map(entry=>entry.name.split('/').pop()));
+  assert.ok(highMaps.includes('needles.webp')&&highMaps.includes('needleMask.webp'));
   await study.tap('#orbit');
   await study.close();
   console.log('Flight shortcut, mobile inspection and changing graphics level passed');

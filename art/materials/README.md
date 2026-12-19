@@ -36,3 +36,20 @@ Run `node scripts/surfaces.js` from the repository root with FFmpeg installed to
 | [inclusions.webp](../../site/assets/inclusions.webp) | Branching fracture network | Larger pockets of trapped air | Fine bubbles and granular ice |
 
 The game loads these maps alongside the four original textures when the 3D scene opens. FFmpeg is only needed to regenerate them.
+
+## Forest and creek
+
+These maps come from Poly Haven under [CC0](https://polyhaven.com/license). The game uses local copies. The tree meshes, shoreline, rocks, ice shelf and animation are built in the renderer.
+
+| Source | 1K JPG maps | Web assets |
+| --- | --- | --- |
+| [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) by Rico Cilliers and Rob Tuytel | [Bark](https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_bark_diff_1k.jpg), [twigs](https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_diff_1k.jpg), [opacity](https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.jpg) | `bark.webp`, `needles.webp`, `needleMask.webp` |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers | [Color](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg), [OpenGL normals](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg) | `granite.webp`, `graniteNormal.webp` |
+
+Each source uses the same conversion. For example, to regenerate the bark map from the downloaded file, run the following command from the repository root.
+
+```sh
+ffmpeg -i fir_tree_01_bark_diff_1k.jpg -c:v libwebp -quality 80 -pix_fmt yuv420p site/assets/bark.webp
+```
+
+WebGL fetches the bark and rock maps at every setting. Only Medium and above need the twig color and mask. The Canvas fallback uses the original landscape.

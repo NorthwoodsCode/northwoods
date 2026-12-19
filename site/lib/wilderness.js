@@ -1,15 +1,21 @@
 import * as T from '../vendor/three.module.min.js';
 import {shade} from './optics.js';
-import {spruce,obstacles} from './trail.js';
+import {obstacles} from './trail.js';
+import {forestLife} from './wildlife.js';
+import {shore} from './banks.js';
+import {moonlight} from './moonlight.js';
 import {duration,gateAt,lanes} from './mechanics.js';
 
 import {environment} from './environment.js';
 import {drift,strata,underside} from './ice.js';
 
-export async function loadTextures(){
+export async function loadTextures(gl=true,light=false){
   const loader=new T.TextureLoader();
   const maps={};
-  await Promise.all(['horizon','fir','lake','alloy','machining','inclusions'].map(async key=>{
+  const names=['horizon','fir','lake','alloy','machining','inclusions'];
+  if(gl)names.push('granite','graniteNormal','bark');
+  if(gl&&!light)names.push('needles','needleMask');
+  await Promise.all(names.map(async key=>{
     const map=await loader.loadAsync(new URL('../assets/'+key+'.webp',import.meta.url).href);
     if(key!=='fir')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
     if(key==='machining'||key==='inclusions'){
@@ -17,6 +23,7 @@ export async function loadTextures(){
       map.anisotropy=4;
     }
     if(key==='lake')map.anisotropy=4;
+    if(key==='needles'||key==='needleMask')map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
     maps[key]=map;
   }));
   return maps;
@@ -29,65 +36,6 @@ const vertex=`
     point=p.xyz;
     gl_Position=projectionMatrix*viewMatrix*p;
   }`;
-
-function edge(z){
-  const river=T.MathUtils.smoothstep(-z,118,149);
-  const lake=T.MathUtils.smoothstep(-z,235,273);
-  return 6.95+1.3*river+lake*7;
-}
-function ridge(x,z){
-  const d=Math.abs(x)-edge(z)-1.14*Math.sin(z*.205)-1.2*Math.sin(z*.63+x*.43)-.8*Math.cos(z*1.4);
-  const noise=Math.sin(z*.36+x)+.57*Math.sin(x*1.32-z*.77)+.35*Math.cos(z*2.3-x*3.75);
-  return -.5+Math.min(1,Math.max(0,(d+1.5)*.36))*(1.03+.34*noise)+Math.max(0,d)*.048;
-}
-
-function shore(route,maps,low,wind){
-  let seed=576;
-  const random=()=>((seed=seed*16807%2147483647)/2147483647);
-  const terrain=new T.MeshStandardMaterial({color:0x688499,map:maps.lake,roughness:.94});
-  const forest=new T.MeshBasicMaterial({map:maps.fir,alphaTest:.32,side:T.DoubleSide,color:0x364e69});
-  const plane=new T.PlaneGeometry(.62,1).translate(0,.5,0);
-  const m=new T.Object3D();
-  // Distinct banks for the entire course. Chunking lets the frustum cull
-  // sections behind the runner and avoids any seam or tree reset on a turn.
-  const cluster=low?null:spruce(random,wind);
-  for(let start=24;start>-duration*10-100;start-=30)for(const side of [-1,1]){
-    const land=new T.PlaneGeometry(19,30,low?16:32,low?30:60).rotateX(-Math.PI*.5);
-    land.translate(side*14,0,start-15);
-    const {position,uv}=land.attributes;
-    for(let i=0;i<position.count;i++){
-      const x=position.getX(i),z=position.getZ(i);
-      position.setY(i,ridge(x,z));uv.setXY(i,x*.31,z*.31);
-    }
-    land.computeVertexNormals();
-    const ground=new T.Mesh(land,terrain);route.add(ground);
-    const trees=new T.InstancedMesh(plane,forest,low?30:108);
-    for(let i=0;i<trees.count;i+=2){
-      const x=(edge(start-15)+random()**1.5*12)*side,z=start-random()*30;
-      const h=(2.75+7.3*random()**1.7)*Math.min(1,.3+Math.abs(x)*.046);
-      m.position.set(x,Math.max(-.12,ridge(x,z))-.09,z);
-      m.scale.set(h*(.58+random()*.52),h,1);
-      m.rotation.set(0,random()*Math.PI,.08*random()-.04);
-      m.updateMatrix();trees.setMatrixAt(i,m.matrix);
-      m.rotation.y+=Math.PI/2;m.updateMatrix();trees.setMatrixAt(i+1,m.matrix);
-    }
-    trees.userData.center=ground.userData.center=start-15;
-    route.add(trees);
-    if(!low){
-      const stand=cluster(start>-220?8:4);
-      stand.userData.center=start-15;
-      for(let i=0;i<stand.count;i++){
-        const z=start-30*(i+random())/stand.count;
-        const x=side*(edge(z)+random()*3.56);
-        const height=4.6+random()*6.8;
-        m.position.set(x,Math.max(-.35,ridge(x,z))-.19,z);
-        m.rotation.set(0,random()*6,(random()-.5)*.129);
-        m.scale.set(height*.89,height,height*.89);m.updateMatrix();stand.setMatrixAt(i,m.matrix);
-      }
-      route.add(stand);
-    }
-  }
-}
 
 function signals(route,maps){
   const metal=new T.MeshStandardMaterial({color:0x7388a0,map:maps.alloy,roughness:.42,metalness:.48});
@@ -132,14 +80,16 @@ function signals(route,maps){
   });
 }
 
-export function wilderness(route,maps,renderer,scene,low,quality,sun){
+export function wilderness(route,maps,renderer,scene,low,quality,sun,lighting){
   if(low)maps.lake.anisotropy=1;
-  const focus={value:0},wind={value:new T.Vector2()};
+  const focus={value:0},wind=lighting.uniforms.weather;
   const sky=new T.Mesh(new T.SphereGeometry(123,48,24),new T.ShaderMaterial({
-    uniforms:{horizon:{value:maps.horizon},focus,wind},side:T.BackSide,depthWrite:false,vertexShader:vertex,
+    uniforms:{horizon:{value:maps.horizon},focus,wind,...lighting.uniforms},side:T.BackSide,depthWrite:false,vertexShader:vertex,
     fragmentShader:`
       varying vec3 point;
       ${environment}
+      ${moonlight}
+      uniform sampler2D clouds;
       uniform float focus; uniform vec2 wind;
       void main(){
         vec3 ray=normalize(point-cameraPosition);
@@ -149,6 +99,14 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
         float band=ray.y-curtain;
         float ripple=.49+.24*sin(a*5.+wind.x*.41)+.21*cos(a*18.+sin(a)*16.);
         sky+=vec3(.06,.64,.48)*ripple*exp(-abs(band)*8.)*smoothstep(-.043,.09,band)*wind.y;
+        // A high cloud deck crosses the moon and partly veils the peaks.
+        vec2 cloudUV=ray.xz/(.21+max(0.,ray.y))*.23+vec2(-.003,.001)*wind.x;
+        float cover=texture2D(clouds,cloudUV).r*.72+texture2D(clouds,cloudUV*2.8).r*.28;
+        float veil=smoothstep(.44,.71,cover)*smoothstep(.015,.15,ray.y);
+        float angle=length(ray-moonRay);
+        float phase=exp(-5.*angle)+.86*exp(-22.*angle);
+        sky=mix(sky,vec3(.12,.217,.32)+vec3(.174,.241,.29)*phase,veil*.62);
+        sky+=vec3(.62,.81,1.)*(phase*.41+1.-smoothstep(.023,.028+focus*.005,angle))*(1.-veil*.68);
         gl_FragColor=vec4(sky*(1.-.067*focus),1.);
       }`
   }));
@@ -156,8 +114,9 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
   const track=new T.Group();route.add(track);
   const snowPatch=drift(track,maps,sun,low);
   const banks=new T.Group();track.add(banks);
-  shore(banks,maps,low,wind);
-  const hazards=obstacles(track,maps);
+  const chunks=shore(banks,maps,low,lighting);
+  const life=forestLife(track,chunks,lighting.uniforms,low);
+  const hazards=obstacles(track,maps,lighting.uniforms);
   const gates=signals(track,maps);
   // Layered ground mist, with a softer edge where it crosses the banks.
   const haze=new T.ShaderMaterial({
@@ -175,7 +134,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
         gl_FragColor=vec4(.45,.64,.77,fade*edge*(.067+billow*.56));
       }`
   });
-  for(const side of [-1,1])for(const x of (low?[10.5]:[7.8,12.5,18.9])){
+  for(const side of [-1,1])for(const x of (low?[9.2]:[8.3,14.7])){
     const bank=new T.Mesh(new T.PlaneGeometry(120,6),haze);
     bank.rotation.y=Math.PI/2;bank.position.set(side*x,2.9,-35);route.add(bank);
   }
@@ -190,6 +149,7 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
     fragmentShader:`
       ${shade}
       ${strata}
+      ${moonlight}
       uniform sampler2D lake,mirror;
       uniform vec2 split;
       uniform vec2 resolution,signal,nextSignal;
@@ -245,19 +205,25 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
         float breaking=texture2D(inclusions,p*vec2(.153,.44)).r*front;
         surface+=vec3(.42,.84,1.)*exp(-edgeDistance*1.61)*(breaking+front*.19);
         if(texel>0.)surface*=sunlight(point);
+        float shaft=clearing(point);
+        surface*=.74+.31*shaft;
+        surface+=vec3(.064,.117,.164)*shaft*pow(max(dot(ray,moonRay),0.),15.);
+        surface+=vec3(.0,.041,.038)*northernLight(point);
         gl_FragColor=vec4(surface,1.);
       }`
   }));
   ice.position.z=-44;route.add(ice);
   const ceiling=underside(route,uniforms);
-  const draw=(camera,run,opening)=>{
+  const draw=(camera,run,opening,clock,reduce)=>{
     const show=opening===null;
     focus.value=show?0:4.8*(1.-T.MathUtils.smoothstep(opening,1.6,5.4));
     const travel=run.time*10;
     snowPatch(travel);
     uniforms.ignition.value=show?0:T.MathUtils.smoothstep(opening,.13,.61);
     haze.uniforms.clock.value=run.time;
-    wind.value.set(run.time+run.wind*7,.37+.39*run.wind+.32*Math.sin(run.time*.23));
+    haze.visible=quality.tier<3;
+    wind.value.set(clock,reduce?0:.43+.39*run.wind+.26*Math.sin(clock*.61));
+    lighting.uniforms.course.value=travel;
     hazards(travel);
     const t=run.time-duration+1.45;
     uniforms.split.value.set((t-1)*10,Math.max(0,Math.min(t*4.5,6.1)));
@@ -270,13 +236,18 @@ export function wilderness(route,maps,renderer,scene,low,quality,sun){
     // Reflect the camera through Y=0. Inverting its up vector also reverses
     // the horizontal axis, undone when sampling the target on the lake.
     renderer.getDrawingBufferSize(uniforms.resolution.value);
+    life(run.time,uniforms.resolution.value.y,reduce);
     const below=camera.position.y<0;
     const {x,y}=uniforms.resolution.value,scale=below?.94:quality.reflection;
     reflection.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
     mirror.copy(camera);mirror.position.y*=-1;
     camera.getWorldDirection(toward);toward.y*=-1;
     mirror.up.set(0,-1,0);mirror.lookAt(toward.add(mirror.position));
-    for(const part of banks.children)part.visible=Math.abs(part.userData.center+travel)<(low?55:86);
+    for(const {group,center,select} of chunks){
+      const d=center+travel;
+      group.visible=d>-(low?58:94)&&d<(camera.position.z<0?89:42);
+      if(group.visible)select(Math.abs(d)<(quality.tier<3?38:58));
+    }
     ice.visible=ceiling.visible=false;
     if(below){
       renderer.setRenderTarget(reflection);

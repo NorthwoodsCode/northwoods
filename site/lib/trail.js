@@ -2,52 +2,10 @@ import * as T from '../vendor/three.module.min.js';
 import {crossings} from './mechanics.js';
 import {ease,gallopRate} from './motion.js';
 import {createWolf} from './wolf.js';
+import {stoneAndSnow} from './banks.js';
 
-// Each bough is a drooping fan, broken up by thinner lateral sprays. A
-// separate upward facing layer catches the snow. Share geometry along a bank.
-export function spruce(random,wind){
-  const pos=[],color=[];
-  function tri(a,b,c,light){
-    pos.push(...a,...b,...c);
-    for(const v of [1,.87,1.17])color.push(.44*light*v,.69*light*v,.88*light*v);
-  }
-  const polar=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
-  for(let i=0;i<7;i++){
-    const a=i*2*Math.PI/7,b=(i+1)*2*Math.PI/7;
-    tri(polar(a,.014,0),[0,.97,0],polar(b,.014,0),.107);
-  }
-  for(let i=0;i<89;i++){
-    const t=i/89,a=i*2.4+random()*.22,y=.155+t*.842;
-    const reach=(1.05-t)*(.10+random()*.093);
-    const base=polar(a,0,y+.03);
-    for(let j=-2;j<=2;j++){
-      const angle=a+j*.114;
-      const r=reach*(1-.14*Math.abs(j))*(.83+.29*random());
-      const end=y-.38*r;
-      const left=polar(angle-.19,r*.61,end+.019);
-      const right=polar(angle+.2,r*.61,end+.018);
-      const tip=polar(angle,r,end+.01*random());
-      tri(base,left,tip,.12);tri(base,tip,right,.10);
-      tri(left,right,tip,.155);
-      const cap=polar(angle,r*.49,end+.029);
-      tri(base,left,cap,.38);tri(base,cap,right,.49);
-      tri(left,cap,tip,.31);tri(cap,right,tip,.29+random()*.37);
-    }
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(color,3));
-  const material=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.breeze=wind;
-    shader.vertexShader='uniform vec2 breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n transformed.x+=position.y*position.y*breeze.y*.016*sin(breeze.x*1.7+instanceMatrix[3].z*.38);');
-  };
-  return count=>new T.InstancedMesh(geo,material,count);
-}
-
-export function obstacles(track,maps){
-  const bark=new T.MeshStandardMaterial({map:maps.alloy,color:0x6c5848,roughness:.96});
+export function obstacles(track,maps,light){
+  const bark=stoneAndSnow(maps,light,'wood');
   const snow=new T.MeshStandardMaterial({map:maps.lake,color:0xbad8e8,emissive:0x455569,roughness:.76});
   const slab=new T.MeshStandardMaterial({color:0x86c2d5,emissive:0x26435a,map:maps.lake,roughness:.25,flatShading:true});
   const water=new T.ShaderMaterial({

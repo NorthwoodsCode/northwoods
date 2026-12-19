@@ -55,31 +55,38 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     }
   }
   const body=joint(root,'Thorax',0,1.42,0);
-  hull(body,carbon,[[-1.17,.08,.17,.21],[-.87,.03,.405,.38],[-.39,.07,.29,.246],
-    [-.12,.085,.31,.272],[.38,0,.51,.417],[.78,.04,.538,.44],[1.02,.145,.36,.275]]);
-  // Overlapping vertebrae leave the cable runs and radiators exposed.
+  // A tucked lumbar section rises to the withers. The rump tapers all
+  // the way into the tail socket, including on the procedural fallback.
+  hull(body,carbon,[[-1.28,.091,.054,.087],[-1.19,.096,.211,.203],
+    [-1.04,.081,.339,.336],[-.83,.049,.386,.368],[-.61,.082,.326,.306],
+    [-.39,.116,.273,.238],[-.12,.085,.328,.274],[.19,.014,.418,.34],
+    [.43,-.011,.512,.388],[.68,.019,.572,.404],[.85,.087,.512,.376],
+    [1.046,.181,.303,.232],[1.14,.203,.164,.111]],detail?22:12);
+  // Separate swept shields retain the eight inspection pivots. Two banks
+  // of small vanes break up the outline in a trailing three-quarter view.
   for(let i=0;i<8;i++){
-    const x=-1.005+i*.254,bow=.19+.062*Math.cos(i*.87);
-    const rad=.36+.095*Math.cos((x-.77)*3.45),delay=2.6-i*.215;
+    const x=-.992+i*.244,bow=[.069,.138,.144,.179,.189,.23,.278,.319][i];
+    const rad=[.287,.356,.316,.274,.305,.351,.396,.412][i],delay=2.6-i*.215;
     const plate=joint(body,'Vertebra '+i,x,bow,0);plates.push({plate,bow});
-    hull(plate,i%2?slate:iron,[[-.34,.23,.055,rad*.6],[-.22,.17,.178,rad],
-      [.01,.07,.262,rad*1.12],[.112,.03,.225,rad]]);
-    blade(plate,i%2?steel:slate,[.11,.243,0],[-.39,.31,0],[0,1,0],rad*.69,.072);
-    tube(plate,copper,[.064,.307,0],[-.153,.365,0],.034,.026);
-    tube(plate,amber,[.04,.334,0],[-.128,.385,0],.011,.009,delay);
-    glow(plate,-.1,.38,0,.06,delay);
+    hull(plate,iron,[[-.413,.195,.023,rad*.12],[-.266,.179,.085,rad*.59],
+      [-.116,.133,.144,rad*.93],[.024,.08,.184,rad],[.156,.056,.133,rad*.69]],detail?16:10);
+    blade(plate,slate,[.134,.268,0],[-.427,.326,0],[0,1,0],rad*.47,.067);
+    tube(plate,copper,[.013,.323,0],[-.249,.358,0],.019,.012);
+    tube(plate,amber,[-.094,.354,0],[-.232,.369,0],.009,.006,delay);
+    glow(plate,-.18,.37,0,.038,delay);
     for(const s of sides){
       const z=rad*s;
-      blade(plate,steel,[.125,.05,z*.845],[-.37,.06,z*1.18],[0,.36,s],.13,.045);
-      for(let j=0;j<(detail?5:1);j++){
-        const t=(j+.45)/5;
-        blade(plate,j%2?slate:steel,[.127,.27-.23*t,z*(.32+.65*t)],
-          [-.323-.055*t,.34-.31*t,z*(.46+.82*t)],[0,1-t,s*t],.061,.026);
+      for(let j=0;j<(detail?6:4);j++){
+        const t=(j+.6)/(detail?6:4),angle=t*1.82;
+        const y=Math.cos(angle),w=Math.sin(angle);
+        const length=.36+.064*Math.sin(1.48*j+i*1.16)+.064*(1-t);
+        blade(plate,[slate,steel,iron][(i+j)%3],[.128,.052+.249*y,z*w*.82],
+          [-length,.036+.312*y,z*w*1.098],[.19,y,s*w],.088,.034);
       }
+      blade(plate,slate,[.142,.058,z*.81],[-.302,-.248,z*.91],[0,-.13,s],.117,.042);
       if(!detail)continue;
-      blade(plate,iron,[.133,.022,z*.85],[-.32,-.34,z*.98],[0,-.16,s],.155,.047);
-      cable(plate,silver,[[.09,.12,z],[.012,.267,z*.71],[-.125,.331,z*.31]],.011);
-      tube(plate,copper,[.061,.026,z*1.09],[-.18,-.19,z*1.13],.016);
+      cable(plate,silver,[[.09,.119,z*.94],[-.018,.258,z*.71],[-.163,.323,z*.31]],.008);
+      tube(plate,copper,[.065,.028,z*1.015],[-.189,-.155,z*1.03],.013);
       if(x>-.65&&x<.51){
         const r=rad*.91;
         cable(body,slate,[[x,.17,r*s],[x+.02,-.075,s*(r+.051)],[x+.12,-.26,s*r],[x+.145,-.33,s*.076]],.065);
@@ -92,10 +99,10 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
   for(const s of sides){
     for(let j=0;j<(detail?10:6);j++){
       const x=-.586+j*(detail?.115:.196);
-      const r=.326+.099*Math.sin((x+.34)*2.6);
+      const r=.288+.101*Math.sin((x+.32)*2.9);
       const rib=[[x-.03,.228,s*r*.87],[x,.052,s*r*1.16],[x+.046,-.159,s*r*1.11],
         [x+.096,-.29,s*r*.86],[x+.129,-r,.046*s]];
-      cable(body,j%2?slate:steel,rib,.048);
+      cable(body,j%2?slate:steel,rib,.04);
       if(detail){
         cable(body,j%3?iron:copper,rib.map(([x,y,z])=>[x+.032,y,z+.029*s]),.012);
         tube(body,silver,[x,.045,s*r*1.16],[x,.045,s*(r*1.16+.057)],.014,.014,0,6);
@@ -275,28 +282,28 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
   }
   let chain=body;
   for(let i=0;i<7;i++){
-    const node=joint(chain,'Tail '+i,i?-.218:-.93,i?0:.235,0);
+    const node=joint(chain,'Tail '+i,i?-.214:-1.06,i?0:.199,0);
     tail.push(node);chain=node;
-    const r=[.126,.152,.182,.208,.19,.141,.078][i];
+    const r=[.157,.164,.176,.192,.164,.105,.048][i];
     hull(node,iron,[[-.37,.026,.5*r,.45*r],[-.185,0,r,r*.86],[.046,0,r*.87,r*.86]],8);
     if(i===6)blade(node,steel,[-.12,0,0],[-.62,0,0],[0,1,0],.072,.069);
     const count=detail?7:4;
     for(let k=0;k<count;k++){
       const angle=(k+i*.5)*tau/count,y=Math.cos(angle),z=Math.sin(angle);
-      const reach=i===6?.504:.418+.084*y;
+      const reach=i===6?.403:.397+.041*y+.075*Math.cos(k*1.33+i);
       blade(node,[slate,iron,steel][(i+k)%3],[0,r*.69*y,r*.68*z],
-        [-reach,.011+r*y*1.44,r*z*1.27],[0,y,z],r*.63,r*.298);
+        [-reach,.01+r*y*(i>4?.87:1.334),r*z*(i>4?.74:1.19)],[0,y,z],r*.63,r*.298);
     }
     for(let k=0;k<(detail&&!lite?28:6);k++){
       const a=k*2.4+i,y=Math.cos(a),z=Math.sin(a);
-      const length=.26+.196*noise(),d=r*(1.32+.49*noise())*(i===6?.54:1);
+      const length=.24+.217*noise(),d=r*(1.24+.38*noise())*(i>4?.55:1);
       guard(node,k,[0,r*y,r*z],[-length,d*y,d*z],[0,y,z],r*(.11+.23*noise()));
     }
     if(detail)tube(node,amber,[-.04,r*1.09,0],[-.234,r*1.37,0],.011,.006,2.71+i*.083);
   }
   for(const front of [true,false])for(const s of sides){
     const prefix=(front?'Fore':'Hind')+s+' ';
-    const upper=joint(body,prefix+'motor',front?.779:-.835,front?.015:.033,s*.393);
+    const upper=joint(body,prefix+'motor',front?.779:-.835,front?.015:.033,s*(front?.357:.319));
     const knee=joint(upper,prefix+'knee',0,-.64,0);
     const hock=joint(knee,prefix+'ankle',0,-.59,0);
     const foot=joint(hock,prefix+'paw',0,-.316,0);
@@ -304,8 +311,8 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     hub(upper,front?.335:.318,s,delay,true);
     if(detail){
       for(let j=0;j<(lite?4:23);j++){
-        const a=-1.8+2.94*noise(),x=Math.sin(a),y=Math.cos(a);
-        guard(upper,j,[x*.22,y*.218,.132*s],[x*.41-.208*noise(),y*.436+.12*noise(),.174*s],
+        const a=-1.7+2.94*noise(),x=Math.sin(a),y=Math.cos(a);
+        guard(upper,j,[x*.22,y*.218,.132*s],[x*.41-.208*noise(),y*.38+.089*noise(),.174*s],
           [x,y,s],.027+noise()*.046);
       }
       for(let i=0;i<4;i++){
@@ -313,6 +320,14 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
         const x=.258*Math.sin(a),y=.263*Math.cos(a);
         blade(upper,i%2?iron:slate,[x+.08,y,s*.116],[x-.213,y+.27,s*.141],
           [Math.sin(a),Math.cos(a),s],.103,.041);
+      }
+      // Longer overlapping feathers around the shoulder and thigh.
+      for(let k=0;k<9;k++){
+        const angle=.31+k*.208;
+        const x=-Math.sin(angle),y=Math.cos(angle);
+        blade(upper,[steel,slate,iron][k%3],[-.159+.061*y,.155*y,.135*s],
+          [x*(.41+noise()*.072)-.052,.389*y-.039,(.105+noise()*.062)*s],
+          [x,y,.82*s],.067,.035);
       }
       blade(upper,iron,[-.123,-.157,s*.091],[-.227,-.48,s*.063],[-.67,-.32,s],.088,.062);
     }

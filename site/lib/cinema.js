@@ -51,11 +51,11 @@ export const flightRadius=a=>Math.max(a<.74?5.5:4.28,(a<.74?3.6:4.95)/a);
 export function chaseShot(camera,focus,run,q,bank,reduce){
   const a=camera.aspect,narrow=a<.74,x=run.position*3.1;
   const angle=bank*(a<1?.72:1.4);
-  const distance=mix(narrow?7.4:4.8,flightRadius(a),bank);
-  const drift=reduce?0:.31*Math.sin(run.time*.92)*(1-Math.abs(run.position));
-  const trail=x+(drift-x*(narrow?.23:.34))*(1-bank)+Math.sin(angle)*distance;
+  const distance=mix(narrow?7.4:5.04,flightRadius(a),bank);
+  const drift=reduce?0:.59*Math.sin(run.time*.67)*(1-Math.abs(run.position));
+  const trail=x+(drift-x*(narrow?.32:.54))*(1-bank)+Math.sin(angle)*distance;
   camera.fov=mix(camera.fov,narrow?67:52,q);
-  camera.position.lerp(from.set(trail,2.26-.56*bank,Math.cos(angle)*distance),q);
+  camera.position.lerp(from.set(trail,2.05-.35*bank,Math.cos(angle)*distance),q);
   camera.lookAt(focus.lerp(aim.set(x*(.73+.27*bank),1.45+.25*bank,-3.75*(1-bank)),q));
 }
 

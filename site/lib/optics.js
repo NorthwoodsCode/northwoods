@@ -1,3 +1,4 @@
+import {woodsLight,mistVolume} from './moonlight.js';
 import * as T from '../vendor/three.module.min.js';
 
 export const shade=`
@@ -33,9 +34,11 @@ export function optics(renderer,scene,quality){
   const hdr=renderer.extensions.has('EXT_color_buffer_float');
   const shadow=target(),frame=target(hdr);
   const depth=new T.MeshBasicMaterial({colorWrite:false});
-  const sun=shadowUniforms();
+  const lighting=woodsLight();
+  const sun={...shadowUniforms(),...lighting.uniforms};
   const screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  const uniforms={extent:{value:new T.Vector2()},occlusion:{value:0},
+  const mist=mistVolume(renderer,screen,frame,lighting.uniforms,quality);
+  const uniforms={aerial:{value:mist.texture},extent:{value:new T.Vector2()},occlusion:{value:0},
     worldFromEye:{value:new T.Matrix3()},air:{value:0},image:{value:frame.texture},range:{value:frame.depthTexture},
     pixel:{value:new T.Vector2()},focus:{value:0},vision:{value:0}};
   const pass=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -44,7 +47,7 @@ export function optics(renderer,scene,quality){
       varying vec2 st;
       void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`
-      uniform sampler2D image,range;
+      uniform sampler2D image,range,aerial;
       uniform vec2 pixel,extent;
       uniform mat3 worldFromEye;
       uniform float occlusion,air;
@@ -97,7 +100,11 @@ export function optics(renderer,scene,quality){
         vec3 ray=worldFromEye*normalize(p);
         float moon=max(0.,dot(ray,normalize(vec3(.56,.46,-.73))));
         float haze=air*(1.-exp(-depth*.047))*(.21+.79*pow(moon,11.));
-        color+=vec3(.153,.241,.29)*haze*(1.-smoothstep(.1,.75,ray.y));
+        if(air>.5){
+          vec4 mist=texture2D(aerial,st);
+          color=color*mist.a+mist.rgb;
+          color+=vec3(.077,.132,.164)*haze*(1.-smoothstep(.1,.75,ray.y));
+        }
         color=resolve(max(vec3(0.),(color-.19)*1.053+.19));
         color+=vec3(.003,.012,.021)*(1.-color.r);
         if(vision>.5){
@@ -112,7 +119,7 @@ export function optics(renderer,scene,quality){
   }));
   pass.frustumCulled=false;
   return {
-    sun,
+    sun,lighting,
     shadow(route,grid,x){
       const size=[0,0,512,768,1024,1536][quality.tier];
       sun.texel.value=size?1/size:0;
@@ -136,11 +143,13 @@ export function optics(renderer,scene,quality){
       uniforms.extent.value.set(vertical*camera.aspect,vertical);
       uniforms.worldFromEye.value.setFromMatrix4(camera.matrixWorld);
       uniforms.occlusion.value=quality.tier<3?0:quality.tier===3?8:12;
-      uniforms.air.value=air?1:0;
+      const scatter=air&&quality.tier>=3&&camera.position.y>=0;
+      uniforms.air.value=scatter?1:0;
       uniforms.focus.value=focus;uniforms.vision.value=vision?1:0;
       renderer.setRenderTarget(frame);renderer.render(scene,camera);
+      if(scatter)mist.render(camera,uniforms.extent.value);
       renderer.setRenderTarget(null);renderer.render(pass,screen);
     },
-    dispose(){shadow.dispose();frame.dispose();depth.dispose();pass.geometry.dispose();pass.material.dispose();}
+    dispose(){lighting.dispose();mist.dispose();shadow.dispose();frame.dispose();depth.dispose();pass.geometry.dispose();pass.material.dispose();}
   };
 }

@@ -1,0 +1,138 @@
+import * as T from '../vendor/three.module.min.js';
+
+// The same course-space light field is sampled on the forest floor, in the
+// fog volume, across the ice and on Timber. Light comes from the right bank.
+export const moonlight=`
+  uniform vec2 weather;
+  uniform float course;
+  uniform sampler2D canopy;
+  const vec3 moonRay=normalize(vec3(.47,.314,-.87));
+  vec2 coursePoint(vec3 p){return vec2(p.x,p.z-course);}
+  float clearing(vec3 p){
+    if(course<0.)return 1.;
+    vec2 land=coursePoint(p)-p.y*moonRay.xz/moonRay.y;
+    float open=texture2D(canopy,(land+vec2(32.,576.))/vec2(64.,640.)).r;
+    return mix(open,1.,smoothstep(6.,16.,p.y));
+  }
+  float northernLight(vec3 p){
+    vec2 q=coursePoint(p);
+    return weather.y*(.63+.28*sin(.087*q.y+.16*q.x+weather.x*.47)+.09*sin(.31*q.x+weather.x));
+  }
+`;
+
+export function seedStream(seed){
+  return ()=>((seed=seed*16807%2147483647)/2147483647);
+}
+
+function field(size,bytes){
+  const texture=new T.DataTexture(bytes,size,bytes.length/size,T.RedFormat);
+  texture.minFilter=T.LinearMipmapLinearFilter;
+  texture.magFilter=T.LinearFilter;
+  texture.generateMipmaps=true;texture.needsUpdate=true;
+  return texture;
+}
+
+function billows(){
+  const random=seedStream(741),n=256,data=new Uint8Array(n*n);
+  for(let period=4;period<=128;period*=2){
+    const grid=Float32Array.from({length:period**2},random);
+    const cell=(x,y)=>grid[(y%period)*period+(x%period)];
+    const smooth=u=>u*u*(3-2*u);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const x=i*period/n,y=j*period/n,u=Math.floor(x),v=Math.floor(y);
+      const a=smooth(x-u),b=smooth(y-v);
+      const bottom=cell(u,v)*(1-a)+cell(u+1,v)*a;
+      const top=cell(u,v+1)*(1-a)+cell(u+1,v+1)*a;
+      data[j*n+i]+=Math.round((bottom*(1-b)+top*b)*511/period);
+    }
+  }
+  const map=field(n,data);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  return map;
+}
+
+// Project the crown whorls into a shared, filtered transmittance map once.
+// This avoids re-rendering a second forest shadow map every frame.
+export function woodsLight(){
+  const width=192,height=1920;
+  const data=new Uint8Array(width*height).fill(255);
+  const canopy=field(width,data),clouds=billows();
+  function crown(x,y,z,h,span){
+    for(let j=0;j<26;j++){
+      const k=.1+.9*j/26,alt=y+h*k;
+      const cx=(x-alt*.47/.314+32)*3,cy=(z+alt*.87/.314+576)*3;
+      const r=1+3*span*(1-k)*(.81+.23*Math.cos(j*2.4+z));
+      for(let v=Math.max(0,Math.floor(cy-r));v<=Math.min(height-1,cy+r);v++)
+        for(let u=Math.max(0,Math.floor(cx-r));u<=Math.min(width-1,cx+r);u++){
+          const f=Math.max(0,1-((cx-u)**2+(cy-v)**2)/(r*r));
+          data[v*width+u]*=1-f*.235;
+        }
+    }
+  }
+  const uniforms={canopy:{value:canopy},clouds:{value:clouds},
+    course:{value:-1},weather:{value:new T.Vector2(0,.5)}};
+  return {uniforms,crown,dispose(){canopy.dispose();clouds.dispose();}};
+}
+
+// Depth-bounded single scattering at reduced resolution. The alpha channel
+// stores transmittance so foreground surfaces retain contrast.
+export function mistVolume(renderer,screen,frame,lighting,quality){
+  const volume=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
+  const uniforms={...lighting,depthView:{value:frame.depthTexture},steps:{value:0},
+    eye:{value:new T.Vector3()},basis:{value:new T.Matrix3()},slope:{value:new T.Vector2()}};
+  const pass=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms,depthTest:false,depthWrite:false,
+    vertexShader:`
+      varying vec2 st;
+      void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
+    `,
+    fragmentShader:`
+      ${moonlight}
+      uniform vec3 eye;
+      uniform mat3 basis;
+      uniform vec2 slope;
+      uniform sampler2D depthView,clouds;
+      uniform float steps;
+      varying vec2 st;
+      void main(){
+        vec3 view=vec3((st-.5)*slope,-1.);
+        float depth=.023/(1.-texture2D(depthView,st).r*(1.-.023/150.));
+        vec3 ray=basis*normalize(view);
+        float lengthStep=min(54.,depth*length(view))/steps;
+        float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
+        float transmit=1.;
+        vec3 scatter=vec3(0.);
+        float forward=pow(max(0.,dot(moonRay,ray)),9.);
+        for(int i=0;i<24;i++){
+          if(float(i)>=steps)break;
+          vec3 p=eye+ray*((float(i)+offset)*lengthStep);
+          vec2 uv=coursePoint(p)*.024-vec2(.027,.006)*weather.x;
+          float noise=textureLod(clouds,uv+vec2(.031,-.022)*p.y,1.).r;
+          float density=.0055*exp(-.18*max(p.y,0.))+.048*exp(-1.23*abs(p.y-.37))*smoothstep(.31,.79,noise);
+          density*=smoothstep(1.8,6.,distance(p,eye));
+          float absorb=1.-exp(-density*lengthStep);
+          float shaft=clearing(p);
+          vec3 source=vec3(.092,.168,.236)+vec3(.41,.61,.8)*shaft*(.65+1.68*forward);
+          source+=vec3(.012,.176,.149)*northernLight(p);
+          scatter+=transmit*absorb*source;
+          transmit*=1.-absorb;
+        }
+        gl_FragColor=vec4(scatter,transmit);
+      }`
+  }));
+  pass.frustumCulled=false;
+  return {
+    texture:volume.texture,
+    render(camera,extent){
+      const tier=quality.tier;
+      const scale=tier>=5?.47:tier>=4?.4:.32;
+      volume.setSize(Math.ceil(frame.width*scale),Math.ceil(frame.height*scale));
+      uniforms.steps.value=tier>=5?24:tier>=4?18:12;
+      uniforms.eye.value.copy(camera.position);
+      uniforms.basis.value.setFromMatrix4(camera.matrixWorld);
+      uniforms.slope.value.copy(extent);
+      renderer.setRenderTarget(volume);renderer.render(pass,screen);
+    },
+    dispose(){pass.geometry.dispose();pass.material.dispose();volume.dispose();}
+  };
+}

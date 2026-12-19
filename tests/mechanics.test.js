@@ -174,6 +174,16 @@ test('both compressed meshes match the rig and retain powered surfaces',async()=
     const model=decodeModel(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
     const rig=createWolf(true,lite,model);
     assert.equal(model.size,41);assert.equal(rig.pins.length,7);
+    const width=name=>{
+      const part=model.get(name);
+      part.computeBoundingBox();
+      return part.boundingBox.max.z-part.boundingBox.min.z;
+    };
+    const waist=width('Vertebra 3');
+    assert.ok(waist<width('Vertebra 7')*.79&&waist<width('Vertebra 1')*.88);
+    const brush=[3,4,5,6].map(i=>width('Tail '+i));
+    assert.ok(brush.slice(1).every((w,i)=>w<brush[i]));
+    assert.ok(brush.at(-1)<brush[0]*.35);
     let triangles=0,powered=0;
     for(const part of model.values()){
       triangles+=part.index.count/3;
@@ -251,4 +261,17 @@ test('pressure marks freeze with the run and clear on restart',async()=>{
   update(run);assert.deepEqual(marks.instanceMatrix.array,saved);
   const fresh=startRun();racePose(wolf,fresh);update(fresh);
   assert.equal(marks.count,0);
+});
+test('the spine flexes between the shoulders and pelvis during each stride',()=>{
+  const w=createWolf(false,true);
+  const fore=w.limbs.find(l=>l.front&&l.s===1).upper;
+  const rear=w.limbs.find(l=>!l.front&&l.s===1).upper;
+  function pose(t){
+    w.pose(t,1);
+    return [fore.position.x,rear.position.x,w.plates[3].plate.position.y,w.tail[0].position.y];
+  }
+  const a=pose(Math.PI/20),b=pose(3*Math.PI/20);
+  assert.ok(a[0]-b[0]>.06&&b[1]-a[1]>.04);
+  assert.ok(a[2]-b[2]>.08&&b[3]-a[3]>.02);
+  assert.deepEqual(pose(Math.PI/20),a);
 });

@@ -1,3 +1,4 @@
+import {moonlight} from './moonlight.js';
 import {shade,shadowUniforms} from './optics.js';
 import {environment} from './environment.js';
 import * as T from '../vendor/three.module.min.js';
@@ -39,6 +40,7 @@ function finish(lite){
     fragmentShader:`
       ${environment}
       ${shade}
+      ${moonlight}
       uniform sampler2D grain,metal,machining;
       uniform float snow,damage,health;
       // Trowbridge-Reitz microfacets with Smith visibility and Schlick Fresnel.
@@ -118,7 +120,7 @@ function finish(lite){
         float scrape=clamp((chips-.293)*2.9+.28*(wear-.45),-.35,.86);
         vec3 col=tint*(.17+.53*sky+.39*max(dot(N,moon),0.))*(.79+scrape);
         col+=env*shine*(mix(vec3(.83),tint,.46)+rim*.75);
-        col+=silver*rim*(.046+.48*sky)*(.82+scrape);
+        col+=silver*rim*(.036+.37*sky)*(.82+scrape);
         float frost=smoothstep(.463,.691,wear*.49+dust.r*.31+grainY*.35)*smoothstep(.24,.86,N.y);
         float iceEdge=smoothstep(.66,.96,N.y)*smoothstep(.19,.44,chips);
         frost=max(frost,iceEdge*.42);
@@ -134,9 +136,14 @@ function finish(lite){
         col+=vec3(.23,.11,.04)*smoothstep(.86,1.,grazing)*sun;
         col+=vec3(1.,.4,.09)*specular(N,V,normalize(light),vec3(.22),.48)*1.7/(1.+dot(light,light));
         col=mix(col,vec3(.78,.89,1.),clamp(frost*(.96+scrape)*snow,0.,.95));
-        col+=silver*(.22+wear*.4)*pow(grazing,4.)*(.34+sky);
+        col+=silver*(.09+wear*.21)*pow(grazing,4.)*(.34+sky);
         col*=.56+.44*smoothstep(.01,.49,world.y);
         #endif
+        if(course>=0.){
+          float open=clearing(world);
+          col*=.71+.27*open;
+          col+=vec3(.012,.135,.113)*northernLight(world)*max(.0,R.y)*(.23+.64*grazing);
+        }
         if(circuit>0.){
           float on=smoothstep(circuit,circuit+.19,power);
           // Preserve brushed micro-scratches and reflected light on the

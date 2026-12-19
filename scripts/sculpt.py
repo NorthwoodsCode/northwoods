@@ -61,6 +61,9 @@ def loft(joint, rings, tint, n=10, upright=False, sharp=False):
                 left,right=k*n+i,k*n+(i+1)%n
                 faces.append((left-n,right-n,right,left))
     faces += [list(reversed(range(n))),list(range(len(points)-n,len(points)))]
+    surface(joint,points,faces,tint)
+
+def surface(joint,points,faces,tint):
     mesh=bpy.data.meshes.new(joint)
     mesh.from_pydata(points,[],faces)
     mesh.update()
@@ -70,6 +73,36 @@ def loft(joint, rings, tint, n=10, upright=False, sharp=False):
     mod.levels=1
     mod.render_levels=1
     parts.setdefault(joint,[]).append((obj,tint))
+
+def mantle(k,tint):
+    # A thin curved shell with a pointed trailing edge and swept cutouts.
+    # Paired inner and outer skins keep the part closed when lifted.
+    width=(.279,.355,.318,.287,.319,.361,.417,.417)[k]
+    slices=20
+    sections=(0,.043,.17,.42,.73,.95,1)
+    verts,faces=[],[]
+    row=slices+1
+    for skin in (0,1):
+        for j,u in enumerate(sections):
+            for i in range(row):
+                a=(2*i/slices-1)*1.97
+                wing=abs(a)/1.97
+                x=.154-.486*u+.086*wing-.103*(1-wing)**3*u
+                x+=.059*math.sin(wing*pi*2)*u
+                radius=1-.082*skin+.081*math.sin(u*pi)-.195*u**5
+                y=.041+.274*radius*cos(a)+.059*u*math.cos(a*.77)
+                z=width*radius*sin(a)
+                verts.append((x,y,z))
+                if i and j:
+                    n=len(verts)-1
+                    f=(n-row-1,n-1,n,n-row)
+                    faces.append(f if not skin else f[::-1])
+    back=row*len(sections)
+    boundary=list(range(row))+list(range(2*row-1,back,row))
+    boundary+=list(range(back-2,back-row-1,-1))+list(range(back-2*row,0,-row))
+    for a,b in zip(boundary,boundary[1:]+boundary[:1]):
+        faces.append((a,b,b+back,a+back))
+    surface('Vertebra '+str(k),verts,faces,tint)
 
 def sculpt():
     dark,graphite,steel,bright=0x19232e,0x384555,0x55687c,0x96aabe
@@ -152,13 +185,22 @@ def sculpt():
                 (x-.22,.35+.49*x,.405*s,.154,.12),
                 (x,.278+.49*x,.24*s,.154,.138),(x+.128,.22+.49*x,.208*s,.082,.073)],
                 steel if k%2 else graphite,10,sharp=True)
+        # Overlapping curved flanks continue the spine into the pelvis.
+        loft('Thorax',[(x,y,z*s,h,w) for x,y,z,h,w in [
+            (-1.304,.107,.09,.046,.061),(-1.197,.112,.183,.219,.128),
+            (-1.016,.13,.216,.322,.174),(-.799,.147,.247,.324,.137),
+            (-.586,.09,.23,.259,.101),(-.398,.06,.196,.161,.051)]],graphite,14)
+        for front in (True,False):
+            joint=('Fore' if front else 'Hind')+str(s)+' motor'
+            # The bellies of the muscles sit inside the visible circular hub.
+            loft(joint,[(-.39,-.098,-.041*s,.059,.057),
+                (-.256,-.072,-.058*s,.219,.152),(-.045,-.02,-.081*s,.356,.238),
+                (.166,-.026,-.064*s,.321,.22),(.407,-.029,-.021*s,.221,.149),
+                (.556,.008,-.016*s,.077,.055)],steel if front else graphite,16,True)
     for k in range(8):
-        w=.355+.1*cos((k-6)*.93)
-        loft('Vertebra '+str(k),[(-.372,.314,0,.012,w*.46),(-.316,.3,0,.089,w*.96),
-             (-.198,.255,0,.128,w*1.19),(.029,.156,0,.165,w*1.16),
-             (.146,.101,0,.09,w*.861)],steel if k%2 else graphite,14,sharp=True)
+        mantle(k,graphite if k%3 else steel)
     for k in range(7):
-        r=(.12,.17,.205,.213,.187,.14,.081)[k]
+        r=(.16,.166,.18,.19,.154,.105,.049)[k]
         loft('Tail '+str(k),[(-.412,.041,0,r*.59,r*.52),(-.235,.023,0,r*1.28,r*1.12),
              (-.11,0,0,r*1.3,r*1.22),(.02,0,0,r*.99,r*.92)],graphite,10)
     bpy.context.view_layer.update()

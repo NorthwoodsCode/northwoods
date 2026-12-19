@@ -135,7 +135,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   const crack=fracture(route,maps,software),powder=pawSpray(route,wolf);
   const lens=optics(renderer,scene,quality);
   const pack=companions(route,maps,software,lens.sun);
-  const landscape=wilderness(route,maps,renderer,scene,software,quality,lens.sun);
+  const landscape=wilderness(route,maps,renderer,scene,software,quality,lens.sun,lens.lighting);
   for(const rig of [wolf,runner]){
     if(!rig)continue;
     rig.finish.horizon.value=maps.horizon;
@@ -172,7 +172,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       for(const tex of Object.values(maps))tex.dispose();
       renderer.dispose();renderer.forceContextLoss();
     },
-    draw(camera,run,inspection,opening,reduce,vision,photo,landing){
+    draw(camera,run,inspection,opening,reduce,vision,photo,landing,time){
       if(landing)run={...run,time:duration+landing*(1-.46*landing)};
       const portrait=opening!==null||(!inspection&&!run.time);
       const simplified=!!runner&&!portrait&&!inspection&&!photo&&run.time<duration-1.36;
@@ -196,7 +196,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       for(const rig of [wolf,runner]){
         if(!rig)continue;
         rig.finish.damage.value=run.damage*.16;
-        rig.finish.snow.value=opening!==null?1-.79*ease(4.71,5.64,opening):.21+run.wind*.13;
+        rig.finish.snow.value=opening!==null?1-.83*ease(4.71,5.64,opening):.17+run.wind*.09;
         rig.finish.signal.value.set((lanes[i]??0)*3.1,inspection||i>=lanes.length?-100:(run.time-gateAt(i))*10);
       }
       pads.forEach((pad,i)=>{
@@ -207,7 +207,9 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       shadow.position.set(run.position*3.1,.02,0);
       coat.update(opening??run.time,reduce?0:run.time?1.6+run.wind:run.wind);
       lens.shadow(route,grid,wolf.root.position.x);
-      if(route.visible){pack(run);landscape(camera,run,opening);}
+      const clock=reduce?0:opening??(run.time?run.time+openingLength:time);
+      if(route.visible){pack(run);landscape(camera,run,opening,clock,reduce);}
+      else lens.lighting.uniforms.course.value=-1;
       const focus=opening===null?0:camera.position.distanceTo(wolf.eyes[0].iris.getWorldPosition(new T.Vector3()));
       lens.draw(camera,vision&&!reduce?(run.time*19)%42:focus,vision,route.visible);
     }
@@ -215,7 +217,6 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
 }
 
 export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
-  const textures=loadTextures();
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.023,150);
   const fx=createEffects();
   const canvas=document.createElement('canvas');
@@ -234,7 +235,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
   const ext=gl?.getExtension('WEBGL_debug_renderer_info');
   const software=!offline&&ext&&/SwiftShader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
   const quality=graphics(mode,software,offline);
-  const [maps,model]=await Promise.all([textures,gl?loadModel(quality.light):null]);
+  const [maps,model]=await Promise.all([loadTextures(!!gl,quality.light),gl?loadModel(quality.light):null]);
   host.dataset.model=model?(quality.light?'lite':'full'):'procedural';
   let wolf=createWolf(!!gl,quality.light,model);scene.add(wolf.root);
   try{if(gl)view=hardware(canvas,scene,gl,wolf,offline,maps,quality.light,quality);}catch(e){console.warn('Switching to software rendering.',e);}
@@ -360,7 +361,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         else if(!down.has(leg)){down.add(leg);onStep?.(leg.s);}
       }
       camera.updateProjectionMatrix();camera.updateMatrixWorld();wolf.root.updateMatrixWorld();
-      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing);
+      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing,t);
       if(inspection)return wolf.pins.map(pin=>{
         pin.getWorldPosition(v).project(camera);
         return [(1+v.x)*w*.5,(1-v.y)*h*.5];
