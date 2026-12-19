@@ -56,6 +56,15 @@
       </div>
     </section>
     <section id="run" aria-label="The crossing" hidden>
+      <div id="film" hidden>
+        <div class="film-meter"><i id="filmProgress"></i></div>
+        <div class="film-controls">
+          <button id="filmPause" aria-label="Pause awakening" title="Pause or resume (P)">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>
+          </button>
+          <button id="filmSkip" title="Skip to the run (Esc)">Skip intro <svg viewBox="0 0 24 24"><path d="m6 5 8 7-8 7M18 5v14"/></svg></button>
+        </div>
+      </div>
       <div id="runHUD">
         <div class="line"><span id="distance">Frozen lake</span><span id="score">0 / 6</span></div>
         <div class="track"><i id="travel"></i></div>
@@ -63,7 +72,7 @@
       </div>
       <div id="steer" aria-label="Steer the wolf"><button data-lane="-1" aria-label="Left">←</button><button data-lane="0" aria-label="Center">•</button><button data-lane="1" aria-label="Right">→</button></div>
       <div id="runCard" class="plate">
-        <p class="overline">01 &nbsp; / &nbsp; Frozen lake</p>
+        <div class="line"><p class="overline">02 &nbsp; / &nbsp; Frozen lake</p><button id="filmReplay" aria-label="Replay awakening" title="Replay awakening"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Replay intro</button></div>
         <h2 id="runTitle">The crossing</h2>
         <p id="runText">Move through six amber gates. Steer with ← and → or touch a lane.</p>
         <div class="actions"><button class="primary" id="race">Start run</button><button class="secondary" id="skipRun">Skip to systems</button></div>

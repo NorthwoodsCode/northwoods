@@ -1,11 +1,12 @@
 // Entirely synthesized in the browser. Audio is off until explicitly enabled.
-export function soundscape() {
-  let ctx,bus,wind,enabled=false;
+export function soundscape(offline=null) {
+  let ctx,bus,wind,noise,enabled=false;
   function enable() {
     if(!ctx) {
-      ctx=new AudioContext();
+      ctx=offline?.context??new AudioContext();
       bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);
       const frames=ctx.sampleRate*3, data=ctx.createBuffer(1,frames,ctx.sampleRate);
+      noise=data;
       const samples=data.getChannelData(0);
       for(let i=0;i<frames;i++)samples[i]=Math.random()*2-1;
       const source=ctx.createBufferSource();source.buffer=data;source.loop=true;
@@ -15,13 +16,13 @@ export function soundscape() {
       range.gain.value=105;air.frequency.value=.16;air.connect(range).connect(wind.frequency);air.start();
     }
     enabled=!enabled;
-    if(enabled)ctx.resume();
+    if(enabled&&!offline)ctx.resume();
     bus.gain.setTargetAtTime(enabled?.34:0,ctx.currentTime,.04);
     return enabled;
   }
   function note(from,to,length,volume,type='sine',pan=0,attack=.02) {
     if(!enabled)return;
-    const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner();
+    const t=offline?.time??ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner();
     o.type=type;p.pan.value=pan;
     o.frequency.setValueAtTime(from,t);
     o.frequency.exponentialRampToValueAtTime(to,t+length*.53);
@@ -29,15 +30,48 @@ export function soundscape() {
     g.gain.setValueAtTime(.0001,t);
     g.gain.linearRampToValueAtTime(volume,t+Math.min(attack,length*.33));
     g.gain.exponentialRampToValueAtTime(.0001,t+length);
-    o.connect(g).connect(p).connect(bus);o.start();o.stop(t+length+.02);
+    o.connect(g).connect(p).connect(bus);o.start(t);o.stop(t+length+.02);
     o.onended=()=>{o.disconnect();g.disconnect();p.disconnect();};
   }
+  function hiss(pitch,length,volume,pan=0){
+    if(!enabled)return;
+    const t=offline?.time??ctx.currentTime,source=ctx.createBufferSource(),g=ctx.createGain();
+    const filter=ctx.createBiquadFilter(),p=ctx.createStereoPanner();
+    filter.type='bandpass';filter.frequency.value=pitch;filter.Q.value=.65;
+    source.buffer=noise;p.pan.value=pan;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+length*.12);
+    g.gain.exponentialRampToValueAtTime(.0001,t+length);
+    source.connect(filter).connect(g).connect(p).connect(bus);
+    source.start(t,Math.random());source.stop(t+length);
+    source.onended=()=>{source.disconnect();g.disconnect();filter.disconnect();p.disconnect();};
+  }
+  // Fire from the same clock as the visible latches, even after pausing or
+  // switching tabs. Skipping prevents the remaining cues from being triggered.
+  const cues=[
+    [.14,()=>{note(48,104,.83,.74);note(84,438,.67,.16,'triangle');}],
+    [.57,()=>{hiss(4600,.16,.33);note(1140,580,.152,.096,'triangle');}],
+    [.97,()=>note(236,569,.39,.097,'triangle',-.51)],
+    [1.21,()=>note(198,533,.45,.09,'triangle',.51)],
+    [1.38,()=>{hiss(610,1.36,.7);note(47,93,1.22,.61,'sine',0,.22);}],
+    [2.83,()=>{note(63,124,1.821,.71,'triangle',0,.41);hiss(1950,.95,.34);}],
+    [3.72,()=>{hiss(330,.47,.73,-.41);note(112,43,.48,.87);}],
+    [4.47,()=>{note(135,51,.52,.9);hiss(460,.56,.6,.3);}],
+    [4.93,()=>{hiss(3400,.78,.38,-.28);hiss(1362,1.05,.45,.36);}],
+    [5.8,()=>{hiss(522,1.12,.51);note(141,282,1.65,.45,'sine',-.12,.27);note(280,574,1.47,.149,'triangle',.18,.28);}],
+    [6.78,()=>{note(105,213,1.46,.28,'sine',.67,.39);note(179,427,1.73,.108,'sine',-.62,.49);}],
+    [7.7,()=>{note(88,33,.892,.56);hiss(480,.8,.41);}]
+  ];
+  for(let i=0;i<8;i++)cues.push([1.095+i*.215,()=>{
+    note(382-i*21,113,.18,.18,'triangle',i*.136-.6);
+    hiss(2240,.128,.296,i*.136-.6);
+  }]);
   document.addEventListener('visibilitychange',()=>{
-    if(!ctx)return;
+    if(!ctx||offline)return;
     if(document.hidden)ctx.suspend();else if(enabled)ctx.resume();
   });
   return {
     enable,
+    awaken(from,to){if(enabled)for(const [time,play] of cues)if(from<time&&time<=to)play();},
     pulse(){note(98,46,1,.9);note(630,80,.18,.2,'triangle');},
     chime(ok){note(ok?523:93,ok?800:65,.55,.35,'triangle');},
     crack(){

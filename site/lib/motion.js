@@ -1,0 +1,96 @@
+import {clamp} from './mechanics.js';
+
+export const openingLength=8.6;
+export const mix=(a,b,t)=>a+(b-a)*t;
+export const ease=(a,b,t)=>{
+  const u=clamp((t-a)/(b-a),0,1);
+  return u*u*(3-2*u);
+};
+const {sin,cos,acos,PI}=Math;
+const radians=x=>acos(clamp(x,-1,1));
+
+// The paw is the origin of the last link. Solve in the plane of the leg so
+// the pads bear weight on the ice while the shoulder and pelvis rise.
+function plant(leg,hipX,hipY,tilt,x,y,ankle,pad){
+  const a=.64,b=.59;
+  const dx=x-hipX-.316*sin(ankle),dy=hipY-y-.316*cos(ankle);
+  const d=clamp(Math.hypot(dx,dy),.051,a+b-.0001);
+  const sign=leg.front?-1:1;
+  const thigh=Math.atan2(dx,dy)+sign*radians((a*a+d*d-b*b)/(2*a*d));
+  const bend=-sign*(PI-radians((a*a+b*b-d*d)/(2*a*b)));
+  leg.upper.rotation.z=thigh-tilt;
+  leg.knee.rotation.z=bend;
+  leg.hock.rotation.z=ankle-thigh-bend;
+  leg.foot.rotation.z=pad-ankle;
+}
+
+export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
+  const {body,neck,head,jaw,limbs,tail,eyes,ears,plates,power}=rig;
+  const k=opening??openingLength,slow=opening!==null;
+  const lift=ease(1.29,2.88,k),fore=ease(2.61,4.32,k),rear=ease(3.2,4.79,k);
+  const shake=ease(4.71,5.08,k)*(1-ease(5.19,5.78,k));
+  const scan=ease(1.54,3.54,k)*(1-ease(5.78,6.94,k));
+  const nod=ease(5.58,6.14,k)*(1-ease(6.28,6.99,k));
+  const breath=sin(t*2.03);
+  const stride=t*10;
+  const tilt=Math.asin(.864*(fore-rear)/1.614)+.097*sin(stride)*speed-.16*jump;
+  const high=.56+.864*(fore+rear)*.5;
+  body.position.y=high+.011*breath+(.036-.061*cos(2*stride))*speed+jump*.69;
+  body.rotation.z=tilt;
+  neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod;
+  neck.rotation.y=scan*.184;
+  head.rotation.order='YZX';
+  head.rotation.z=-tilt*.75-neck.rotation.z*.92-.145+.028*sin(t*2.06)
+    +lift*.098-.33*speed+.32*nod-.072*sin(stride)*speed;
+  head.rotation.y=scan*.748+shake*.36*sin(k*20)+.026*sin(t*1.19);
+  head.rotation.x=scan*.075+shake*.34*sin(k*20+.6);
+  jaw.rotation.z=-.022-.018*breath-.18*nod-.085*speed-.07*lift*(1-fore);
+  power.value=slow?k:12;
+  for(const {iris,s} of eyes){
+    const dilation=ease(.13,.74,k)-.27*ease(.73,1.22,k);
+    const pupil=1.66-1.42*dilation+.036*sin(t*3);
+    iris.scale.set(pupil,pupil,1);
+    iris.rotation.z=s*(1.6*dilation+.028*sin(t*3));
+  }
+  for(const {ear,s} of ears){
+    const up=ease(.81+s*.132,1.58+s*.132,k);
+    const flick=Math.pow(Math.max(0,sin(3.48*t+s)),13);
+    ear.rotation.z=.91*(1-up)+.18*speed+.135*flick-.09*nod;
+    ear.rotation.x=s*(.22+.18*flick+.23*shake);
+    ear.rotation.y=-s*.35+scan*.224+.12*sin(t*1.8+s);
+  }
+  for(const [i,p] of tail.entries()){
+    const raised=ease(3.08+i*.087,5+i*.093,k);
+    const angle=i===0?.656-.46*speed-.59*jump:i===4?-.18:i===5?-.20:-.037;
+    p.rotation.z=mix(i===0?.32:i===2?-.26:0,angle,raised)+.036*sin(t*3-i*.74);
+    p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.084*shake;
+  }
+  for(const [i,{plate,bow}] of plates.entries()){
+    const phase=k-(2.6-i*.215);
+    const latch=ease(-.14,.16,phase)*(1-ease(.22,.72,phase));
+    const openingGap=spread*(.53+.18*sin(i*.6));
+    plate.position.y=bow+openingGap+.145*latch+.057*shake*sin(i+t*21);
+    plate.rotation.z=.145*spread+.18*latch;
+  }
+  for(const leg of limbs){
+    const {front,s,upper}=leg;
+    const local=upper.position;
+    const hipX=local.x*cos(tilt)-local.y*sin(tilt);
+    const hipY=body.position.y+local.x*sin(tilt)+local.y*cos(tilt);
+    const phase=stride+(s===1?0:.67)+(front?0:PI);
+    const step=ease((front?2.67:3.46)+s*.21,(front?3.96:4.47)+s*.21,k);
+    const rest=front?1.198+s*.035:-.552+s*.042;
+    const stance=front?.809+.081*s:-.997+.087*s;
+    const pawX=mix(rest,stance,step)+speed*.77*sin(phase);
+    const pawY=.111+.086*sin(PI*step)+speed*(.18+.29*Math.max(0,cos(phase))+.27*sin(phase)**2);
+    const ankle=mix(front?1.49:1.19,front?.095:.413,step)+speed*(.61*sin(phase)-.38*cos(phase));
+    plant(leg,hipX,hipY,tilt,pawX,pawY,ankle,-.34*speed*Math.max(0,cos(phase)));
+    if(jump){
+      // Extend the forepaws and trail the hocks in flight.
+      leg.upper.rotation.z=mix(leg.upper.rotation.z,front?1.04:-1.06,jump);
+      leg.knee.rotation.z=mix(leg.knee.rotation.z,front?.33:-.424,jump);
+      leg.hock.rotation.z=mix(leg.hock.rotation.z,front?-.34:.55,jump);
+      leg.foot.rotation.z=mix(leg.foot.rotation.z,front?-1.41:.62,jump);
+    }
+  }
+}

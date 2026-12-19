@@ -216,3 +216,29 @@ body.reduced *{transition:none!important}
   #machine .dock{align-items:center;flex-direction:row}
 }
 @media(max-width:360px){.tools{gap:6px}.tools .round{height:33px;width:33px}.identity{font-size:12px}}
+/* The opening keeps sound and playback available without obscuring the rig. */
+.opening footer,.opening header .identity,.opening .tools>:not(#audio){visibility:hidden}
+.opening #set:after{background:radial-gradient(ellipse at 50% 46%,transparent 34%,#01060c5c 86%,#010711af),linear-gradient(#030c1670,transparent 24%,transparent 68%,#020810ab)}
+.opening #audio{margin-right:calc(-1 * (43px + clamp(14px,2.3vw,44px) - 10px));background:#02091657}
+#film{position:absolute;inset:auto var(--edge) calc(2.2vh + env(safe-area-inset-bottom));display:flex;align-items:center;gap:24px}
+.film-meter{height:2px;flex:1;background:#c2ebff33}
+#filmProgress{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
+.film-controls,#film button,#filmReplay{display:flex;align-items:center;gap:10px}
+#film button,#filmReplay{min-height:44px;font-size:13px;font-weight:600;text-shadow:0 1px 6px #000}
+#filmPause{width:44px;justify-content:center}
+#filmPause svg{stroke-width:2.8}
+#filmSkip svg,#filmReplay svg{width:16px}
+#filmReplay{color:#c6dce9;font-size:12px;gap:6px}
+#filmReplay:hover{color:var(--gold)}
+#runCard .line{margin:-10px 0 -5px;gap:6px}
+#runCard .line p{font-size:11px;letter-spacing:.14em}
+#runCard{background:linear-gradient(145deg,#0a1929dc,#030d19a8);backdrop-filter:blur(17px)}
+@media(max-width:860px){.opening #audio{margin-right:-39px}}
+@media(max-width:640px){.opening #audio{margin-right:-43px}}
+@media(max-height:590px){
+  #runCard .line{float:right;margin:0 0 0 6px}
+  #runCard #filmReplay{min-height:34px}
+  #runCard h2{font-size:26px}
+  #runCard{max-width:min(394px,94%)}
+  #film{bottom:env(safe-area-inset-bottom)}
+}

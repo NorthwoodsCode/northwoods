@@ -1,4 +1,5 @@
 import {advanceRun,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
+import {openingLength} from './lib/motion.js';
 import {createAir} from './lib/atmosphere.js';
 import {soundscape} from './lib/sound.js';
 import {createPack} from './lib/pack.js';
@@ -12,6 +13,7 @@ let run=startRun(),playing=false,paused=false,chargeStart=null,charge=0;
 let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastTime=performance.now(),lastDraw=0,dirty=true,spin=null,holdKey=false;
 let outcome='',lastModel=0;
+let opening=null,filmPaused=false,filmClock=0,readyTime=0;
 document.body.classList.toggle('reduced',reduce);
 const pack=createPack($,air,audio,openPanel,()=>scene==='pack'&&!changing&&!dialog.open);
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -26,6 +28,7 @@ const pins=systems.map((sys,i)=>{
 
 function openPanel(context,title) {
   if(playing)pause();
+  if(opening!==null&&!filmPaused)pauseFilm();
   cancelWake();pack.end();
   $('context').textContent=context;$('panelTitle').textContent=title;
   $('panel').replaceChildren();dialog.showModal();dialog.scrollTop=0;
@@ -47,7 +50,7 @@ function contact(){
 $('contact').onclick=contact;
 $('options').onclick=()=>{
   const p=openPanel('Northwoods / Settings','How to play');
-  p.innerHTML='<p><strong>Wake.</strong> Hold the power switch or Space. Enter wakes the wolf immediately.</p>'+
+  p.innerHTML='<p><strong>Wake.</strong> Hold the power switch or Space. Enter starts the opening immediately. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
     '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Press P to pause.</p>'+
     '<p><strong>Systems.</strong> Open numbered components. In 3D, drag to rotate or use the arrow keys. Press X to toggle armor.</p>'+
     '<p><strong>Pack.</strong> Tap or hold Space to call. Pause between rhythms to let the pack respond.</p>'+
@@ -55,7 +58,10 @@ $('options').onclick=()=>{
     '<div class="actions"><button class="secondary" id="getInTouch">Contact Brandon</button><button class="secondary" id="restart">Restart</button></div>'+
     '<small>Original interactive story. The wolf, device scenarios and network are simulations. Professional work is identified in the linked case studies.</small>';
   const input=p.querySelector('input');input.checked=reduce;
-  input.onchange=()=>{reduce=input.checked;document.body.classList.toggle('reduced',reduce);dirty=true;};
+  input.onchange=()=>{
+    reduce=input.checked;document.body.classList.toggle('reduced',reduce);dirty=true;
+    if(scene==='run')runMenu();
+  };
   $('getInTouch').onclick=()=>{dialog.close();contact();};
   $('restart').onclick=()=>{dialog.close();outcome='';go('wake');};
 };
@@ -82,9 +88,10 @@ function loadWorld(){
   return worldPromise;
 }
 
-async function go(next) {
+async function go(next,showOpening=false) {
   if(changing || !$(next))return;
   changing=true;cancelWake();pack.stop();playing=false;spin=null;model=false;
+  if(opening!==null)finishFilm();
   const cover=$('curtain');cover.classList.add('closed');
   const img=next==='pack'?$('lake'):next==='machine'?$('cutaway'):null;
   if(img&&!img.getAttribute('src'))img.src=img.dataset.src;
@@ -105,6 +112,8 @@ async function go(next) {
       if(!world){$('race').textContent='Retry';$('race').disabled=false;}
       else runMenu();
     }
+    readyTime=performance.now();
+    if(world&&showOpening&&!reduce)startFilm();
   }
   if(scene==='machine'){
     $('result').textContent=outcome||'Mechanical wolf';
@@ -113,14 +122,14 @@ async function go(next) {
     locate();
   }
   if(scene==='pack')pack.enter();
-  $('announce').textContent=$(next).getAttribute('aria-label');
+  $('announce').textContent=opening!==null?'Awakening. Press Escape to skip.':$(next).getAttribute('aria-label');
   dirty=true;changing=false;cover.classList.remove('closed');
 }
 chapters.forEach(b=>b.onclick=()=>go(b.dataset.go));
 
 function wake(){
   if(scene!=='wake'||changing||dialog.open)return;
-  audio.pulse();go(reduce?'machine':'run');
+  audio.pulse();go(reduce?'machine':'run',true);
 }
 function beginWake(){
   if(changing||chargeStart!==null||scene!=='wake')return;
@@ -143,6 +152,35 @@ $('ignite').onpointercancel=cancelWake;
 $('ignite').onclick=e=>{if(e.detail===0)wake();};
 $('ignite').oncontextmenu=e=>e.preventDefault();
 
+function setFilmPause(value){
+  filmPaused=value;
+  filmClock=performance.now();
+  $('filmPause').setAttribute('aria-label',value?'Resume awakening':'Pause awakening');
+  $('filmPause').querySelector('path').setAttribute('d',value?'M7 5l11 7-11 7Z':'M8 5v14m8-14v14');
+}
+function pauseFilm(){setFilmPause(!filmPaused);}
+function startFilm(){
+  if(!world||reduce||scene!=='run')return;
+  playing=paused=false;run=startRun();air.clear();
+  opening=0;setFilmPause(false);dirty=true;
+  document.body.classList.add('opening');
+  $('filmProgress').style.transform='scaleX(0)';
+  $('film').hidden=false;
+  $('runCard').hidden=$('steer').hidden=$('runHUD').hidden=true;
+  $('announce').textContent='Awakening. Press Escape to skip.';
+}
+function finishFilm(){
+  opening=null;filmPaused=false;dirty=true;
+  $('film').hidden=true;
+  document.body.classList.remove('opening');
+  readyTime=performance.now();
+  $('announce').textContent='The crossing is ready. Start the run or skip to systems.';
+  runMenu();
+}
+$('filmPause').onclick=pauseFilm;
+$('filmSkip').onclick=finishFilm;
+$('filmReplay').onclick=startFilm;
+
 const directions=['Left','Center','Right'];
 function hud() {
   $('score').textContent=run.score+' / '+lanes.length;
@@ -154,6 +192,7 @@ function hud() {
 }
 function steer(index){if(playing){run.lane=clamp(index,-1,1);hud();}}
 function runMenu(){
+  $('filmReplay').hidden=paused||reduce||!world;
   $('runCard').hidden=playing;$('steer').hidden=$('runHUD').hidden=!playing;
   $('runTitle').textContent=paused?'Paused':'The crossing';
   $('runText').textContent='Steer with ← and → or touch a lane. Collect the six amber signals before the ice breaks.';
@@ -239,6 +278,13 @@ document.fonts.ready.then(resize);
 
 document.addEventListener('keydown',e=>{
   if(dialog.open||changing||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(opening!==null){
+    if(e.code==='Escape'){e.preventDefault();finishFilm();}
+    else if(e.code==='KeyP'||(e.code==='Space'&&!e.target.closest('button,a'))){
+      e.preventDefault();if(!e.repeat)pauseFilm();
+    }
+    return;
+  }
   if(e.code==='Space'&&(!e.target.closest('button,a')||['ignite','howl'].includes(e.target.id))){
     e.preventDefault();if(e.repeat)return;
     holdKey=true;if(scene==='wake')beginWake();else if(scene==='pack')pack.begin();
@@ -265,7 +311,10 @@ document.addEventListener('keyup',e=>{
   }
 });
 addEventListener('blur',()=>{holdKey=false;cancelWake();pack.end();pause();});
-document.addEventListener('visibilitychange',()=>{lastTime=performance.now();if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{
+  lastTime=filmClock=performance.now();
+  if(document.hidden)pause();
+});
 
 function frame(now){
   requestAnimationFrame(frame);
@@ -290,18 +339,36 @@ function frame(now){
       audio.pulse();go('machine');
     }
   }
-  if(!dirty&&!playing&&!spin&&now-lastDraw<(reduce?95:32))return;
+  if(opening!==null){
+    if(filmPaused&&!dirty)return;
+    if(!filmPaused){
+      const previous=opening;
+      opening+=Math.max(0,Math.min(.38,(now-filmClock)/1000));
+      filmClock=now;
+      audio.awaken(previous,opening);
+      $('filmProgress').style.transform='scaleX('+Math.min(1,opening/openingLength)+')';
+      if(opening>=openingLength)finishFilm();
+    }
+  }
+  if(!dirty&&!playing&&!spin&&opening===null&&now-lastDraw<(reduce?95:32))return;
   lastDraw=now;
-  if(world&&(scene==='run'||model)&&(dirty||playing||(!reduce&&!paused&&now-lastModel>=66)||spin)){
+  if(world&&(scene==='run'||model)&&(dirty||playing||opening!==null||(!reduce&&!paused&&now-lastModel>=66)||spin)){
     lastModel=now;
-    const pts=world.draw(run,model,now/1000,playing,reduce);
+    const resting=openingLength+Math.max(0,(now-readyTime)/1000);
+    const pts=world.draw(run,model,model?now/1000:resting,playing,reduce,opening);
     if(pts)locate(pts);
   }
-  air.frame(now,scene,charge,reduce,scene==='machine');
+  air.frame(now,opening!==null?'film':scene,charge,reduce,scene==='machine');
+  if(opening!==null)world.effects($('air'),opening);
   dirty=false;
 }
 requestAnimationFrame(frame);
 function followLink(){
+  if(location.hash==='#awakening'){
+    if(dialog.open)dialog.close();
+    go(reduce?'machine':'run',true);
+    return;
+  }
   if(!/^#pack\/[0-9a-f]{32}$/.test(location.hash)&&!readHowl(location.hash))return;
   if(dialog.open)dialog.close();
   go('pack');

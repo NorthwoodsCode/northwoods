@@ -54,3 +54,34 @@ test('the seven inspection points stay finite through the run and explosion',()=
     model.root.traverse(node=>assert.equal(node.matrixWorld.elements.every(Number.isFinite),true));
   }
 });
+test('the opening lifts the shoulders first, keeps paws planted and frames the near eye',async()=>{
+  const {openingShot}=await import('../site/lib/cinema.js');
+  const {openingLength}=await import('../site/lib/motion.js');
+  const {PerspectiveCamera,Vector3}=await import('../site/vendor/three.module.min.js');
+  for(const detail of [true,false]){
+    const wolf=createWolf(detail),camera=new PerspectiveCamera(45,1,.023,150);
+    wolf.root.rotation.y=Math.PI/2;wolf.root.scale.setScalar(.74);
+    for(let i=0;i<=86;i++){
+      const t=i*.1;
+      wolf.pose(t,0,0,0,t);wolf.root.updateMatrixWorld();
+      const height=joint=>joint.getWorldPosition(new Vector3()).y/.74;
+      for(const {foot} of wolf.limbs){
+        const h=height(foot);
+        assert.ok(h>.109&&h<.20);
+        if(t<2.4||t>4.8)assert.ok(Math.abs(h-.111)<1e-5);
+      }
+      if(!i)assert.ok(height(wolf.head)<.5);
+      if(i===35)assert.ok(height(wolf.limbs[0].upper)>height(wolf.limbs[2].upper)+.26);
+      for(const aspect of [.462,1,1.78]){
+        camera.aspect=aspect;
+        openingShot(wolf,camera,t);
+        camera.updateProjectionMatrix();camera.updateMatrixWorld();
+        const eye=wolf.eyes[0].optic.getWorldPosition(new Vector3()).project(camera);
+        if(t<.55)assert.ok(Math.abs(eye.x)<.001&&Math.abs(eye.y)<.001);
+        assert.ok(Number.isFinite(eye.z));
+      }
+    }
+    assert.ok(wolf.power.value>=openingLength-.001);
+    assert.ok(wolf.head.getWorldPosition(new Vector3()).y>1.35);
+  }
+});

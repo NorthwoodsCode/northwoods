@@ -1,4 +1,4 @@
-import {Matrix4,Vector3} from '../vendor/three.module.min.js';
+import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes} from './mechanics.js';
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
@@ -9,8 +9,15 @@ export function createSoftwareView(canvas,root) {
   let w,h;
   root.traverse(m=>{
     if(!m.isMesh)return;
-    const colors=Array.from({length:12},(_,i)=>'#'+m.material.color.clone().multiplyScalar(m.material.isMeshBasicMaterial?1:.32+i*.22).getHexString());
-    meshes.push({m,colors,vertices:new Float32Array(m.geometry.attributes.position.count*3)});
+    const paint=m.geometry.attributes.alloy,cache=new Map(),colors=[];
+    for(let j=0;j<paint.count;j++){
+      const color=new Color().fromBufferAttribute(paint,j).convertSRGBToLinear();
+      const hex=color.getHex(),lamp=m.geometry.attributes.lamp.getX(j);
+      if(!cache.has(hex))cache.set(hex,Array.from({length:12},(_,i)=>
+        '#'+color.clone().multiplyScalar(lamp?1:.47+i*.21).getHexString()));
+      colors.push(cache.get(hex));
+    }
+    meshes.push({m,colors,vertices:new Float32Array(paint.count*3)});
   });
   function point(x,y,z) {
     v.set(x,y,z).applyMatrix4(vp);
@@ -21,11 +28,11 @@ export function createSoftwareView(canvas,root) {
     const grad=ctx.createLinearGradient(0,horizon,0,h);
     grad.addColorStop(0,'#69889e');grad.addColorStop(1,'#081420');
     ctx.fillStyle=grad;ctx.fillRect(0,horizon,w,h);
+    if(!run.time)return;
     ctx.strokeStyle='#baf2ff66';ctx.lineWidth=1;
     for(const x of [-4.65,-1.55,1.55,4.65]){
       ctx.beginPath();ctx.moveTo(...point(x,0,-70));ctx.lineTo(...point(x,0,3));ctx.stroke();
     }
-    if(!run.time)return;
     const t=run.time-duration+1.45;
     if(t>0){
       const z=(t-1)*10;
@@ -68,10 +75,11 @@ export function createSoftwareView(canvas,root) {
         }
         for(let i=0;i<idx.length;i+=3){
           const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+          if(p[a+2]>1||p[b+2]>1||p[c+2]>1||p[a+2]<-1||p[b+2]<-1||p[c+2]<-1)continue;
           const cross=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]);
           if(cross>-.08)continue;
           const tint=Math.floor((p[b+1]-p[a+1])/Math.max(1,Math.hypot(p[b]-p[a],p[b+1]-p[a+1]))*4+6);
-          faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:colors[tint]});
+          faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:colors[a/3][tint]});
         }
       }
       faces.sort((a,b)=>b.z-a.z);
