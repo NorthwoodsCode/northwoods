@@ -137,12 +137,21 @@ export function racePose(rig,run,spread=0,landing=0){
   const impact=sin(PI*ease(.54,.95,landing));
   const {root,body}=rig;
   root.scale.setScalar(bodyScale);
-  root.position.set(position*3.1,jump*.66+final*(1-drop)*.49,0);
+  root.position.set(position*3.1,Math.max(jump*.66,final*(1-drop)*.49),0);
   root.rotation.y=PI/2-Math.atan2(velocity*3.1,10)*.55;
   rig.pose(time*gallopRate+landing*.71,ease(0,.32,time)*(1-.85*lift)*(1-drop),spread,lift,null,duck+.62*impact);
   body.rotation.x=-.057*velocity;
   rig.head.rotation.y-=.087*velocity;
   for(const leg of rig.limbs){
+    if(jump){
+      // Fold at takeoff and reach into the landing, leading with one paw.
+      const approach=clamp((time-run.jumpPeak)/.44,-1,1);
+      const side=leg.s*(leg.front?1:-1);
+      const bend=jump*(.16*side+.29*approach);
+      leg.upper.rotation.z+=bend;
+      leg.knee.rotation.z-=jump*(leg.front?.51:-.46)+.72*bend;
+      leg.hock.rotation.z+=jump*(leg.front?.41:-.28)-.15*bend;
+    }
     if(!leg.planted){leg.lock=null;continue;}
     if(!leg.lock||leg.lock.cycle!==leg.contact||time<leg.lock.time){
       const point=leg.foot.getWorldPosition(root.position.clone());

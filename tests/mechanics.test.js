@@ -137,9 +137,9 @@ test('jump and duck prompts reward timing and assist missed inputs',async()=>{
   for(const manual of [true,false]){
     const run=startRun();
     for(const c of crossings){
-      assert.equal(maneuver(run,c.action),false);
+      if(c.action==='duck')assert.equal(maneuver(run,'duck'),false);
       advanceRun(run,c.time-run.time-.75);
-      assert.equal(maneuver(run,c.action==='jump'?'duck':'jump'),false);
+      if(c.action==='jump')assert.equal(maneuver(run,'duck'),false);
       if(manual)assert.equal(maneuver(run,c.action),true);
       advanceRun(run,.75);
       assert.equal(obstaclePose(run)[c.action],1);
@@ -281,4 +281,28 @@ test('the spine flexes between the shoulders and pelvis during each stride',()=>
   assert.ok(a[0]-b[0]>.06&&b[1]-a[1]>.04);
   assert.ok(a[2]-b[2]>.08&&b[3]-a[3]>.02);
   assert.deepEqual(pose(Math.PI/20),a);
+});
+test('jump takes off anywhere on the ground, stays frozen on pause and cannot stack',async()=>{
+  const {maneuver,obstaclePose,inFlight}=await import('../site/lib/mechanics.js');
+  const {racePose}=await import('../site/lib/motion.js');
+  const w=createWolf(false,true),r=startRun();
+  for(const t of [0,1,2.65,6.7,15,27.2,39,45.6]){
+    advanceRun(r,t-r.time);
+    assert.equal(maneuver(r,'jump'),true);
+    advanceRun(r,.13);
+    const {jump}=obstaclePose(r);
+    assert.ok(jump>0);
+    assert.equal(maneuver(r,'jump'),false);
+    assert.equal(obstaclePose(r).jump,jump);
+    racePose(w,r);
+    assert.ok(w.root.position.y>0&&w.limbs.every(l=>!l.planted));
+    advanceRun(r,1);
+    assert.ok(!inFlight(r));
+    assert.equal(obstaclePose(r).jump,0);
+  }
+  assert.equal(r.airGate,3);
+  advanceRun(r,20);
+  assert.equal(maneuver(r,'jump'),false);
+  assert.equal(r.cleared,1);
+  assert.equal(r.damage,3);
 });

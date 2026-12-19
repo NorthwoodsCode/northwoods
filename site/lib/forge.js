@@ -22,7 +22,7 @@ function finish(lite){
   texture.generateMipmaps=true;texture.needsUpdate=true;
   return new T.ShaderMaterial({
     defines:lite?{LITE:1}:{},
-    uniforms:{...shadowUniforms(),snow:{value:1},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},machining:{value:null},signal:{value:new T.Vector2(0,-100)}},
+    uniforms:{...shadowUniforms(),scan:{value:new T.Vector3(0,0,-4)},snow:{value:1},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},machining:{value:null},signal:{value:new T.Vector2(0,-100)}},
     vertexShader:`
       attribute vec3 alloy;
       attribute float lamp;
@@ -43,6 +43,7 @@ function finish(lite){
       ${moonlight}
       uniform sampler2D grain,metal,machining;
       uniform float snow,damage,health;
+      uniform vec3 scan;
       // Trowbridge-Reitz microfacets with Smith visibility and Schlick Fresnel.
       vec3 specular(vec3 n,vec3 v,vec3 l,vec3 f0,float rough){
         vec3 h=normalize(v+l);
@@ -59,6 +60,8 @@ function finish(lite){
       varying vec3 normalW, world, local, tint;
       varying float circuit;
       void main(){
+        float boundary=dot(world.xz,scan.xy)-scan.z;
+        if(boundary<0.)discard;
         // Blend a second projection into steep facets to avoid stretching
         // the material into long streaks along the brow and upper spine.
         vec2 uv=local.xy+vec2(.53,-.88)*local.z;
@@ -187,6 +190,7 @@ function finish(lite){
         }
         if(health<.5)col=col*vec3(1.,.21,.17)+vec3(.52,.024,.01);
 
+        col+=vec3(.24,.86,1.)*exp(-boundary*76.);
         gl_FragColor=vec4(col,1.);
       }`
   });

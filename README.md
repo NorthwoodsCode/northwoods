@@ -2,9 +2,9 @@
 
 [**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
 
-A playable engineering portfolio for Brandon S. Clark. Wake a mechanical timber wolf, chase amber signals across a frozen lake, pause in midair to explore its machinery and send a rhythm across the valley.
+A playable engineering portfolio for Brandon S. Clark. Wake Timber, chase amber signals across a frozen lake, discover real projects from Brandon’s résumé, pause in midair to reveal the machinery beneath the fur and send a rhythm across the valley.
 
-![The mechanical wolf at rest in the northern forest](site/assets/awakening-clean.webp)
+![Timber resting on the frozen lake](site/assets/timber-winter.webp)
 
 ## Play locally
 
@@ -15,7 +15,8 @@ For a first run, turn on sound in the top bar, hold the power switch, then choos
 | Chapter | What to try |
 | --- | --- |
 | Awake | Hold the switch or Space for 1.2 seconds. Enter starts the cinematic immediately. Press P to pause, Escape to skip, or choose **Replay intro** at the lake. |
-| Run | Steer with ← →, A and D, or touch a lane. Collect 16 signals over 480 m. Jump with ↑ or W and duck with ↓ or S when prompted. On touchscreens, tap the prompt. P pauses. Esc skips the run. |
+| Run | Steer with ← →, A and D, or touch a lane. Collect 16 signals over 480 m. Jump from the ground with ↑, W, controller A or the Jump button. Press ↓ or S to duck at a fallen tree, or tap the prompt. |
+| Field log | Pause or finish the crossing and choose **Field log** to read discovered project results and open their case studies. Catch a gate in midair to find the fifth entry. P pauses. Esc skips the run. |
 | Camera | V switches to first-person wolf vision. F freezes the action. Drag or use the arrow keys to orbit, adjust the zoom and choose **Save PNG** to keep the shot. |
 | Systems | At the leap, select a numbered component and trigger a fault. Try a repair, then check the assembly on the wolf. Drag or use arrows to orbit, press X to fit or lift armor, and choose **Resume time** to land. The Systems shortcut opens the illustrated cutaway. |
 | Pack | Tap or hold **Howl** or Space for up to eight notes. Leave a short silence for the reply. **Inspect signal** shows your actual timings and compares payload sizes. |
@@ -40,7 +41,7 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. The crossing and orbit view use the same articulated design. The chase passes through dense firs and a frozen gorge before opening onto the lake. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback retains the controls and 3D rig with a simpler landscape, without wolf vision or companions. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title image, cutaway and valley are interactive illustrations. After ignition, the eye opens and the wolf rises from the ice in a continuous 8.6-second 3D shot. A winter coat covers the articulated skeleton during the run. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Look for ravens flushing from the trees and a waterfall frozen into the left bank. On Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. Wolf vision, companions and the moving scan edge require WebGL. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
@@ -55,7 +56,7 @@ These frames show the full-detail WebGL scene with the interface hidden. The cha
 
 | [Timber in profile](art/stills/profile.jpg) | [Through the firs](art/stills/wilderness.jpg) |
 | --- | --- |
-| ![The new shoulder and back plates as Timber howls](art/stills/profile.jpg) | ![The tail following a turn along the forest shore](art/stills/wilderness.jpg) |
+| ![Timber in a silver winter coat, raising his head to howl](art/stills/profile.jpg) | ![The tail following a turn along the forest shore](art/stills/wilderness.jpg) |
 
 | [Ravens taking flight](art/stills/ravens.jpg) | [Frozen falls](art/stills/waterfall.jpg) |
 | --- | --- |
@@ -63,19 +64,23 @@ These frames show the full-detail WebGL scene with the interface hidden. The cha
 
 | [Chasing the signals](art/stills/crossing.jpg) | [Crossing the fracture](art/stills/leap.jpg) |
 | --- | --- |
-| ![A mechanical wolf running between lake beacons under an aurora](art/stills/crossing.jpg) | ![The wolf above shattered ice and open water](art/stills/leap.jpg) |
+| ![A gray wolf running between lake beacons under an aurora](art/stills/crossing.jpg) | ![The wolf above shattered ice and open water](art/stills/leap.jpg) |
 
 | [The first breath](art/stills/awakening.jpg) | [A frozen moment](art/stills/inspection.jpg) |
 | --- | --- |
-| ![Close view of the lens and graphite plates](art/stills/awakening.jpg) | ![Dorsal plates raised above the airborne wolf](art/stills/inspection.jpg) |
+| ![Close view of Timber’s cheek markings and amber eye](art/stills/awakening.jpg) | ![Dorsal plates raised above the airborne wolf](art/stills/inspection.jpg) |
 
 | [The iris powers up](art/stills/iris.jpg) | [Beneath the ice](art/stills/under-ice.jpg) |
 | --- | --- |
-| ![Amber iris behind a curved lens](art/stills/iris.jpg) | ![Timber passing overhead through the ice](art/stills/under-ice.jpg) |
+| ![Amber iris and guard hairs](art/stills/iris.jpg) | ![Timber passing overhead through the ice](art/stills/under-ice.jpg) |
+
+| [Jump through a gate](art/stills/jump.jpg) | [A transmission from the field log](art/stills/field-log.jpg) |
+| --- | --- |
+| ![A voluntary jump through an amber gate](art/stills/jump.jpg) | ![A résumé milestone appears to the side while Timber runs](art/stills/field-log.jpg) |
 
 ## Animation files
 
-- [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. The web renderer adds custom metal, frost and lighting.
+- [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. These are the mechanical assembly files. The web renderer adds the [winter coat](site/lib/pelt.js), scan, frost and lighting.
 - [Earlier awakening film](art/awakening.mp4) preserves the previous 720p render. [Watch the current real-time sequence](https://northwoodscode.github.io/northwoods/#awakening) for the latest model and lighting.
 - [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 

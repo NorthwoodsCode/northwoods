@@ -13,22 +13,48 @@ export const region=t=>t<14?'Black spruce':t<26?'Raven creek':t<38?'Mirror lake'
 
 export function startRun(){
   return {time:0,position:0,velocity:0,lane:0,visited:0,score:0,last:null,
-    stunt:null,cleared:0,damage:0,wind:Math.random(),discovery:false};
+    stunt:null,jumpAt:-Infinity,jumpPeak:-Infinity,airGate:null,cleared:0,damage:0,wind:Math.random(),discovery:false};
+}
+// The player controls takeoff. The prompt only determines whether the
+// crossing earns a clean line. Times are in simulation seconds.
+const rise=.43,fall=.45;
+export function inFlight(run){
+  return run.time<run.jumpPeak+fall||run.time>=duration-1.07;
 }
 export function maneuver(run,action){
+  if(run.time>=duration)return false;
   const next=crossings.find(c=>c.time>=run.time);
-  if(!next||next.action!==action||next.time-run.time>1.4)return false;
+  const timed=next&&next.action===action&&next.time-run.time<=1.4;
+  if(action==='jump'){
+    if(inFlight(run))return false;
+    run.jumpAt=run.time;
+    run.jumpPeak=timed?Math.max(run.time+rise,next.time):run.time+rise;
+    if(timed)run.stunt=next;
+    return true;
+  }
+  if(action!=='duck'||!timed||run.stunt===next)return false;
   run.stunt=next;
   return true;
 }
-// Assist any missed movement. A timed input earns the clean line and
-// avoids the extra scuff. The course always leads to the portfolio.
+
+// An early timed jump stretches its ascent to clear the obstacle. A tap
+// late in an automatic assist keeps the current height through takeoff.
 export function obstaclePose(run){
   const c=crossings.find(c=>Math.abs(c.time-run.time)<.68);
-  if(!c)return {jump:0,duck:0};
-  const manual=c===run.stunt;
-  const amount=Math.max(0,1-((run.time-c.time)/(manual?.65:.48))**2);
-  return {jump:c.action==='jump'?amount:0,duck:c.action==='duck'?amount:0};
+  const manual=c&&c===run.stunt;
+  const amount=c?Math.max(0,1-((run.time-c.time)/(manual?.65:.48))**2):0;
+  let jump=0;
+  if(run.time>=run.jumpAt&&run.time<run.jumpPeak+fall){
+    const length=run.time<run.jumpPeak?run.jumpPeak-run.jumpAt:fall;
+    jump=Math.max(0,1-((run.time-run.jumpPeak)/length)**2);
+  }
+  if(c?.action==='jump'&&(!manual||run.jumpAt>=c.time-.48)){
+    const assist=1-((run.time-c.time)/.48)**2;
+    jump=Math.max(jump,assist);
+  }
+  const duck=c?.action==='duck'?amount:0;
+  // Tuck under the low trunk even if the player was mid-bound on approach.
+  return {jump:jump*(1-duck),duck};
 }
 
 export function advanceRun(run,seconds){
@@ -50,7 +76,10 @@ export function advanceRun(run,seconds){
     const index=run.visited++;
     step(gateAt(index));
     const hit=Math.abs(lanes[index]-run.position)<.53;
-    if(hit)run.score++;
+    if(hit){
+      run.score++;
+      if(run.airGate===null&&run.time>run.jumpAt&&run.time<run.jumpPeak+fall)run.airGate=run.time;
+    }
     if(index===7&&run.score===8)run.discovery=true;
     run.last={time:run.time,hit};
   }

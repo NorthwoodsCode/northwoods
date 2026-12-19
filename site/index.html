@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#07111b">
   <title>Northwoods — Wake the Pack · Brandon S. Clark</title>
-  <meta name="description" content="Wake a mechanical wolf, race the frozen lake and call the pack. An interactive engineering portfolio by Brandon S. Clark.">
+  <meta name="description" content="Wake a timber wolf, race the frozen lake and uncover real engineering projects. An interactive engineering portfolio by Brandon S. Clark.">
   <link rel="canonical" href="https://northwoodscode.github.io/northwoods/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://northwoodscode.github.io/northwoods/">
   <meta property="og:title" content="Northwoods — Wake the Pack">
-  <meta property="og:description" content="Pilot a mechanical timber wolf across the ice, explore its machinery and send a howl to a friend. A playable portfolio by Brandon S. Clark.">
-  <meta property="og:image" content="https://northwoodscode.github.io/northwoods/assets/awakening-clean.webp">
-  <meta property="og:image:alt" content="An amber-eyed mechanical wolf rests on a snow-covered lake.">
+  <meta property="og:description" content="Run with a timber wolf, discover engineering achievements and explore the machinery underneath. A playable portfolio by Brandon S. Clark.">
+  <meta property="og:image" content="https://northwoodscode.github.io/northwoods/assets/timber-winter.webp">
+  <meta property="og:image:alt" content="An amber-eyed timber wolf rests on a snow-covered lake.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="assets/barlow-condensed.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,8 +22,8 @@
 <body data-scene="wake">
   <div id="set" aria-hidden="true">
     <picture id="sleep">
-      <source media="(max-aspect-ratio: 4/5)" srcset="assets/awakening-portrait.webp">
-      <img id="hero" src="assets/awakening-clean.webp" alt="" fetchpriority="high">
+      <source media="(max-aspect-ratio: 4/5)" srcset="assets/timber-portrait.webp">
+      <img id="hero" src="assets/timber-winter.webp" alt="" fetchpriority="high">
     </picture>
     <img id="cutaway" alt="" data-src="assets/02-machinery.webp">
     <img id="lake" alt="" data-src="assets/03-pack.webp">
@@ -71,7 +71,12 @@
         <div class="track"><i id="travel"></i></div>
         <div class="line"><span id="target">Follow the amber gates</span><span id="region"></span></div>
       </div>
+      <aside id="transmission" role="status" aria-atomic="true" hidden>
+        <svg aria-hidden="true" viewBox="0 0 28 28"><path d="M2 16h5l4-11 5 18 4-11 2 4h4"/></svg>
+        <div><small id="station"></small><strong id="highlight"></strong></div>
+      </aside>
       <div id="runTools" hidden>
+        <button id="jump" title="Jump (↑ or W)">↑ Jump</button>
         <button id="vision" aria-pressed="false" title="Wolf vision (V)">Vision</button>
         <button id="photo" title="Photo mode (F)">Photo</button>
         <button id="pause" title="Pause (P)">Pause</button>
@@ -90,6 +95,7 @@
         <div class="line"><p class="overline">02 &nbsp; / &nbsp; Frozen lake</p><button id="filmReplay" aria-label="Replay awakening" title="Replay awakening"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Replay intro</button></div>
         <h2 id="runTitle">The crossing</h2>
         <p id="runText">Move through 16 amber gates. Steer with ← and → or touch a lane.</p>
+        <button id="pauseLog" class="logLink" hidden></button>
         <div class="actions"><button class="primary" id="race">Start run</button><button class="secondary" id="skipRun">Skip to systems</button></div>
       </div>
     </section>
@@ -97,6 +103,7 @@
       <div id="pinboard"></div>
       <div class="dock">
         <div><p class="overline" id="result">Mechanical wolf</p><h2>Under the armor</h2>
+          <button id="finishLog" class="logLink" hidden></button>
           <p class="caption" id="inspectHint">Select a component to run its engineering demo.</p>
         </div>
         <div class="actions"><button class="secondary" id="toggleArmor" hidden>Fit armor</button><button class="secondary" id="orbit">Inspect in 3D</button><button class="primary" id="toPack">Resume time →</button></div>

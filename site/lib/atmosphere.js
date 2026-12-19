@@ -35,11 +35,11 @@ export function createAir(canvas) {
         const img=document.getElementById('hero');
         if(img.naturalWidth){
           const phone=img.naturalHeight>img.naturalWidth;
-          const [x,y,s]=phone?cover(img,.55,.4,.624,.379):cover(img,.59,.5,.658,.438);
-          const dx=reduce?0:cursor.x*15*s,dy=reduce?0:cursor.y*11*s;
+          const [x,y,s]=phone?cover(img,.55,.4,.56,.35):cover(img,.59,.5,.706,.443);
+          const dx=reduce?0:cursor.x*8*s,dy=reduce?0:cursor.y*6*s;
           const core=clamp(6*s,3,12);
-          light(x+dx,y+dy,core*1.4,'255,225,137',.93);
-          light(x+dx,y+dy,core*(6+charge*14),'255,136,41',.27+.08*Math.sin(t*1.8)+charge*.6);
+          light(x+dx,y+dy,core*1.1,'255,225,137',.5);
+          light(x+dx,y+dy,core*(6+charge*14),'255,136,41',.086+.038*Math.sin(t*1.8)+charge*.58);
           if(charge>0){
             c.fillStyle='rgba(255,182,64,'+charge*.32+')';
             c.fillRect(x-150*s*charge,y,300*s*charge,1.6);

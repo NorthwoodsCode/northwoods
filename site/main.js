@@ -1,6 +1,7 @@
+import {fieldLog} from './lib/field-log.js';
 import {controller,saveFrame} from './lib/controller.js';
 import {levels} from './lib/quality.js';
-import {advanceRun,crossings,maneuver,region,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
+import {advanceRun,crossings,inFlight,maneuver,region,clamp,duration,lanes,readHowl,startRun} from './lib/mechanics.js';
 import {openingLength} from './lib/motion.js';
 import {createAir} from './lib/atmosphere.js';
 import {soundscape} from './lib/sound.js';
@@ -9,6 +10,7 @@ import {systems,showSystem,diagnostics} from './lib/systems.js';
 
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
+const log=fieldLog($,openPanel);
 const air=createAir($('air')),audio=soundscape();
 let scene='wake',changing=false,model=false,world,worldPromise;
 let run=startRun(),playing=false,paused=false,chargeStart=null,charge=0;
@@ -73,7 +75,7 @@ $('options').onclick=()=>{
     '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
     '<p><strong>Wake.</strong> Hold the power switch or Space. Enter starts the opening immediately. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
-    '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Press ↑ to jump and ↓ to duck when prompted. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
+    '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Jump anytime with ↑, W or Jump. Duck with ↓ at a fallen cedar. Cross a gate in midair for a secret. Pause to read your field log. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
     '<p><strong>Controller.</strong> Steer with the stick or D-pad. A jumps, B ducks, X switches vision, Y opens the camera and Start pauses.</p>'+
     '<p><strong>Systems.</strong> Open numbered components. In 3D, drag to rotate or use the arrow keys. Press X to toggle armor.</p>'+
     '<p><strong>Pack.</strong> Tap or hold Space to call. Pause between rhythms to let the pack respond.</p>'+
@@ -158,7 +160,7 @@ async function go(next,showOpening=false,flight=false) {
     if(b.dataset.go===scene)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
   });
   if(scene==='run'){
-    run=startRun();paused=false;air.clear();
+    log.clear();run=startRun();paused=false;air.clear();
     $('race').disabled=!world;runMenu();
     const pendingRun=run;
     function ready(){
@@ -247,6 +249,8 @@ $('filmReplay').onclick=startFilm;
 
 const directions=['Left','Center','Right'];
 function hud() {
+  $('jump').disabled=inFlight(run);
+  log.update(run,playing);
   $('region').textContent=region(run.time);
   const c=crossings.find(c=>c.time>=run.time&&c.time-run.time<=1.4);
   $('stunt').hidden=!c||!playing;
@@ -262,11 +266,13 @@ function hud() {
   $('travel').style.width=100*run.time/duration+'%';
   $('distance').textContent=Math.ceil((duration-run.time)*10)+' m remaining';
   const target=run.visited===lanes.length?'Leap across the ice':directions[lanes[run.visited]+1]+' gate';
-  $('target').textContent=run.last && run.time-run.last.time<.6?(run.last.hit?'Signal collected':'Signal missed'):target;
+  const collected=run.airGate===run.last?.time?'★ Airborne signal':'Signal collected';
+  $('target').textContent=run.last&&run.time-run.last.time<.72?(run.last.hit?collected:'Signal missed'):target;
   document.querySelectorAll('[data-lane]').forEach(b=>b.classList.toggle('active',Number(b.dataset.lane)===run.lane));
 }
 function steer(index){if(playing){run.lane=clamp(index,-1,1);hud();}}
 function runMenu(){
+  if(!playing)log.update(run,false);
   document.body.classList.toggle('racing',playing||photo);
   document.body.classList.toggle('photograph',photo);
   $('cameraTools').hidden=!photo;
@@ -277,7 +283,7 @@ function runMenu(){
   $('filmReplay').hidden=paused||reduce||!world;
   $('runCard').hidden=playing||photo;$('steer').hidden=$('runHUD').hidden=!playing;
   $('runTitle').textContent=paused?'Paused':'The crossing';
-  $('runText').textContent='Steer with ← → or tap a lane. Follow 16 signals. Jump ↑ or duck ↓ at the prompts.';
+  $('runText').textContent=paused?'Steer with ← → or tap a lane. Duck ↓ under fallen trees.':'Steer with ← → or tap a lane. Jump ↑ anytime. Duck ↓ under trees. Try jumping through a gate.';
   $('race').textContent=paused?'Continue':'Start run';$('race').disabled=!world;
 }
 $('race').onclick=async()=>{
@@ -295,8 +301,9 @@ $('vision').onclick=()=>{
   if(playing&&!$('vision').hidden){vision=!vision;hud();}
 };
 function stunt(action){
-  if(playing&&maneuver(run,action)){audio.chime(true);hud();}
+  if(playing&&maneuver(run,action)){if(action==='jump')audio.paw(1);else audio.chime(true);hud();}
 }
+$('jump').onclick=()=>stunt('jump');
 $('stunt').onclick=()=>stunt(crossings.find(c=>c.time>=run.time)?.action);
 $('photo').onclick=()=>{
   playing=false;photo=true;runMenu();dirty=true;
@@ -399,6 +406,7 @@ document.addEventListener('keydown',e=>{
     if(angle){e.preventDefault();world.rotate(...angle,true);dirty=true;}
     return;
   }
+  if(scene==='run'&&playing&&['ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
   if(scene==='run'&&!e.repeat){
     if(e.code==='Escape'){$('skipRun').click();return;}
     if(playing){
@@ -458,7 +466,7 @@ function frame(now){
   if(chargeStart!==null) {
     charge=clamp((now-chargeStart)/1200,0,1);
     $('charge').style.strokeDashoffset=89*(1-charge);
-    $('wakeStatus').textContent=charge<.36?'Registering device':charge<.68?'Loading identity':'Link established';
+    $('wakeStatus').textContent=charge<.36?'Listening':charge<.68?'Heartbeat detected':'Timber stirs';
     if(charge===1)wake();
   }
   poll(gamepad);

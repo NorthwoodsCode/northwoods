@@ -295,3 +295,41 @@ body.reduced *{transition:none!important}
   .model .pin{width:34px;height:34px;font-size:11px}
   .model .pin:before{content:"";position:absolute;inset:-5px}
 }
+/* Keep the sight line, lane targets and input prompts uncovered. */
+#transmission{position:absolute;display:flex;align-items:center;gap:12px;left:var(--edge);bottom:calc(3vh + 67px + env(safe-area-inset-bottom));pointer-events:none;border-left:2px solid var(--gold);padding:10px 27px 11px 13px;background:linear-gradient(95deg,#041321ef,#041321c9 79%,transparent);text-shadow:0 1px 4px #030911}
+#transmission svg{color:var(--gold);width:27px;height:27px;flex:none}
+#station{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700}
+#highlight{display:block;font:600 clamp(20px,1.86vw,30px)/1.15 Barlow,sans-serif;color:white}
+body:not(.reduced) #transmission{animation:transmit .33s ease-out}
+@keyframes transmit{from{opacity:0;translate:-9px 0}}
+#runTools #jump{color:var(--gold);border-color:#ffca7b91}
+#runTools #jump:disabled{color:var(--ice);opacity:.7}
+.logLink{color:var(--gold);font-weight:700;font-size:14px;pointer-events:auto;padding:6px 0}
+.logLink:hover{text-decoration:underline}
+#panel article{border-left:2px solid var(--gold);padding-left:14px;display:grid;gap:5px}
+#panel article h3{color:white;font:600 24px/1.1 Barlow,sans-serif}
+@media(max-width:980px){
+  #transmission{left:14px;top:calc(90px + env(safe-area-inset-top));bottom:auto}
+}
+@media(max-width:710px){
+  #transmission{top:calc(68px + env(safe-area-inset-top));left:10px;max-width:calc(100% - 16px);padding:7px 15px 8px 8px;gap:7px}
+  #station{font-size:9px;letter-spacing:.055em}
+  #highlight{font-size:19px}
+  #transmission svg{width:21px}
+  .racing #runTools button{padding:9px 10px}
+  #fps:not(.inactive){top:132px}
+}
+@media(max-height:460px) and (orientation:landscape){
+  #transmission{top:auto;bottom:61px;left:10px;max-width:38vw;padding:5px 16px 6px 7px}
+  #transmission svg{display:none}
+  #station{font-size:9px;letter-spacing:0}
+  #highlight{font-size:17px}
+  .racing #runTools button{padding:7px}
+  #machine .logLink{padding:1px 0}
+}
+@media(max-aspect-ratio:4/5) and (max-height:590px){
+  .hero-copy{top:auto;bottom:calc(var(--foot) + 5.5vh);transform:none}
+  h1{font-size:15vw;margin:5px 0 10px}
+  .dial{width:39px}
+  #wakeStatus{top:calc(100% + 2px);font-size:10px}
+}

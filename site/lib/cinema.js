@@ -110,6 +110,7 @@ export function createEffects(){
     }
     ctx.save();ctx.globalCompositeOperation='lighter';
     for(const {anchor,side,r,delay} of rig.lights){
+      if(delay>.2)continue;
       const amt=ease(delay,delay+.24,k);
       if(!amt)continue;
       anchor.getWorldPosition(v);
@@ -119,13 +120,13 @@ export function createEffects(){
       if(facing<.16)continue;
       const strength=clamp(facing*1.6-.28,0,1)*amt;
       const size=clamp(p.z*r*.74,3,h*.31);
-      const optic=delay<.2,flash=optic?Math.exp(-((k-.58)**2)*13):0;
-      mist(p.x,p.y,size*2.4,'255,118,20',strength*(optic?.18:.28));
-      mist(p.x,p.y,size*.7,'255,190,70',strength*(optic?.125+.235*flash:.42));
+      const flash=Math.exp(-((k-.58)**2)*13);
+      mist(p.x,p.y,size*2.4,'255,118,20',strength*.075);
+      mist(p.x,p.y,size*.7,'255,190,70',strength*(.044+.087*flash));
       if(flash>.02){
         const flare=ctx.createLinearGradient(0,0,w,0);
         flare.addColorStop(0,'#ff9e2900');flare.addColorStop(.5,'#ffe8a1');flare.addColorStop(1,'#ff9e2900');
-        ctx.globalAlpha=.52*flash*strength;ctx.fillStyle=flare;ctx.fillRect(0,p.y-1,w,2);
+        ctx.globalAlpha=.125*flash*strength;ctx.fillStyle=flare;ctx.fillRect(0,p.y-1,w,2);
         ctx.globalAlpha=1;
       }
     }

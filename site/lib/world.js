@@ -1,3 +1,4 @@
+import {winterWolf} from './pelt.js';
 import * as T from '../vendor/three.module.min.js';
 import {chaseShot,submergedShot,flightRadius,openingShot,createEffects,pawSpray} from './cinema.js';
 import {loadModel} from './model.js';
@@ -129,20 +130,16 @@ function fracture(route,maps,low){
 function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:false});
   const route=new T.Group();scene.add(route);
-  const runner=software?createWolf(false,true):null;
-  if(runner)scene.add(runner.root);
+
   const marks=pressureMarks(route,wolf,software);
   const crack=fracture(route,maps,software),powder=pawSpray(route,wolf);
   const lens=optics(renderer,scene,quality);
   const pack=companions(route,maps,software,lens.sun);
   const landscape=wilderness(route,maps,renderer,scene,software,quality,lens.sun,lens.lighting);
-  for(const rig of [wolf,runner]){
-    if(!rig)continue;
-    rig.finish.horizon.value=maps.horizon;
-    rig.finish.metal.value=maps.alloy;
-    rig.finish.machining.value=maps.machining;
-    Object.assign(rig.finish,lens.sun);
-  }
+  wolf.finish.horizon.value=maps.horizon;
+  wolf.finish.metal.value=maps.alloy;
+  wolf.finish.machining.value=maps.machining;
+  Object.assign(wolf.finish,lens.sun);
   // Reject hidden layers of the interleaved collar and cheek plates before
   // the expensive material pass, especially in the opening macro shot.
   const depth=new T.MeshBasicMaterial({colorWrite:false});
@@ -153,6 +150,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     prepass.renderOrder=-10;part.add(prepass);
   }
   const coat=winterCoat(wolf,lens.sun,software);
+  const pelt=winterWolf(wolf,lens.sun,software);
   const disk=document.createElement('canvas');disk.width=disk.height=128;
   const brush=disk.getContext('2d'),fade=brush.createRadialGradient(64,64,2,64,64,64);
   fade.addColorStop(0,'#ffffff');fade.addColorStop(.46,'#ffffffa8');fade.addColorStop(1,'#ffffff00');
@@ -172,33 +170,24 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       for(const tex of Object.values(maps))tex.dispose();
       renderer.dispose();renderer.forceContextLoss();
     },
-    draw(camera,run,inspection,opening,reduce,vision,photo,landing,time){
+    draw(camera,run,inspection,opening,reduce,vision,photo,landing,time,exposed){
       if(landing)run={...run,time:duration+landing*(1-.46*landing)};
       const portrait=opening!==null||(!inspection&&!run.time);
-      const simplified=!!runner&&!portrait&&!inspection&&!photo&&run.time<duration-1.36;
+      const simplified=software&&!portrait&&!inspection&&!photo&&run.time<duration-1.36;
       const pixels=quality.budget(!inspection&&!photo&&(simplified||opening!==null));
       if(pixels!==budget){
         renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,offline||software?1:1.45),1.6,Math.sqrt(pixels/(screenW*screenH))));
         renderer.setSize(screenW,screenH,false);budget=pixels;
       }
-      if(runner){
-        runner.root.visible=simplified;
-        wolf.root.visible=!simplified;
-        if(simplified){
-          racePose(runner,run);
-        }
-      }
+      wolf.root.visible=!vision;
+      pelt.show(opening??run.time,reduce?0:run.time?1.25+run.wind:run.wind,exposed);
       grid.visible=inspection&&run.time<duration;route.visible=!grid.visible;
-      if(vision){wolf.root.visible=false;if(runner)runner.root.visible=false;}
       scene.fog.density=opening===null?(portrait?.036:.026):.036+.049*(1-ease(1.6,5.4,opening));
       scene.fog.color.set(0x19364e);
       const i=run.visited;
-      for(const rig of [wolf,runner]){
-        if(!rig)continue;
-        rig.finish.damage.value=run.damage*.16;
-        rig.finish.snow.value=opening!==null?1-.83*ease(4.71,5.64,opening):.17+run.wind*.09;
-        rig.finish.signal.value.set((lanes[i]??0)*3.1,inspection||i>=lanes.length?-100:(run.time-gateAt(i))*10);
-      }
+      wolf.finish.damage.value=run.damage*.16;
+      wolf.finish.snow.value=opening!==null?1-.83*ease(4.71,5.64,opening):.17+run.wind*.09;
+      wolf.finish.signal.value.set((lanes[i]??0)*3.1,inspection||i>=lanes.length?-100:(run.time-gateAt(i))*10);
       pads.forEach((pad,i)=>{
         wolf.limbs[i].foot.getWorldPosition(pad.position);
         pad.visible=pad.position.y<.22;pad.position.y=.011;pad.position.z-=.06;
@@ -243,6 +232,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
     if(gl){scene.remove(wolf.root);gl=null;wolf=createWolf(false);scene.add(wolf.root);}
     const alt=document.createElement('canvas');
     alt.style.position='absolute';canvas.replaceWith(alt);
+    winterWolf(wolf,{},true,false,true);
     view=createSoftwareView(alt,wolf.root,maps);host.dataset.renderer='software';
   }
   if(view)host.dataset.renderer='webgl';
@@ -361,7 +351,8 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         else if(!down.has(leg)){down.add(leg);onStep?.(leg.s);}
       }
       camera.updateProjectionMatrix();camera.updateMatrixWorld();wolf.root.updateMatrixWorld();
-      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing,t);
+      const exposed=inspection?(failed.size&&!landing?1:ease(.028,.625,spread)):0;
+      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing,t,exposed);
       if(inspection)return wolf.pins.map(pin=>{
         pin.getWorldPosition(v).project(camera);
         return [(1+v.x)*w*.5,(1-v.y)*h*.5];

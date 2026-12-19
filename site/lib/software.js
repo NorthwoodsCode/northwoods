@@ -6,15 +6,28 @@ import {duration,gateAt,lanes,crossings} from './mechanics.js';
 export function createSoftwareView(canvas,root,maps) {
   const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
   const v=new Vector3(), meshes=[];
+  const light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
   let w,h;
   root.traverse(m=>{
     if(!m.isMesh)return;
-    const paint=m.geometry.attributes.alloy,cache=new Map(),colors=[];
+    const {alloy,coat,uv,lamp}=m.geometry.attributes;
+    const paint=alloy??coat,cache=new Map(),colors=[];
     for(let j=0;j<paint.count;j++){
-      const color=new Color().fromBufferAttribute(paint,j).convertSRGBToLinear();
-      const hex=color.getHex(),lamp=m.geometry.attributes.lamp.getX(j);
+      const color=new Color();
+      let lit;
+      if(coat){
+        const t=Math.round(coat.getX(j)*16)/16;
+        const eye=coat.getY(j)===2;
+        lit=eye&&Math.hypot(uv.getX(j),uv.getY(j))<.8;
+        if(eye)color.setHex(lit?0xffb045:0x131617);
+        else color.setRGB(t*.87,t*.94,t).convertSRGBToLinear();
+      }else{
+        color.fromBufferAttribute(paint,j).convertSRGBToLinear();
+        lit=lamp.getX(j);
+      }
+      const hex=color.getHex();
       if(!cache.has(hex))cache.set(hex,Array.from({length:12},(_,i)=>
-        '#'+color.clone().multiplyScalar(lamp?1:.47+i*.21).getHexString()));
+        '#'+color.clone().multiplyScalar(lit?1:.47+i*.21).getHexString()));
       colors.push(cache.get(hex));
     }
     meshes.push({m,colors,vertices:new Float32Array(paint.count*3)});
@@ -80,13 +93,17 @@ export function createSoftwareView(canvas,root,maps) {
       const factor=Math.min(1,1100/width);
       canvas.width=w=Math.round(width*factor);canvas.height=h=Math.round(height*factor);
     },
-    draw(camera,run,inspection) {
+    draw(camera,run,inspection,_opening,_reduce,_vision,_photo,_landing,_time,exposed) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       if(!inspection||run.time>=duration)ground(run,camera);
       const faces=[];
       for(const {m,colors,vertices:p} of meshes){
+        if(!!m.geometry.attributes.coat===(exposed>=.5))continue;
+        const {position:positions,normal,coat}=m.geometry.attributes,idx=m.geometry.index.array;
+        // Project the light into the joint frame. A smooth normal is much
+        // steadier than screen-space triangle slopes on the fur and paws.
+        if(coat)light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
         mat.multiplyMatrices(vp,m.matrixWorld);
-        const positions=m.geometry.attributes.position,idx=m.geometry.index.array;
         for(let i=0;i<positions.count;i++){
           v.fromBufferAttribute(positions,i).applyMatrix4(mat);
           p[i*3]=(1+v.x)*w*.5;p[i*3+1]=(1-v.y)*h*.5;p[i*3+2]=v.z;
@@ -96,7 +113,8 @@ export function createSoftwareView(canvas,root,maps) {
           if(p[a+2]>1||p[b+2]>1||p[c+2]>1||p[a+2]<-1||p[b+2]<-1||p[c+2]<-1)continue;
           const cross=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]);
           if(cross>-.08)continue;
-          const tint=Math.floor((p[b+1]-p[a+1])/Math.max(1,Math.hypot(p[b]-p[a],p[b+1]-p[a+1]))*4+6);
+          const tint=coat?Math.round(2+6*Math.max(0,light.x*normal.array[a]+light.y*normal.array[a+1]+light.z*normal.array[a+2])):
+            Math.floor((p[b+1]-p[a+1])/Math.max(1,Math.hypot(p[b]-p[a],p[b+1]-p[a+1]))*4+6);
           faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:colors[a/3][tint]});
         }
       }

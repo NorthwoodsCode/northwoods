@@ -1,3 +1,4 @@
+import {winterWolf} from './pelt.js';
 import * as T from '../vendor/three.module.min.js';
 import {crossings} from './mechanics.js';
 import {ease,gallopRate} from './motion.js';
@@ -67,16 +68,11 @@ export function companions(route,maps,light,sun){
     Object.assign(wolf.finish,sun);
     wolf.root.scale.setScalar(.61-i*.02);
     wolf.root.rotation.y=Math.PI/2;
-    if(!side)wolf.root.traverse(p=>{
-      if(!p.isMesh)return;
-      const colors=p.geometry.attributes.alloy;
-      for(let v=0;v<colors.count;v++)if(!p.geometry.attributes.lamp.getX(v))colors.setXYZ(v,.76,.85,.93);
-    });
-    return {side,wolf,i};
+    return {side,wolf,i,pelt:winterWolf(wolf,sun,true,!side,true)};
   });
   return run=>{
     const t=run.time;
-    for(const {wolf,side,i} of pack){
+    for(const {wolf,side,i,pelt} of pack){
       const enter=ease(25+i*.67,28+i*.67,t),leave=ease(39,43+i,t);
       wolf.root.visible=enter>0&&leave<1&&(side?(!light||side<0):run.discovery);
       if(!wolf.root.visible)continue;
@@ -85,6 +81,7 @@ export function companions(route,maps,light,sun){
       wolf.root.position.set(x+.25*Math.sin(t*2),0,z);
       const jump=Math.max(0,1-((t-35.2-z/10)/.51)**2);
       wolf.root.position.y+=jump*.68;
+      pelt.show(t,1);
       wolf.pose(t*gallopRate*1.22+i*3.7,1-.81*jump,0,jump);
     }
   };
