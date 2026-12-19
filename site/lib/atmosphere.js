@@ -96,7 +96,7 @@ export function createAir(canvas) {
           const x=(p.x*w+time*22*z+Math.sin(time+p.phase)*9+w*2)%w;
           c.strokeStyle='rgba(213,235,255,'+(.11+.36*z)+')';
           c.lineWidth=.6+z*1.6;c.lineCap='round';c.beginPath();
-          c.moveTo(x,y);c.lineTo(x+z*(scene==='run'?6:.6),y+z*(scene==='run'?8:1));c.stroke();
+          c.moveTo(x,y);c.lineTo(x+z*.62,y+z*1.16);c.stroke();
         }
       }
       c.globalCompositeOperation='source-over';

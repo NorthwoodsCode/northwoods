@@ -76,8 +76,8 @@ $('full').onclick=async()=>{
 };
 
 function loadWorld(){
-  worldPromise??=import('./lib/world.js').then(({createWorld})=>{
-    world=createWorld($('world'));dirty=true;
+  worldPromise??=import('./lib/world.js').then(async({createWorld})=>{
+    world=await createWorld($('world'),{onStep:audio.paw});dirty=true;
   }).catch(e=>{
     console.error(e);worldPromise=null;
     $('runTitle').textContent='Scene unavailable';
@@ -107,13 +107,19 @@ async function go(next,showOpening=false) {
   if(scene==='run'){
     run=startRun();paused=false;air.clear();
     $('race').disabled=!world;runMenu();
-    if(!world){
-      $('race').textContent='Loading…';await Promise.race([loadWorld(),wait(4000)]);
-      if(!world){$('race').textContent='Retry';$('race').disabled=false;}
-      else runMenu();
+    const pendingRun=run;
+    function ready(){
+      if(!world||scene!=='run'||run!==pendingRun)return;
+      readyTime=performance.now();runMenu();
+      if(showOpening&&!reduce&&!dialog.open)startFilm();
     }
-    readyTime=performance.now();
-    if(world&&showOpening&&!reduce)startFilm();
+    if(world)ready();
+    else{
+      // Uncover navigation on a slow link, but keep the requested shot
+      // queued until the last texture arrives or the visitor leaves.
+      $('race').textContent='Loading…';
+      await Promise.race([loadWorld().then(ready),wait(4000)]);
+    }
   }
   if(scene==='machine'){
     $('result').textContent=outcome||'Mechanical wolf';
@@ -352,7 +358,7 @@ function frame(now){
   }
   if(!dirty&&!playing&&!spin&&opening===null&&now-lastDraw<(reduce?95:32))return;
   lastDraw=now;
-  if(world&&(scene==='run'||model)&&(dirty||playing||opening!==null||(!reduce&&!paused&&now-lastModel>=66)||spin)){
+  if(world&&(scene==='run'||model)&&(dirty||playing||opening!==null||(!reduce&&!paused&&now-lastModel>=world.idleInterval)||spin)){
     lastModel=now;
     const resting=openingLength+Math.max(0,(now-readyTime)/1000);
     const pts=world.draw(run,model,model?now/1000:resting,playing,reduce,opening);

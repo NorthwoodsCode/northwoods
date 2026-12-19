@@ -8,6 +8,8 @@ The three original concept paintings are preserved at full resolution. The playa
 | [02 · Machinery](originals/02-machinery.png) | Frozen instant of the jump and seven selectable components |
 | [03 · Pack](originals/03-pack.png) | Howling wolf, distant pack and the lake where calls light up |
 
+The [environment and armor sources](materials/README.md) include the four material prompts and the conversion commands for the web assets.
+
 ## Production art and prompts
 
 These are the three additional images created for this prototype. Keep the warm amber optics, cold graphite armor, rim lighting and blue-green atmosphere consistent between chapters. The four views are a visual reference for modeling. They are not a dimensioned blueprint.

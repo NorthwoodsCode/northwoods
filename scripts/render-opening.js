@@ -9,7 +9,9 @@ import {northwoodsServer} from '../server.js';
 import {openingLength} from '../site/lib/motion.js';
 
 const fps=24,frames=Math.ceil(fps*openingLength);
-const dir=mkdtempSync(join(tmpdir(),'timber-'));
+const resume=process.argv[2];
+const dir=resume||mkdtempSync(join(tmpdir(),'timber-'));
+if(resume&&!existsSync(join(dir,'audio.pcm')))throw Error('Expected the temporary folder of a previous render');
 const executablePath=process.env.CHROME_PATH||(existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined);
 console.log('Rendering frames in',dir);
 const server=northwoodsServer();server.unref();
@@ -26,7 +28,7 @@ try{
     const {soundscape}=await import('./lib/sound.js');
     const w=innerWidth,h=innerHeight,host=document.getElementById('world');
     const air=document.getElementById('air'),atmosphere=createAir(air),run=startRun();
-    const world=createWorld(host,{offline:true});
+    const world=await createWorld(host,{offline:true});
     if(host.dataset.renderer!=='webgl')throw Error('Video export needs WebGL 2');
     const flat=document.createElement('canvas');flat.width=w;flat.height=h;
     const ctx=flat.getContext('2d');
@@ -58,8 +60,9 @@ try{
     for(let n=0;n<bytes.length;n+=24576)result+=btoa(String.fromCharCode(...bytes.subarray(n,n+24576)));
     return result;
   },{fps,frames});
-  writeFileSync(join(dir,'audio.pcm'),Buffer.from(pcm,'base64'));
+  if(!resume)writeFileSync(join(dir,'audio.pcm'),Buffer.from(pcm,'base64'));
   for(let i=0;i<frames;i++){
+    if(resume&&existsSync(join(dir,i+'.jpg')))continue;
     const data=await page.evaluate(n=>window.renderFrame(n),i);
     writeFileSync(join(dir,i+'.jpg'),Buffer.from(data,'base64'));
     if(i%fps===0)console.log(i,'/',frames);

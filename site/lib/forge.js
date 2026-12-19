@@ -1,3 +1,4 @@
+import {environment} from './wilderness.js';
 import * as T from '../vendor/three.module.min.js';
 
 // Mesh construction stays in the local frame of each joint. Hundreds of screws,
@@ -7,7 +8,7 @@ const unit=V(0,1,0);
 export const iron=0x253043, carbon=0x0b111b, steel=0x51647b, silver=0x94a7b7,
   copper=0xad582f, brass=0xdd9654, amber=0xff9b24, white=0xffeb9c;
 
-function finish(){
+function finish(lite){
   // A tile of two independent noise channels for the direction of machining
   // and the much coarser dusting of ice. Generated once, sampled in part space.
   let seed=3791;
@@ -18,7 +19,8 @@ function finish(){
   texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
   texture.generateMipmaps=true;texture.needsUpdate=true;
   return new T.ShaderMaterial({
-    uniforms:{grain:{value:texture},power:{value:12}},
+    defines:lite?{LITE:1}:{},
+    uniforms:{grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},signal:{value:new T.Vector2(0,-100)}},
     vertexShader:`
       attribute vec3 alloy;
       attribute float lamp;
@@ -31,53 +33,93 @@ function finish(){
         circuit=lamp;
         vec4 p=modelMatrix*vec4(position,1.);
         world=p.xyz;
-        gl_Position=projectionMatrix*viewMatrix*p;
+        gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
       }`,
     fragmentShader:`
-      uniform sampler2D grain;
+      ${environment}
+      uniform sampler2D grain,metal;
+      uniform vec2 signal;
       uniform float power;
       varying vec3 normalW, world, local, tint;
       varying float circuit;
       void main(){
+        // Blend a second projection into steep facets to avoid stretching
+        // the material into long streaks along the brow and upper spine.
         vec2 uv=local.xy+vec2(.53,-.88)*local.z;
-        vec3 dust=texture2D(grain,uv*1.4).xyz;
-        float cut=texture2D(grain,uv*vec2(.085,3.7)).r;
-        float wear=texture2D(grain,uv*.23).g;
-        vec3 N=normalize(normalW+ .129*(dust-.5)+vec3(.024,.053,.03)*(cut-.5));
+        vec2 crossGrain=local.xz+vec2(-.55,.23)*local.y;
+        #ifdef LITE
+        vec3 N=normalize(normalW);
         vec3 V=normalize(cameraPosition-world);
         vec3 R=reflect(-V,N);
-        float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
-        float sky=smoothstep(-.24,.65,N.y);
-        float polish=.78+cut*.29;
-        float lit=max(0.,dot(N,vec3(-.46,.7,-.55)));
+        float grazing=1.-clamp(dot(N,V),0.,1.);
+        float grainY=texture2D(metal,crossGrain*1.3).r;
+        float scrape=grainY-.31;
+        float sky=smoothstep(-.27,.78,N.y);
+        vec3 env=vec3(.52,.74,1.)*(.12+.37*sky+grazing*grazing*.62);
+        float key=max(0.,dot(R,vec3(.48,.69,-.53)));
+        key*=key;key*=key;key*=key;key*=key;
+        vec3 col=tint*(.46+sky*.53+scrape)+env*(.076+tint*.25+key*1.44+grazing*grazing*sky);
+        #else
+        vec3 dust=texture2D(grain,uv*1.7).xyz;
+        float grainY=mix(texture2D(metal,uv*vec2(.91,1.48)).r,
+          texture2D(metal,crossGrain*1.72).r,.55);
+        float chips=texture2D(metal,uv*.29).g;
+        dust=mix(dust,texture2D(grain,crossGrain*1.12).xyz,.54);
+        float wear=texture2D(grain,crossGrain*.39).g;
+        float roughness=clamp(.45+.48*(.31-grainY)+.26*(wear-.5),.12,.65);
+        vec3 N=normalize(normalW+.23*(dust-.5)+vec3(.17,.24,.13)*(grainY-.3));
+        vec3 V=normalize(cameraPosition-world);
+        vec3 R=reflect(-V,N);
+        float grazing=1.-clamp(dot(N,V),0.,1.);
+        float rim=grazing*grazing;
+        float sky=smoothstep(-.27,.78,N.y);
         float bright=max(tint.r,max(tint.g,tint.b));
-        float shine=(.29+bright*.78)*polish;
-        // Soft boxes reflected across curved chamfers, a cool sky and the warm
-        // band of reflected light at the level of the ice.
-        vec3 env=mix(vec3(.045,.072,.1),vec3(.16,.29,.4),smoothstep(-.2,.5,R.y));
-        env+=vec3(.68,.87,1.)*pow(max(0.,dot(R,normalize(vec3(.47,.89,.13)))),29.);
-        env+=vec3(.79,.94,1.)*pow(max(0.,dot(R,normalize(vec3(-.6,.72,-.4)))),24.);
-        env+=vec3(.89,.57,.31)*pow(max(0.,dot(R,normalize(vec3(.75,.25,-.6)))),37.);
-        env+=vec3(.5,.75,.88)*pow(1.-abs(R.y-.06)*.90,18.)*.44;
-        vec3 col=tint*(.16+.39*sky+.37*lit)*polish;
-        col+=env*shine*(mix(vec3(.75),tint,.55)+rim*.48);
-        col+=vec3(.43,.77,1.)*rim*(.26+.72*sky);
-        float frost=smoothstep(.57,.819,wear*.41+dust.r*.59)*smoothstep(.38,.9,N.y);
-        col=mix(col,vec3(.79,.9,1.),frost*.88);
-        col*=.74+.37*wear;
-        col*=.63+.37*smoothstep(.02,.54,world.y);
+        float shine=(.13+bright*.84)*(.78+grainY*.72);
+        vec3 env=mountains(vec3(R.x,abs(R.y),R.z),roughness*14.);
+        env*=mix(.57,.97,smoothstep(-.32,.02,R.y));
+        // A cold rim from high behind the animal catches the leading edges
+        // of the vanes. A warm reflection sweeps across each passing joint.
+        vec3 moon=normalize(vec3(.48,.69,-.56));
+        vec3 silver=vec3(.75,.88,1.);
+        env+=silver*pow(max(0.,dot(R,moon)),mix(118.,13.,roughness))*1.95;
+        env+=silver*pow(max(0.,dot(R,normalize(vec3(-.48,.72,.5)))),32.)*.76;
+        env+=vec3(.87,.58,.38)*pow(max(0.,dot(R,normalize(vec3(.89,.24,.36)))),57.)*.78;
+        vec3 light=vec3(signal.x,1.45,signal.y)-world;
+        light.x+=light.x>0.?-1.3:1.3;
+        env+=vec3(1.,.46,.11)*pow(max(0.,dot(R,normalize(light))),6.)*6./(1.+dot(light,light));
+        float scrape=clamp((chips-.293)*2.9+.28*(wear-.45),-.35,.86);
+        vec3 col=tint*(.17+.53*sky+.39*max(dot(N,moon),0.))*(.79+scrape);
+        col+=env*shine*(mix(vec3(.83),tint,.46)+rim*.75);
+        col+=silver*rim*(.046+.48*sky)*(.82+scrape);
+        float frost=smoothstep(.49,.79,wear*.53+dust.r*.47)*smoothstep(.3,.89,N.y);
+        col=mix(col,vec3(.78,.89,1.),frost*(.63+scrape));
+        col+=silver*(.22+wear*.4)*pow(grazing,4.)*(.34+sky);
+        col*=.56+.44*smoothstep(.01,.49,world.y);
+        #endif
         if(circuit>0.){
           float on=smoothstep(circuit,circuit+.19,power);
-          col=mix(tint*.095,tint*vec3(1.35,1.09,1.12),on);
+          // Preserve brushed micro-scratches and reflected light on the
+          // clear covers even after the underlying lamps have ignited.
+          vec3 glow=tint*vec3(1.23,.98,.83)*(.72+grainY+.21*scrape);
+          if(abs(circuit-.14)<.001){
+            vec2 iris=local.xy/.084;
+            float r=length(iris);
+            float theta=atan(iris.y,iris.x);
+            float fibers=texture2D(grain,vec2(theta*.53,r*.025)).x;
+            float ring=exp(-abs(r-.61)*13.);
+            float lit=(.51+.83*fibers+.77*ring)*(1.-smoothstep(.71,1.,r));
+            glow=vec3(1.,.39,.071)*lit+env*.23;
+          }
+          col=mix(tint*.095,glow,on)+env*.15;
         }
         gl_FragColor=vec4(col,1.);
       }`
   });
 }
 
-export function forge(detail){
-  const material=finish(), batches=new Map(), shapes=new Map();
-  const steps=detail?16:8;
+export function forge(detail,lite){
+  const material=finish(lite), batches=new Map(), shapes=new Map();
+  const steps=detail&&!lite?16:8;
   function joint(parent,name,x=0,y=0,z=0){
     const pivot=new T.Group();
     pivot.name=name;pivot.position.set(x,y,z);parent.add(pivot);
@@ -111,13 +153,13 @@ export function forge(detail){
     add(node,g,color,a.addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(unit,d.normalize()),V(r,length,r),delay);
   }
   function rim(node,color,p,r,width,delay=0,arc=Math.PI*2,angle=0){
-    const n=Math.max(6,Math.ceil((detail?48:16)*arc/(Math.PI*2)));
-    const g=shape('rim'+width/r+':'+arc,()=>new T.TorusGeometry(1,width/r,detail?6:4,n,arc));
+    const n=Math.max(6,Math.ceil((detail&&!lite?48:16)*arc/(Math.PI*2)));
+    const g=shape('rim'+width/r+':'+arc,()=>new T.TorusGeometry(1,width/r,detail&&!lite?6:4,n,arc));
     add(node,g,color,V(...p),new T.Quaternion().setFromAxisAngle(V(0,0,1),angle),V(r,r,r),delay);
   }
   function cable(node,color,path,r,delay=0){
     const curve=new T.CatmullRomCurve3(path.map(p=>V(...p)));
-    const g=new T.TubeGeometry(curve,detail?12:4,r,detail?6:4,false);
+    const g=new T.TubeGeometry(curve,detail&&!lite?12:5,r,detail&&!lite?6:4,false);
     add(node,g,color,V(),new T.Quaternion(),V(1,1,1),delay);
   }
   // Rings run from -X to +X. Each defines height, two radii and optional Z.
@@ -148,9 +190,9 @@ export function forge(detail){
     const z=x.clone().cross(V(...out)).normalize(),y=z.clone().cross(x);
     const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
     const g=shape('quill',()=>profile([
-      [0,0,.035,.012],[.17,.28,.29,.36],[.48,.49,.69,.736],
-      [.74,.34,.97,1],[.96,0,.79,.77],[1,-.2,.44,.55]
-    ],detail?8:6,true));
+      [0,0,.035,.012],[.17,.33,.16,.23],[.48,.54,.41,.645],
+      [.74,.42,.67,1],[.96,0,.57,.77],[1,-.2,.39,.55]
+    ],detail&&!lite?8:6,true));
     add(node,g,color,V(...tip),q,V(length,depth,width),delay);
   }
   function assemble(){
@@ -163,7 +205,7 @@ export function forge(detail){
       const part=new T.Mesh(geo,material);part.name=node.name+' shell';node.add(part);
     }
     batches.clear();shapes.clear();
-    return material.uniforms.power;
+    return material.uniforms;
   }
   return {joint,hull,tube,rim,cable,bulb,blade,assemble};
 }

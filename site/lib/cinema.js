@@ -3,7 +3,7 @@ import {ease,mix,openingLength} from './motion.js';
 import {clamp} from './mechanics.js';
 
 const V=T.Vector3;
-const eye=new V(),target=new V(),from=new V();
+const eye=new V(),target=new V(),from=new V(),aim=new V();
 
 // A continuous move on the wolf's left side. Aim in rig coordinates so the
 // lens follows the eye through the first breath, independent of viewport size.
@@ -33,6 +33,19 @@ export function openingShot(rig,camera,t=openingLength){
   camera.fov=31+9*reveal+4*rise+2*track;
   camera.position.copy(from);camera.lookAt(target);
   return target;
+}
+
+// Limit parallax while steering. A wide sweep can put the next beacon on
+// the wrong side of the runner at the far end of a straightaway.
+export function chaseShot(camera,focus,run,q,bank,reduce){
+  const a=camera.aspect,narrow=a<.74,x=run.position*3.1;
+  const angle=bank*(a<1?.72:1.4);
+  const distance=narrow?7.4-1.9*bank:4.8-.93*bank;
+  const drift=reduce?0:.31*Math.sin(run.time*.92)*(1-Math.abs(run.position));
+  const trail=x+(drift-x*(narrow?.23:.34))*(1-bank)+Math.sin(angle)*distance;
+  camera.fov=mix(camera.fov,narrow?67:52,q);
+  camera.position.lerp(from.set(trail,2.26-.86*bank,Math.cos(angle)*distance),q);
+  camera.lookAt(focus.lerp(aim.set(x*(.73+.27*bank),1.45-.06*bank,-3.75*(1-bank)),q));
 }
 
 export function createEffects(){
@@ -123,4 +136,66 @@ export function createEffects(){
     ctx.restore();
   }
   return {emit,overlay};
+}
+// The contact patch drifts back with the ice. Each clump of snow keeps the
+// lateral position where it was kicked up, even if the runner changes lane.
+export function pawSpray(route,wolf){
+  const count=480;
+  const geometry=new T.BufferGeometry();
+  const position=new T.BufferAttribute(new Float32Array(count*3),3);
+  const strength=new T.BufferAttribute(new Float32Array(count),1);
+  geometry.setAttribute('position',position);geometry.setAttribute('strength',strength);
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{height:{value:1}},
+    vertexShader:`
+      attribute float strength;
+      uniform float height;
+      varying float intensity;
+      void main(){
+        intensity=strength;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*p;
+        gl_PointSize=clamp(height*.015/max(.25,-p.z),1.,12.);
+      }`,
+    fragmentShader:`
+      varying float intensity;
+      void main(){
+        float d=length(gl_PointCoord-.5);
+        gl_FragColor=vec4(.67,.86,1.,intensity*(1.-smoothstep(.05,.49,d)));
+      }`
+  });
+  const snow=new T.Points(geometry,material);
+  snow.frustumCulled=false;route.add(snow);
+  const grains=Array.from({length:count},(_,i)=>({
+    origin:new V(),born:-1,dx:Math.sin(i*9.62)*2.4,dy:.62+1.83*Math.cos(i*5)**2,dz:Math.cos(i*3.1)*1.8
+  }));
+  const planted=new Set();
+  let cursor=0;
+  return (time,height,reduce)=>{
+    material.uniforms.height.value=height;
+    snow.visible=time>0&&!reduce;
+    if(!snow.visible){
+      planted.clear();for(const g of grains)g.born=-1;
+      return;
+    }
+    for(const leg of wolf.limbs){
+      if(!leg.planted){planted.delete(leg);continue;}
+      if(planted.has(leg))continue;
+      planted.add(leg);
+      for(let i=0;i<58;i++){
+        const grain=grains[cursor++%count];
+        leg.foot.getWorldPosition(grain.origin);
+        grain.born=time;
+      }
+    }
+    grains.forEach(({born,origin,dx,dy,dz},i)=>{
+      const age=time-born;
+      const y=.024+dy*age-4.905*age*age;
+      const live=age>=0&&y>0;
+      strength.setX(i,live?.82*(1-age*1.8):0);
+      if(live)position.setXYZ(i,origin.x+age*dx,y,origin.z+age*(10+dz));
+    });
+    position.needsUpdate=strength.needsUpdate=true;
+  };
 }

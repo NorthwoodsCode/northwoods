@@ -13,6 +13,9 @@ const errors=[];
 const pagesURL=url+'northwoods/';
 async function visit(options={},path=url,staticOnly=false,context=null) {
   const page=context?await context.newPage():await browser.newPage(options);
+  page.on('console',message=>{
+    if(message.type()==='error'&&message.text().includes('THREE.WebGLProgram'))errors.push(message.text());
+  });
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',resp=>{if(resp.status()>=400)errors.push(resp.url());});
   // Serve the site at the Pages project path with no live relay or root assets.
@@ -69,7 +72,10 @@ try {
   await page.keyboard.press('p');
   await page.mouse.up();
   await page.waitForSelector('#world[data-renderer]');
-  console.log('3D renderer',await page.getAttribute('#world','data-renderer'));
+  assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
+  const loaded=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>entry.name.split('/').pop()));
+  for(const texture of ['fir','alloy','horizon','lake'])assert.ok(loaded.includes(texture+'.webp'));
+  console.log('WebGL and all four landscape and armor maps loaded');
   await page.waitForSelector('body.opening');
   await page.waitForSelector('#filmPause[aria-label="Resume awakening"]');
   const progress=await page.getAttribute('#filmProgress','style');
@@ -141,6 +147,20 @@ try {
   await alt.click('#race');await sleep(420);await alt.click('#pause');
   await alt.close();
   console.log('Mobile controls, reduced motion, software 3D passed');
+
+  // The scene menu must stay usable when the final texture is late, and
+  // resolving that request should still start the requested awakening.
+  const slow=await browser.newPage();
+  let release;
+  const delayed=new Promise(resolve=>{release=resolve;});
+  await slow.route('**/assets/lake.webp',async route=>{await delayed;await route.continue();});
+  await slow.goto(url+'#awakening',{waitUntil:'domcontentloaded'});
+  await at(slow,'run');
+  assert.equal(await slow.textContent('#race'),'Loading…');
+  release();
+  await slow.waitForSelector('body.opening');
+  await slow.close();
+  console.log('Awakening starts after a delayed texture arrives');
   const context=await browser.newContext({reducedMotion:'reduce'});
   const staticPage=await visit({},pagesURL,true,context);
   await go(staticPage,'run');

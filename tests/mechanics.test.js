@@ -85,3 +85,42 @@ test('the opening lifts the shoulders first, keeps paws planted and frames the n
     assert.ok(wolf.head.getWorldPosition(new Vector3()).y>1.35);
   }
 });
+test('each paw bears weight without sliding during a straight gallop',async()=>{
+  const {bodyScale,gallopRate}=await import('../site/lib/motion.js');
+  const {Vector3}=await import('../site/vendor/three.module.min.js');
+  const wolf=createWolf(),p=new Vector3();
+  const previous=new Map(),counts=[0,0,0,0];
+  for(let i=0;i<240;i++){
+    const t=i*Math.PI/600;
+    wolf.pose(t,1);wolf.root.updateMatrixWorld();
+    wolf.limbs.forEach((leg,j)=>{
+      leg.foot.getWorldPosition(p);
+      assert.ok(p.y>=.111-1e-6);
+      if(!leg.planted){previous.delete(leg);return;}
+      counts[j]++;
+      assert.ok(Math.abs(p.y-.111)<1e-6);
+      const x=p.x*bodyScale+10*t/gallopRate;
+      if(previous.has(leg))assert.ok(Math.abs(previous.get(leg)-x)<1e-6);
+      previous.set(leg,x);
+    });
+  }
+  for(const count of counts)assert.ok(count>=46&&count<=50);
+});
+test('camera parallax keeps left and right targets on the correct side of the runner',async()=>{
+  const {chaseShot}=await import('../site/lib/cinema.js');
+  const {PerspectiveCamera,Vector3}=await import('../site/vendor/three.module.min.js');
+  for(const aspect of [.462,1,1.78]){
+    const camera=new PerspectiveCamera(48,aspect,.023,150);
+    for(const position of [-1,0,1])for(const [i,lane] of lanes.entries()){
+      if(lane===position)continue;
+      for(let distance=1;distance<=23.5;distance+=.5){
+        const time=gateAt(i)-distance/10;
+        chaseShot(camera,new Vector3(),{position,time},1,0,false);
+        camera.updateProjectionMatrix();camera.updateMatrixWorld();
+        const runner=new Vector3(position*3.1,1,0).project(camera);
+        const beam=new Vector3(lane*3.1,1.49,-distance).project(camera);
+        assert.equal(Math.sign(beam.x-runner.x),Math.sign(lane-position));
+      }
+    }
+  }
+});

@@ -60,13 +60,18 @@ h1{font-size:min(8.3vw,16vh);line-height:1.04;letter-spacing:.016em;margin:7px 0
 .hold:hover .dial,.charging .dial{background:#ffbd6a28;box-shadow:0 0 34px #ffb35c33}
 #wakeStatus{position:absolute;top:calc(100% + 16px);text-shadow:0 2px 4px black}
 #run{touch-action:none}
-#runHUD{position:absolute;left:50%;top:calc(var(--head) + 1.5vh);transform:translateX(-50%);width:min(88%,380px);padding:12px 18px;background:#030d18bb;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:600}
-.track{height:3px;background:var(--line);margin:7px 0}
+#runHUD{position:absolute;left:50%;top:calc(var(--head) + 1.5vh);transform:translateX(-50%);width:min(88%,380px);padding:8px 17px;background:linear-gradient(90deg,transparent,#0614269c 14%,#0614269c 86%,transparent);text-shadow:0 1px 4px #000;font-size:13px;font-weight:600}
+.track{height:2px;background:var(--line);margin:5px 0}
 .track i{display:block;height:100%;background:var(--gold);width:0}
 #score,#target{color:var(--gold)}
 #steer{display:flex;gap:12px;position:absolute;bottom:calc(var(--foot) + 16px);left:50%;transform:translateX(-50%)}
-#steer button{width:64px;height:46px;border-radius:8px;background:#031021ab;border:1px solid var(--line);font-size:21px}
-#steer .active{color:var(--gold);border-color:var(--gold)}
+#steer button{width:56px;height:46px;border-radius:24px;background:#03102170;border:1px solid var(--line);font-size:21px}
+#steer .active{color:var(--gold);border-color:var(--gold);background:#28160694}
+@media(min-width:950px) and (min-height:600px){
+  #runHUD{top:calc(var(--head) + 6px);width:320px}
+  #steer{left:auto;right:var(--edge);transform:none;bottom:calc(var(--foot) + 3vh)}
+}
+#pause{padding:4px 0 4px 12px}
 .plate{position:absolute;left:var(--edge);bottom:calc(var(--foot) + 4vh);width:min(400px,90%);background:linear-gradient(145deg,#0d2031ee,#04101ddd);backdrop-filter:blur(18px);padding:27px;border:1px solid var(--line);border-radius:15px}
 .plate h2,.dock h2,dialog h2{margin:7px 0 10px}
 .plate h2{font-size:46px}

@@ -74,6 +74,10 @@ export function soundscape(offline=null) {
     awaken(from,to){if(enabled)for(const [time,play] of cues)if(from<time&&time<=to)play();},
     pulse(){note(98,46,1,.9);note(630,80,.18,.2,'triangle');},
     chime(ok){note(ok?523:93,ok?800:65,.55,.35,'triangle');},
+    paw(side){
+      hiss(2270,.094,.14,side*.29);
+      note(81,39,.126,.19,'sine',side*.29,.005);
+    },
     crack(){
       note(184,38,.89,.52,'triangle');
       note(825,123,.19,.17,'sawtooth',-.75);

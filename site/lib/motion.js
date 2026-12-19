@@ -7,6 +7,8 @@ export const ease=(a,b,t)=>{
   return u*u*(3-2*u);
 };
 const {sin,cos,acos,PI}=Math;
+export const gallopRate=1.42,bodyScale=.74;
+const strideLength=10*(PI/5)/(gallopRate*bodyScale);
 const radians=x=>acos(clamp(x,-1,1));
 
 // The paw is the origin of the last link. Solve in the plane of the leg so
@@ -33,9 +35,9 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
   const nod=ease(5.58,6.14,k)*(1-ease(6.28,6.99,k));
   const breath=sin(t*2.03);
   const stride=t*10;
-  const tilt=Math.asin(.864*(fore-rear)/1.614)+.097*sin(stride)*speed-.16*jump;
+  const tilt=Math.asin(.864*(fore-rear)/1.614)-.069*cos(stride+.32)*speed-.16*jump;
   const high=.56+.864*(fore+rear)*.5;
-  body.position.y=high+.011*breath+(.036-.061*cos(2*stride))*speed+jump*.69;
+  body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69;
   body.rotation.z=tilt;
   neck.rotation.z=-.789*(1-lift)-tilt*.64+.055*sin(t*2.03)-.29*speed+.18*nod;
   neck.rotation.y=scan*.184;
@@ -44,7 +46,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
     +lift*.098-.33*speed+.32*nod-.072*sin(stride)*speed;
   head.rotation.y=scan*.748+shake*.36*sin(k*20)+.026*sin(t*1.19);
   head.rotation.x=scan*.075+shake*.34*sin(k*20+.6);
-  jaw.rotation.z=-.022-.018*breath-.18*nod-.085*speed-.07*lift*(1-fore);
+  jaw.rotation.z=-.022-.018*breath-.119*nod-.066*speed-.035*lift*(1-fore);
   power.value=slow?k:12;
   for(const {iris,s} of eyes){
     const dilation=ease(.13,.74,k)-.27*ease(.73,1.22,k);
@@ -61,9 +63,10 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
   }
   for(const [i,p] of tail.entries()){
     const raised=ease(3.08+i*.087,5+i*.093,k);
-    const angle=i===0?.656-.46*speed-.59*jump:i===4?-.18:i===5?-.20:-.037;
+    const angle=i===0?.656-.251*speed-.59*jump:i===4?-.18:i===5?-.20:-.037;
     p.rotation.z=mix(i===0?.32:i===2?-.26:0,angle,raised)+.036*sin(t*3-i*.74);
-    p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.084*shake;
+    p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.084*shake
+      +speed*(.068*sin(stride-i*.37)+.036);
   }
   for(const [i,{plate,bow}] of plates.entries()){
     const phase=k-(2.6-i*.215);
@@ -81,10 +84,21 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null){
     const step=ease((front?2.67:3.46)+s*.21,(front?3.96:4.47)+s*.21,k);
     const rest=front?1.198+s*.035:-.552+s*.042;
     const stance=front?.809+.081*s:-.997+.087*s;
-    const pawX=mix(rest,stance,step)+speed*.77*sin(phase);
-    const pawY=.111+.086*sin(PI*step)+speed*(.18+.29*Math.max(0,cos(phase))+.27*sin(phase)**2);
-    const ankle=mix(front?1.49:1.19,front?.095:.413,step)+speed*(.61*sin(phase)-.38*cos(phase));
-    plant(leg,hipX,hipY,tilt,pawX,pawY,ankle,-.34*speed*Math.max(0,cos(phase)));
+    // Travel is 10 m/s. In the contact window the planted pad must recede
+    // by exactly the distance the ice travels under the scaled torso.
+    const cycle=(phase/(2*PI)+.10)%1;
+    const swing=clamp((cycle-.20)/.8,0,1);
+    leg.planted=speed>.65&&jump===0&&cycle<.20;
+    const curl=sin(PI*swing);
+    // Match both position and velocity when the paw leaves or meets the ice.
+    const reach=cycle<.20?.10-cycle:
+      -.10*cos(PI*swing)-.8*swing*(1-swing)*(1-2*swing);
+    const strideX=strideLength*reach;
+    const pawX=mix(mix(rest,stance,step),local.x+strideX,speed);
+    const pawY=.111+.086*sin(PI*step)+speed*curl*(.25+.38*curl);
+    const ankle=mix(mix(front?1.49:1.19,front?.095:.413,step),
+      .59*strideX+(front?-.67:.59)*curl,speed);
+    plant(leg,hipX,hipY,tilt,pawX,pawY,ankle,-.93*speed*curl*curl);
     if(jump){
       // Extend the forepaws and trail the hocks in flight.
       leg.upper.rotation.z=mix(leg.upper.rotation.z,front?1.04:-1.06,jump);

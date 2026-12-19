@@ -3,7 +3,7 @@ import {duration,gateAt,lanes} from './mechanics.js';
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
-export function createSoftwareView(canvas,root) {
+export function createSoftwareView(canvas,root,maps) {
   const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
   const v=new Vector3(), meshes=[];
   let w,h;
@@ -23,16 +23,26 @@ export function createSoftwareView(canvas,root) {
     v.set(x,y,z).applyMatrix4(vp);
     return [(v.x+1)*w/2,(1-v.y)*h/2];
   }
-  function ground(run) {
-    const horizon=h*.41;
-    const grad=ctx.createLinearGradient(0,horizon,0,h);
-    grad.addColorStop(0,'#69889e');grad.addColorStop(1,'#081420');
-    ctx.fillStyle=grad;ctx.fillRect(0,horizon,w,h);
-    if(!run.time)return;
-    ctx.strokeStyle='#baf2ff66';ctx.lineWidth=1;
-    for(const x of [-4.65,-1.55,1.55,4.65]){
-      ctx.beginPath();ctx.moveTo(...point(x,0,-70));ctx.lineTo(...point(x,0,3));ctx.stroke();
+  function ground(run,camera) {
+    const {horizon:sky,lake,fir}=maps;
+    const horizon=Math.max(h*.14,Math.min(h*.75,h*(.5-camera.matrixWorld.elements[9]*.5/Math.tan(camera.fov*Math.PI/360))));
+    const width=Math.max(w,horizon*3.1),height=width*sky.image.height/sky.image.width;
+    ctx.drawImage(sky.image,(w-width)*.5,horizon-height*.83,width,height);
+    ctx.save();ctx.translate(0,horizon);ctx.scale(1,-1);
+    ctx.drawImage(sky.image,(w-width)*.5,-h*.88,width,h*1.05);
+    ctx.restore();
+    ctx.globalAlpha=.73;
+    ctx.drawImage(lake.image,0,horizon,w,h-horizon);
+    ctx.globalAlpha=1;
+    for(let i=25;i>=0;i--)for(const side of [-1,1]) {
+      const depth=1/(1.9+2.9*i-run.time*10%2.9+1.45);
+      const x=w*.5+side*6*h*depth;
+      const y=horizon+h*1.8*depth;
+      const length=h*depth*(4+Math.sin(i+Math.floor(run.time*10/2.9)));
+      ctx.drawImage(fir.image,x-length*.29,y-length,length*.58,length);
     }
+    if(!run.time)return;
+    ctx.strokeStyle='#82cde8';ctx.lineWidth=1;
     const t=run.time-duration+1.45;
     if(t>0){
       const z=(t-1)*10;
@@ -41,20 +51,19 @@ export function createSoftwareView(canvas,root) {
       for(let i=22;i>=-22;i--)ctx.lineTo(...point(i*.35,0,z-4.5*t+.18*Math.sin(i*4)));
       ctx.closePath();ctx.fillStyle='#041828';ctx.fill();ctx.stroke();
     }
-    for(let i=50;i>=0;i--)for(const side of [-1,1]) {
-      const z=-1.4*i+(run.time*10%1.4);
-      const [x,y]=point(side*6.5,0,z);
-      const length=y-point(side*6.5,4+Math.sin(i+Math.floor(run.time*10/1.4)),z)[1];
-      ctx.fillStyle='#142f42';
-      ctx.beginPath();ctx.moveTo(x-length*.22,y);ctx.lineTo(x,y-length);ctx.lineTo(x+length*.22,y);ctx.fill();
-    }
     for(let i=lanes.length-1;i>=run.visited;i--){
       const z=(run.time-gateAt(i))*10;
-      if(z < -70)continue;
-      const [x,y]=point(lanes[i]*3.1,1.22,z);
-      const r=Math.abs(point(lanes[i]*3.1+1.38,1.22,z)[0]-x);
-      ctx.strokeStyle='#ffc175';ctx.lineWidth=Math.max(1,r*.07);
-      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+      if(z < -50)continue;
+      for(const side of [-1,1]){
+        const x=lanes[i]*3.1+side*1.3;
+        const base=point(x,0,z),tip=point(x,1.8,z);
+        const radius=Math.max(2,Math.abs(tip[1]-base[1])*.088);
+        ctx.strokeStyle='#324457';ctx.lineWidth=radius;
+        ctx.beginPath();ctx.moveTo(...base);ctx.lineTo(...tip);ctx.stroke();
+        ctx.strokeStyle='#ffdd99';ctx.shadowBlur=radius*3;ctx.shadowColor='#ff8025';
+        ctx.beginPath();ctx.moveTo(...point(x,1.1,z));ctx.lineTo(...tip);ctx.stroke();
+        ctx.shadowBlur=0;
+      }
     }
   }
   return {
@@ -64,7 +73,7 @@ export function createSoftwareView(canvas,root) {
     },
     draw(camera,run,inspection) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      if(!inspection)ground(run);
+      if(!inspection)ground(run,camera);
       const faces=[];
       for(const {m,colors,vertices:p} of meshes){
         mat.multiplyMatrices(vp,m.matrixWorld);
