@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {lake,mountain,city,blocks} from '../site/lib/region.js';
 import {graphics} from '../site/lib/quality.js';
 import {woodsLight} from '../site/lib/moonlight.js';
 import {roamPose} from '../site/lib/valley.js';
 import {createWolf} from '../site/lib/wolf.js';
 import {startExplore,action,advanceExplore,fireExplore,aimAt,ground,distance,den,prison,
-  prompt,destination,cameraArm,radius,progress,resumeExplore} from '../site/lib/roam.js';
+  prompt,destination,cameraArm,radius,progress,resumeExplore,streamValley} from '../site/lib/roam.js';
 
 test('Auto protects stationary detail and holds a stable 30 FPS tier',()=>{
   for(const software of [false,true]){
@@ -85,7 +86,7 @@ test('ice carries more momentum than snow and stamina recovers when resting',()=
 
 test('substeps stop Timber, camera and projectiles at solid objects and allow jumping low rocks',()=>{
   const s=startExplore();
-  s.z=0;s.solids=[{x:0,z:-3,r:.75,h:3,y:0}];
+  s.z=0;streamValley(s);s.solids=[{x:0,z:-3,r:.75,h:3,y:0}];
   advanceExplore(s,{forward:1,sprint:true},1);
   assert.ok(s.z>-1.64);
   assert.ok(aimAt(s).z>=-2.26);
@@ -164,4 +165,67 @@ test('a laser restores the station and tracers remove a crystal',()=>{
     if(index===1)assert.ok(s.z>target.z+1);
     else assert.ok(s.z<target.z);
   }
+});
+
+test('one square kilometre streams a bounded, repeatable set of forest tiles',()=>{
+  const s=startExplore(),first=s.tiles;
+  assert.equal(radius*2,1000);
+  assert.equal(first.size,25);
+  const saved=JSON.stringify([...first.values()]);
+  s.x=21;streamValley(s);
+  assert.equal([...first].filter(([id,tile])=>s.tiles.get(id)===tile).length,20);
+  for(const side of [-1,1]){
+    s.z=side*(radius-2);s.x=side*(radius-2);streamValley(s);
+    assert.equal(s.tiles.size,25);
+    assert.ok(s.props.every(p=>distance(p,s)<140&&s.solids.includes(p)));
+    const back=resumeExplore(progress(s));
+    assert.deepEqual(back.props,s.props);
+    advanceExplore(s,{right:side,forward:-side},2);
+    assert.ok(Math.max(Math.abs(s.x),Math.abs(s.z))<=radius);
+  }
+  s.x=0;s.z=22;streamValley(s);
+  assert.equal(JSON.stringify([...s.tiles.values()]),saved);
+  assert.notEqual(first.get('0,0'),s.tiles.get('0,0'));
+});
+
+test('all three Wausau destinations can be reached from the den with the rescue still open',()=>{
+  for(const point of [lake,mountain,city]){
+    const s=startExplore();
+    s.waypoint=point;
+    for(let j=0;j<900&&destination(s)===point;j++){
+      s.yaw=Math.atan2(point.x-s.x,s.z-point.z);
+      advanceExplore(s,{forward:1,sprint:true},.1);
+    }
+    assert.ok(distance(s,point)<5,point.name);
+    assert.ok(s.found.has(point.name));
+    assert.equal(destination(s),prison);
+    const restored=resumeExplore(JSON.parse(JSON.stringify(progress(s))));
+    assert.ok(restored.found.has(point.name));
+    assert.equal(destination(restored),prison);
+    assert.deepEqual(restored.props,s.props);
+  }
+});
+
+test('the square and summit use different elevations, with solid walls and an unobstructed arrival',()=>{
+  assert.equal(ground(lake.x,lake.z),0);
+  assert.ok(ground(mountain.x,mountain.z)>ground(city.x,city.z)+60);
+  const s=startExplore(),b=blocks.find(b=>b.high);
+  s.x=b.x;s.z=b.z+b.d+3;streamValley(s);
+  const hit=aimAt(s);
+  assert.ok(Math.abs(hit.z-b.z-b.d)<.01);
+  advanceExplore(s,{forward:1},1);
+  assert.ok(s.z>=b.z+b.d+.62);
+  s.yaw=Math.PI;
+  assert.ok(cameraArm(s,6).length<s.z-b.z-b.d);
+});
+
+test('waypoints survive save and load, including legacy saves with no waypoint',()=>{
+  const s=startExplore();
+  s.waypoint=mountain;
+  const data=JSON.parse(JSON.stringify(progress(s)));
+  assert.equal(destination(resumeExplore(data)),mountain);
+  data.waypoint='Unknown';
+  assert.equal(destination(resumeExplore(data)),prison);
+  delete data.waypoint;
+  assert.equal(destination(resumeExplore(data)),prison);
 });

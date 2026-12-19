@@ -10,11 +10,13 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, explore a sn
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
-## Explore the valley
+## Explore Wausau, Wisconsin
 
-Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber starts near the den in a valley 152 metres across. You can stop, turn back, cross the lake or follow the frozen creek into the forest. Timber has more grip on snow, so leave room to stop on ice.
+Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Explore covers one square kilometre of fictional terrain inspired by Wausau, Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
 
-![Timber at the den looking across Mirror lake toward the lost wolf, on the High graphics preset](art/stills/explore.jpg)
+![Timber looking across Lake Wausau toward the lost wolf, with Rib Mountain and downtown on the horizon, on the High graphics preset](art/stills/explore.jpg)
+
+Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose any of eight places to track it. The arrow points toward your destination and the distance is in metres. **Howl** reveals the bearing on the ground. Pick your own way around rocks and buildings. Arriving or selecting **Clear waypoint** restores the rescue objective.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |
@@ -22,13 +24,14 @@ Select **Explore** on the title screen or [start Explore locally](http://127.0.0
 | Look around | Drag or use arrow keys | Right stick |
 | Walk or sprint | Hold C to walk or Shift to sprint | Tilt slightly to walk or press the left stick to sprint |
 | Jump or interact | Space or E | A or B |
-| Track the wolf or toggle vision | H or V | Left bumper or X |
+| Open map and select a place | M, Tab and Enter | Back, D-pad up/down and A |
+| Track a scent or toggle vision | H or V | Left bumper or X |
 | Fire or change weapon | Left click to fire, hold right click to aim, Q to switch | Right trigger or right bumper |
 | Photo mode or pause | F or Esc | Y or Start |
 
 To rescue the white wolf, use **Howl** to reveal a golden trail. Fire a fireball at the ice around the wolf when the reticle locks on. Approach and choose **Befriend wolf**, then lead the wolf back to the den and choose **Reunite pack**. You can keep exploring after the rescue. Try powering the signal station with a laser to mark targets on the map, then break the six crystals with tracer rounds.
 
-Explore saves your grounded position, companion and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+Explore saves your grounded position, waypoint, companion and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
 
 ### Phones and tablets
 
@@ -83,7 +86,7 @@ The title screen, cutaway and Pack chapter use interactive illustrations. Explor
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
 - [Landscape and metal textures](art/materials/README.md)
-- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js), [arcade simulation](site/lib/mechanics.js) and [Explore simulation](site/lib/roam.js)
+- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js), [arcade simulation](site/lib/mechanics.js), [Explore simulation](site/lib/roam.js), [terrain and locations](site/lib/region.js) and [Wausau scenery](site/lib/wausau.js)
 
 ## The crossing in 3D
 

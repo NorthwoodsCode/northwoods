@@ -95,13 +95,13 @@ function signals(route,maps){
   });
 }
 
-export function winterSky(maps,low,lighting,focus={value:0}){
+export function winterSky(maps,low,lighting,focus={value:0},skyField=environment){
   const wind=lighting.uniforms.weather;
   const sky=new T.Mesh(new T.SphereGeometry(123,low?24:48,low?12:24),new T.ShaderMaterial({
     uniforms:{horizon:{value:maps.horizon},focus,wind,...lighting.uniforms},side:T.BackSide,depthWrite:false,vertexShader:vertex,
     fragmentShader:`
       varying vec3 point;
-      ${environment}
+      ${skyField}
       ${moonlight}
       uniform sampler2D clouds;
       uniform float focus; uniform vec2 wind;

@@ -7,15 +7,16 @@ import * as T from '../vendor/three.module.min.js';
 export const moonlight=`
   uniform vec2 weather;
   uniform float course;
+  uniform bool exploring;
   uniform sampler2D canopy;
   uniform vec4 canopyBounds;
   const vec3 moonRay=normalize(vec3(.47,.314,-.87));
   vec2 coursePoint(vec3 p){return vec2(p.x,p.z-course);}
   float clearing(vec3 p){
     if(course<0.)return 1.;
-    vec2 land=coursePoint(p)-p.y*moonRay.xz/moonRay.y;
+    vec2 land=coursePoint(p)-(exploring?0.:p.y)*moonRay.xz/moonRay.y;
     float open=texture2D(canopy,(land+canopyBounds.xy)/canopyBounds.zw).r;
-    return mix(open,1.,smoothstep(6.,16.,p.y));
+    return exploring?open:mix(open,1.,smoothstep(6.,16.,p.y));
   }
   float northernLight(vec3 p){
     vec2 q=coursePoint(p);
@@ -72,16 +73,27 @@ function canopyMap(left,back,span,length){
 
 export function woodsLight(){
   const route=canopyMap(32,576,64,640),clouds=billows();
-  let valley;
+  let valley,lastProps;
   const uniforms={canopy:{value:route.texture},canopyBounds:{value:route.bounds},clouds:{value:clouds},
-    course:{value:-1},weather:{value:new T.Vector2(0,.5)}};
+    exploring:{value:false},course:{value:-1},weather:{value:new T.Vector2(0,.5)}};
   // The rig, terrain and mist all sample the active landscape's light map.
-  // Build the fixed valley once, independently of the moving arcade route.
-  function landscape(props){
-    if(props&&!valley){
-      valley=canopyMap(112,112,224,224);
-      for(const p of props)if(p.tree)valley.crown(p.x,p.y,p.z,p.h,p.h*.205);
+  // Reuse the texture and recenter its projected bounds as tiles change.
+  function landscape(props,x=0,z=0){
+    if(props&&(props!==lastProps||valley.bounds.x!==112-x||valley.bounds.y!==112-z)){
+      lastProps=props;
+      valley??=canopyMap(112,112,224,224);
+      valley.texture.image.data.fill(255);
+      valley.bounds.set(112-x,112-z,224,224);
+      for(const p of props){
+        if(!p.tree)continue;
+        const u=p.x-x,v=p.z-z;
+        // At this scale only the inner 53 metres of terrain use canopy
+        // shading. Include up-moon trees whose long shadows reach it.
+        if(u> -64&&v<64)valley.crown(u,0,v,p.h,p.h*.205);
+      }
+      valley.texture.needsUpdate=true;
     }
+    uniforms.exploring.value=!!props;
     const map=props?valley:route;
     uniforms.canopy.value=map.texture;uniforms.canopyBounds.value=map.bounds;
   }
@@ -94,7 +106,7 @@ export function woodsLight(){
 // stores transmittance so foreground surfaces retain contrast.
 export function mistVolume(renderer,screen,frame,lighting,quality){
   const volume=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
-  const uniforms={...lighting,depthView:{value:frame.depthTexture},steps:{value:0},
+  const uniforms={...lighting,depthView:{value:frame.depthTexture},steps:{value:0},farPlane:{value:150},
     eye:{value:new T.Vector3()},basis:{value:new T.Matrix3()},slope:{value:new T.Vector2()}};
   const pass=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -108,11 +120,11 @@ export function mistVolume(renderer,screen,frame,lighting,quality){
       uniform mat3 basis;
       uniform vec2 slope;
       uniform sampler2D depthView,clouds;
-      uniform float steps;
+      uniform float steps,farPlane;
       varying vec2 st;
       void main(){
         vec3 view=vec3((st-.5)*slope,-1.);
-        float depth=.023/(1.-texture2D(depthView,st).r*(1.-.023/150.));
+        float depth=.023/(1.-texture2D(depthView,st).r*(1.-.023/farPlane));
         vec3 ray=basis*normalize(view);
         float lengthStep=min(54.,depth*length(view))/steps;
         float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
@@ -144,6 +156,7 @@ export function mistVolume(renderer,screen,frame,lighting,quality){
       const scale=tier>=5?.47:tier>=4?.4:.32;
       volume.setSize(Math.ceil(frame.width*scale),Math.ceil(frame.height*scale));
       uniforms.steps.value=tier>=5?24:tier>=4?18:12;
+      uniforms.farPlane.value=camera.far;
       uniforms.eye.value.copy(camera.position);
       uniforms.basis.value.setFromMatrix4(camera.matrixWorld);
       uniforms.slope.value.copy(extent);

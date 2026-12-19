@@ -137,6 +137,8 @@ export function conifers(maps,low,light,focus=null){
       void main(){
         ${avoid}
         vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+        ${focus?`float drop=smoothstep(58.,74.,distance(focus,instanceMatrix[3].xz));
+        p.y-=drop*length(instanceMatrix[1].xyz);`:''}
         p.x+=uv.y*uv.y*.13*weather.y*sin(weather.x*1.43+instanceMatrix[3].z);
         point=p.xyz;st=uv;gl_Position=projectionMatrix*viewMatrix*p;
       }`,fragmentShader:`

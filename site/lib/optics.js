@@ -39,7 +39,7 @@ export function optics(renderer,scene,quality){
   const screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const mist=mistVolume(renderer,screen,frame,lighting.uniforms,quality);
   const uniforms={aerial:{value:mist.texture},extent:{value:new T.Vector2()},occlusion:{value:0},
-    worldFromEye:{value:new T.Matrix3()},air:{value:0},image:{value:frame.texture},range:{value:frame.depthTexture},
+    worldFromEye:{value:new T.Matrix3()},air:{value:0},farPlane:{value:150},image:{value:frame.texture},range:{value:frame.depthTexture},
     pixel:{value:new T.Vector2()},focus:{value:0},vision:{value:0}};
   const pass=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms,depthWrite:false,depthTest:false,
@@ -50,12 +50,12 @@ export function optics(renderer,scene,quality){
       uniform sampler2D image,range,aerial;
       uniform vec2 pixel,extent;
       uniform mat3 worldFromEye;
-      uniform float occlusion,air;
+      uniform float occlusion,air,farPlane;
       uniform float focus,vision;
       varying vec2 st;
       // Reconstruct camera space from the non-linear depth buffer.
       vec3 eyePoint(vec2 uv){
-        float d=.023/(1.-texture2D(range,uv).r*(1.-.023/150.));
+        float d=.023/(1.-texture2D(range,uv).r*(1.-.023/farPlane));
         return d*vec3((uv-.5)*extent,-1.);
       }
       float contact(vec3 p,vec3 n){
@@ -82,7 +82,7 @@ export function optics(renderer,scene,quality){
       }
       void main(){
         float z=texture2D(range,st).r;
-        float depth=.023/(1.-z*(1.-.023/150.));
+        float depth=.023/(1.-z*(1.-.023/farPlane));
         float blur=focus>0.&&vision<.5?smoothstep(focus*1.57,focus*5.,depth):0.;
         vec3 base=texture2D(image,st).rgb;
         vec3 p=eyePoint(st);
@@ -139,6 +139,7 @@ export function optics(renderer,scene,quality){
       const {width,height}=renderer.domElement;
       frame.setSize(width,height);
       uniforms.pixel.value.set(1/width,1/height);
+      uniforms.farPlane.value=camera.far;
       const vertical=2*Math.tan(camera.fov*Math.PI/360);
       uniforms.extent.value.set(vertical*camera.aspect,vertical);
       uniforms.worldFromEye.value.setFromMatrix4(camera.matrixWorld);

@@ -238,6 +238,13 @@ try {
     assert.ok(touchLayout,'Explore touch targets overlap or shrink at '+width+' × '+height);
   }
   await mobile.waitForSelector('#roamBearing:not(:empty)');
+  await mobile.tap('#openMap');
+  await mobile.waitForSelector('#regionMap:visible');
+  await fit(mobile);
+  await mobile.getByRole('button',{name:/Rib Mountain/}).tap();
+  await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent==='Explore Rib Mountain');
+  await mobile.tap('#openMap');await mobile.tap('#clearPin');
+  await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('lost wolf'));
   await mobile.tap('#roamHowl');
   await mobile.waitForSelector('#roamToast:not(:empty)');
   await mobile.tap('#roamVision');
@@ -301,13 +308,17 @@ try {
   await alt.click('#filmSkip');
   await alt.waitForSelector('#world[data-renderer=software]');
   await alt.click('#roamStart');await alt.waitForSelector('#roamHud:visible');
+  await alt.keyboard.press('m');
+  await alt.getByRole('button',{name:/Downtown Wausau/}).click();
+  await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent==='Explore Downtown Wausau');
+  await alt.keyboard.press('m');await alt.click('#clearPin');
   await alt.keyboard.down('w');
-  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Mirror lake');
+  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Lake Wausau');
   await alt.keyboard.up('w');
   await alt.keyboard.press('p');
   await alt.reload();
   await alt.click('#roamNow');
-  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Mirror lake');
+  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Lake Wausau');
   await alt.keyboard.press('p');await alt.click('#toCrossing');
   await alt.click('#race');await alt.keyboard.press('Space');
   await alt.waitForSelector('#bonus:visible',{timeout:5000});

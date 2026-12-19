@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
 import {ravenFlock} from './wildlife.js';
 import {winterSky} from './wilderness.js';
-import {seedStream} from './seed.js';
-import {environment} from './environment.js';
+import {cellSize} from './region.js';
+import {wausauSky,landscapeColor,relief,background,cityAndSlopes} from './wausau.js';
 import {shade} from './optics.js';
 import {strata,reflectCamera} from './ice.js';
 import {moonlight} from './moonlight.js';
@@ -57,50 +57,45 @@ export function roamCamera(camera,s,photo){
   const height=Math.max(a.y+a.length*a.slope+lift+a.rise,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length,height,s.z+a.z*a.length);
   camera.lookAt(s.x-a.x*1.4,a.y+.025,s.z-a.z*1.4);
+  camera.far=1640;
   camera.fov=s.aim?43:camera.aspect<.85?68:57;
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 
 // The terrain mesh and paws sample the same height field. The shore
 // attribute blends wet snow into the ice with no separate water plane.
-function terrain(group,maps,low,sun,reflection){
-  const n=low?192:320;
-  const land=new T.PlaneGeometry(192,192,n,n).rotateX(-PI/2);
-  const pos=land.attributes.position,coast=new Float32Array(pos.count);
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i);
-    pos.setY(i,ground(x,z));coast[i]=shoreDistance(x,z);
-  }
-  land.setAttribute('bank',new T.BufferAttribute(coast,1));land.computeVertexNormals();
-  return mesh(group,land,new T.ShaderMaterial({
+function terrain(maps,low,sun,reflection,focus){
+  return new T.ShaderMaterial({
     defines:low?{FROSTED:1}:{},
-    uniforms:{...sun,horizon:{value:maps.horizon},lake:{value:maps.lake},rock:{value:maps.granite},
+    uniforms:{...sun,focus:{value:focus},horizon:{value:maps.horizon},lake:{value:maps.lake},rock:{value:maps.granite},
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
     vertexShader:`
-      attribute float bank;
+      attribute vec3 terrain;
+      uniform vec2 focus;
       varying vec3 world,n;
-      varying float edge;
+      varying vec3 detail;
       void main(){
-        world=position;n=normal;edge=bank;
-        gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+        world=position;n=normal;detail=terrain;
+        world.y-=4.5*smoothstep(51.,63.,distance(focus,position.xz));
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader:`
-      ${environment}
+      ${wausauSky}
+      ${landscapeColor}
       ${shade}
       ${moonlight}
       ${strata}
-      uniform sampler2D lake,rock,grains,mirror;
-      uniform vec2 resolution;
-      uniform float mirrorWeight;
+      uniform sampler2D rock,grains;
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
       uniform vec2 denArch;
       varying vec3 world,n;
-      varying float edge;
+      varying vec3 detail;
       void main(){
+        float edge=detail.x;
         vec2 q=world.xz;
         vec3 ray=normalize(world-cameraPosition);
         vec3 slab=texture2D(lake,q*.116+vec2(.031,.24)).rgb;
@@ -168,59 +163,82 @@ function terrain(group,maps,low,sun,reflection){
         vec2 lamp=cave-vec2(2.3,-2.);
         color+=vec3(.52,.21,.035)*exp(-dot(lamp,lamp)*.42);
         float d=distance(world,cameraPosition);
-        gl_FragColor=vec4(mix(color,vec3(.102,.213,.302),1.-exp(-.00039*d*d)),1.);
+        color+=vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z;
+        vec3 farColor=foothills(world,n,edge,detail.y,detail.z,d);
+        gl_FragColor=vec4(mix(color,farColor,smoothstep(14.,53.,d)),1.);
       }`
-  }));
+  });
 }
 
-function forest(group,s,maps,low,lighting){
-  const focus=new T.Vector2(),plant=conifers(maps,low,lighting,focus);
-  const stone=stoneAndSnow(maps,lighting.uniforms),rock=[[],[],[]],clusters=new Map();
-  const m=new T.Object3D();
-  for(const p of s.props){
-    if(p.tree){
-      const x=Math.floor(p.x/16)*16+8,z=Math.floor(p.z/16)*16+8,key=x+z*512;
-      if(!clusters.has(key))clusters.set(key,{x,z,trees:[]});
-      clusters.get(key).trees.push({...p,y:p.y-.24,near:true});
-    }else{
-      m.position.set(p.x,p.y,p.z);m.scale.set(p.r,p.h*1.17,p.r*.88);
-      m.rotation.set(0,p.angle,.11);m.updateMatrix();rock[p.type%3].push(m.matrix.clone());
-    }
-  }
-  rock.forEach((list,i)=>instances(group,rockShape(low,i),stone,list));
-  // Break up the bare rim beyond the playable cliffs with a distant tree
-  // line. These cutouts are outside the collision area in a single batch.
-  const random=seedStream(724),rim=[];
-  for(let i=0;i<780;i++){
-    const angle=2*PI*random(),r=81+random()*9;
-    const x=sin(angle)*r,z=cos(angle)*r;
-    rim.push({x,z,y:ground(x,z)-.6,angle,h:2+random()*7});
-  }
-  plant(group,rim);
-  for(const c of clusters.values()){
-    c.group=new T.Group();group.add(c.group);c.select=plant(c.group,c.trees);
-  }
-  // Reuse a single instanced draw for soft contact shadows under every tree.
-  const patches=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-PI/2),new T.ShaderMaterial({
+// Tile geometries and instance buffers belong to a tile. Materials, rock
+// shapes, branch geometry and textures are shared for the scene lifetime.
+function streamScene(group,land,material,maps,low,lighting,focus){
+  const plant=conifers(maps,low,lighting,focus),stone=stoneAndSnow(maps,lighting.uniforms);
+  const shapes=[0,1,2].map(i=>rockShape(low,i)),tiles=new Map();
+  const m=new T.Object3D(),normal=V(),up=V(0,1,0);
+  const patch=new T.PlaneGeometry(2,2).rotateX(-PI/2);
+  const shade=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     vertexShader:`varying vec2 st; varying float strength; void main(){st=uv;vec4 p=instanceMatrix*vec4(position,1.);strength=1.-smoothstep(18.,44.,distance(cameraPosition,p.xyz));gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:`varying vec2 st; varying float strength; void main(){gl_FragColor=vec4(.006,.046,.087,.54*strength*(1.-smoothstep(.0,.48,length(st-.5))));}`
-  }),s.props.length);
-  group.add(patches);
-  const normal=V(),up=V(0,1,0);
-  s.props.forEach(({x,y,z,h,r,tree},i)=>{
-    normal.set(ground(x-.6,z)-ground(x+.6,z),1.2,ground(x,z-.6)-ground(x,z+.6)).normalize();
-    m.quaternion.setFromUnitVectors(up,normal);
-    m.position.set(x,y+.09,z);m.scale.setScalar(tree?h*.26:r*1.64);
-    m.updateMatrix();patches.setMatrixAt(i,m.matrix);
   });
-  return (s,tier)=>{
-    focus.set(s.x,s.z);
-    for(const c of clusters.values()){
-      const d=distance(s,c);
-      c.group.visible=d<78;
-      if(c.group.visible)c.select(tier>1&&d<(tier===2?22:33));
+  function build(tile){
+    const {x,z,props}=tile;
+    const groundMesh=mesh(land,relief(x,z,cellSize,low?32:56),material);
+    const stand=new T.Group();group.add(stand);
+    const rock=[[],[],[]],clusters=new Map(),shadows=[];
+    for(const p of props){
+      if(p.tree){
+        const u=Math.floor(p.x/16)*16+8,v=Math.floor(p.z/16)*16+8,key=u+v*2048;
+        if(!clusters.has(key))clusters.set(key,{x:u,z:v,trees:[]});
+        clusters.get(key).trees.push({...p,y:p.y-.24,near:true});
+      }else{
+        m.position.set(p.x,p.y,p.z);m.scale.set(p.r,p.h*1.17,p.r*.88);
+        m.rotation.set(0,p.angle,.11);m.updateMatrix();rock[p.type%3].push(m.matrix.clone());
+      }
+      normal.set(ground(p.x-.6,p.z)-ground(p.x+.6,p.z),1.2,ground(p.x,p.z-.6)-ground(p.x,p.z+.6)).normalize();
+      m.quaternion.setFromUnitVectors(up,normal);
+      m.position.set(p.x,p.y+.09,p.z);m.scale.setScalar(p.tree?p.h*.26:p.r*1.64);
+      m.updateMatrix();shadows.push(m.matrix.clone());
     }
+    instances(stand,patch,shade,shadows);
+    rock.forEach((list,i)=>instances(stand,shapes[i],stone,list));
+    for(const c of clusters.values())c.select=plant(stand,c.trees);
+    return {
+      draw(s,tier){
+        stand.visible=distance(s,tile)<89;
+        if(stand.visible)for(const c of clusters.values())c.select(tier>1&&distance(s,c)<(tier===2?22:33));
+      },
+      dispose(){
+        groundMesh.removeFromParent();groundMesh.geometry.dispose();
+        stand.removeFromParent();stand.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      }
+    };
+  }
+  let active,pending=[];
+  function nearest(tile,s){
+    const dx=Math.max(0,Math.abs(tile.x-s.x)-cellSize/2);
+    const dz=Math.max(0,Math.abs(tile.z-s.z)-cellSize/2);
+    return Math.hypot(dx,dz);
+  }
+  return (s,tier,update=false)=>{
+    if(active!==s.tiles){
+      active=s.tiles;
+      for(const [key,tile] of tiles)if(!active.has(key)){tile.dispose();tiles.delete(key);}
+      pending=[...active].filter(([key])=>!tiles.has(key));
+    }
+    // The detailed surface meets the distant mesh by 63 m. Stream the
+    // reserve row one tile per animation frame, prioritising visible gaps
+    // on first entry, restore or a sudden change in direction.
+    if(update&&pending.length){
+      pending.sort((a,b)=>nearest(a[1],s)-nearest(b[1],s));
+      do{
+        const [key,tile]=pending.shift();
+        tiles.set(key,build(tile));
+      }while(pending.length&&nearest(pending[0][1],s)<63);
+    }
+    focus.set(s.x,s.z);
+    for(const tile of tiles.values())tile.draw(s,tier);
   };
 }
 
@@ -248,7 +266,7 @@ function frozenShards(maps){
           gl_Position=projectionMatrix*viewMatrix*p;
         }`,
       fragmentShader:`
-        ${environment}
+        ${wausauSky}
         uniform sampler2D veins,lake;
         uniform float opacity;
         varying vec3 point,n;
@@ -422,12 +440,17 @@ function effects(group){
 export function valley(scene,initial,maps,low,lens,quality,renderer){
   const group=new T.Group();scene.add(group);
   const {sun,lighting}=lens;
-  const sky=winterSky(maps,low,lighting);group.add(sky);
+  const sky=winterSky(maps,low,lighting,undefined,wausauSky);
+  sky.scale.setScalar(12.8);group.add(sky);
+  const focus=new T.Vector2();
+  const lights=cityAndSlopes(group,maps);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
-  const land=terrain(group,maps,low,sun,reflection);
-  const lake=land.material.uniforms;
-  const trees=forest(group,initial,maps,low,lighting),sites=landmarks(group,initial,maps,lighting);
+  const land=new T.Group();group.add(land);
+  const material=terrain(maps,low,sun,reflection,focus),lake=material.uniforms;
+  background(group,maps,focus,low,lake);
+  const trees=streamScene(group,land,material,maps,low,lighting,focus);
+  const sites=landmarks(group,initial,maps,lighting);
   const drawEffects=effects(group),tracks=trails(group);
   const friend=createWolf(false,true);group.add(friend.root);
   const coat=winterWolf(friend,sun,true,true,true,maps.mask);
@@ -453,17 +476,21 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     reflection.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
     reflectCamera(mirror,camera,toward);
     land.visible=false;sky.position.copy(mirror.position);trees(s,0);
+    // The distant ice shares this target. Unbind it during the mirror pass.
+    lake.mirror.value=null;
     renderer.setRenderTarget(reflection);renderer.render(scene,mirror);
+    lake.mirror.value=reflection.texture;
     renderer.setRenderTarget(null);
     land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
   return {group,reflect,dispose:()=>reflection.dispose(),draw(camera,s,reduce,wolf){
     const t=reduce?0:s.time;
-    lighting.landscape(s.props);
+    lights(t);
+    lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize);
     lighting.uniforms.course.value=0;
     lighting.uniforms.weather.value.set(t,.78+.2*sin(t*.14));
     sky.position.copy(camera.position);
-    trees(s,quality.tier);sites(s,t,camera);drawEffects(s,reduce);tracks(s,reduce);
+    trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce);tracks(s,reduce);
     const p=s.companion;
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){

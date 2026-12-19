@@ -326,6 +326,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         wolf.root.updateMatrixWorld();
         return view.explore(camera,s,reduce,photo);
       }
+      camera.far=150;
       const a=camera.aspect,x=3.1*run.position;
       const t=reduce?0:time;
       const airborne=inspection&&run.time>=duration;

@@ -1,70 +1,45 @@
 // The valley uses fixed world coordinates in metres. North is -Z.
 import {clamp,weapons} from './mechanics.js';
-import {seedStream} from './seed.js';
+import {ground,shoreDistance,places,den,archZ,prison,tower,crystals,radius,distance,
+  cellSize,createTile,blocks,posts,mast} from './region.js';
+export {ground,shoreDistance,places,den,archZ,prison,tower,ridge,grove,radius,distance,regionAt} from './region.js';
 
 const {sin,cos,hypot,atan2,PI,exp}=Math;
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-export const radius=76;
-export const den={x:0,z:30,name:'Pack den'};
-export const archZ=den.z+6;
-export const prison={x:0,z:-26,name:'Ice hollow'};
-export const tower={x:38,z:-12,name:'Signal station'};
-export const ridge={x:-39,z:-36,name:'Granite ridge'};
-export const grove={x:-34,z:27,name:'Black spruce'};
-export const places=[den,prison,tower,ridge,grove];
-export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
-export function shoreDistance(x,z){
-  const lake=hypot(x*.88,z)-18+.69*sin(.42*x)+.8*sin(.53*z+.22*x);
-  const creek=Math.abs(z-6*sin(x*.148))-3.1+Math.max(0,x);
-  return Math.min(lake,creek);
-}
-export function ground(x,z){
-  const d=shoreDistance(x,z);
-  if(d<=0)return 0;
-  const ridgeHeight=9*exp(-((x+40)**2+(z+37)**2)/465);
-  const drift=.23*sin(x*.47+z*.19)+.17*cos(z*.61-x*.24)+.59*sin(.16*x)*sin(.21*z);
-  return ease(d/5)*(1.24+drift+ridgeHeight+2*ease((d-8)/32))+(8+2.7*sin(.19*x)+2.2*sin(.41*z+.13*x))*ease((hypot(x,z)-68)/19);
-}
-export function regionAt(p){
-  const site=places.find(s=>distance(s,p)<(s===ridge?18:9));
-  if(site)return site.name;
-  return shoreDistance(p.x,p.z)<=0?(p.x<-19?'Raven creek':'Mirror lake'):'Black spruce';
-}
 
-// Render and collision share the same placements, including on low settings.
-export function createValley(){
-  const random=seedStream(96154),objects=[];
-  for(let i=0;i<1340;i++){
-    const a=random()*2*PI,r=97*Math.sqrt(random());
-    const x=r*sin(a),z=r*cos(a),pos={x,z};
-    if(shoreDistance(x,z)<1.4||places.some(p=>distance(pos,p)<6))continue;
-    if(Math.abs(x)<6&&z>-34&&z<41)continue;
-    const tree=random()<.78,h=tree?4+random()*9:.55+random()**2*3.6;
-    const size=tree?.18+h*.022:h*.84;
-    if(objects.some(o=>(o.x-x)**2+(o.z-z)**2<(o.r+size+1.3)**2))continue;
-    objects.push({x,z,y:ground(x,z),tree,r:size,h,type:Math.floor(random()*6),angle:random()*6.28});
+// Keep two whole tiles in reserve in every direction, beyond arm and
+// projectile reach. Only an entering row/column needs new placements.
+export function streamValley(s){
+  const cx=Math.round(s.x/cellSize),cz=Math.round(s.z/cellSize);
+  if(s.cx===cx&&s.cz===cz)return;
+  const tiles=new Map(),props=[];
+  for(let i=cx-2;i<=cx+2;i++)for(let j=cz-2;j<=cz+2;j++){
+    const key=i+','+j,tile=s.tiles?.get(key)??createTile(i,j);
+    tiles.set(key,tile);props.push(...tile.props);
   }
-  return objects;
+  s.cx=cx;s.cz=cz;s.tiles=tiles;s.props=props;
+  s.solids=[...props,...s.targets,...s.structures];
 }
+const restingPitch=.096;
 const walker=(x,z)=>({x,z,vx:0,vz:0,heading:0,stride:0,phase:0,pace:0,lift:0,turn:0});
 export function startExplore(){
-  const props=createValley();
   const targets=[{...prison,r:1.85,h:3.6,weapon:2},{...tower,r:1,h:5.6,weapon:0},
-    ...[[-12,9],[14,-7],[-33,27],[-39,-36],[29,34],[33,-42]].map(([x,z])=>({x,z,r:.84,h:2.5,weapon:1}))];
+    ...crystals.map(([x,z])=>({x,z,r:.84,h:2.5,weapon:1}))];
   for(const t of targets){
     t.y=ground(t.x,t.z);
     t.broken=false;
   }
-  const solids=props.filter(o=>o.x**2+o.z**2<(radius+5)**2&&!targets.some(t=>distance(t,o)<o.r+t.r+2));
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
-  return {...walker(0,22),time:0,yaw:0,pitch:.18,zoom:1,aim:false,vision:false,
+  const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    message:'',until:0,targets,props:solids,solids:[...solids,...targets,...arch],
+    message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast],waypoint:null,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
+  streamValley(s);return s;
 }
-export function destination(s){return [prison,s.companion,den,null][s.stage];}
+export function destination(s){return s.waypoint??[prison,s.companion,den,null][s.stage];}
 export function objective(s){
-  if(s.stage===3)return 'Pack reunited · Explore the valley';
+  if(s.waypoint)return 'Explore '+s.waypoint.name;
+  if(s.stage===3)return s.found.size===places.length?'All places discovered':'Pack reunited · Open the map';
   if(s.stage===2)return 'Lead the wolf back to the den';
   if(s.stage===1)return 'Approach the white wolf';
   return distance(s,prison)<36?'Melt the ice with a fireball':'Find the lost wolf across the lake';
@@ -80,7 +55,7 @@ export function action(s,key){
   if(key==='vision')s.vision=!s.vision;
   if(key==='howl'&&s.time-s.howl>2.2){
     s.howl=s.time;
-    note(s,s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
+    note(s,s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
   }
   if(key==='interact'){
     if(s.stage===1&&distance(s,s.companion)<4.8){
@@ -103,6 +78,15 @@ const active=o=>!o.broken||o.weapon===0;
 function collide(s,p){
   for(const o of s.solids){
     if(!active(o)||p.lift>o.h+.06)continue;
+    if(o.w){
+      const dx=p.x-o.x,dz=p.z-o.z;
+      const x=o.w+.63-Math.abs(dx),z=o.d+.63-Math.abs(dz);
+      if(x>0&&z>0){
+        if(x<z){p.x+=Math.sign(dx||1)*x;p.vx=0;}
+        else{p.z+=Math.sign(dz||1)*z;p.vz=0;}
+      }
+      continue;
+    }
     const dx=p.x-o.x,dz=p.z-o.z,r=.63+o.r;
     if(Math.abs(dx)>=r||Math.abs(dz)>=r)continue;
     const len=hypot(dx,dz);
@@ -112,9 +96,9 @@ function collide(s,p){
     const into=Math.min(0,p.vx*nx+p.vz*nz);
     p.vx-=into*nx;p.vz-=into*nz;
   }
-  const r=hypot(p.x,p.z);
+  const r=Math.max(Math.abs(p.x),Math.abs(p.z));
   if(r>radius){
-    p.x*=radius/r;p.z*=radius/r;
+    p.x=clamp(p.x,-radius,radius);p.z=clamp(p.z,-radius,radius);
     if(s.time>s.until)note(s,'High cliffs · Turn back toward the valley');
   }
 }
@@ -125,6 +109,17 @@ function obstruction(s,x,y,z,dx,dy,dz,limit,width){
   for(const o of s.solids){
     if(!active(o))continue;
     const rx=o.x-x,rz=o.z-z,along=rx*dx+rz*dz;
+    if(o.w){
+      // Slab intersection with a building footprint.
+      const w=o.w+width,d=o.d+width;
+      if((!dx&&Math.abs(rx)>w)||(!dz&&Math.abs(rz)>d))continue;
+      const tx=dx?(rx-Math.sign(dx)*w)/dx:-Infinity;
+      const tz=dz?(rz-Math.sign(dz)*d)/dz:-Infinity;
+      const enter=Math.max(0,tx,tz);
+      if(enter<limit&&(!dx||enter<=tx+2*w/Math.abs(dx))&&(!dz||enter<=tz+2*d/Math.abs(dz))
+          &&y+dy*enter<o.y+o.h)limit=enter;
+      continue;
+    }
     const r=(width&&o.tree?Math.max(o.r,o.h*.086):o.r)+width;
     if(along<0||along>limit+r)continue;
     const across=rx*dz-rz*dx;
@@ -142,7 +137,9 @@ export function cameraArm(s,reach){
   for(let t=.5;t<length;t+=.3){
     if(ground(s.x+x*t,s.z+z*t)+.43>y+t*slope){length=t;break;}
   }
-  return {x,z,y,slope,length:Math.max(3.8,length),rise:Math.max(0,3.8-length)*.69};
+  // A short arm may lift above a rock. A building must stay behind it.
+  const wall=length<3.8&&blocks.some(b=>Math.abs(s.x+x*3.8-b.x)<b.w+.23&&Math.abs(s.z+z*3.8-b.z)<b.d+.23);
+  return {x,z,y,slope,length:wall?length:Math.max(3.8,length),rise:Math.max(0,3.8-length)*.69};
 }
 export function aimAt(s){
   const dx=sin(s.yaw),dz=-cos(s.yaw),y=ground(s.x,s.z)+1.29+s.lift;
@@ -154,7 +151,7 @@ export function aimAt(s){
     if(d<=0||d>length||Math.abs(x*dz-z*dx)>t.r+.069*d)continue;
     lock=t;length=d;
   }
-  const slope=lock?(lock.y+lock.h*.5-y)/length:.17-s.pitch;
+  const slope=lock?(lock.y+lock.h*.5-y)/length:restingPitch-s.pitch;
   const limit=obstruction(s,s.x,y,s.z,dx,slope,dz,length,0);
   let d=limit;
   for(let i=.4;i<limit;i+=.35){
@@ -258,13 +255,16 @@ function step(s,input,dt){
   s.x+=dt*s.vx;s.z+=dt*s.vz;
   s.lift=Math.max(0,s.lift+dt*(s.vertical-9.5*dt));
   s.vertical=s.lift?s.vertical-dt*19:0;
-  collide(s,s);
+  streamValley(s);collide(s,s);
   track(s,x,z,dt,s.aim||input.fire?s.yaw:null);
   if(s.stage>=1)follow(s,dt);
   if(input.fire)fireExplore(s);
   impacts(s);
   s.heat=Math.max(0,s.heat-dt*.37);
 
+  if(s.waypoint&&distance(s,s.waypoint)<5){
+    note(s,'Arrived · '+s.waypoint.name);s.waypoint=null;
+  }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
     s.found.add(site.name);
     note(s,site.name+' · '+s.found.size+' / '+places.length+' places');
@@ -280,12 +280,12 @@ export function advanceExplore(s,input,seconds){
 export function progress(s){
   const {x,z,yaw,heading,stage,weapon}=s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
-  return {x,z,yaw,heading,stage,weapon,companion,found:[...s.found],
+  return {x,z,yaw,heading,stage,weapon,companion,waypoint:s.waypoint?.name,found:[...s.found],
     targets:s.targets.map(t=>t.broken),trail:s.trail};
 }
 export function resumeExplore(data){
   const s=startExplore();
-  const onMap=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&hypot(p.x,p.z)<=radius+.01;
+  const onMap=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.max(Math.abs(p.x),Math.abs(p.z))<=radius+.01;
   if(!onMap(data)||!onMap(data.companion)||
     ![data.yaw,data.heading,data.companion.heading].every(Number.isFinite)||
     ![0,1,2,3].includes(data.stage)||![0,1,2].includes(data.weapon)||
@@ -294,6 +294,8 @@ export function resumeExplore(data){
     !data.trail.every(p=>onMap(p)&&Number.isFinite(p.lift)&&p.lift>=0&&p.lift<2))return s;
   for(const key of ['x','z','yaw','heading','stage','weapon'])s[key]=data[key];
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
+  streamValley(s);
+  s.waypoint=places.find(p=>data.waypoint===p.name)??null;
   s.trail=data.trail;
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);

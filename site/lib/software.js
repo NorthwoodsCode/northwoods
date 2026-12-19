@@ -1,6 +1,7 @@
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes,crossings} from './mechanics.js';
 import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
+import {mast,posts,runDistance} from './region.js';
 import {roamPose} from './valley.js';
 import {orbit} from './head.js';
 import {drawFire} from './weapons.js';
@@ -101,10 +102,39 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw);
     const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
     const project=(p,offset)=>point(p.x,height(p.x,p.z)+offset,p.z);
-    ctx.drawImage(maps.horizon.image,0,-h*.42,w,h*1.15);
-    ctx.fillStyle='#436985';ctx.fillRect(0,h*.58,w,h);
-    let previous;
-    for(let d=85;d>.4;d*=.915){
+    const sky=ctx.createLinearGradient(0,0,0,h*.55);
+    sky.addColorStop(0,'#0a1b30');sky.addColorStop(.56,'#1a435a');sky.addColorStop(1,'#638296');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const visible=[...s.solids,{...den,h:2,home:true}]
+      .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
+      .sort((a,b)=>depth(b)-depth(a));
+    function silhouette(o){
+      if(o.broken&&o.weapon!==0)return;
+      const [u,v]=project(o,0),top=project(o,o.h)[1],size=v-top;
+      if(size<1||u<-size*2||u>w+size*2)return;
+      if(o.tree)ctx.drawImage(maps.fir.image,u-size*.29,top,size*.58,size);
+      else if(o.w){
+        const scale=size/o.h,span=scale*(Math.abs(dx)*o.d+Math.abs(dz)*o.w);
+        ctx.fillStyle='#182c41';ctx.fillRect(u-span,top,span*2,size);
+        ctx.fillStyle='#8ba9be';ctx.fillRect(u-span,top,span*2,Math.max(1,.32*scale));
+        ctx.fillStyle='#edb975';
+        for(let j=1;j<o.h;j+=3.4)for(let i=1;i<2*span/scale-1;i+=2.7){
+          if(Math.sin(o.x+i*51+j*16)>.15)ctx.fillRect(u-span+i*scale,top+j*scale,scale*1.5,scale*1.5);
+        }
+      }else if(o===mast||posts.includes(o)){
+        ctx.fillStyle='#0c1928';ctx.fillRect(u-size*.016,top,Math.max(1,size*.032),size);
+        ctx.fillStyle=o===mast?'#ff463c':'#ffcf8a';
+        const light=Math.max(1,size*.045);ctx.fillRect(u-light,top-light,2*light,2*light);
+      }else if(o.weapon!=null||o.home){
+        ctx.fillStyle=o.home||o.weapon===0?'#ffba5d':'#71eafa';
+        ctx.beginPath();ctx.moveTo(u,top);ctx.lineTo(u+size*.38,top+.56*size);
+        ctx.lineTo(u,v);ctx.lineTo(u-size*.38,top+.56*size);ctx.closePath();ctx.fill();
+      }else{
+        ctx.fillStyle='#233a4b';ctx.beginPath();ctx.ellipse(u,v,size*.89,size,0,0,Math.PI*2);ctx.fill();
+      }
+    }
+    let previous,next=0;
+    for(let d=980;d>.4;d*=.915){
       const row=[];
       for(let i=-25;i<=25;i++){
         const side=i*d*.094;
@@ -112,7 +142,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         const pos=point(u,height(u,v),v);
         if(previous&&i>-25){
           const ice=shoreDistance(u,v)<=0;
-          ctx.fillStyle=ctx.strokeStyle=ice?'#1d526e':d>46?'#34526a':d>25?'#486883':'#547891';
+          ctx.fillStyle=ctx.strokeStyle=ice?'#1d526e':runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':'#547891';
           ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);
           ctx.lineTo(...previous[i+25]);ctx.lineTo(...previous[i+24]);
           ctx.closePath();ctx.fill();ctx.stroke();
@@ -120,20 +150,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         row.push(pos);
       }
       previous=row;
-    }
-    for(const o of [...s.solids,{...den,h:2,home:true}].filter(p=>depth(p)>2.8&&depth(p)<73).sort((a,b)=>depth(b)-depth(a))){
-      if(o.broken&&o.weapon!==0)continue;
-      const [u,v]=project(o,0),top=project(o,o.h)[1],size=v-top;
-      if(size<1||u<-size||u>w+size)continue;
-      if(o.tree)ctx.drawImage(maps.fir.image,u-size*.29,top,size*.58,size);
-      else if(o.weapon!=null||o.home){
-        ctx.fillStyle=o.home||o.weapon===0?'#ffba5d':'#71eafa';
-        ctx.beginPath();ctx.moveTo(u,top);ctx.lineTo(u+size*.38,top+.56*size);
-        ctx.lineTo(u,v);ctx.lineTo(u-size*.38,top+.56*size);ctx.closePath();ctx.fill();
-      }else{
-        ctx.fillStyle='#233a4b';ctx.beginPath();
-        ctx.ellipse(u,v,size*.89,size,0,0,Math.PI*2);ctx.fill();
-      }
+      while(next<visible.length&&depth(visible[next])>=d)silhouette(visible[next++]);
     }
     const goal=destination(s);
     if(goal&&(s.vision||s.time-s.howl<5)){

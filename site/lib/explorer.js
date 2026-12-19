@@ -1,50 +1,14 @@
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
-  prompt,regionAt,shoreDistance,radius} from './roam.js';
+  prompt,regionAt} from './roam.js';
+import {mapLayer,drawMap} from './atlas.js';
 
-const {sin,cos,PI,hypot}=Math;
+const {sin,PI,hypot}=Math;
 const $=id=>document.getElementById(id);
 function text(node,value){if(node.textContent!==value)node.textContent=value;}
-function mapLayer(s){
-  const base=document.createElement('canvas');
-  base.width=base.height=220;
-  const c=base.getContext('2d');
-  c.translate(110,110);
-  c.fillStyle='#174b65';
-  for(let x=-110;x<110;x+=2)for(let z=-110;z<110;z+=2){
-    if(shoreDistance(x*.8,z*.8)<0)c.fillRect(x,z,2,2);
-  }
-  c.scale(1.25,1.25);
-  c.fillStyle='#86bfcb45';
-  for(const p of s.props)c.fillRect(p.x,p.z,1.75,1.75);
-  c.strokeStyle='#c7f8ff44';c.beginPath();c.arc(0,0,radius,0,2*PI);c.stroke();
-  return base;
-}
-function drawMap(s,base){
-  const ctx=$('minimap').getContext('2d');
-  ctx.clearRect(0,0,220,220);ctx.drawImage(base,0,0);
-  ctx.fillStyle='white';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('N',110,18);
-  ctx.save();ctx.translate(110,110);ctx.scale(1.25,1.25);
-  function mark(p,r,color){
-    ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.z,r,0,2*PI);ctx.fill();
-  }
-  for(const p of places)mark(p,2.6,s.found.has(p.name)?'#8ce6e1':'#c1dce7');
-  if(s.targets[1].broken||s.vision)for(const t of s.targets)if(!t.broken)mark(t,2.5,'#54e5ff');
-  const target=destination(s);
-  if(target){
-    ctx.strokeStyle='#ffca79';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(target.x,target.z,7,0,2*PI);ctx.stroke();mark(target,3.6,'#ffc175');
-  }
-  if(s.stage>=2)mark(s.companion,4,'#8ce6e1');
-  ctx.translate(s.x,s.z);ctx.rotate(s.yaw);
-  ctx.fillStyle='#b9faff44';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,29,-2.16,-.98);ctx.fill();
-  ctx.rotate(s.heading-s.yaw);
-  ctx.fillStyle='white';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,6);ctx.lineTo(0,4);ctx.lineTo(-6,6);ctx.fill();
-  ctx.restore();
-}
-
 export function explorer({exit,save}){
   const section=$('explore'),stick=$('stick'),keys=new Set(),fire=new Set();
+  let mapping=false;
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight;
@@ -71,19 +35,48 @@ export function explorer({exit,save}){
   }
   function display(){
     $('roamWait').hidden=ready;
-    $('roamPause').parentElement.hidden=photo;
+    $('roamPause').parentElement.hidden=photo||mapping;
     $('roamPhoto').hidden=!ready||paused;
-    $('roamMenu').hidden=!paused;
+    $('roamMenu').hidden=!paused||mapping;
+    $('regionMap').hidden=!mapping;
     $('roamHud').hidden=!active();
     $('roamCamera').hidden=!photo;
-    if(paused){
+    if(mapping){
+      showPlaces();
+    }else if(paused){
       text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals');
       $('roamResume').focus({preventScroll:true});
     }else document.activeElement?.blur();
   }
+  function showPlaces(){
+    drawMap($('atlas'),s,base,true);
+    const list=$('destinations');
+    list.replaceChildren();
+    for(const p of places){
+      const button=document.createElement('button'),range=document.createElement('span');
+      button.textContent=p.name;
+      button.setAttribute('aria-pressed',String(s.waypoint===p));
+      range.textContent=(s.found.has(p.name)?'✓  ':'')+Math.round(distance(s,p))+' m';
+      button.append(range);
+      button.onclick=()=>{
+        s.waypoint=s.waypoint===p?null:p;
+        saveTrail();pause(false);
+      };
+      list.append(button);
+    }
+    $('clearPin').hidden=!s.waypoint;
+    $('closeMap').focus({preventScroll:true});
+  }
+  function toggleMap(){
+    if(!ready||photo)return;
+    if(mapping){pause(false);return;}
+    mapping=true;paused=true;resetInput();saveTrail();display();
+  }
+  $('openMap').onclick=$('closeMap').onclick=toggleMap;
+  $('clearPin').onclick=()=>{s.waypoint=null;saveTrail();pause(false);};
   function pause(value){
     if(!ready||photo)return;
-    paused=value;resetInput();if(value)saveTrail();display();
+    mapping=false;paused=value;resetInput();if(value)saveTrail();display();
   }
   function camera(value){
     if(!ready||paused)return;
@@ -197,7 +190,8 @@ export function explorer({exit,save}){
   const actions={Space:'jump',KeyH:'howl',KeyE:'interact',KeyQ:'weapon',KeyV:'vision'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
-    if(e.code==='Escape'||e.code==='KeyP'){
+    if(e.code==='KeyM'&&!e.repeat)toggleMap();
+    else if(e.code==='Escape'||e.code==='KeyP'){
       e.preventDefault();
       if(!e.repeat){if(!ready)exit('wake');else if(photo)camera(false);else pause(!paused);}
     }else if(e.code==='KeyF'&&!e.repeat)camera(!photo);
@@ -211,7 +205,15 @@ export function explorer({exit,save}){
     const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
     if(!pad){padButtons=[];fire.delete('pad');return [0,0,false];}
     const down=pad.buttons.map(b=>b.pressed),tap=i=>down[i]&&!padButtons[i];
-    if(tap(9)){if(photo)camera(false);else pause(!paused);}
+    if(tap(8))toggleMap();
+    else if(mapping){
+      const options=[...$('regionMap').querySelectorAll('button:not([hidden])')];
+      const selected=options.indexOf(document.activeElement);
+      if(tap(0))options[selected]?.click();
+      if(tap(1)||tap(9))toggleMap();
+      if(tap(12)||tap(13))options[(selected+options.length+(tap(12)?-1:1))%options.length].focus();
+    }
+    else if(tap(9)){if(photo)camera(false);else pause(!paused);}
     else if(tap(3))camera(!photo);
     else if(paused&&tap(0))pause(false);
     else if(active()){
@@ -229,7 +231,7 @@ export function explorer({exit,save}){
     text($('roamGoal'),objective(s));
     const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
-    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+(s.vision?'Scent trail active':'Howl to track'):s.found.size+' / 5 places discovered');
+    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+(s.vision?'Scent trail active':'Howl to track'):s.found.size+' / '+places.length+' places discovered');
     text($('roamToast'),s.time<s.until?s.message:'');
     text($('gait'),s.lift?'Jump':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
@@ -244,13 +246,13 @@ export function explorer({exit,save}){
     const sight=$('reticle');
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
-    drawMap(s,base);
+    drawMap($('minimap'),s,base);
   }
   return {key,pause,active,
     refresh(){lastWidth=0;},
     enter(){
-      s??=loadTrail();base??=mapLayer(s);
-      ready=paused=photo=capture=sprint=false;
+      s??=loadTrail();base??=mapLayer();
+      ready=paused=mapping=photo=capture=sprint=false;
       text($('roamWait'),'Entering the valley…');display();
     },
     ready(loaded){
