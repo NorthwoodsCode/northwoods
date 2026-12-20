@@ -1,10 +1,13 @@
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
 import {seedStream} from './seed.js';
+import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
+import {crossings,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
 
 const {sin,cos,hypot,abs,max,min,exp}=Math;
 const smooth=t=>{t=max(0,min(t,1));return t*t*(3-2*t);};
 export const radius=500,cellSize=32;
+export const inBounds=(x,z)=>abs(x)<=radius&&z>=northEdge&&z<=radius;
 export const den={x:0,z:30,name:'Pack den'};
 export const archZ=den.z+6;
 export const prison={x:0,z:-26,name:'Ice hollow'};
@@ -18,11 +21,12 @@ export const places=[den,prison,tower,ridge,grove,mountain,lake,city];
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 
 export function shoreDistance(x,z){
+  if(z< -500)return min(lakeEdge(x,z),abs(x-riverX(z))-17-3*cos(z*.1));
   const inlet=hypot(x*.88,z)-18+.69*sin(.42*x)+.8*sin(.53*z+.22*x);
   const creek=abs(z-6*sin(x*.148)-42*sin(x*.021)*smooth((-x-65)/90))-3.1+max(0,x);
   const basin=hypot((x-16-17*sin(.038*z))*.98,z+154)-144+
     5*sin(.072*x+.024*z)+4*cos(.057*z-.032*x)+1.3*sin(.31*x+.14*z);
-  const river=abs(x-49-21*sin(z*.036))-17-3*cos(z*.1)+max(0,z+196);
+  const river=abs(x-riverX(z))-17-3*cos(z*.1)+max(0,z+196);
   // The original rescue clearing sits on a small island in the inlet.
   const island=9.6-hypot(x*.73,z+27);
   const shore=15+z+smooth((abs(x)-14)/30)*(5*sin(.14*x)+4*cos(.076*x));
@@ -31,7 +35,7 @@ export function shoreDistance(x,z){
 export function townDistance(x,z){
   return max(abs(x-city.x)-74,abs(z-city.z)-50);
 }
-export function ground(x,z,d=shoreDistance(x,z)){
+function naturalGround(x,z,d){
   if(d<=0)return 0;
   const ridgeHeight=8*exp(-((x+40)**2+(z+37)**2)/405);
   const drift=.23*sin(x*.47+z*.19)+.17*cos(z*.61-x*.24)+.59*sin(.16*x)*sin(.21*z);
@@ -39,11 +43,36 @@ export function ground(x,z,d=shoreDistance(x,z)){
   const hill=hypot((x-mountain.x)*.77,z-mountain.z+.13*(x-mountain.x));
   const rib=smooth(d/55)*(75*(1-smooth(hill/174))+11*exp(-hill*hill/1060));
   const summit=smooth(hill/89);
-  const edge=(21+7*sin(x*.039+z*.016)+5*cos(z*.052+x*.017))*smooth((max(abs(x),abs(z))-447)/83);
+  const edge=(21+7*sin(x*.039+z*.016)+5*cos(z*.052+x*.017))*smooth((max(abs(x),z,northEdge-z+radius)-447)/83);
   const woods=1.24+drift+ridgeHeight+2*smooth((d-8)/32)+
-    ((rolls-8)*summit+8)*smooth((d-10)/68)*smooth((hypot(x,z)-60)/70)+rib+edge;
+    ((rolls-8)*summit+8)*smooth((d-10)/68)*smooth((hypot(x,z)-60)/70)+rib+edge*smooth(d/29);
   const town=smooth((townDistance(x,z)+1)/20);
   return smooth(d/5)*(3.8+(woods-3.8)*town);
+}
+const yards=[...cabins,...northRoute].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+const landings=northernYards.map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+export function terrainHeight(x,z,d=shoreDistance(x,z)){
+  let y=naturalGround(x,z,d);
+  if(z< -500){
+    for(const p of landings){
+      const edge=max(abs(x-p.x)-p.w,abs(z-p.z)-p.d);
+      if(edge<10)return y+(p.y-y)*(1-smooth(edge/10));
+    }
+    return y;
+  }
+  if(z< -309&&z> -372)for(const p of crossings){
+    const edge=abs(x-p.x)-deckHalf;
+    const weight=smooth((edge+5)/5)*smooth((11-edge)/11)*smooth((9-abs(z-p.z))/5);
+    y+=(deckY-y)*weight;
+  }
+  for(const p of yards)if(abs(x-p.x)<12&&abs(z-p.z-2)<14){
+    const edge=max(abs(x-p.x)-(p.z< -380?7:6),abs(z-p.z-2)-8);
+    y+=(p.y-y)*(1-smooth(edge/6));
+  }
+  return y;
+}
+export function ground(x,z,d){
+  return onDeck(x,z)?deckY:terrainHeight(x,z,d);
 }
 // Four clearings descend the eastern face. t is the distance downhill.
 export function pisteX(i,t){
@@ -57,6 +86,14 @@ export function runDistance(x,z){
   return max(d-5-t*.024,2-t,t-161);
 }
 export function regionAt(p){
+  if(p.z< -500){
+    for(const town of towns)if(distance(p,town)<(town.id==='iceRun'?94:64))return town.name;
+    return 'Northern forest';
+  }
+  if(p.z< -384)for(const q of northRoute)if(distance(p,q)<9)return q.name;
+  if(onDeck(p.x,p.z))return crossings.find(b=>abs(b.z-p.z)<4).name;
+  if(pathDistance(p.x,p.z)<3)return 'Riverwalk';
+  for(const c of cabins)if(distance(p,c)<12)return c.name;
   const site=places.find(s=>distance(s,p)<(s===ridge?18:9));
   if(site)return site.name;
   if(townDistance(p.x,p.z)<9)return city.name;
@@ -87,21 +124,25 @@ for(let i=-3;i<=3;i++)for(const side of [-1,1]){
 export const mast={x:mountain.x-5,z:mountain.z-3,h:28,r:1.65};
 mast.y=ground(mast.x,mast.z);
 export const crystals=[[-12,9],[14,-7],[-33,27],[-39,-36],[29,34],[33,-42]];
-const clearings=[...places,...crystals.map(([x,z])=>({x,z}))];
+const clearings=[...places,...newClearings,...crystals.map(([x,z])=>({x,z}))];
 
 // Each jittered grid belongs to exactly one tile. The border margin keeps
 // trees in adjacent tiles apart without depending on generation order.
 export function createTile(cx,cz){
   const x=cx*cellSize,z=cz*cellSize,props=[];
   const random=seedStream((((cx+32)*73856093^(cz+32)*19349663)>>>0)%2147483646+1);
-  for(let i=0;i<36;i++){
-    const px=x+((i%6)+.2+.6*random()-3)*cellSize/6;
-    const pz=z+(Math.floor(i/6)+.2+.6*random()-3)*cellSize/6;
-    const tree=random()<.82,h=tree?4+random()*9:.55+random()**2*2.3;
+  const grove=hypot(x+171,z+778)<108,grid=grove?7:6;
+  for(let i=0;i<grid*grid;i++){
+    const px=x+((i%grid)+.2+.6*random()-grid/2)*cellSize/grid;
+    const pz=z+(Math.floor(i/grid)+.2+.6*random()-grid/2)*cellSize/grid;
+    const tree=random()<(grove?.94:.82),h=tree?(grove?7:4)+random()*9:.55+random()**2*2.3;
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
     if(edge<r+1||townDistance(px,pz)<4||runDistance(px,pz)<2)continue;
+    if(keepOpen(px,pz,r)||northPath(px,pz)<3+r||pathDistance(px,pz)<3+r||crossings.some(b=>abs(px-b.x)<39&&abs(pz-b.z)<7))continue;
+    // Keep branches out of the chase camera when reading a trail sign.
+    if(pz< -390&&northRoute.some(p=>abs(px-p.x-1)<8+r&&abs(pz-p.z-4)<8+r))continue;
     if(abs(px)<7&&pz>-42&&pz<43)continue;
     // Leave sightlines to the lit slopes and the eastern skyline.
     if(pz<18&&pz> -85&&px>-(22-pz)*.78&&px<(22-pz)*.71){

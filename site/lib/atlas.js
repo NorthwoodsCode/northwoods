@@ -1,16 +1,19 @@
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
 import {destination} from './roam.js';
+import {northRoute,crossings,deckHalf,pathX,liftLine,cabins} from './waystations.js';
+import {towns,northEdge,tracks,gates,cracks} from './lakeland.js';
+import {finished} from './expeditions.js';
 
 const gold='#ffc175',mint='#8ce6e1',chalk='#f0faff';
 // North is always up. Cache the terrain once and crop a moving window for
-// the compass. A second canvas includes the entire walkable square.
+// the compass and the overlapping Wausau and northern chart views.
 export function mapLayer(){
   const base=document.createElement('canvas');
-  base.width=base.height=radius;
-  const c=base.getContext('2d'),image=c.createImageData(radius,radius);
+  base.width=radius;base.height=(radius-northEdge)/2;
+  const c=base.getContext('2d'),image=c.createImageData(base.width,base.height);
   let k=0;
-  for(let z=-radius;z<radius;z+=2)for(let x=-radius;x<radius;x+=2){
+  for(let z=northEdge;z<radius;z+=2)for(let x=-radius;x<radius;x+=2){
     const edge=shoreDistance(x,z),h=ground(x,z,edge);
     if(edge<=0){
       const light=14*Math.exp(edge/12);
@@ -23,23 +26,39 @@ export function mapLayer(){
     k+=4;
   }
   c.putImageData(image,0,0);
-  c.translate(radius/2,radius/2);c.scale(.5,.5);
+  c.translate(radius/2,-northEdge/2);c.scale(.5,.5);
+  function line(points,color,width){
+    c.strokeStyle=color;c.lineWidth=width;c.beginPath();
+    for(const p of points)c.lineTo(p.x,p.z);
+    c.stroke();
+  }
+  for(const side of [-1,1]){
+    const bank=[];
+    for(let z=-405;z<=-299;z+=3)bank.push({x:pathX(z,side),z});
+    line(bank,'#92c4b3',3);
+  }
+  line(liftLine,'#f3dab8',3);
+  line(northRoute,'#c0affc',5);
+  for(const path of tracks)line(path.map(([x,z])=>({x,z})),'#d5a56f',3);
+  line(gates,'#8ce6e1',3);
+  c.fillStyle=chalk;
+  for(const p of crossings)c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
   c.fillStyle='#d7ac79';
+  for(const p of cabins)c.fillRect(p.x-5,p.z-5,10,10);
   for(const b of blocks)c.fillRect(b.x-b.w,b.z-b.d,b.w*2,b.d*2);
   c.fillStyle='#b5efff16';
-  for(let i=-radius;i<radius;i+=100){
-    c.fillRect(i,-radius,2,radius*2);c.fillRect(-radius,i,radius*2,2);
-  }
+  for(let i=-radius;i<radius;i+=100)c.fillRect(i,northEdge,2,radius-northEdge);
+  for(let i=northEdge;i<radius;i+=100)c.fillRect(-radius,i,radius*2,2);
   return base;
 }
 
-export function drawMap(canvas,s,base,full=false){
+export function drawMap(canvas,s,base,full=false,north=false){
   const ctx=canvas.getContext('2d'),w=canvas.width;
-  const scale=full?w/(radius*2):1.25;
-  const centerX=full?0:s.x,centerZ=full?0:s.z;
+  const scale=full?w/(north?720:radius*2):1.25;
+  const centerX=full?0:s.x,centerZ=full?(north?-660:0):s.z;
   const x=p=>(p.x-centerX)*scale,z=p=>(p.z-centerZ)*scale;
   ctx.save();ctx.clearRect(0,0,w,w);ctx.translate(w/2,w/2);
-  ctx.drawImage(base,(-radius-centerX)*scale,(-radius-centerZ)*scale,radius*2*scale,radius*2*scale);
+  ctx.drawImage(base,(-radius-centerX)*scale,(northEdge-centerZ)*scale,radius*2*scale,(radius-northEdge)*scale);
   function mark(p,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p),z(p),r,0,2*Math.PI);ctx.fill();
   }
@@ -47,18 +66,31 @@ export function drawMap(canvas,s,base,full=false){
   if(full){
     ctx.font='bold 24px Manrope, sans-serif';ctx.textAlign='center';
     ctx.fillStyle=chalk;ctx.shadowColor='#02141d';ctx.shadowBlur=6;
-    for(const p of [mountain,lake,city])ctx.fillText(p.name,x(p),z(p)-(p===city?64:28));
+    if(!north){
+      for(const p of [mountain,lake,city])ctx.fillText(p.name,x(p),z(p)+(p===city?80:-28));
+      ctx.fillStyle='#d1c4ff';ctx.fillText('US 51 ↑',192,-443);
+    }else{
+      ctx.font='bold 32px Manrope, sans-serif';
+      for(const p of towns){
+        ctx.textAlign=p.x<0?'center':'right';ctx.fillStyle=finished(s,p.id)?mint:chalk;
+        ctx.fillText(p.name,x(p)-(p.x<0?0:21),z(p)+(p.x<0?-28:9));
+      }
+      ctx.textAlign='center';ctx.font='bold 24px Manrope, sans-serif';
+      ctx.fillStyle='#ddd3ff';ctx.fillText('Minocqua',-62,294);
+      ctx.fillStyle=chalk;ctx.fillText('Wausau ↓',352,413);
+    }
     ctx.fillText('N ↑',w/2-52,-w/2+52);
     ctx.fillText('100 m',-w/2+84,w/2-48);
-    ctx.fillRect(-w/2+34,w/2-32,w/10,3);
+    ctx.fillRect(-w/2+34,w/2-32,100*scale,3);
     ctx.shadowBlur=0;
     if(target){
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.setLineDash([7,8]);
       ctx.beginPath();ctx.moveTo(x(s),z(s));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
   }
-  if(!s.relay.lake&&(s.vision||full)){
-    for(const p of weakIce)mark(p,16*scale,'#fda85c50');
+  if(s.vision||full){
+    if(!s.relay.lake)for(const p of weakIce)mark(p,16*scale,'#fda85c50');
+    for(const p of cracks)mark(p,16*scale,'#fda85c50');
   }
   if(s.vision||full)for(const p of s.deer){
     if(!p.buck||!full&&distance(p,s)>76)continue;
@@ -67,6 +99,9 @@ export function drawMap(canvas,s,base,full=false){
     ctx.beginPath();ctx.moveTo(x(p),z(p)-r);ctx.lineTo(x(p)+r,z(p));
     ctx.lineTo(x(p),z(p)+r);ctx.lineTo(x(p)-r,z(p));ctx.fill();
   }
+  for(const [i,p] of northRoute.entries())mark(p,full?7:5,i<s.book.stamps?mint:'#c0affc');
+  for(const p of towns)mark(p,full?11:6,finished(s,p.id)?mint:gold);
+  for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);
   for(const p of places)mark(p,full?7:4,s.found.has(p.name)?mint:'#c1dce7');
   if(s.targets[1].broken||s.vision)for(const t of s.targets)if(!t.broken)mark(t,full?5:3,'#54e5ff');
   if(target){

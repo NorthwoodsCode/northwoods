@@ -241,6 +241,16 @@ try {
   await mobile.tap('#openMap');
   await mobile.waitForSelector('#regionMap:visible');
   await fit(mobile);
+  await mobile.tap('#northToggle');
+  assert.equal(await mobile.locator('#towns button').count(),5);
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await mobile.setViewportSize({width,height});
+    await fit(mobile);
+  }
+  await mobile.getByRole('button',{name:/Rhinelander/}).tap();
+  await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('claw marks'));
+  await mobile.tap('#openMap');await mobile.tap('#leaveTrip');
+  await mobile.tap('#openMap');
   await mobile.tap('#forecastToggle');
   await mobile.waitForSelector('#watch:visible');
   const frozenTime=await mobile.textContent('#localTime');
@@ -249,12 +259,24 @@ try {
     await fit(mobile);
   }
   assert.equal(await mobile.textContent('#localTime'),frozenTime);
+  await mobile.tap('#journalToggle');
+  await mobile.waitForSelector('#journal:visible');
+  assert.equal(await mobile.locator('#jobs button').count(),6);
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await mobile.setViewportSize({width,height});
+    await fit(mobile);
+  }
+  await mobile.tap('#forecastToggle');
   await mobile.getByRole('button',{name:/Snow front/}).tap();
   await mobile.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('09:3'));
   await mobile.tap('#openMap');
   await mobile.tap('#forecastToggle');
   await mobile.getByRole('button',{name:/Noon/}).tap();
   await mobile.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('12:0'));
+  await mobile.tap('#openMap');
+  await mobile.tap('#journalToggle');
+  await mobile.getByRole('button',{name:/US 51 north/}).tap();
+  await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('WIS 29'));
   await mobile.tap('#openMap');
   await mobile.tap('#survey');
   await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('deer'));
@@ -326,6 +348,23 @@ try {
   await alt.click('#filmSkip');
   await alt.waitForSelector('#world[data-renderer=software]');
   await alt.click('#roamStart');await alt.waitForSelector('#roamHud:visible');
+  await alt.keyboard.press('n');
+  await alt.getByRole('button',{name:/Land O/}).click();
+  await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('West pump'));
+  await alt.keyboard.press('n');
+  await alt.click('#leaveTrip');
+  await alt.keyboard.press('j');
+  await alt.getByRole('button',{name:/Wild portraits/}).click();
+  await alt.keyboard.press('f');
+  await alt.waitForSelector('#photoView[aria-pressed=true]');
+  await alt.click('#photoView');
+  await alt.waitForFunction(()=>document.getElementById('photoSubject').textContent.includes('Deer'));
+  const [photoFile]=await Promise.all([alt.waitForEvent('download'),alt.click('#roamSave')]);
+  assert.match(photoFile.suggestedFilename(),/\.png$/);
+  await alt.click('#roamBack');
+  await alt.keyboard.press('j');
+  assert.match(await alt.textContent('#portraits'),/✓ Deer/);
+  await alt.keyboard.press('j');
   await alt.keyboard.press('m');
   await alt.getByRole('button',{name:/Downtown Wausau/}).click();
   await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent==='Explore Downtown Wausau');

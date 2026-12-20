@@ -12,7 +12,7 @@ From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0
 
 ## Explore Wausau, Wisconsin
 
-Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Explore covers one square kilometre of fictional terrain inspired by Wausau, Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
+Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber can roam across 1.5 square kilometres of fictional terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
 
 ![Timber looking across Lake Wausau toward the lost wolf, with Rib Mountain and downtown on the horizon, on the High graphics preset](art/stills/explore.jpg)
 
@@ -25,6 +25,8 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 | Walk or sprint | Hold C to walk or Shift to sprint | Tilt slightly to walk or press the left stick to sprint |
 | Jump or interact | Space or E | A or B |
 | Open map and select a place | M, Tab and Enter | Back, D-pad up/down and A |
+| Choose a side trip | J, Tab and Enter | Open the map and choose Journal |
+| Track a northern expedition | N, Tab and Enter | Open the map and choose Northwoods |
 | Track a scent or toggle vision | H or V | Left bumper or X |
 | Fire or change weapon | Left click to fire, hold right click to aim, Q to switch | Right trigger or right bumper |
 | Photo mode or pause | F or Esc | Y or Start |
@@ -42,13 +44,51 @@ Howl to reveal the golden trail to the white wolf. When the reticle locks, fire 
 
 The lake and downtown repairs work in either order. If you get there early, choose **Inspect relay** to check what you need first. Select a waypoint to change course. You can keep exploring after the beacon lights up.
 
+### Take US 51 north
+
+Open **Map → Journal → US 51 north**. Follow the bearing through downtown to the [Wausau junction](art/stills/junction.jpg). Use **Vision** for a trail around buildings and trees. Walk up to the amber light and choose **Stamp journal**. Each stamp turns the light green and points you to the next stop.
+
+Look for the [mill wheel at Merrill](art/stills/merrill.jpg), a [red canoe at Tomahawk](art/stills/tomahawk.jpg) and the star above the [Minocqua lookout](art/stills/minocqua.jpg). The fourth stamp earns the **Northbound** badge and unlocks North Star lights at the den. Open the Journal and tap **Den** to change the lights and banners.
+
+The purple line on the map is a short interpretive trail within the valley. Each stop represents a community with a fictional landmark. WIS 29 points west toward Marathon City and east toward Weston and Hatley on the junction sign. These branches are signposted only. The route draws on WisDOT’s [Marathon County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/marathon.pdf), [Lincoln County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/lincoln.pdf) and [Oneida County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/oneida.pdf) maps.
+
+### Five northern expeditions
+
+Press **N** or open **Map → Northwoods** and choose a town. Turn on **Vision** for a gold trail around obstacles. You can take any route, leave an expedition midway and return to the next objective later. The US 51 stamps and pack rescue are optional for these trips.
+
+| Destination | What to try |
+| --- | --- |
+| [Rhinelander](art/stills/rhinelander.jpg) | Examine the claw marks and broken gear. Howl by the foundry to wake the brass Hodag. |
+| [Eagle River](art/stills/eagle-river.jpg) | Follow the amber lanterns through four arches on the frozen lake. Trot over fragile ice. Gates turn green as you pass. |
+| [Boulder Junction](art/stills/boulder-junction.jpg) | Read three sets of prints near the log shelter. Open photo mode and save a clear portrait of the bear at the end of the trail. |
+| [Conover](art/stills/conover.jpg) | Pull the trackside switches to turn all three signals green and restart the locomotive. Each switch reverses its own signal and the ones next to it. |
+| [Land O’ Lakes](art/stills/land-o-lakes.jpg) | Hit the west pump with a fireball and the east pump with a laser. Cross the frozen channel to start the beacon. |
+
+After your first visit, choose **Travel** next to a town to return with the reunited pack. **Return to den** takes you back to Wausau. Finish any jump, shot or rescue escort before travelling. Completing all five expeditions earns the **Five towns** badge. In **Map → Journal**, cycle the den lights to **Borealis** to hang a strand of turquoise and violet lanterns.
+
+The towns are small playable scenes connected by woodland trails. The Conover rail yard is an imagined steam-era stop inspired by the [Conover–Phelps rail trail](https://vilaswi.com/trail/rail-trail/). The frozen crossings draw on the [Wisconsin River Centennial Trail](https://vilaswi.com/trail/wi-river-centennial-trail-trip-1/). The trail layout and machinery are fictional.
+
+### Side trips
+
+You can visit the sites before or after the rescue. Select a trip to follow it, then select it again or clear the waypoint to return to the main objective. Switching trips keeps your progress.
+
+| Journal entry | What to try | Reward |
+| --- | --- | --- |
+| Hearth keeper | Light the fires outside Spruce and West cabins with fireballs. Warm up beside either fire to recover stamina. | Copper coil cuts weapon heat by 30% |
+| River lights | Follow the riverwalk to the two [footbridges](art/stills/riverwalk.jpg). Aim the laser at the brass lamp near the middle of each deck. | Prism extends laser range from 37 m to 50 m |
+| Last chair | Use tracers to open the old snowcat. Take the drive belt to the lower Granite Peak station. | Fast travel between the two lift stations, except while escorting the lost wolf home |
+| Fox tracks | Approach the red fox west of the den. Follow it around the bends and open the cache. | Mainspring extends the scent trail from five seconds to nine |
+| Wild portraits | Frame a deer, fox, hare, owl and bear in separate photos. | Naturalist badge and Aurora lights |
+
+In photo mode, **Wildlife lens** gives you a view from Timber’s position. Get within 26 m with a clear view of the animal. When its name appears, choose **Save PNG** to download the photo and log the species. On a controller, use **X** to switch views, the bumpers to zoom and **A** to save. The journal stores the species list. Photos stay in your downloads.
+
 ### Tracking and terrain
 
 Select **Track deer** on the map to follow the nearest unrecorded pair of [white-tailed deer](art/stills/white-tails.jpg). Amber diamonds mark herds and mint diamonds show past sightings. Use **Vision** for a quiet approach. Walk slowly, face a deer from four to eight metres away and choose **Observe deer** to record the herd and refill stamina. A sprint, weapon shot or howl can scatter the pair. There are twelve herds.
 
 Climbing costs extra stamina. Downhill runs build speed, and ice carries a skid through sharp turns. Let go of sprint on fragile ice or jump to relieve the pressure. A full stress meter causes a stumble and stamina loss. Running into snow-laden firs shakes powder off their branches.
 
-Explore saves your grounded position, time of day, waypoint, companion, sightings, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+Explore saves your grounded position, time of day, waypoint, companion, sightings, journal, den lights, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
 
 ### A winter day in Wausau
 

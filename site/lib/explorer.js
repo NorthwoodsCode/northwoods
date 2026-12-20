@@ -1,19 +1,23 @@
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
-  prompt,regionAt} from './roam.js';
+  prompt,regionAt,den,travelToTown} from './roam.js';
 import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
 import {mapLayer,drawMap} from './atlas.js';
 import {canWait,clockText,forecast,waitUntil} from './winter.js';
 import {dial} from './almanac.js';
+import {jobs,earned,jobHint,species,badges,denStyle,changeDen,subjectName,logPhoto} from './journal.js';
+import {northRoute} from './waystations.js';
+import {towns,townFor} from './lakeland.js';
+import {completed,finished,tripHint,canTravel,northernPhoto} from './expeditions.js';
 
 const {sin,PI,hypot}=Math;
 const $=id=>document.getElementById(id);
 function text(node,value){if(node.textContent!==value)node.textContent=value;}
 export function explorer({exit,save}){
   const section=$('explore'),stick=$('stick'),keys=new Set(),fire=new Set();
-  let mapping=false;
+  let mapping=false,photoNote='',lastSubject=null;
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight;
@@ -47,14 +51,23 @@ export function explorer({exit,save}){
     $('roamHud').hidden=!active();
     $('roamCamera').hidden=!photo;
     if(mapping){
-      showPlaces();
+      if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint))showNorth();
+      else showPlaces();
     }else if(paused){
       text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals · '+s.sightings.size+' / '+ranges.length+' herds');
       $('roamResume').focus({preventScroll:true});
     }else document.activeElement?.blur();
   }
-  function outlook(show){
-    $('atlas').hidden=$('mapRoutes').hidden=show;
+  function outlook(show,journal=false,north=false){
+    $('northRoutes').hidden=!north;
+    $('northToggle').setAttribute('aria-pressed',String(north));
+    text($('northToggle'),north?'Wausau ↓':'Northwoods ↑');
+    text($('mapTitle'),north?'Northwoods':'Wausau');
+    $('journal').hidden=!journal;
+    $('journalToggle').setAttribute('aria-pressed',String(journal));
+    text($('journalToggle'),journal?'Map':'Journal');
+    $('atlas').hidden=show||journal;
+    $('mapRoutes').hidden=show||journal||north;
     $('watch').hidden=$('outlook').hidden=!show;
     $('forecastToggle').setAttribute('aria-pressed',String(show));
     text($('forecastToggle').lastElementChild,show?'Map':'Forecast');
@@ -81,7 +94,73 @@ export function explorer({exit,save}){
       times.append(button);
     }
   }
-  $('forecastToggle').onclick=()=>outlook($('outlook').hidden);
+  $('forecastToggle').onclick=()=>{if($('outlook').hidden)outlook(true);else showPlaces();};
+  function visit(p){
+    if(!travelToTown(s,p))return;
+    sprint=false;saveTrail();pause(false);
+  }
+  function showNorth(){
+    outlook(false,false,true);
+    drawMap($('atlas'),s,base,true,true);
+    const list=$('towns'),count=completed(s);
+    list.replaceChildren();
+    text($('northProgress'),count===towns.length?'Borealis lights unlocked':'Expeditions · '+count+' / '+towns.length);
+    for(const p of towns){
+      const row=document.createElement('div'),button=document.createElement('button'),hint=document.createElement('span');
+      const active=s.book.track===p.id||s.waypoint===p;
+      button.textContent=(active?'◆ ':'')+p.name;
+      button.setAttribute('aria-pressed',String(active));
+      hint.textContent=tripHint(s,p.id);
+      button.append(hint);
+      button.onclick=()=>{
+        s.path=null;
+        s.book.track=active||finished(s,p.id)?null:p.id;
+        s.waypoint=!active&&finished(s,p.id)?p:null;
+        saveTrail();pause(false);
+      };
+      row.append(button);
+      if(s.trips.visited.includes(p.id)){
+        const go=document.createElement('button');
+        go.textContent='Travel';go.setAttribute('aria-label','Travel to '+p.name);
+        go.disabled=!canTravel(s);go.onclick=()=>visit(p);
+        row.append(go);
+      }
+      list.append(row);
+    }
+    $('toDen').disabled=!canTravel(s);
+    $('leaveTrip').hidden=!s.book.track&&!s.waypoint;
+    $('closeMap').focus({preventScroll:true});
+  }
+  $('northToggle').onclick=()=>{if($('northRoutes').hidden)showNorth();else showPlaces();};
+  $('toDen').onclick=()=>visit(den);
+  function showJournal(){
+    outlook(false,true);
+    const list=$('jobs');
+    list.replaceChildren();
+    for(const j of jobs){
+      const button=document.createElement('button'),hint=document.createElement('span');
+      const done=earned(s,j.id),active=s.book.track===j.id;
+      button.textContent=(done?'✓ ':active?'◆ ':'')+j.name;
+      button.setAttribute('aria-pressed',String(active));
+      button.disabled=done;
+      hint.textContent=done?j.reward:jobHint(s,j.id);
+      button.append(hint);
+      button.onclick=()=>{
+        s.book.track=active?null:j.id;s.waypoint=s.path=null;
+        saveTrail();pause(false);
+      };
+      list.append(button);
+    }
+    const check=(name,done)=>done?'✓ '+name:name;
+    text($('portraits'),'Photos  ·  '+species.map(k=>check(k,s.book.photos.includes(k))).join(' · '));
+    text($('stamps'),'US 51  ·  '+northRoute.map((p,i)=>check(i?p.name:'Wausau',s.book.stamps>i)).join(' → '));
+    text($('badges'),badges(s).join(' · ')||'Reunite the pack to earn a badge');
+    const theme=$('denStyle');
+    theme.disabled=!jobs.some(j=>earned(s,j.id))&&!earned(s,'polar');
+    text(theme,theme.disabled?'Den lights locked':'Den · '+(denStyle(s)?.theme??'Classic')+'  ›');
+  }
+  $('denStyle').onclick=()=>{changeDen(s);saveTrail();showJournal();};
+  $('journalToggle').onclick=()=>{if($('journal').hidden)showJournal();else showPlaces();};
   function showPlaces(){
     outlook(false);
     drawMap($('atlas'),s,base,true);
@@ -90,7 +169,7 @@ export function explorer({exit,save}){
     const herd=nearestHerd(s);
     $('survey').hidden=!herd||!!s.waypoint?.buck;
     text($('herdCount'),s.sightings.size+' / '+ranges.length);
-    $('survey').onclick=()=>{s.waypoint=herd;saveTrail();pause(false);};
+    $('survey').onclick=()=>{s.book.track=null;s.waypoint=herd;saveTrail();pause(false);};
     list.replaceChildren();
     for(const p of places){
       const button=document.createElement('button'),range=document.createElement('span');
@@ -99,12 +178,12 @@ export function explorer({exit,save}){
       range.textContent=(s.found.has(p.name)?'✓  ':'')+Math.round(distance(s,p))+' m';
       button.append(range);
       button.onclick=()=>{
-        s.waypoint=s.waypoint===p?null:p;
+        s.book.track=null;s.waypoint=s.waypoint===p?null:p;
         saveTrail();pause(false);
       };
       list.append(button);
     }
-    $('clearPin').hidden=!s.waypoint;
+    $('clearPin').hidden=!s.waypoint&&!s.book.track;
     $('closeMap').focus({preventScroll:true});
   }
   function toggleMap(){
@@ -113,17 +192,20 @@ export function explorer({exit,save}){
     mapping=true;paused=true;resetInput();saveTrail();display();
   }
   $('openMap').onclick=$('closeMap').onclick=toggleMap;
-  $('clearPin').onclick=()=>{s.waypoint=null;saveTrail();pause(false);};
+  $('leaveTrip').onclick=$('clearPin').onclick=()=>{s.waypoint=s.book.track=null;saveTrail();pause(false);};
   function pause(value){
     if(!ready||photo)return;
     mapping=false;paused=value;resetInput();if(value)saveTrail();display();
   }
   function camera(value){
     if(!ready||paused)return;
-    photo=value;resetInput();display();
+    photo=value;capture=false;photoNote='';s.lens=value&&(s.book.track==='album'||s.book.track==='tracker');
+    if(!s.lens)s.pitch=Math.max(-.12,s.pitch);
+    $('photoView').setAttribute('aria-pressed',String(s.lens));
+    resetInput();display();
   }
   function rotate(x,y){
-    s.yaw+=x;s.pitch=clamp(s.pitch+y,-.12,.92);
+    s.yaw+=x;s.pitch=clamp(s.pitch+y,photo&&s.lens?-.96:-.12,.92);
   }
   function zoom(d){s.zoom=clamp(s.zoom+d,.66,1.62);}
   function firing(source,down){
@@ -149,6 +231,11 @@ export function explorer({exit,save}){
   $('roamIn').onclick=()=>zoom(-.13);
   $('roamOut').onclick=()=>zoom(.13);
   $('roamSave').onclick=()=>{capture=true;};
+  $('photoView').onclick=()=>{
+    s.lens=!s.lens;photoNote='';
+    if(!s.lens)s.pitch=Math.max(-.12,s.pitch);
+    $('photoView').setAttribute('aria-pressed',String(s.lens));
+  };
   for(const key of ['Jump','Sprint','Vision','Weapon','Howl','Interact','Aim']){
     const button=$('roam'+key),command=key.toLowerCase();
     // Secondary contacts need to work while the first thumb holds the stick.
@@ -231,6 +318,14 @@ export function explorer({exit,save}){
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
     if(e.code==='KeyM'&&!e.repeat)toggleMap();
+    else if(e.code==='KeyN'&&ready&&!photo&&!e.repeat){
+      if(mapping&&!$('northRoutes').hidden)toggleMap();
+      else{if(!mapping)toggleMap();showNorth();}
+    }
+    else if(e.code==='KeyJ'&&ready&&!photo&&!e.repeat){
+      if(mapping&&!$('journal').hidden)toggleMap();
+      else{if(!mapping)toggleMap();showJournal();$('journalToggle').focus();}
+    }
     else if(e.code==='Escape'||e.code==='KeyP'){
       e.preventDefault();
       if(!e.repeat){if(!ready)exit('wake');else if(photo)camera(false);else pause(!paused);}
@@ -255,6 +350,13 @@ export function explorer({exit,save}){
     }
     else if(tap(9)){if(photo)camera(false);else pause(!paused);}
     else if(tap(3))camera(!photo);
+    else if(photo){
+      if(tap(0))capture=true;
+      if(tap(1))camera(false);
+      if(tap(2))$('photoView').click();
+      if(tap(4))zoom(.13);
+      if(tap(5))zoom(-.13);
+    }
     else if(paused&&tap(0))pause(false);
     else if(active()){
       for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[5,'weapon']])if(tap(i))press(k);
@@ -277,8 +379,12 @@ export function explorer({exit,save}){
     text($('roamGoal'),objective(s));
     const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
-    const guide=s.vision?'Scent trail active':s.waypoint?.buck?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
-    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+guide:s.found.size+' / '+places.length+' places discovered');
+    const guide=(s.book.track==='album'||s.book.track==='tracker'&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
+      s.book.track==='rail'&&distance(s,target)<25?'Switches flip neighbors':
+      s.vision?'Scent trail active':s.waypoint?.buck||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
+    const town=townFor(s.book.track);
+    const hint=town&&distance(s,town)>95?town.name:guide;
+    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     text($('roamToast'),s.time<s.until?s.message:'');
     text($('gait'),s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
@@ -323,7 +429,17 @@ export function explorer({exit,save}){
       const canvas=$('world').dataset.renderer==='software';
       air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow,world.quality.light,s);
       if(active())hud(marker);
-      if(capture){save();capture=false;}
+      if(photo){
+        const name=marker.animal&&subjectName(marker.animal);
+        if(lastSubject!==marker.animal){photoNote='';lastSubject=marker.animal;}
+        if(capture){
+          save();capture=false;
+          photoNote=logPhoto(s,marker.animal);
+          if(photoNote)saveTrail();
+        }
+        const logged=s.book.photos.includes(name)&&!(marker.animal?.reserve&&northernPhoto(s));
+        text($('photoSubject'),photoNote||(name?name+(logged?' · Logged':' · Save PNG to log'):'Frame wildlife within 26 m'));
+      }
     }
   };
 }

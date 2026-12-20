@@ -1,5 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
-import {blocks,city,ground,shoreDistance,runDistance,townDistance,cellSize,createTile,mast,posts} from './region.js';
+import {blocks,city,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
+import {pathDistance,northPath} from './waystations.js';
+import {northEdge,trailDistance} from './lakeland.js';
 import {instances} from './banks.js';
 import {glow} from './weapons.js';
 import {winterLight,winterSkyLight} from './winter-light.js';
@@ -62,13 +64,13 @@ export const landscapeColor=`
   }`;
 
 // Bake lighting into the height field instead of a draw or light per pole.
-export function relief(x,z,span,n,distant=false){
-  const geo=new T.PlaneGeometry(span,span,n,n).rotateX(-Math.PI/2).translate(x,0,z);
+export function relief(x,z,span,n,distant=false,depth=span){
+  const geo=new T.PlaneGeometry(span,depth,n,Math.round(n*depth/span)).rotateX(-Math.PI/2).translate(x,0,z);
   const pos=geo.attributes.position,details=new Float32Array(pos.count*3);
   const lights=posts.filter(p=>Math.max(Math.abs(p.x-x),Math.abs(p.z-z))<span/2+16);
   for(let i=0;i<pos.count;i++){
     const u=pos.getX(i),v=pos.getZ(i),edge=shoreDistance(u,v);
-    const y=ground(u,v,edge);
+    const y=terrainHeight(u,v,edge);
     pos.setY(i,y-(distant?1.25:0));
     let lamp=0;
     if(edge>0&&lights.length){
@@ -78,7 +80,8 @@ export function relief(x,z,span,n,distant=false){
       }
     }
     details[3*i]=edge;
-    details[3*i+1]=edge>0?1-T.MathUtils.smoothstep(runDistance(u,v),-4,3):0;
+    details[3*i+1]=edge>0?Math.max(1-T.MathUtils.smoothstep(runDistance(u,v),-4,3),
+      .8*(1-T.MathUtils.smoothstep(Math.min(pathDistance(u,v),northPath(u,v),trailDistance(u,v)),1.5,2.4))):0;
     details[3*i+2]=lamp;
   }
   geo.setAttribute('terrain',new T.BufferAttribute(details,3));
@@ -88,7 +91,7 @@ export function relief(x,z,span,n,distant=false){
 
 export function background(group,maps,focus,low,water){
   const sky={climate:water.climate,sunRay:water.sunRay};
-  const distant=new T.Mesh(relief(0,0,1152,low?192:288,true),new T.ShaderMaterial({
+  const distant=new T.Mesh(relief(0,-252,1152,low?192:288,true,1656),new T.ShaderMaterial({
     uniforms:{...sky,focus:{value:focus},lake:water.lake,mirror:water.mirror,mirrorWeight:water.mirrorWeight,resolution:water.resolution},
     vertexShader:`
       attribute vec3 terrain;
@@ -141,7 +144,7 @@ export function background(group,maps,focus,low,water){
   });
   const card=new T.PlaneGeometry(1,1),m=new T.Matrix4();
   const range=Math.ceil(512/cellSize);
-  for(let cx=-range;cx<range;cx+=8)for(let cz=-range;cz<range;cz+=8){
+  for(let cx=-range;cx<range;cx+=8)for(let cz=Math.floor(northEdge/cellSize);cz<range;cz+=8){
     const trees=[];
     for(let i=cx;i<cx+8;i++)for(let j=cz;j<cz+8;j++){
       const {props}=createTile(i,j);

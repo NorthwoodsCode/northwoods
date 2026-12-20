@@ -1,8 +1,12 @@
 import * as T from '../vendor/three.module.min.js';
-import {whiteTails} from './fauna.js';
+import {drawWildlife} from './fauna.js';
+import {settlement} from './settlement.js';
+import {northernSites} from './northern-sites.js';
+import {scentDuration} from './journal.js';
 import {fieldRepairs} from './machinery.js';
 import {looseSnow} from './powder.js';
 import {weakIce} from './travel.js';
+import {cracks} from './lakeland.js';
 import {scentTrail} from './navigation.js';
 import {ravenFlock} from './wildlife.js';
 import {winterSky} from './wilderness.js';
@@ -69,6 +73,14 @@ export function roamPose(rig,p,t,scale=bodyScale){
 }
 
 export function roamCamera(camera,s,photo){
+  if(photo&&s.lens){
+    const y=ground(s.x,s.z)+1.45+s.lift;
+    camera.position.set(s.x,y,s.z);
+    camera.lookAt(s.x+sin(s.yaw),y-Math.tan(s.pitch),s.z-cos(s.yaw));
+    camera.far=1640;camera.fov=(camera.aspect<.85?45:32)*s.zoom;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    return;
+  }
   const reach=(s.aim?3.85:camera.aspect<.85?6.7:5.9)*s.zoom;
   const a=cameraArm(s,reach);
   // Retract immediately for cover. Ease back out instead of snapping from
@@ -97,7 +109,7 @@ function terrain(maps,low,sun,reflection,focus){
     uniforms:{...sun,focus:{value:focus},horizon:{value:maps.horizon},lake:{value:maps.lake},rock:{value:maps.granite},
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
-      weak:{value:weakIce.map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
+      weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
       stress:{value:0},stabilized:{value:false},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
@@ -120,7 +132,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform sampler2D rock,grains;
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
-      uniform vec2 denArch,weak[3];
+      uniform vec2 denArch,weak[5];
       uniform float stress;
       uniform bool stabilized;
       uniform vec3 fracture;
@@ -128,6 +140,11 @@ function terrain(maps,low,sun,reflection,focus){
       varying vec3 detail;
       void main(){
         float edge=detail.x;
+        float d=distance(world,cameraPosition);
+        if(d>=53.){
+          gl_FragColor=vec4(foothills(world,n,edge,detail.y,detail.z,d),1.);
+          return;
+        }
         vec2 q=world.xz;
         vec3 ray=normalize(world-cameraPosition);
         vec3 slab=texture2D(lake,q*.116+vec2(.031,.24)).rgb;
@@ -173,8 +190,9 @@ function terrain(maps,low,sun,reflection,focus){
           ice*=.7+.33*open;
           ice+=vec3(.015,.082,.074)*northernLight(world);
           ice+=vec3(.18,.24,.29)*open*pow(max(0.,dot(reflectedRay,lightRay)),83.)*(.56+slab.r+frost*.6);
-          if(!stabilized){
-            float radius=min(distance(q,weak[0]),min(distance(q,weak[1]),distance(q,weak[2])));
+          if(!stabilized||q.y< -500.){
+            float radius=q.y< -500.?min(distance(q,weak[3]),distance(q,weak[4])):
+              min(distance(q,weak[0]),min(distance(q,weak[1]),distance(q,weak[2])));
             float thin=1.-smoothstep(13.,17.,radius+powder*3.);
             if(thin>0.){
               float seams=texture2D(inclusions,q*.054+scratches*.028).r;
@@ -212,7 +230,6 @@ function terrain(maps,low,sun,reflection,focus){
         color*=contact*mix(sunlight(world+vec3(0.,.035,0.)),1.,.69*climate.z);
         vec2 lamp=cave-vec2(2.3,-2.);
         color+=vec3(.52,.21,.035)*exp(-dot(lamp,lamp)*.42);
-        float d=distance(world,cameraPosition);
         color+=(vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z)*lamplight();
         color=winterColor(color,d);
         vec3 farColor=foothills(world,n,edge,detail.y,detail.z,d);
@@ -257,6 +274,7 @@ function streamScene(group,land,material,maps,low,lighting,focus){
     for(const c of clusters.values())c.select=plant(stand,c.trees);
     return {
       draw(s,tier){
+        groundMesh.visible=nearest(tile,s)<63;
         stand.visible=distance(s,tile)<89;
         if(stand.visible)for(const c of clusters.values())c.select(tier>1&&distance(s,c)<(tier===2?22:33));
       },
@@ -458,12 +476,12 @@ function effects(group){
   const echo=mesh(group,new T.RingGeometry(.974,1,64),new T.MeshBasicMaterial({
     color:0x8dece6,transparent:true,depthWrite:false,side:T.DoubleSide}));
   echo.rotation.x=-PI/2;
-  return (s,reduce)=>{
+  return (s,reduce,photo)=>{
     const age=s.time-s.howl,target=destination(s);
     echo.visible=age<1.55&&!reduce;
     echo.scale.setScalar(age*4+.24);echo.material.opacity=.78-age*.49;
     echo.position.set(s.x,ground(s.x,s.z)+.2,s.z);
-    scent.visible=!!target&&(s.vision||age<5);
+    scent.visible=!photo&&!!target&&(s.vision||age<scentDuration(s));
     if(scent.visible){
       const path=scentTrail(s,target);
       scent.count=path.length;
@@ -498,6 +516,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   sky.scale.setScalar(12.8);group.add(sky);
   const focus=new T.Vector2();
   const lights=cityAndSlopes(group,maps,lighting.uniforms);
+  const village=settlement(group,sun),north=northernSites(group,sun);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
@@ -507,7 +526,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const trees=streamScene(group,land,material,maps,low,lighting,focus);
   const sites=landmarks(group,initial,maps,lighting);
   const drawEffects=effects(group),tracks=trails(group);
-  const deer=whiteTails(group),snow=looseSnow(group);
+  const wildlife=drawWildlife(group),snow=looseSnow(group);
   const friend=createWolf(false,true);group.add(friend.root);
   const coat=winterWolf(friend,sun,true,true,true,maps.mask);
   const foot=V();
@@ -540,12 +559,12 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     renderer.setRenderTarget(null);
     flakes.mesh.visible=falling;land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
-  return {group,reflect,dispose:()=>reflection.dispose(),draw(camera,s,reduce,wolf){
+  return {group,reflect,dispose(){reflection.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
     const t=reduce?0:s.time;
     illuminate(lighting.uniforms,s,reduce);
     flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
-    deer(s,reduce);snow(s,reduce);
+    village.draw(s,t);north.draw(s,t);wildlife(s,reduce);snow(s,reduce);
     lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
     const f=s.fracture;
     if(f)lake.fracture.value.set(f.x,f.z,s.time-f.time);
@@ -553,7 +572,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize,s.minutes);
     lighting.uniforms.course.value=0;
     sky.position.copy(camera.position);
-    trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce);tracks(s,reduce);
+    trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce,photo);tracks(s,reduce);
     const p=s.companion;
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){

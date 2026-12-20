@@ -1,11 +1,12 @@
-import {distance,radius} from './region.js';
+import {distance,inBounds} from './region.js';
+export const solid=o=>!o.broken||o.weapon===0||o.kind==='fuse'||!!o.job;
 
 // Local routes cover the visible scent trail. Plan only in the streamed
 // tiles. Inflate trunks and walls by paw clearance, including diagonals.
 export function clearStep(s,x,z,padding=.63){
-  if(Math.max(Math.abs(x),Math.abs(z))>radius)return false;
+  if(!inBounds(x,z))return false;
   for(const o of s.solids){
-    if(o.broken&&o.weapon!==0&&o.kind!=='fuse')continue;
+    if(!solid(o))continue;
     if(o.w){
       if(Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding)return false;
     }else if((x-o.x)**2+(z-o.z)**2<(o.r+padding)**2)return false;
@@ -47,7 +48,7 @@ export function route(s,from,goal){
   const X=goal.x-left,Z=goal.z-top;
   blocked.fill(0);cost.fill(Infinity);heap.length=0;
   for(const o of s.solids){
-    if(o.broken&&o.weapon!==0&&o.kind!=='fuse')continue;
+    if(!solid(o))continue;
     const x=o.x-left,z=o.z-top,w=(o.w??o.r)+.95,d=(o.d??o.r)+.95;
     if(x+w<0||x-w>=span||z+d<0||z-d>=span)continue;
     for(let j=Math.max(0,Math.ceil(z-d));j<=Math.min(span-1,z+d);j++)
@@ -76,7 +77,7 @@ export function route(s,from,goal){
         if(blocked[id+row]===1||blocked[next-row]===1)continue;
       }
       const u=next%span,v=Math.floor(next/span);
-      if(Math.abs(u+left)>radius||Math.abs(v+top)>radius)continue;
+      if(!inBounds(u+left,v+top))continue;
       const nextCost=cost[id]+(diagonal?Math.SQRT2:1);
       if(nextCost>=cost[next]-.0001)continue;
       cost[next]=nextCost;parent[next]=id;

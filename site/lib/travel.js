@@ -1,16 +1,19 @@
 import {ground,shoreDistance,distance,lake} from './region.js';
 import {clamp} from './mechanics.js';
+import {onDeck} from './waystations.js';
+import {cracks} from './lakeland.js';
 
 const {sin,cos,hypot,exp}=Math;
 export const weakIce=[lake,{x:-63,z:-99},{x:77,z:-225}];
 export function onThinIce(s){
+  if(s.z< -500)return cracks.some(p=>distance(s,p)<16);
   return !s.relay.lake&&weakIce.some(p=>distance(s,p)<16);
 }
 
 // Sample across a few strides. Small drifts tilt the rig without constantly
 // changing its speed. A jump keeps a world-space arc over uneven ground.
 export function travel(s,input,dt){
-  const {x,z}=s,ice=shoreDistance(x,z)<0,thin=ice&&onThinIce(s);
+  const {x,z}=s,ice=shoreDistance(x,z)<0&&!onDeck(x,z),thin=ice&&onThinIce(s);
   const right=input.right||0,forward=input.forward||0;
   const mag=hypot(right,forward),scale=1/Math.max(1,mag);
   const dx=(right*cos(s.yaw)+forward*sin(s.yaw))*scale;
