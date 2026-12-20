@@ -1,5 +1,10 @@
 // The valley uses fixed world coordinates in metres. North is -Z.
 import {clamp,weapons} from './mechanics.js';
+import {createHerds,updateDeer,sighting,ranges} from './deer.js';
+import {clearStep,route,scentTrail} from './navigation.js';
+import {travel} from './travel.js';
+import {assist,secondPlate,fixtures,online,repairTarget,repairPrompt,repair,lightBeacon,
+  restoreRepairs,instructions} from './relay.js';
 import {ground,shoreDistance,places,den,archZ,prison,tower,crystals,radius,distance,
   cellSize,createTile,blocks,posts,mast} from './region.js';
 export {ground,shoreDistance,places,den,archZ,prison,tower,ridge,grove,radius,distance,regionAt} from './region.js';
@@ -29,17 +34,24 @@ export function startExplore(){
     t.y=ground(t.x,t.z);
     t.broken=false;
   }
+  const locks=fixtures();
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast],waypoint:null,
+    message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks],waypoint:null,
+    deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,
+    locks,aimables:[...targets,...locks],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
   streamValley(s);return s;
 }
-export function destination(s){return s.waypoint??[prison,s.companion,den,null][s.stage];}
+export function destination(s){
+  if(s.waypoint)return s.waypoint;
+  return s.stage===3?repairTarget(s):[prison,s.companion,den][s.stage];
+}
 export function objective(s){
+  if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
   if(s.waypoint)return 'Explore '+s.waypoint.name;
-  if(s.stage===3)return s.found.size===places.length?'All places discovered':'Pack reunited · Open the map';
+  if(s.stage===3)return instructions(s);
   if(s.stage===2)return 'Lead the wolf back to the den';
   if(s.stage===1)return 'Approach the white wolf';
   return distance(s,prison)<36?'Melt the ice with a fireball':'Find the lost wolf across the lake';
@@ -55,9 +67,21 @@ export function action(s,key){
   if(key==='vision')s.vision=!s.vision;
   if(key==='howl'&&s.time-s.howl>2.2){
     s.howl=s.time;
+    if(s.waypoint?.buck){
+      note(s,'Deer hear you · Use Vision to track quietly');return;
+    }
+    if(lightBeacon(s)){
+      note(s,'Wausau relit · Sprint stamina upgraded',5);
+      return;
+    }
+    if(s.stage===3&&destination(s)){
+      note(s,'Follow the white wolf');return;
+    }
     note(s,s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
   }
   if(key==='interact'){
+    const repaired=repair(s);
+    if(repaired){note(s,repaired,4);return;}
     if(s.stage===1&&distance(s,s.companion)<4.8){
       s.stage=2;note(s,'The white wolf is following you');
       s.trail.push({x:s.x,z:s.z,lift:s.lift});
@@ -65,16 +89,23 @@ export function action(s,key){
       s.stage=3;note(s,'Home together · Pack reunited',5);
     }else if(distance(s,den)<5){
       s.stamina=1;s.tired=false;note(s,'Rested at the den');
-    }else note(s,objective(s));
+    }else{
+      const deer=sighting(s);
+      if(deer){
+        if(s.waypoint?.id===deer.id)s.waypoint=null;
+        s.sightings.add(deer.id);s.stamina=1;s.tired=false;
+        note(s,'Deer observed · '+s.sightings.size+' / '+ranges.length+' herds · Stamina restored');
+      }else note(s,objective(s));
+    }
   }
 }
 export function prompt(s){
   if(s.stage===1&&distance(s,s.companion)<4.8)return 'Befriend wolf';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';
-  return '';
+  return repairPrompt(s)||(sighting(s)?'Observe deer':'');
 }
 
-const active=o=>!o.broken||o.weapon===0;
+const active=o=>!o.broken||o.weapon===0||o.kind==='fuse';
 function collide(s,p){
   for(const o of s.solids){
     if(!active(o)||p.lift>o.h+.06)continue;
@@ -94,6 +125,9 @@ function collide(s,p){
     const nx=len?dx/len:1,nz=len?dz/len:0;
     p.x+=nx*(r-len);p.z+=nz*(r-len);
     const into=Math.min(0,p.vx*nx+p.vz*nz);
+    if(p===s&&o.tree&&into< -3.8&&(!s.shake||s.time-s.shake.time>.85)){
+      s.shake={x:o.x,z:o.z,h:o.h,time:s.time};
+    }
     p.vx-=into*nx;p.vz-=into*nz;
   }
   const r=Math.max(Math.abs(p.x),Math.abs(p.z));
@@ -145,7 +179,7 @@ export function aimAt(s){
   const dx=sin(s.yaw),dz=-cos(s.yaw),y=ground(s.x,s.z)+1.29+s.lift;
   // Small angle assist keeps gamepad and touch aim usable across the lake.
   let lock=null,length=37;
-  for(const t of s.targets){
+  for(const t of online(s)?s.aimables:s.targets){
     if(t.broken)continue;
     const x=t.x-s.x,z=t.z-s.z,d=x*dx+z*dz;
     if(d<=0||d>length||Math.abs(x*dz-z*dx)>t.r+.069*d)continue;
@@ -163,6 +197,7 @@ export function aimAt(s){
 }
 export function fireExplore(s){
   if(s.nextShot>s.time)return;
+  s.fired=s.time;
   const end=aimAt(s),type=weapons[s.weapon];
   const y=ground(s.x,s.z)+1.26+s.lift;
   const hit=s.time+distance(s,end)/type.speed;
@@ -180,7 +215,12 @@ function impacts(s){
       note(s,'Switch to '+weapons[target.weapon].name);
       continue;
     }
-    target.broken=true;
+    target.broken=true;s.path=null;
+    if(target.kind){
+      if(target.kind==='ice')s.fracture={x:target.x,z:target.z,time:s.time};
+      note(s,target.kind==='ice'?'Ice melted · Recover the core':'Jam cleared · Find the amber plate');
+      continue;
+    }
     if(target.weapon===2){s.stage=1;note(s,'Ice melted · Approach the wolf');}
     if(target.weapon===0)note(s,'Signal station online · Beacons visible');
     if(target.weapon===1)note(s,'Crystal shattered · Stamina restored');
@@ -211,6 +251,51 @@ function approach(p,point,dt,face){
   p.lift=0;
   track(p,x,z,dt,d<.38?face:null);
 }
+// After the rescue, prefer a flank beside Timber. On a howl the white
+// wolf scouts the first few metres of the scent trail. The second plate
+// overrides that behavior while the pack is working on the generator.
+function accompany(s,dt){
+  const p=s.companion,d=distance(s,p);
+  const helping=assist(s),goal=destination(s);
+  const scouting=!helping&&goal&&s.time-s.howl<5&&distance(s,goal)>6;
+  let target=helping?secondPlate:null;
+  if(scouting)target=scentTrail(s,goal)[5];
+  if(!target){
+    const side=p.side??1,back=s.pace<.3?0:1.3;
+    const flank=i=>({x:s.x+cos(s.heading)*i*2-sin(s.heading)*back,
+      z:s.z+sin(s.heading)*i*2+cos(s.heading)*back});
+    target=flank(side);
+    if(!clearStep(s,target.x,target.z,.84)){
+      target=flank(-side);
+      if(clearStep(s,target.x,target.z,.84))p.side=-side;
+      else target=s.trail[0];
+    }
+  }
+  const x=p.x,z=p.z;
+  if(distance(p,target)>.14){
+    let point=target;
+    // Check the immediate corridor before paying for a local path.
+    const reach=distance(p,target);
+    for(let t=.3;t<Math.min(4,reach);t+=.48){
+      if(clearStep(s,p.x+(target.x-p.x)*t/reach,p.z+(target.z-p.z)*t/reach,.55))continue;
+      if(!p.detour||p.detour.until<s.time||distance(target,p.detour)>3){
+        p.detour={...target,until:s.time+.55,points:route(s,p,target)};
+      }
+      const points=p.detour.points;
+      while(points.length&&distance(p,points[0])<.3)points.shift();
+      point=points[0]??s.trail[0];break;
+    }
+    const gap=distance(p,point),stride=Math.min(gap,dt*Math.min(14,Math.max(helping?4:scouting?6:2.3,s.pace+d*.88)));
+    if(gap>.01){
+      p.x+=stride*(point.x-p.x)/gap;p.z+=stride*(point.z-p.z)/gap;
+      collide(s,p);
+    }
+  }
+  const watching=s.deer.find(o=>Math.abs(o.x-p.x)<9&&distance(p,o)<9);
+  const look=watching??(scouting?goal:s);
+  p.lift=0;
+  track(p,x,z,dt,p.pace<.24?atan2(look.x-p.x,p.z-look.z):null);
+}
 function follow(s,dt){
   const p=s.companion;
   if(s.stage===1){
@@ -229,6 +314,10 @@ function follow(s,dt){
     return;
   }
   if(distance(s,s.trail.at(-1))>.62)s.trail.push({x:s.x,z:s.z,lift:s.lift});
+  if(s.stage===3){
+    while(s.trail.length>5)s.trail.shift();
+    accompany(s,dt);return;
+  }
   const x=p.x,z=p.z;
   while(s.trail.length>1&&distance(p,s.trail[0])<.65)s.trail.shift();
   const point=s.trail[0],d=distance(point,p);
@@ -241,28 +330,16 @@ function follow(s,dt){
 }
 function step(s,input,dt){
   s.time+=dt;
-  const {x,z}=s,ice=shoreDistance(x,z)<0;
-  const right=input.right||0,forward=input.forward||0;
-  const mag=hypot(right,forward),scale=1/Math.max(1,mag);
-  const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&s.lift===0;
-  const speed=sprint?10:input.walk||s.aim?2.35:5.5;
-  s.stamina=clamp(s.stamina+dt*(sprint?-.128:.098),0,1);
-  if(s.stamina===0)s.tired=true;
-  if(s.stamina>.28)s.tired=false;
-  const response=1-exp(-dt*(s.lift>0?2.5:ice?3.9:mag?11:15));
-  const dx=right*cos(s.yaw)+forward*sin(s.yaw),dz=right*sin(s.yaw)-forward*cos(s.yaw);
-  s.vx+=(dx*speed*scale-s.vx)*response;s.vz+=(dz*speed*scale-s.vz)*response;
-  s.x+=dt*s.vx;s.z+=dt*s.vz;
-  s.lift=Math.max(0,s.lift+dt*(s.vertical-9.5*dt));
-  s.vertical=s.lift?s.vertical-dt*19:0;
+  const {x,z}=s,alert=travel(s,input,dt);
+  if(alert)note(s,alert,1.65);
   streamValley(s);collide(s,s);
   track(s,x,z,dt,s.aim||input.fire?s.yaw:null);
   if(s.stage>=1)follow(s,dt);
   if(input.fire)fireExplore(s);
-  impacts(s);
+  impacts(s);updateDeer(s,dt);
   s.heat=Math.max(0,s.heat-dt*.37);
 
-  if(s.waypoint&&distance(s,s.waypoint)<5){
+  if(s.waypoint&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
     note(s,'Arrived · '+s.waypoint.name);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -280,8 +357,9 @@ export function advanceExplore(s,input,seconds){
 export function progress(s){
   const {x,z,yaw,heading,stage,weapon}=s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
-  return {x,z,yaw,heading,stage,weapon,companion,waypoint:s.waypoint?.name,found:[...s.found],
-    targets:s.targets.map(t=>t.broken),trail:s.trail};
+  return {x,z,yaw,heading,stage,weapon,companion,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
+    targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],
+    relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
 }
 export function resumeExplore(data){
   const s=startExplore();
@@ -291,7 +369,7 @@ export function resumeExplore(data){
     ![0,1,2,3].includes(data.stage)||![0,1,2].includes(data.weapon)||
     !Array.isArray(data.found)||!Array.isArray(data.targets)||data.targets.length!==s.targets.length||
     !Array.isArray(data.trail)||data.trail.length>100||(!data.trail.length&&data.stage>=2)||
-    !data.trail.every(p=>onMap(p)&&Number.isFinite(p.lift)&&p.lift>=0&&p.lift<2))return s;
+    !data.trail.every(p=>onMap(p)&&Number.isFinite(p.lift)&&p.lift>=0&&p.lift<40))return s;
   for(const key of ['x','z','yaw','heading','stage','weapon'])s[key]=data[key];
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
   streamValley(s);
@@ -299,5 +377,10 @@ export function resumeExplore(data){
   s.trail=data.trail;
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);
+  restoreRepairs(s,data.relay);
+  if(Array.isArray(data.sightings))s.sightings=new Set(data.sightings.filter(i=>Number.isInteger(i)&&i>=0&&i<ranges.length));
+  if(!s.waypoint&&Number.isInteger(data.herd)&&!s.sightings.has(data.herd)){
+    s.waypoint=s.deer.find(p=>p.buck&&p.id===data.herd)??null;
+  }
   return s;
 }

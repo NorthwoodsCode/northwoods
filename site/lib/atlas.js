@@ -1,4 +1,5 @@
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
+import {weakIce} from './travel.js';
 import {destination} from './roam.js';
 
 const gold='#ffc175',mint='#8ce6e1',chalk='#f0faff';
@@ -55,6 +56,16 @@ export function drawMap(canvas,s,base,full=false){
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.setLineDash([7,8]);
       ctx.beginPath();ctx.moveTo(x(s),z(s));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
+  }
+  if(!s.relay.lake&&(s.vision||full)){
+    for(const p of weakIce)mark(p,16*scale,'#fda85c50');
+  }
+  if(s.vision||full)for(const p of s.deer){
+    if(!p.buck||!full&&distance(p,s)>76)continue;
+    ctx.fillStyle=s.sightings.has(p.id)?'#8ce6e1':'#ffce8a';
+    const r=full?7:5;
+    ctx.beginPath();ctx.moveTo(x(p),z(p)-r);ctx.lineTo(x(p)+r,z(p));
+    ctx.lineTo(x(p),z(p)+r);ctx.lineTo(x(p)-r,z(p));ctx.fill();
   }
   for(const p of places)mark(p,full?7:4,s.found.has(p.name)?mint:'#c1dce7');
   if(s.targets[1].broken||s.vision)for(const t of s.targets)if(!t.broken)mark(t,full?5:3,'#54e5ff');

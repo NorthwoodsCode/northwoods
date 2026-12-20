@@ -241,6 +241,9 @@ try {
   await mobile.tap('#openMap');
   await mobile.waitForSelector('#regionMap:visible');
   await fit(mobile);
+  await mobile.tap('#survey');
+  await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('deer'));
+  await mobile.tap('#openMap');
   await mobile.getByRole('button',{name:/Rib Mountain/}).tap();
   await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent==='Explore Rib Mountain');
   await mobile.tap('#openMap');await mobile.tap('#clearPin');
@@ -319,6 +322,23 @@ try {
   await alt.reload();
   await alt.click('#roamNow');
   await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Lake Wausau');
+  // Resume a recovered core and an unjammed generator. The companion
+  // still has to walk onto its pressure plate before interaction works.
+  await alt.keyboard.press('p');
+  await alt.evaluate(()=>{
+    const key='northwoods.valley.v1',save=JSON.parse(localStorage.getItem(key));
+    Object.assign(save,{stage:3,x:144,z:-330,companion:{x:144,z:-328,heading:0},
+      trail:[{x:144,z:-330,lift:0}],relay:{thawed:true,lake:true,unjammed:true}});
+    save.targets[0]=save.targets[1]=true;
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await alt.reload();await alt.click('#roamNow');
+  await alt.waitForFunction(()=>document.getElementById('roamInteract').textContent.includes('Start generator'));
+  await alt.keyboard.press('e');
+  await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent==='Climb Rib Mountain');
+  await alt.keyboard.press('m');
+  assert.match(await alt.textContent('#mapProgress'),/3 \/ 4/);
+  await alt.click('#closeMap');
   await alt.keyboard.press('p');await alt.click('#toCrossing');
   await alt.click('#race');await alt.keyboard.press('Space');
   await alt.waitForSelector('#bonus:visible',{timeout:5000});

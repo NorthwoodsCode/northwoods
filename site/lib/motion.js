@@ -45,7 +45,7 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,ga
   // The scapula rides up the rib cage so the wrists sit under the elbows.
   const stand=rear*(1-speed)*(1-jump)*(1-duck);
   const high=.56+.864*(fore+rear)*.5-.026*gather+.019*push+.056*stand;
-  body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69-duck*.41;
+  body.position.y=high+.011*breath+(-.054-.065*cos(2*stride+.64))*speed+jump*.69-duck*.41-(gait?.compression??0);
   body.rotation.z=tilt;
   body.rotation.x=0;
   const flex=sin(stride-.44)*speed;
@@ -133,7 +133,8 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,ga
     const ankle=mix(mix(front?1.49:1.19,front?.031:.258,step),
       .59*strideX+(front?-.67:.59)*curl,speed);
     leg.ankle=ankle;
-    plant(leg,hipX,hipY,tilt,pawX,pawY,ankle,-.93*speed*curl*curl);
+    const terrain=gait?.floor?.(pawX,local.z)??0;
+    plant(leg,hipX,hipY,tilt,pawX,pawY+terrain,ankle,-.93*speed*curl*curl);
     if(jump){
       // Extend the forepaws and trail the hocks in flight.
       leg.upper.rotation.z=mix(leg.upper.rotation.z,front?1.04:-1.06,jump);

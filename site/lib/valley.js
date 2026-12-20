@@ -1,4 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
+import {whiteTails} from './fauna.js';
+import {fieldRepairs} from './machinery.js';
+import {looseSnow} from './powder.js';
+import {weakIce} from './travel.js';
+import {scentTrail} from './navigation.js';
 import {ravenFlock} from './wildlife.js';
 import {winterSky} from './wilderness.js';
 import {cellSize} from './region.js';
@@ -39,9 +44,20 @@ export function roamPose(rig,p,t,scale=bodyScale){
   root.scale.setScalar(scale);
   root.position.set(x,y+lift-.009,z);
   root.rotation.set(-bank*(1-air),PI/2-heading,pitch*(1-air),'YZX');
+  const crouch=p.impact??0,skid=p.skid??0;
+  // Correct each ankle for the snow left above or below the fitted plane.
+  // Apply compression before solving the limbs so landings keep contact.
+  const probe=V();
+  const floor=(forward,side)=>{
+    probe.set(forward,.111,side).multiplyScalar(scale).applyQuaternion(root.quaternion).add(root.position);
+    return clamp((ground(probe.x,probe.z)+.111*scale-.009-probe.y)/scale,-.13,.13);
+  };
   rig.pose(t,ease(0,1.64,pace)*(1-.8*air),0,air,null,0,
-    {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale});
+    {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift?null:floor,
+      compression:.078*crouch+.036*skid});
   rig.body.rotation.x=-.136*p.turn;
+  rig.head.rotation.z-=.094*crouch;
+  rig.neck.rotation.z-=.09*skid;
   rig.head.rotation.y-=.31*p.turn;
   for(const [i,joint] of rig.tail.entries())joint.rotation.y+=.123*p.turn*cos(i*.31);
   if(p.howl!=null){
@@ -53,6 +69,15 @@ export function roamPose(rig,p,t,scale=bodyScale){
 export function roamCamera(camera,s,photo){
   const reach=(s.aim?3.85:camera.aspect<.85?6.7:5.9)*s.zoom;
   const a=cameraArm(s,reach);
+  // Retract immediately for cover. Ease back out instead of snapping from
+  // a trunk or wall straight to the full chase distance.
+  const last=s.cameraSpring;
+  if(last&&!photo&&last.reach===reach&&s.time>last.at){
+    const blend=1-Math.exp(-8*(s.time-last.at));
+    a.length=Math.min(a.length,last.length+blend*(a.length-last.length));
+    a.rise=Math.max(a.rise,last.rise+blend*(a.rise-last.rise));
+  }
+  s.cameraSpring={at:s.time,length:a.length,rise:a.rise,reach};
   const lift=s.aim?.15:photo?0:.28;
   const height=Math.max(a.y+a.length*a.slope+lift+a.rise,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length,height,s.z+a.z*a.length);
@@ -70,6 +95,8 @@ function terrain(maps,low,sun,reflection,focus){
     uniforms:{...sun,focus:{value:focus},horizon:{value:maps.horizon},lake:{value:maps.lake},rock:{value:maps.granite},
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
+      weak:{value:weakIce.map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
+      stress:{value:0},stabilized:{value:false},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
     vertexShader:`
@@ -91,7 +118,10 @@ function terrain(maps,low,sun,reflection,focus){
       uniform sampler2D rock,grains;
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
-      uniform vec2 denArch;
+      uniform vec2 denArch,weak[3];
+      uniform float stress;
+      uniform bool stabilized;
+      uniform vec3 fracture;
       varying vec3 world,n;
       varying vec3 detail;
       void main(){
@@ -140,6 +170,23 @@ function terrain(maps,low,sun,reflection,focus){
           ice*=.7+.33*open;
           ice+=vec3(.015,.082,.074)*northernLight(world);
           ice+=vec3(.18,.24,.29)*open*pow(max(0.,dot(reflectedRay,moonRay)),83.)*(.56+slab.r+frost*.6);
+          if(!stabilized){
+            float radius=min(distance(q,weak[0]),min(distance(q,weak[1]),distance(q,weak[2])));
+            float thin=1.-smoothstep(13.,17.,radius+powder*3.);
+            if(thin>0.){
+              float seams=texture2D(inclusions,q*.054+scratches*.028).r;
+              ice=mix(ice,ice*vec3(.42,.81,.83)+vec3(.02,.105,.102),thin*.81);
+              ice+=seams*thin*vec3(.61+.83*stress,.92,1.12);
+            }
+          }
+          if(fracture.z<9.){
+            vec2 delta=q-fracture.xy;
+            float dist=length(delta);
+            float phase=atan(delta.y,delta.x)*5.+powder*2.+dust*.55;
+            float crack=1.-smoothstep(.01,.095,abs(sin(phase))*max(.28,dist));
+            float radius=min(4.,fracture.z*18.);
+            ice+=vec3(.56,.87,1.)*crack*(1.-smoothstep(radius-.9,radius,dist))*(1.-smoothstep(5.,9.,fracture.z));
+          }
           color=mix(ice,snow,smoothstep(-.48,.82,rim));
         }
         // Sample contacts on the actual surface to keep them attached to
@@ -173,7 +220,7 @@ function terrain(maps,low,sun,reflection,focus){
 // Tile geometries and instance buffers belong to a tile. Materials, rock
 // shapes, branch geometry and textures are shared for the scene lifetime.
 function streamScene(group,land,material,maps,low,lighting,focus){
-  const plant=conifers(maps,low,lighting,focus),stone=stoneAndSnow(maps,lighting.uniforms);
+  const shake=V(),plant=conifers(maps,low,lighting,focus,shake),stone=stoneAndSnow(maps,lighting.uniforms);
   const shapes=[0,1,2].map(i=>rockShape(low,i)),tiles=new Map();
   const m=new T.Object3D(),normal=V(),up=V(0,1,0);
   const patch=new T.PlaneGeometry(2,2).rotateX(-PI/2);
@@ -238,6 +285,8 @@ function streamScene(group,land,material,maps,low,lighting,focus){
       }while(pending.length&&nearest(pending[0][1],s)<63);
     }
     focus.set(s.x,s.z);
+    if(s.shake&&lighting.uniforms.weather.value.x>0)shake.set(s.shake.x,s.shake.z,s.time-s.shake.time);
+    else shake.set(0,0,100);
     for(const tile of tiles.values())tile.draw(s,tier);
   };
 }
@@ -296,7 +345,7 @@ function frozenShards(maps){
 
 function landmarks(group,s,maps,lighting){
   const stone=stoneAndSnow(maps,lighting.uniforms),rocks=[0,1,2].map(i=>rockShape(false,i));
-  const shards=frozenShards(maps);
+  const shards=frozenShards(maps),repairs=fieldRepairs(group,maps,shards,s.locks);
   const metal=surface(0x243849),light=basic(0xffbb61);
   const arch=new T.Group();group.add(arch);
   // Offset granite shelves frame the open passage between the two pillars.
@@ -344,6 +393,7 @@ function landmarks(group,s,maps,lighting){
     arch.visible=Math.min(Math.abs(x),Math.abs(s.x))>6||
       Math.min(z,s.z)>archZ+2.1||Math.max(z,s.z)<archZ-2.1;
     beacon.visible=distance(camera.position,lamp.position)>2;
+    repairs(s,t);
     lamp.rotation.y=t;sites.forEach(draw=>draw(s,t));
   };
 }
@@ -411,10 +461,10 @@ function effects(group){
     echo.position.set(s.x,ground(s.x,s.z)+.2,s.z);
     scent.visible=!!target&&(s.vision||age<5);
     if(scent.visible){
-      const d=distance(s,target);
-      scent.count=Math.min(42,Math.floor(d));
+      const path=scentTrail(s,target);
+      scent.count=path.length;
       for(let i=0;i<scent.count;i++){
-        const t=(i+1)/d,x=s.x+(target.x-s.x)*t,z=s.z+(target.z-s.z)*t;
+        const {x,z}=path[i];
         m.position.set(x,ground(x,z)+.32+(reduce?0:.15*sin(s.time*4-i*.62)),z);
         m.scale.setScalar(i%3===0?1.4:.78);m.updateMatrix();scent.setMatrixAt(i,m.matrix);
       }
@@ -452,6 +502,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const trees=streamScene(group,land,material,maps,low,lighting,focus);
   const sites=landmarks(group,initial,maps,lighting);
   const drawEffects=effects(group),tracks=trails(group);
+  const deer=whiteTails(group),snow=looseSnow(group);
   const friend=createWolf(false,true);group.add(friend.root);
   const coat=winterWolf(friend,sun,true,true,true,maps.mask);
   const foot=V();
@@ -485,7 +536,12 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   }
   return {group,reflect,dispose:()=>reflection.dispose(),draw(camera,s,reduce,wolf){
     const t=reduce?0:s.time;
-    lights(t);
+    lights(t,s);
+    deer(s,reduce);snow(s,reduce);
+    lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
+    const f=s.fracture;
+    if(f)lake.fracture.value.set(f.x,f.z,s.time-f.time);
+    else lake.fracture.value.z=100;
     lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize);
     lighting.uniforms.course.value=0;
     lighting.uniforms.weather.value.set(t,.78+.2*sin(t*.14));

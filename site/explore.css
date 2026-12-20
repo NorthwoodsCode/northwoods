@@ -136,3 +136,16 @@
   .quest>div{position:absolute;left:50%;width:62%;transform:translateX(-50%);text-align:center}
   .quest .overline{justify-content:center}
 }
+.map-actions{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.map-actions button{min-height:44px;font-size:13px;font-weight:700}
+#survey{color:var(--ice)}
+#herdCount{font-weight:500;margin-left:4px;white-space:nowrap}
+.map-actions #clearPin{width:auto;border:none;font-size:13px}
+#iceStress i{background:var(--gold)}
+#roamRegion.danger{color:#ffca82}
+@media(max-height:650px) and (orientation:portrait){
+  #atlas{width:min(100%,29vh)}
+}
+@media(max-height:370px) and (orientation:landscape){
+  .map-actions button{min-height:36px}
+}

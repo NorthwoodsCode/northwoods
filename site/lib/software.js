@@ -1,7 +1,10 @@
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes,crossings} from './mechanics.js';
 import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
-import {mast,posts,runDistance} from './region.js';
+import {scentTrail} from './navigation.js';
+import {onPlate,secondPlate} from './relay.js';
+import {weakIce} from './travel.js';
+import {mast,posts,runDistance,city} from './region.js';
 import {roamPose} from './valley.js';
 import {orbit} from './head.js';
 import {drawFire} from './weapons.js';
@@ -105,14 +108,41 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const sky=ctx.createLinearGradient(0,0,0,h*.55);
     sky.addColorStop(0,'#0a1b30');sky.addColorStop(.56,'#1a435a');sky.addColorStop(1,'#638296');
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    const visible=[...s.solids,{...den,h:2,home:true}]
+    const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    const visible=[...s.solids,...s.deer,...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>depth(b)-depth(a));
     function silhouette(o){
-      if(o.broken&&o.weapon!==0)return;
-      const [u,v]=project(o,0),top=project(o,o.h)[1],size=v-top;
+      if(o.broken&&!o.kind&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
+      const [u,v]=project(o,0),top=project(o,o.h??1.6)[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
-      if(o.tree)ctx.drawImage(maps.fir.image,u-size*.29,top,size*.58,size);
+      if(o.pad){
+        const pressed=s.relay.city||onPlate(o.x===city.x?s:s.companion,o);
+        ctx.strokeStyle=pressed?'#82ffdf':o.x===city.x?'#ffbd53':'#d2f7ff';ctx.lineWidth=Math.max(1,.09*size);
+        ctx.beginPath();ctx.ellipse(u,v,size*1.25,size*.32,0,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;
+      }else if(o.buck!=null){
+        ctx.save();ctx.translate(u,v);
+        ctx.scale(Math.sin(o.heading-s.yaw)<0?-size:size,size);
+        ctx.strokeStyle='#372f2b';ctx.lineWidth=.037;
+        for(const sign of [-1,1])for(const end of [-1,1]){
+          const a=.27*end,step=sign*end*Math.sin(o.phase)*Math.min(.16,o.pace*.06);
+          ctx.beginPath();ctx.moveTo(a,-.53);ctx.lineTo(a+.04*sign+step,-.02);ctx.stroke();
+        }
+        ctx.fillStyle='#946d54';ctx.beginPath();ctx.ellipse(0,-.56,.44,.18,0,0,Math.PI*2);ctx.fill();
+        ctx.translate(.29,-.62);ctx.rotate(o.mode==='graze'?1.7:0);
+        ctx.beginPath();ctx.ellipse(.12,-.16,.088,.28,.61,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.ellipse(.32,-.35,.157,.08,.3,0,Math.PI*2);ctx.fill();
+        if(o.buck)for(const side of [-1,1]){
+          ctx.strokeStyle='#d0ac77';ctx.lineWidth=.02;
+          ctx.beginPath();ctx.moveTo(.24,-.38);ctx.lineTo(.23+side*.12,-.53);ctx.lineTo(.29+side*.14,-.64);ctx.stroke();
+        }
+        ctx.restore();
+      }else if(o.kind==='fuse'||o.kind==='ice'&&o.broken){
+        ctx.fillStyle='#20344a';ctx.fillRect(u-size*.34,top,size*.68,size);
+        ctx.strokeStyle=o.kind==='fuse'&&s.relay.city?'#7affd8':'#e6a450';ctx.lineWidth=size*.073;
+        ctx.beginPath();ctx.arc(u,top+size*.46,.32*size,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;
+        ctx.fillStyle=o.broken?'#ffce68':'#66d9ff';ctx.fillRect(u-size*.11,top+size*.35,size*.22,size*.22);
+      }else if(o.tree)ctx.drawImage(maps.fir.image,u-size*.29,top,size*.58,size);
       else if(o.w){
         const scale=size/o.h,span=scale*(Math.abs(dx)*o.d+Math.abs(dz)*o.w);
         ctx.fillStyle='#182c41';ctx.fillRect(u-span,top,span*2,size);
@@ -123,7 +153,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         }
       }else if(o===mast||posts.includes(o)){
         ctx.fillStyle='#0c1928';ctx.fillRect(u-size*.016,top,Math.max(1,size*.032),size);
-        ctx.fillStyle=o===mast?'#ff463c':'#ffcf8a';
+        ctx.fillStyle=o===mast?(s.relay.lit?'#5effbc':'#ff463c'):'#ffcf8a';
         const light=Math.max(1,size*.045);ctx.fillRect(u-light,top-light,2*light,2*light);
       }else if(o.weapon!=null||o.home){
         ctx.fillStyle=o.home||o.weapon===0?'#ffba5d':'#71eafa';
@@ -142,7 +172,8 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         const pos=point(u,height(u,v),v);
         if(previous&&i>-25){
           const ice=shoreDistance(u,v)<=0;
-          ctx.fillStyle=ctx.strokeStyle=ice?'#1d526e':runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':'#547891';
+          const fragile=ice&&!s.relay.lake&&weakIce.some(p=>(p.x-u)**2+(p.z-v)**2<256);
+          ctx.fillStyle=ctx.strokeStyle=fragile?'#197680':ice?'#1d526e':runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':'#547891';
           ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);
           ctx.lineTo(...previous[i+25]);ctx.lineTo(...previous[i+24]);
           ctx.closePath();ctx.fill();ctx.stroke();
@@ -155,8 +186,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const goal=destination(s);
     if(goal&&(s.vision||s.time-s.howl<5)){
       ctx.fillStyle='#ffc175';
-      for(let i=0;i<35;i++){
-        const t=i/35,p={x:s.x+(goal.x-s.x)*t,z:s.z+(goal.z-s.z)*t};
+      for(const p of scentTrail(s,goal)){
         if(depth(p)>1.4)ctx.fillRect(...project(p,.2),4,4);
       }
     }

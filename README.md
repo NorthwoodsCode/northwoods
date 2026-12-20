@@ -16,7 +16,7 @@ Select **Explore** on the title screen or [start Explore locally](http://127.0.0
 
 ![Timber looking across Lake Wausau toward the lost wolf, with Rib Mountain and downtown on the horizon, on the High graphics preset](art/stills/explore.jpg)
 
-Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose any of eight places to track it. The arrow points toward your destination and the distance is in metres. **Howl** reveals the bearing on the ground. Pick your own way around rocks and buildings. Arriving or selecting **Clear waypoint** restores the rescue objective.
+Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose any of eight places or select **Track deer**. The arrow shows a bearing and straight-line distance in metres. **Howl** or **Vision** reveals a local route around obstacles. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |
@@ -29,15 +29,32 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 | Fire or change weapon | Left click to fire, hold right click to aim, Q to switch | Right trigger or right bumper |
 | Photo mode or pause | F or Esc | Y or Start |
 
-To rescue the white wolf, use **Howl** to reveal a golden trail. Fire a fireball at the ice around the wolf when the reticle locks on. Approach and choose **Befriend wolf**, then lead the wolf back to the den and choose **Reunite pack**. You can keep exploring after the rescue. Try powering the signal station with a laser to mark targets on the map, then break the six crystals with tracer rounds.
+### Reunite the pack and relight Wausau
 
-Explore saves your grounded position, waypoint, companion and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+Howl to reveal the golden trail to the white wolf. When the reticle locks, fire a fireball at the ice. Approach and choose **Befriend wolf**, then lead the wolf to the den and choose **Reunite pack**. Use **E**, controller **B** or the on-screen interaction button.
+
+| Wausau relay | What to do |
+| --- | --- |
+| Signal station | Hit the tower with a laser. The six optional crystals appear on the map. Shatter them with tracers for stamina. |
+| Lake Wausau | Trot across the [cracked ice](art/stills/thin-ice.jpg). Melt the ice around the brass core with a fireball, then move close and collect it to stabilize the lake. |
+| Downtown | Break the crystal jamming the generator with tracers. Stand on the amber paw print while your companion takes the white one. When [both turn green](art/stills/generator.jpg), start the generator. |
+| Rib Mountain | Bring the white wolf to the summit and howl together. A green beacon marks the repair and Timber uses 35% less stamina when sprinting. |
+
+The lake and downtown repairs work in either order. If you get there early, choose **Inspect relay** to check what you need first. Select a waypoint to change course. You can keep exploring after the beacon lights up.
+
+### Tracking and terrain
+
+Select **Track deer** on the map to follow the nearest unrecorded pair of [white-tailed deer](art/stills/white-tails.jpg). Amber diamonds mark herds and mint diamonds show past sightings. Use **Vision** for a quiet approach. Walk slowly, face a deer from four to eight metres away and choose **Observe deer** to record the herd and refill stamina. A sprint, weapon shot or howl can scatter the pair. There are twelve herds.
+
+Climbing costs extra stamina. Downhill runs build speed, and ice carries a skid through sharp turns. Let go of sprint on fragile ice or jump to relieve the pressure. A full stress meter causes a stumble and stamina loss. Running into snow-laden firs shakes powder off their branches.
+
+Explore saves your grounded position, waypoint, companion, sightings, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
 
 ### Phones and tablets
 
 Open **Explore** in [portrait](art/stills/explore-mobile.jpg) or [landscape](art/stills/explore-landscape.jpg). To try a local checkout on a phone, connect both devices to the same trusted Wi-Fi network. Start the server with `HOST=192.168.1.25 npm start`, replacing the example address with the computer’s Wi-Fi address. Open the address printed by the server on the phone. Stop the server with Ctrl+C when finished.
 
-- Steer with the left stick. Nudge it to walk or tap **Sprint** and push it all the way to run.
+- Steer with the left stick. Nudge it to walk or tap **Sprint** and push it all the way to run. **Aim** also limits Timber to walking speed.
 - Swipe the landscape to turn the camera. Tap **Aim** to zoom in and slow down. Tap it again to leave aiming mode.
 - Tap the weapon name to switch. Hold **Fire** and slide that thumb to steer your shots while moving with the other thumb.
 - Tap **Jump**, **Howl** or **Vision** on the right. Nearby interactions appear just above those buttons.

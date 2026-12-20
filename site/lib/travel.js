@@ -1,0 +1,53 @@
+import {ground,shoreDistance,distance,lake} from './region.js';
+import {clamp} from './mechanics.js';
+
+const {sin,cos,hypot,exp}=Math;
+export const weakIce=[lake,{x:-63,z:-99},{x:77,z:-225}];
+export function onThinIce(s){
+  return !s.relay.lake&&weakIce.some(p=>distance(s,p)<16);
+}
+
+// Sample across a few strides. Small drifts tilt the rig without constantly
+// changing its speed. A jump keeps a world-space arc over uneven ground.
+export function travel(s,input,dt){
+  const {x,z}=s,ice=shoreDistance(x,z)<0,thin=ice&&onThinIce(s);
+  const right=input.right||0,forward=input.forward||0;
+  const mag=hypot(right,forward),scale=1/Math.max(1,mag);
+  const dx=(right*cos(s.yaw)+forward*sin(s.yaw))*scale;
+  const dz=(right*sin(s.yaw)-forward*cos(s.yaw))*scale;
+  const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!s.lift;
+  const slope=ice||mag<.01?0:(ground(x+dx*2,z+dz*2)-ground(x-dx*2,z-dz*2))*.25;
+  const grade=clamp(slope,-.62,1);
+  const speed=(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
+  const drain=.128*(1+Math.max(0,grade)*.8)*(s.relay.lit?.65:1);
+  s.stamina=clamp(s.stamina+dt*(sprint?-drain:.098),0,1);
+  if(s.stamina===0)s.tired=true;
+  if(s.stamina>.28)s.tired=false;
+
+  const old=hypot(s.vx,s.vz),air=s.lift>0||s.vertical>0;
+  const turn=old>1?clamp(1-(dx*s.vx+dz*s.vz)/old,0,1):0;
+  const grip=air?1.35:ice?(input.walk?7:3.9-turn*.8):mag?11-3*turn:15;
+  const response=1-exp(-dt*grip);
+  s.vx+=(dx*speed-s.vx)*response;s.vz+=(dz*speed-s.vz)*response;
+  s.x+=dt*s.vx;s.z+=dt*s.vz;
+  s.skid=ice&&!air?turn*Math.min(1,old/6):0;
+  s.impact*=exp(-dt*8);
+  if(air){
+    const previous=ground(x,z);
+    if(!s.lift&&s.vertical>0)s.vertical+=clamp(slope*old,-2,3);
+    s.lift=Math.max(0,s.lift+previous-ground(s.x,s.z)+dt*(s.vertical-9.5*dt));
+    s.vertical-=dt*19;
+    if(!s.lift){s.impact=clamp(-s.vertical/7,0,1);s.vertical=0;s.landed=s.time;}
+  }
+  const stress=thin&&!s.lift&&(old>6.45||s.impact>.6);
+  s.stress=clamp(s.stress+dt*(stress?1.05:-.85),0,1);
+  if(s.stress>=1){
+    s.stress=0;s.fracture={x:s.x,z:s.z,time:s.time};
+    s.vx*=.32;s.vz*=.32;s.stamina=Math.max(0,s.stamina-.26);
+    s.tired=true;
+    return 'Ice buckled · Trot or jump over cracks';
+  }
+  if(thin&&!s.warned){s.warned=true;return 'Thin ice · Slow down or jump';}
+  if(!thin)s.warned=false;
+  return '';
+}

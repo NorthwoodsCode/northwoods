@@ -1,6 +1,9 @@
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
   prompt,regionAt} from './roam.js';
+import {onThinIce} from './travel.js';
+import {nearestHerd,ranges} from './deer.js';
+import {restoredCount} from './relay.js';
 import {mapLayer,drawMap} from './atlas.js';
 
 const {sin,PI,hypot}=Math;
@@ -44,13 +47,18 @@ export function explorer({exit,save}){
     if(mapping){
       showPlaces();
     }else if(paused){
-      text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals');
+      text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals · '+s.sightings.size+' / '+ranges.length+' herds');
       $('roamResume').focus({preventScroll:true});
     }else document.activeElement?.blur();
   }
   function showPlaces(){
     drawMap($('atlas'),s,base,true);
     const list=$('destinations');
+    text($('mapProgress'),s.stage===3?'Wausau relay · '+restoredCount(s)+' / 4':'Choose a waypoint');
+    const herd=nearestHerd(s);
+    $('survey').hidden=!herd||!!s.waypoint?.buck;
+    text($('herdCount'),s.sightings.size+' / '+ranges.length);
+    $('survey').onclick=()=>{s.waypoint=herd;saveTrail();pause(false);};
     list.replaceChildren();
     for(const p of places){
       const button=document.createElement('button'),range=document.createElement('span');
@@ -227,13 +235,18 @@ export function explorer({exit,save}){
   }
   function hud(marker){
     const target=destination(s),promptText=prompt(s);
-    text($('roamRegion'),regionAt(s));
+    const thin=onThinIce(s);
+    text($('roamRegion'),thin?'Thin ice · Slow down':regionAt(s));
+    $('roamRegion').classList.toggle('danger',thin);
+    $('iceStress').hidden=!thin;
+    $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
     text($('roamGoal'),objective(s));
     const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
-    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+(s.vision?'Scent trail active':'Howl to track'):s.found.size+' / '+places.length+' places discovered');
+    const guide=s.vision?'Scent trail active':s.waypoint?.buck?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
+    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+guide:s.found.size+' / '+places.length+' places discovered');
     text($('roamToast'),s.time<s.until?s.message:'');
-    text($('gait'),s.lift?'Jump':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
+    text($('gait'),s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
     $('energy').classList.toggle('low',s.tired);
     $('roamHeat').style.transform='scaleX('+s.heat+')';

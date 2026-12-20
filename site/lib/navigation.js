@@ -1,0 +1,97 @@
+import {distance,radius} from './region.js';
+
+// Local routes cover the visible scent trail. Plan only in the streamed
+// tiles. Inflate trunks and walls by paw clearance, including diagonals.
+export function clearStep(s,x,z,padding=.63){
+  if(Math.max(Math.abs(x),Math.abs(z))>radius)return false;
+  for(const o of s.solids){
+    if(o.broken&&o.weapon!==0&&o.kind!=='fuse')continue;
+    if(o.w){
+      if(Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding)return false;
+    }else if((x-o.x)**2+(z-o.z)**2<(o.r+padding)**2)return false;
+  }
+  return true;
+}
+
+// A* search on a metre grid. Reuse buffers between calls. A blocked
+// destination (e.g. a crystal) resolves to the nearest reachable approach.
+const span=97,half=48,center=half*span+half;
+const blocked=new Uint8Array(span*span),cost=new Float32Array(span*span);
+const parent=new Int16Array(span*span),heap=[];
+function push(id,value){
+  let i=heap.length;
+  while(i>0){
+    const prev=(i-1)>>1;
+    if(heap[prev].value<=value)break;
+    heap[i]=heap[prev];i=prev;
+  }
+  heap[i]={id,value};
+}
+function pop(){
+  const top=heap[0],last=heap.pop();
+  if(heap.length){
+    let i=0;
+    while(2*i+1<heap.length){
+      let j=2*i+1;
+      if(j+1<heap.length&&heap[j+1].value<heap[j].value)j++;
+      if(heap[j].value>=last.value)break;
+      heap[i]=heap[j];i=j;
+    }
+    heap[i]=last;
+  }
+  return top.id;
+}
+const offsets=[1,-1,span,-span,span+1,span-1,-span+1,-span-1];
+export function route(s,from,goal){
+  const left=from.x-half,top=from.z-half;
+  const X=goal.x-left,Z=goal.z-top;
+  blocked.fill(0);cost.fill(Infinity);heap.length=0;
+  for(const o of s.solids){
+    if(o.broken&&o.weapon!==0&&o.kind!=='fuse')continue;
+    const x=o.x-left,z=o.z-top,w=(o.w??o.r)+.95,d=(o.d??o.r)+.95;
+    if(x+w<0||x-w>=span||z+d<0||z-d>=span)continue;
+    for(let j=Math.max(0,Math.ceil(z-d));j<=Math.min(span-1,z+d);j++)
+      for(let i=Math.max(0,Math.ceil(x-w));i<=Math.min(span-1,x+w);i++)
+        if(o.w||(i-x)**2+(j-z)**2<=w*w)blocked[j*span+i]=1;
+  }
+  let best=center,remain=distance(from,goal);
+  cost[center]=0;push(center,remain);
+  while(heap.length){
+    const id=pop();
+    if(blocked[id]===2)continue;
+    blocked[id]=2;
+    const x=id%span,z=Math.floor(id/span),d=Math.hypot(x-X,z-Z);
+    if(d<remain){remain=d;best=id;}
+    if(d<.8)break;
+    if(x===0||x===span-1||z===0||z===span-1){
+      if(d<=distance(from,goal)-42)break;
+      continue;
+    }
+    for(const k of offsets){
+      const next=id+k;
+      if(blocked[next])continue;
+      const diagonal=Math.abs(k)===span-1||Math.abs(k)===span+1;
+      if(diagonal){
+        const row=k<0?-span:span;
+        if(blocked[id+row]===1||blocked[next-row]===1)continue;
+      }
+      const u=next%span,v=Math.floor(next/span);
+      if(Math.abs(u+left)>radius||Math.abs(v+top)>radius)continue;
+      const nextCost=cost[id]+(diagonal?Math.SQRT2:1);
+      if(nextCost>=cost[next]-.0001)continue;
+      cost[next]=nextCost;parent[next]=id;
+      push(next,nextCost+Math.hypot(u-X,v-Z));
+    }
+  }
+  const points=[];
+  for(let i=best;i!==center;i=parent[i])points.push({x:left+i%span,z:top+Math.floor(i/span)});
+  return points.reverse();
+}
+export function scentTrail(s,goal){
+  if(!goal)return [];
+  const path=s.path;
+  if(!path||path.goal!==goal||distance(s,path)>1.8||distance(goal,path.end)>2||path.until<s.time){
+    s.path={x:s.x,z:s.z,goal,end:{x:goal.x,z:goal.z},until:s.time+1.2,points:route(s,s,goal).slice(0,42)};
+  }
+  return s.path.points;
+}

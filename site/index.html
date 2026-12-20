@@ -70,7 +70,7 @@
         <div id="reticle" aria-hidden="true"></div>
         <div id="roamToast" role="status"></div>
         <button id="roamInteract" class="primary" hidden><kbd>E</kbd><span></span></button>
-        <div class="vitals"><span id="gait"></span><span>Stamina</span><div class="track"><i id="energy"></i></div></div>
+        <div class="vitals"><span id="gait"></span><span>Stamina</span><div class="track"><i id="energy"></i></div><div class="track" id="iceStress" aria-label="Ice stress" hidden><i></i></div></div>
         <div id="stick" aria-label="Move Timber" role="group"><i></i></div>
         <div class="roam-tools">
           <button id="roamJump"><kbd>Space</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C4 3 14 3 20 12m-7 0h7V5M3 22h4m11 0h3"/></svg>Jump</button>
@@ -91,9 +91,12 @@
         <div class="map-heading"><h2 id="mapTitle">Wausau, Wisconsin</h2><button class="round" id="closeMap" aria-label="Close map">×</button></div>
         <canvas id="atlas" width="1000" height="1000" aria-label="One square kilometre of fictional terrain. North is up."></canvas>
         <div id="mapRoutes">
-          <p class="overline">Choose a waypoint</p>
+          <p id="mapProgress" class="overline">Choose a waypoint</p>
           <div id="destinations"></div>
-          <button id="clearPin">Clear waypoint</button>
+          <div class="map-actions">
+            <button id="survey">Track deer <span id="herdCount"></span></button>
+            <button id="clearPin">Clear waypoint</button>
+          </div>
         </div>
       </div>
       <div id="roamMenu" class="plate" hidden>
@@ -103,7 +106,7 @@
         <label class="roam-quality">Graphics <select id="roamGraphics"></select></label>
         <p class="key-guide">Press M for the map. Move with WASD. Drag to look or use the arrow keys. Hold Shift to sprint or C to walk.</p>
         <p class="touch-guide">Tap the map to set a waypoint. Steer with the left stick. Swipe to look around. Tap Aim for a closer view, or drag on Fire to steer your shots while moving. Pinch to zoom in photo mode.</p>
-        <p>Howl to reveal the trail. Melt ice with fireballs, break crystals with tracers and power the station with the laser.</p>
+        <p>Howl to reveal a route. Use Vision to track deer quietly. After the rescue, power the signal station with a laser to start the Wausau relay.</p>
         <div class="actions">
           <button class="primary" id="roamResume">Resume</button>
           <button class="secondary" id="toCrossing">Arcade run</button>

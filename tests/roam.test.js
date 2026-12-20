@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lake,mountain,city,blocks} from '../site/lib/region.js';
+import {lake,mountain,city,blocks,tower} from '../site/lib/region.js';
 import {graphics} from '../site/lib/quality.js';
 import {woodsLight} from '../site/lib/moonlight.js';
 import {roamPose} from '../site/lib/valley.js';
@@ -43,10 +43,10 @@ test('exploration and arcade keep separate tree shadow maps',()=>{
   light.dispose();
 });
 
-test('standing paws stay planted on the drift by the den and flat ice',()=>{
+test('paws stay planted on drifts, ice and mountain slopes during landing and at rest',()=>{
   const s=startExplore(),rig=createWolf(false,true);
-  for(const z of [22,21,0,29]){
-    s.z=z;roamPose(rig,s,0);
+  for(const [x,z] of [[0,22],[0,21],[0,0],[0,29],[-205,-223],[-202,-282]])for(const impact of [0,1]){
+    s.x=x;s.z=z;s.impact=impact;roamPose(rig,s,0);
     for(const leg of rig.limbs){
       const p=leg.foot.getWorldPosition(rig.root.position.clone());
       assert.ok(Math.abs(p.y-ground(p.x,p.z)-.075)<.016);
@@ -132,7 +132,7 @@ test('rescue is optional, requires proximity and can be completed with a followi
   assert.ok(distance(s.companion,den)<5);
   assert.equal(prompt(s),'Reunite pack');
   action(s,'interact');assert.equal(s.stage,3);
-  assert.equal(destination(s),null);
+  assert.equal(destination(s),tower);
   advanceExplore(s,{},1.8);
   assert.ok(Math.abs(s.companion.x-s.x)>1.9);
   assert.ok(distance(s.companion,s)<3);

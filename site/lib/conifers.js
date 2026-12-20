@@ -63,7 +63,7 @@ function crown(type){
   return g;
 }
 
-export function conifers(maps,low,light,focus=null){
+export function conifers(maps,low,light,focus=null,shake=null){
   // Only in free camera mode, remove a tree whose lower branches sit
   // directly between the camera and the wolf. Test the whole instance.
   const avoid=focus?`
@@ -76,7 +76,13 @@ export function conifers(maps,low,light,focus=null){
     }
   `:'';
 
-  const uniforms={...light.uniforms,atlas:{value:maps.needles},mask:{value:maps.needleMask},
+  const sway=shake?`
+    vec2 offset=instanceMatrix[3].xz-shaken.xy;
+    float swing=dot(offset,offset)<.04?sin(shaken.z*21.)*exp(-shaken.z*3.1):0.;
+    p.x+=swing*.42*position.y;
+    p.y-=abs(swing)*.12;
+  `:'';
+  const uniforms={...light.uniforms,shaken:{value:shake},atlas:{value:maps.needles},mask:{value:maps.needleMask},
     bark:{value:maps.bark},fir:{value:maps.fir}};
   if(focus)uniforms.focus={value:focus};
   const needles=new T.ShaderMaterial({
@@ -84,12 +90,14 @@ export function conifers(maps,low,light,focus=null){
     vertexShader:`
       ${moonlight}
       uniform vec2 focus;
+      uniform vec3 shaken;
       attribute vec3 branch;
       varying vec3 point,part;
       varying vec2 st;
       void main(){
         ${avoid}
         vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+        ${sway}
         vec3 base=instanceMatrix[3].xyz;
         float h=length(instanceMatrix[1].xyz);
         float gust=sin(weather.x*1.83+base.z*.42)+.6*cos(weather.x*3.2+base.x);
@@ -134,9 +142,11 @@ export function conifers(maps,low,light,focus=null){
       varying vec2 st;
       varying vec3 point;
       uniform vec2 weather,focus;
+      uniform vec3 shaken;
       void main(){
         ${avoid}
         vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+        ${sway}
         ${focus?`float drop=smoothstep(58.,74.,distance(focus,instanceMatrix[3].xz));
         p.y-=drop*length(instanceMatrix[1].xyz);`:''}
         p.x+=uv.y*uv.y*.13*weather.y*sin(weather.x*1.43+instanceMatrix[3].z);

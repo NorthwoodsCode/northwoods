@@ -157,7 +157,7 @@ function downtown(group,maps){
   }
   const box=new T.BoxGeometry();
   const facade=new T.ShaderMaterial({
-    uniforms:{stone:{value:maps.granite}},
+    uniforms:{stone:{value:maps.granite},restored:{value:0}},
     vertexShader:`
       varying vec3 n,p,size;
       varying vec2 st;
@@ -169,6 +169,7 @@ function downtown(group,maps){
       }`,
     fragmentShader:`
       uniform sampler2D stone;
+      uniform float restored;
       varying vec3 n,p,size;
       varying vec2 st;
       float hash(vec2 p){return fract(sin(dot(p,vec2(43.7,117.5)))*4237.68);}
@@ -179,7 +180,7 @@ function downtown(group,maps){
         vec2 grid=st*max(vec2(1.),floor((face+.01)/vec2(2.45,3.2)));
         vec2 cell=fract(grid);
         float room=hash(floor(grid)+floor(size.xy+.01)*12.);
-        float lit=step(.53,room);
+        float lit=step(.53-restored*.3,room);
         float wear=texture2D(stone,st*face*.45).g;
         vec3 wall=mix(vec3(.119,.108,.117),vec3(.038,.107,.16),glass);
         wall*=.42+wear+.24*n.z;
@@ -206,10 +207,11 @@ function downtown(group,maps){
   });
   instances(group,box,facade,buildings);
   instances(group,box,new T.MeshBasicMaterial({color:0x789ab1,fog:false}),caps);
+  return facade.uniforms.restored;
 }
 
 export function cityAndSlopes(group,maps){
-  downtown(group,maps);
+  const restored=downtown(group,maps);
   const metal=new T.MeshBasicMaterial({color:0x182e3c,fog:false});
   const rods=[],lamps=[],m=new T.Object3D();
   const up=new T.Vector3(0,1,0);
@@ -253,10 +255,13 @@ export function cityAndSlopes(group,maps){
         gl_FragColor=vec4(1.,.62,.24,exp(-6.*r)+.75*exp(-88.*r*r));
       }`
   }),lamps);
-  const beacon=glow(group),half=glow(group);
-  return t=>{
-    const power=1.48+.9*Math.cos(3*t);
-    beacon(x,y+h,z,5,0xff2912,power);
-    half(x,y+15,z,3.2,0xff301b,power*.81);
+  const beacon=glow(group),half=glow(group),summit=glow(group),square=glow(group);
+  return (t,s)=>{
+    restored.value=s.relay.city?1:0;
+    const lit=s.relay.lit,power=lit?2.4:1.48+.9*Math.cos(3*t);
+    beacon(x,y+h,z,lit?21:5,lit?0x64ffdc:0xff2912,power);
+    half(x,y+15,z,lit?10:3.2,lit?0x5effbc:0xff301b,power*.81);
+    summit(x,y+4,z,9,0x51ffca,lit?1.5:0);
+    square(city.x+2,8,city.z-4,7,0x4fffc4,s.relay.city?1.4:0);
   };
 }
