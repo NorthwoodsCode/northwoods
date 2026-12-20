@@ -328,6 +328,47 @@ async function fieldControls(){
   console.log('Touch layouts, patrols, mill, guardian victory, save and replay passed');
 }
 
+async function loadingRecovery(){
+  const page=await browser.newPage({viewport:{width:801,height:517}});
+  page.on('pageerror',err=>errors.push(err.message));
+  // A missing module cannot install its own retry handler.
+  await page.route('**/lib/events.js',route=>route.abort());
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#loadRetry:visible');
+  await page.unroute('**/lib/events.js');
+  // Hold a tree image indefinitely, and fail the optional imported rig.
+  await page.route('**/assets/fir.webp',()=>{});
+  await page.route('**/assets/*.glb.gz',route=>route.abort());
+  await page.click('#loadRetry button',{noWaitAfter:true});
+  await page.waitForSelector('#roamGoal:has-text("lost wolf")',{timeout:60000});
+  assert.equal(await page.getAttribute('#world','data-model'),'procedural');
+  assert.equal(await page.isVisible('#loadRetry'),false);
+  assert.ok(await page.evaluate(()=>{
+    const ctx=document.querySelector('#world canvas').getContext('webgl2');
+    const [, ,w,h]=ctx.getParameter(ctx.VIEWPORT);
+    return ctx.drawingBufferWidth===w&&ctx.drawingBufferHeight===h;
+  }));
+  await page.keyboard.press('m');await page.waitForSelector('#regionMap:visible');
+  await page.close();
+
+  // Simulate a WebGL driver rejecting a program on first use.
+  const shader=await browser.newPage();
+  shader.on('pageerror',err=>errors.push(err.message));
+  await shader.addInitScript(()=>{
+    const proto=WebGL2RenderingContext.prototype,query=proto.getProgramParameter;
+    proto.getProgramParameter=function(program,key){
+      return key===this.LINK_STATUS?false:query.call(this,program,key);
+    };
+  });
+  await shader.goto(url+'#explore');
+  await shader.waitForSelector('#world[data-renderer=software]');
+  await shader.waitForSelector('#roamGoal:has-text("lost wolf")');
+  await shader.keyboard.press('p');await shader.waitForSelector('#roamMenu:visible');
+  await shader.close();
+  assert.deepEqual(errors,[]);
+  console.log('Module retry, stalled texture, missing model and shader fallback passed');
+}
+
 async function allScenes(){
   const page=await visit({viewport:{width:1160,height:720}});
   await fit(page);
@@ -745,8 +786,11 @@ async function allScenes(){
   console.log('Static hosting fallback passed. No page or HTTP errors.');
 }
 try {
-  await fieldControls();
-  if(!process.argv.includes('--field'))await allScenes();
+  if(!process.argv.includes('--field'))await loadingRecovery();
+  if(!process.argv.includes('--loading')){
+    await fieldControls();
+    if(!process.argv.includes('--field'))await allScenes();
+  }
 }finally {
   await browser.close();
   await new Promise(done=>{server.close(done);server.closeAllConnections();});

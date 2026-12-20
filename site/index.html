@@ -256,6 +256,21 @@
     <button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
   </footer>
   <div id="curtain"></div>
+  <div id="loadRetry" role="status" hidden>
+    <span>Still loading the game. Check your connection or try again.</span>
+    <button class="primary">Reload</button>
+  </div>
+  <script>
+    // Keep a way back even when a dependency of the main module fails.
+    (()=>{
+      const notice=document.getElementById('loadRetry');
+      const app=document.querySelector('script[src="main.js"]');
+      notice.querySelector('button').onclick=()=>location.reload();
+      const timer=setTimeout(()=>{notice.hidden=false;},15000);
+      app.addEventListener('load',()=>{clearTimeout(timer);notice.hidden=true;});
+      app.addEventListener('error',()=>{clearTimeout(timer);notice.hidden=false;});
+    })();
+  </script>
   <div class="sr" id="announce" role="status"></div>
   <dialog aria-labelledby="panelTitle">
     <div class="line"><p class="overline" id="context"></p><button class="round" id="close" aria-label="Close">×</button></div>

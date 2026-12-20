@@ -38,9 +38,15 @@ const assets=new Map();
 export function loadModel(lite){
   if(!assets.has(lite))assets.set(lite,(async()=>{
     const name=lite?'timber-lite':'timber';
-    const response=await fetch(new URL('../assets/'+name+'.glb.gz',import.meta.url));
-    if(!response.ok)throw Error('Unavailable model '+response.status);
-    const bytes=await response.arrayBuffer();
+    // A stalled fetch should take the same procedural path as a missing rig.
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),12000);
+    let bytes;
+    try{
+      const response=await fetch(new URL('../assets/'+name+'.glb.gz',import.meta.url),{signal:controller.signal});
+      if(!response.ok)throw Error('Unavailable model '+response.status);
+      bytes=await response.arrayBuffer();
+    }finally{clearTimeout(timer);}
     if(new Uint8Array(bytes)[0]!==31)return decodeModel(bytes);
     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     return decodeModel(await new Response(stream).arrayBuffer());

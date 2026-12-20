@@ -152,15 +152,21 @@ $('full').onclick=async()=>{
 };
 
 function loadWorld(){
-  worldPromise??=import('./lib/world.js').then(async({createWorld})=>{
+  if(worldPromise)return worldPromise;
+  // A cached copy of the previous page may predate the reload control.
+  const retry=$('loadRetry')??{};
+  const timer=setTimeout(()=>{retry.hidden=false;},15000);
+  worldPromise=import('./lib/world.js').then(async({createWorld})=>{
     world=await createWorld($('world'),{onStep:audio.paw,mode});dirty=true;
+    retry.hidden=true;
   }).catch(e=>{
     console.error(e);worldPromise=null;
+    retry.hidden=false;
     $('runTitle').textContent='Scene unavailable';
     $('runText').textContent='The 3D files could not load. Retry or continue to the cutaway.';
     $('race').textContent='Retry';$('race').disabled=false;
     $('inspectHint').textContent='Could not load the model. The cutaway is still available.';
-  });
+  }).finally(()=>clearTimeout(timer));
   return worldPromise;
 }
 

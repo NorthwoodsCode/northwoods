@@ -24,6 +24,8 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 .starting #sleep,[data-scene=wake] #sleep,[data-scene=pack] #lake,[data-scene=machine]:not(.model) #cutaway,[data-scene=run] #world,.model #world{visibility:visible}
 #curtain{opacity:0;background:#030a10;z-index:9;transition:opacity .115s}
 #curtain.closed{opacity:1}
+#loadRetry{position:absolute;z-index:10;left:50%;top:64%;transform:translate(-50%,-50%);width:min(92%,480px);display:flex;align-items:center;gap:14px;padding:16px;background:#0b2233;border:1px solid var(--ice);border-radius:14px;font-size:14px}
+#loadRetry button{flex:none;padding:10px 16px;min-height:44px}
 #air{z-index:1}
 #set:after{content:"";position:absolute;inset:0;background:linear-gradient(#01060bd9,transparent 21%,transparent 69%,#01060bdf);z-index:2}
 [data-scene=wake] #set:after{background:linear-gradient(90deg,rgba(0,9,18,.5),transparent 60%),linear-gradient(#01070cb8,transparent 24%,transparent 69%,#01080dec)}

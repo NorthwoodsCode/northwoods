@@ -130,8 +130,14 @@ function fracture(route,maps,low){
   };
 }
 
+class ShaderError extends Error {}
 function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:false});
+  // Programs link lazily, often on the first frame after entering Explore.
+  // Three normally logs a failed link and continues with an unusable shader.
+  renderer.debug.onShaderError=(context,program)=>{
+    throw new ShaderError(context.getProgramInfoLog(program)||'Could not link a game shader');
+  };
   const route=new T.Group();scene.add(route);
 
   const marks=pressureMarks(route,wolf,software);
@@ -169,8 +175,12 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   function resizeBuffer(moving,explore=false){
     const pixels=quality.budget(moving,explore);
     if(pixels===budget)return;
-    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,offline||software?1:1.45),1.6,Math.sqrt(pixels/(screenW*screenH))));
-    renderer.setSize(screenW,screenH,false);budget=pixels;
+    const ratio=Math.min(Math.max(devicePixelRatio,offline||software?1:1.45),1.6,Math.sqrt(pixels/(screenW*screenH)));
+    // Three floors the buffer size but rounds the viewport. Fractional
+    // scales can otherwise draw a pixel outside the buffer in Firefox.
+    renderer.setDrawingBufferSize(screenW,screenH,ratio);
+    renderer.setViewport(0,0,canvas.width/ratio,canvas.height/ratio);
+    budget=pixels;
   }
   return {
     resize(w,h){screenW=w;screenH=h;budget=0;},
@@ -254,14 +264,22 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
   try{
     gl=canvas.getContext('webgl2',{alpha:true,antialias:offline});
   }catch{/* Canvas fallback below. */}
-  const ext=gl?.getExtension('WEBGL_debug_renderer_info');
-  const software=!offline&&ext&&/SwiftShader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  let gpu=gl?.getParameter(gl.RENDERER);
+  // Firefox exposes the renderer directly. Chromium's generic WebKit
+  // string needs the extension to distinguish SwiftShader from hardware.
+  if(gpu==='WebKit WebGL'){
+    const ext=gl.getExtension('WEBGL_debug_renderer_info');
+    if(ext)gpu=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+  }
+  const software=!offline&&/SwiftShader|llvmpipe|software/i.test(gpu);
   const quality=graphics(mode,software,offline);
   const [maps,model]=await Promise.all([loadTextures(!!gl,quality.light),gl?loadModel(quality.light):null]);
+  if(gl?.isContextLost())gl=null;
   host.dataset.model=model?(quality.light?'lite':'full'):'procedural';
-  let wolf=createWolf(!!gl,quality.light,model);scene.add(wolf.root);
+  let wolf=createWolf(!!gl,quality.light,gl?model:null);scene.add(wolf.root);
   try{if(gl)view=hardware(canvas,scene,gl,wolf,offline,maps,quality.light,quality);}catch(e){console.warn('Switching to software rendering.',e);}
   function fallback(){
+    host.dataset.model='procedural';
     if(gl){scene.remove(wolf.root);gl=null;wolf=createWolf(false);scene.add(wolf.root);}
     const alt=document.createElement('canvas');
     alt.style.position='absolute';canvas.replaceWith(alt);
@@ -317,7 +335,17 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
       failed.clear();flight=false;target=spread=.68;yaw=.28;pitch=.17;
     },
     effects(air,opening){fx.overlay(air,wolf,camera,opening);},
-    draw(run,inspection,time,active,reduce,opening=null,options={}) {
+    draw(...args){
+      try{return this.render(...args);}
+      catch(error){
+        if(!gl||offline||!(error instanceof ShaderError||gl.isContextLost()))throw error;
+        console.warn('Switching to software rendering.',error);
+        canvas.removeEventListener('webglcontextlost',lost);
+        view.dispose();fallback();w=0;
+        return this.render(...args);
+      }
+    },
+    render(run,inspection,time,active,reduce,opening=null,options={}) {
       const {photo=false,landing=0}=options;
       const vision=options.vision&&!photo&&run.time<duration-1.5&&!inspection;
       if(w!==host.clientWidth || h!==host.clientHeight){

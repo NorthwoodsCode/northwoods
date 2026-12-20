@@ -311,6 +311,8 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
+Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
+
 Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, town counters, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting

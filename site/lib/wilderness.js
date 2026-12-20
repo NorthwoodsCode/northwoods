@@ -9,14 +9,43 @@ import {duration,gateAt,lanes} from './mechanics.js';
 import {environment} from './environment.js';
 import {drift,strata,underside,reflectCamera} from './ice.js';
 
+// Keep both renderers usable if a WebP is blocked or never finishes.
+// The loader can still replace the temporary image when a late file arrives.
+function substitute(key){
+  const image=document.createElement('canvas');
+  image.width=64;image.height=key==='fir'?112:64;
+  const c=image.getContext('2d');
+  if(key==='fir'){
+    for(let i=0;i<4;i++){
+      const w=12+i*6,y=2+i*19;
+      c.fillStyle='#183946';c.beginPath();c.moveTo(32,y);
+      c.lineTo(32+w,y+49);c.lineTo(32-w,y+49);c.fill();
+    }
+  }else{
+    const colors={horizon:'#446884',lake:'#5389ac',graniteNormal:'#8080ff',bark:'#503329',
+      needles:'#254338',needleMask:'#111',mask:'#aaa',inclusions:'#303030'};
+    c.fillStyle=colors[key]??'#888';c.fillRect(0,0,64,64);
+  }
+  return image;
+}
+
 export async function loadTextures(gl=true,light=false){
   const loader=new T.TextureLoader();
   const maps={};
   const names=['horizon','fir','lake','alloy','machining','inclusions'];
   if(gl)names.push('granite','graniteNormal','bark','mask');
   if(gl&&!light)names.push('needles','needleMask');
-  await Promise.all(names.map(async key=>{
-    const map=await loader.loadAsync(new URL('../assets/'+key+'.webp',import.meta.url).href);
+  await Promise.all(names.map(key=>new Promise(resolve=>{
+    const timer=setTimeout(replace,12000);
+    function ready(){clearTimeout(timer);resolve();}
+    function replace(){
+      if(!map.image){
+        map.image=substitute(key);map.needsUpdate=true;
+        console.warn('Using a temporary texture for '+key);
+      }
+      ready();
+    }
+    const map=loader.load(new URL('../assets/'+key+'.webp',import.meta.url).href,ready,undefined,replace);
     if(key!=='fir')map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
     if(key==='machining'||key==='inclusions'){
       map.wrapS=map.wrapT=T.RepeatWrapping;
@@ -25,7 +54,7 @@ export async function loadTextures(gl=true,light=false){
     if(key==='lake'||key==='mask')map.anisotropy=4;
     if(key==='needles'||key==='needleMask')map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
     maps[key]=map;
-  }));
+  })));
   return maps;
 }
 
