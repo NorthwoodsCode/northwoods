@@ -1,5 +1,6 @@
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
+import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {seedStream} from './seed.js';
 import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
 import {crossings,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
@@ -28,7 +29,7 @@ export function shoreDistance(x,z){
     5*sin(.072*x+.024*z)+4*cos(.057*z-.032*x)+1.3*sin(.31*x+.14*z);
   const river=abs(x-riverX(z))-17-3*cos(z*.1)+max(0,z+196);
   // The original rescue clearing sits on a small island in the inlet.
-  const island=9.6-hypot(x*.73,z+27);
+  const island=max(9.6-hypot(x*.73,z+27),z< -460?7-hypot(x-wildIsle.x,z-wildIsle.z):-100);
   const shore=15+z+smooth((abs(x)-14)/30)*(5*sin(.14*x)+4*cos(.076*x));
   return min(inlet,creek,max(min(basin,river),island,16-hypot(x+42,z+37),shore));
 }
@@ -49,8 +50,8 @@ function naturalGround(x,z,d){
   const town=smooth((townDistance(x,z)+1)/20);
   return smooth(d/5)*(3.8+(woods-3.8)*town);
 }
-const yards=[...cabins,...northRoute].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
-const landings=northernYards.map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+const yards=[...cabins,...northRoute,...additions.filter(p=>p.z>=-500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 export function terrainHeight(x,z,d=shoreDistance(x,z)){
   let y=naturalGround(x,z,d);
   if(z< -500){
@@ -69,9 +70,12 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
     const edge=max(abs(x-p.x)-(p.z< -380?7:6),abs(z-p.z-2)-8);
     y+=(p.y-y)*(1-smooth(edge/6));
   }
+  const gap=dockDistance(x,z);
+  if(gap<4&&y>dockY-.18)y+=(dockY-.18-y)*(1-smooth(gap/4));
   return y;
 }
 export function ground(x,z,d){
+  if(dockDistance(x,z)<=0)return dockY;
   return onDeck(x,z)?deckY:terrainHeight(x,z,d);
 }
 // Four clearings descend the eastern face. t is the distance downhill.
@@ -91,6 +95,7 @@ export function regionAt(p){
     return 'Northern forest';
   }
   if(p.z< -384)for(const q of northRoute)if(distance(p,q)<9)return q.name;
+  if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return crossings.find(b=>abs(b.z-p.z)<4).name;
   if(pathDistance(p.x,p.z)<3)return 'Riverwalk';
   for(const c of cabins)if(distance(p,c)<12)return c.name;
@@ -140,6 +145,9 @@ export function createTile(cx,cz){
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
     if(edge<r+1||townDistance(px,pz)<4||runDistance(px,pz)<2)continue;
+    if(dockDistance(px,pz)<3+r)continue;
+    if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
+    if(additions.some(p=>abs(px-p.x)<p.w+3+r&&abs(pz-p.z)<p.d+4+r))continue;
     if(keepOpen(px,pz,r)||northPath(px,pz)<3+r||pathDistance(px,pz)<3+r||crossings.some(b=>abs(px-b.x)<39&&abs(pz-b.z)<7))continue;
     // Keep branches out of the chase camera when reading a trail sign.
     if(pz< -390&&northRoute.some(p=>abs(px-p.x-1)<8+r&&abs(pz-p.z-4)<8+r))continue;

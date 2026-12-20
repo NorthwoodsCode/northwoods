@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {fieldWorks,brush} from './works.js';
 import {drawWildlife} from './fauna.js';
 import {settlement} from './settlement.js';
 import {northernSites} from './northern-sites.js';
@@ -40,7 +41,7 @@ export function roamPose(rig,p,t,scale=bodyScale){
   const dir=sin(heading),north=-cos(heading);
   // Support the torso on the snow beneath the four paws. A tangent taken
   // through the belly leaves the feet floating at the crest of a drift.
-  const sample=(f,r)=>ground(x+scale*(dir*f-north*r),z+scale*(north*f+dir*r));
+  const sample=(f,r)=>p.mill!=null?0:ground(x+scale*(dir*f-north*r),z+scale*(north*f+dir*r));
   const fr=sample(.75,.34),fl=sample(.75,-.34),br=sample(-1,.34),bl=sample(-1,-.34);
   const y=((fr+fl)+(br+bl)*.75)/3.5;
   const pitch=Math.atan((fr+fl-br-bl)/(3.5*scale));
@@ -59,13 +60,23 @@ export function roamPose(rig,p,t,scale=bodyScale){
     return clamp((ground(probe.x,probe.z)+.111*scale-.009-probe.y)/scale,-.13,.13);
   };
   rig.pose(t,ease(0,1.64,pace)*(1-.8*air),0,air,null,0,
-    {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift?null:floor,
+    {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift||p.mill!=null?null:floor,
       compression:.078*crouch+.036*skid});
   rig.body.rotation.x=-.136*p.turn;
-  rig.head.rotation.z-=.094*crouch;
+  const drive=p.load??0;
+  rig.neck.rotation.z+=.047*drive;
+  rig.head.rotation.z-=.03*drive;
+  const breath=Math.max(0,1-(p.stamina??1));
+  rig.jaw.rotation.z-=breath*(.085+.044*sin(9*t));
+  rig.head.rotation.z-=.094*crouch+.056*breath-.11*pitch;
+  const focus=p.aim||p.vision;
+  for(const {ear,s} of rig.ears){
+    ear.rotation.y+=s*(focus?.16:.045*sin(t*1.7+s))-.3*p.turn;
+    ear.rotation.z+=.16*skid+.13*breath;
+  }
   rig.neck.rotation.z-=.09*skid;
   rig.head.rotation.y-=.31*p.turn;
-  for(const [i,joint] of rig.tail.entries())joint.rotation.y+=.123*p.turn*cos(i*.31);
+  for(const [i,joint] of rig.tail.entries())joint.rotation.y+=.123*p.turn*cos(i*.31)+.022*drive*sin(i*.46-t*3.2);
   if(p.howl!=null){
     const call=ease(0,.42,t-p.howl)*(1-ease(1.02,1.56,t-p.howl));
     rig.head.rotation.z+=.47*call;rig.neck.rotation.z+=.27*call;rig.jaw.rotation.z-=.22*call;
@@ -73,6 +84,13 @@ export function roamPose(rig,p,t,scale=bodyScale){
 }
 
 export function roamCamera(camera,s,photo){
+  if(s.room){
+    const p=s.room;
+    camera.position.set(.65*p.x,3.75,p.z+5.4);
+    camera.lookAt(p.x,.77,p.z-1.58);
+    camera.far=48;camera.fov=camera.aspect<.8?72:55;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();return;
+  }
   if(photo&&s.lens){
     const y=ground(s.x,s.z)+1.45+s.lift;
     camera.position.set(s.x,y,s.z);
@@ -116,10 +134,17 @@ function terrain(maps,low,sun,reflection,focus){
     vertexShader:`
       attribute vec3 terrain;
       uniform vec2 focus;
+      uniform vec3 paws[8];
       varying vec3 world,n;
       varying vec3 detail;
       void main(){
         world=position;n=normal;detail=terrain;
+        if(terrain.x>0. && distance(position.xz,focus)<10.){
+          for(int j=0;j<8;j++){
+            vec2 d=position.xz-paws[j].xy;
+            world.y-=.065*paws[j].z*exp(-dot(d,d)*12.);
+          }
+        }
         world.y-=4.5*smoothstep(51.,63.,distance(focus,position.xz));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
@@ -161,6 +186,8 @@ function terrain(maps,low,sun,reflection,focus){
         vec3 snow=vec3(.57,.75,.94)*light*(.55+dust*.39+.59*pale+.46*slab.g+ripple*.032);
         snow+=vec3(.023,.083,.092)*northernLight(world);
         float rim=edge+slab.g*.82+dust*.56;
+        float drift=sin(dot(q,vec2(.61,1.2))-.82*weather.x+dust*2.);
+        snow+=vec3(.098,.11,.128)*climate.w*smoothstep(.46,.97,drift)*powder;
         vec3 color=snow;
         if(rim<.82){
           vec2 scratches=vec2(slab.g-.175,powder-.17)*.71;
@@ -207,6 +234,16 @@ function terrain(maps,low,sun,reflection,focus){
             float crack=1.-smoothstep(.01,.095,abs(sin(phase))*max(.28,dist));
             float radius=min(4.,fracture.z*18.);
             ice+=vec3(.56,.87,1.)*crack*(1.-smoothstep(radius-.9,radius,dist))*(1.-smoothstep(5.,9.,fracture.z));
+          }
+          // Narrow leads of open water within the frozen river.
+          if(q.y< -297. && q.y> -495.){
+            float line=abs(q.x-49.-21.*sin(q.y*.036)-2.8*sin(q.y*.33));
+            float flow=weather.x*2.6;
+            float foam=texture2D(lake,vec2(q.x*.17,(q.y-flow)*.076)).g;
+            float lead=1.-smoothstep(3.2,4.65,line+.78*sin(q.y*.65)+foam);
+            vec3 current=mix(vec3(.014,.057,.088),reflection,.29+.19*sin(q.x*4.+q.y*6.-flow+5.*foam));
+            current+=vec3(.37,.62,.69)*foam*smoothstep(2.5,4.3,line);
+            ice=mix(ice,current,lead);
           }
           color=mix(ice,snow,smoothstep(-.48,.82,rim));
         }
@@ -440,10 +477,11 @@ function trails(group){
           float toe=length((a-vec2(.115,.27))*vec2(1.,.74))-.10;
           float outer=length((a-vec2(.325,.102))*vec2(1.,.78))-.091;
           float edge=min(pad,min(toe,outer));
-          gl_FragColor=vec4(mix(vec3(.045,.1,.16),vec3(.62,.8,.98),smoothstep(-.055,.021,edge)),
-            .7*(1.-smoothstep(.0,.054,edge)));
+          float lip=smoothstep(-.058,.014,edge);
+          vec3 packed=mix(vec3(.028,.075,.129),vec3(.74,.86,.95),lip);
+          gl_FragColor=vec4(packed*(.81+.39*st.y),.81*(1.-smoothstep(.007,.062,edge)));
         }`
-    }),96);
+    }),512);
   stamps.count=0;stamps.frustumCulled=false;group.add(stamps);
   const foot=new T.Object3D(),normal=V(),axis=V(0,0,1);
   return (s,reduce)=>{
@@ -462,9 +500,9 @@ function trails(group){
       normal.set(ground(x-.5,z)-ground(x+.5,z),1,ground(x,z-.5)-ground(x,z+.5)).normalize();
       foot.quaternion.setFromUnitVectors(axis,normal);foot.rotateZ(-s.heading);
       foot.position.set(x,ground(x,z)+.027,z);foot.updateMatrix();
-      stamps.setMatrixAt(stepId++%96,foot.matrix);
+      stamps.setMatrixAt(stepId++%512,foot.matrix);
     }
-    stamps.count=Math.min(stepId,96);stamps.instanceMatrix.needsUpdate=true;
+    stamps.count=Math.min(stepId,512);stamps.instanceMatrix.needsUpdate=true;
   };
 }
 
@@ -510,12 +548,14 @@ function effects(group){
 }
 
 export function valley(scene,initial,maps,low,lens,quality,renderer){
-  const group=new T.Group();scene.add(group);
+  const root=new T.Group(),group=new T.Group(),inside=new T.Group();
+  scene.add(root);root.add(group,inside);
   const {sun,lighting}=lens;
   const sky=winterSky(maps,low,lighting,undefined,wausauSky);
   sky.scale.setScalar(12.8);group.add(sky);
   const focus=new T.Vector2();
   const lights=cityAndSlopes(group,maps,lighting.uniforms);
+  const works=fieldWorks(group,inside,sun),thicket=brush(group,low);
   const village=settlement(group,sun),north=northernSites(group,sun);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
@@ -541,6 +581,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   }
   const aim=V();
   function reflect(camera,s){
+    if(s.room)return;
     // Fade to the panorama inland. The mirrored forest is deliberately
     // rendered with its distant crowns at the smaller reflection scale.
     const shore=shoreDistance(s.x,s.z);
@@ -559,10 +600,12 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     renderer.setRenderTarget(null);
     flakes.mesh.visible=falling;land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
-  return {group,reflect,dispose(){reflection.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
+  return {group:root,reflect,dispose(){works.dispose();reflection.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
     const t=reduce?0:s.time;
     illuminate(lighting.uniforms,s,reduce);
-    flakes.draw(s,reduce,renderer.domElement.height);
+    inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
+    if(s.room)return {x:0,y:0,locked:false};
+    thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);wildlife(s,reduce);snow(s,reduce);
     lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
@@ -581,7 +624,10 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     }
     contacts(0,s,wolf);
     if(friend.root.visible)contacts(1,p,friend);
-    else lake.wolves.value[1].set(1000,1000,0,1);
+    else{
+      lake.wolves.value[1].set(1000,1000,0,1);
+      for(let i=4;i<8;i++)lake.paws.value[i].z=0;
+    }
     const point=aimAt(s);
     aim.copy(point).project(camera);
     return {x:aim.x,y:aim.y,locked:!!point.lock};

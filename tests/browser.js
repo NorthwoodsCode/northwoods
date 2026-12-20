@@ -61,7 +61,81 @@ async function fit(page) {
   assert.deepEqual(clipped,[]);
 }
 
-try {
+async function fieldControls(){
+  const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  alt.on('pageerror',err=>errors.push(err.message));
+  await alt.addInitScript(()=>{
+    const context=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:context.call(this,type,...args);
+    };
+  });
+  await alt.goto(url+'#explore');
+  await alt.waitForSelector('#roamHud:visible');
+  await alt.tap('#openMap');
+  await alt.tap('#fieldToggle');
+  await alt.waitForSelector('#guide:visible');
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await alt.setViewportSize({width,height});
+    for(const name of ['Pack','Supplies','Trails']){
+      await alt.locator('#guide nav').getByRole('button',{name,exact:true}).tap();
+      await fit(alt);
+    }
+  }
+  await alt.tap('#closeMap');
+  // Standard gamepad edge handling, including opening the field guide
+  // and saving a choice from the D-pad without keyboard or mouse input.
+  await alt.evaluate(()=>{
+    window.pad={mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false})),axes:[0,0,0,0]};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.pad]});
+  });
+  const tapPad=async index=>alt.evaluate(async i=>{
+    const frame=()=>new Promise(r=>requestAnimationFrame(r));
+    window.pad.buttons[i].pressed=true;await frame();await frame();
+    window.pad.buttons[i].pressed=false;await frame();await frame();
+  },index);
+  await tapPad(15);
+  await alt.waitForSelector('#guide:visible');
+  await tapPad(13);await tapPad(13);await tapPad(0);
+  await alt.waitForSelector('#guide nav button[aria-pressed=true]:has-text("Supplies")');
+  await tapPad(13);await tapPad(0);
+  await alt.waitForSelector('#guide button:has-text("Disable")');
+  await tapPad(1);
+  await alt.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('Warmth'));
+  await alt.evaluate(()=>{delete navigator.getGamepads;delete window.pad;});
+  await alt.keyboard.press('b');
+  await alt.getByRole('button',{name:'Supplies'}).click();
+  await alt.getByRole('button',{name:'Disable',exact:true}).click();
+  await alt.getByRole('button',{name:'Trails'}).click();
+  await alt.getByRole('button',{name:'Track campaign'}).click();
+  await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('river gauge'));
+  console.log('Field guide, gamepad navigation, optional survival and campaign passed');
+  await alt.keyboard.press('b');
+  await alt.getByRole('button',{name:'Start patrol'}).tap();
+  await alt.waitForSelector('#roamHud:visible');
+  await alt.keyboard.press('p');
+  const data=await alt.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  assert.equal(data.field.track,'patrol');
+  assert.ok(data.field.mission);
+  await alt.evaluate(()=>{
+    const key='northwoods.valley.v1',save=JSON.parse(localStorage.getItem(key));
+    Object.assign(save,{x:116,z:-428.5});
+    Object.assign(save.field,{chapter:1,track:'line',mission:null});
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await alt.reload();await alt.waitForSelector('#roamInteract:visible');
+  await alt.tap('#roamInteract');
+  await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Merrill mill');
+  await alt.keyboard.down('w');
+  await alt.waitForFunction(()=>document.getElementById('roamInteract').textContent.includes('Start governor'));
+  await alt.keyboard.up('w');await alt.tap('#roamInteract');
+  await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('Return'));
+  await alt.close();
+  assert.deepEqual(errors,[]);
+  console.log('Touch layouts, patrols, save, mill and tunnel passed');
+}
+
+async function allScenes(){
   const page=await visit({viewport:{width:1160,height:720}});
   await fit(page);
   await page.click('#options');
@@ -202,7 +276,9 @@ try {
   await mobile.setViewportSize({width:390,height:844});
   await go(mobile,'wake');await mobile.tap('#ignite');await inspect(mobile);
   await go(mobile,'run');
-  await mobile.tap('#race',{timeout:60000});
+  await mobile.waitForSelector('#race:enabled',{timeout:60000});
+  await mobile.tap('#race');
+  await mobile.waitForSelector('#runTools:visible');
   // A slow touch device may pass the first crystal before the tap. Read
   // the heat meter at release, before another frame can cool it down.
   await mobile.evaluate(()=>{
@@ -465,6 +541,10 @@ try {
   await context.close();
   assert.deepEqual(errors,[]);
   console.log('Static hosting fallback passed. No page or HTTP errors.');
+}
+try {
+  await fieldControls();
+  if(!process.argv.includes('--field'))await allScenes();
 }finally {
   await browser.close();
   await new Promise(done=>{server.close(done);server.closeAllConnections();});

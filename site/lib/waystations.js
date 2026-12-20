@@ -1,3 +1,4 @@
+import {yards,openSites,weir,timberStacks} from './frontier.js';
 import {northernWildlife,northernProps} from './lakeland.js';
 // Geometry shared by path planning, art, the journal and photo mode.
 // The bridges line up with open streets between downtown blocks.
@@ -58,12 +59,12 @@ export const wildlife=[
 ];
 export const camps=cabins.map(c=>({x:c.x+1,z:c.z+8,name:c.name}));
 export const bridgeLamps=crossings.map(c=>({...c,z:c.z+1.9}));
-export const newClearings=[...cabins,...camps,...liftLine,wreck,...wildlife,...foxTrail,...northRoute];
+export const newClearings=[...openSites,...yards,...cabins,...camps,...liftLine,wreck,...wildlife,...foxTrail,...northRoute];
 
 // Solid footprints use half extents. Keep the middle lane of each bridge
 // wide enough for the companion and all the approach streets open.
 export const cabinsAndRails=[
-  ...northernProps,
+  ...northernProps,...yards,weir,...timberStacks,
   ...northRoute.map(p=>({x:p.x,z:p.z-1.6,w:2.95,d:.34,h:3.5,post:true,name:p.name})),
   ...northRoute.slice(1).map((p,i)=>({x:p.x+4.98,z:p.z-1.6,w:1.92,d:.86,h:[3.7,2.7,7.5][i],display:i+1})),
   ...cabins.map(p=>({...p,w:4.4,d:3.4,h:5.4,cabin:true})),

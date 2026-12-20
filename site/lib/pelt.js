@@ -16,7 +16,7 @@ const tau=2*PI;
 function material(rig,sun,white,face){
   return new T.ShaderMaterial({
     uniforms:{...sun,scan:rig.finish.scan,grain:rig.finish.grain,snow:rig.finish.snow,awake:rig.power,
-      face:{value:face},white:{value:white?1:0},clock:{value:0},breeze:{value:0}},
+      moisture:{value:0},face:{value:face},white:{value:white?1:0},clock:{value:0},breeze:{value:0}},
     side:T.DoubleSide,
     vertexShader:`
       #include <skinning_pars_vertex>
@@ -30,8 +30,9 @@ function material(rig,sun,white,face){
         #include <skinnormal_vertex>
         #include <skinning_vertex>
         vec3 p=transformed;local=position;
-        float gust=sin(clock*6.+p.y*5.+p.z*4.)+sin(clock*9.+p.x*8.);
-        p.z+=.006*gust*breeze*coat.z;
+        float gust=.69*sin(clock*2.+p.x*2.)+sin(clock*6.+p.y*5.+p.z*4.)+sin(clock*9.+p.x*8.);
+        p.z+=.008*gust*breeze*coat.z;
+        p.x-=.006*breeze*coat.z*(1.+.37*gust);
         P=(modelMatrix*vec4(p,1.)).xyz;
         N=normalize((vec4(normalMatrix*objectNormal,0.)*viewMatrix).xyz);
         C=coat;st=uv;
@@ -43,7 +44,7 @@ function material(rig,sun,white,face){
       varying vec3 N,P,C,local;
       varying vec2 st;
       uniform sampler2D grain,face;
-      uniform float snow,awake,white,clock;
+      uniform float snow,awake,white,clock,moisture;
       uniform vec3 scan;
       vec3 groom(vec2 q){
         float tuft=texture2D(grain,q*vec2(.038,.16)).g;
@@ -159,7 +160,8 @@ function material(rig,sun,white,face){
             vec3 velvet=mix(vec3(.165,.105,.095),vec3(.52,.417,.33),smoothstep(.27,1.,d));
             fur=mix(fur,velvet*(.52+.9*detail),ear*(.29+.14*detail)*(1.-smoothstep(.77,1.08,d)));
           }
-          fur*=.98+.22*C.z;
+          float damp=moisture*(body?.31+.69*smoothstep(.21,1.35,-local.y):.19);
+          fur*=(.98+.22*C.z)*(1.-damp*(.35+.14*clump));
           col=fur*(vec3(.49,.586,.706)*(.71+.37*sky)+vec3(.54,.62,.73)*max(0.,key)*sun);
           // Wrap moonlight through the tips and put a narrow longitudinal
           // sheen on fibers grazing the view, with cooler light off the ice.
@@ -172,6 +174,7 @@ function material(rig,sun,white,face){
           float tips=min(1.,C.z*1.54);
           col+=vec3(.57,.78,1.)*((.087+.34*sky+.18*back)*rim+.092*silk*(.18+tips)+.091*tips)
             *(.47+.82*detail)*sun;
+          col+=damp*vec3(.17,.23,.29)*silk*(rim+.34*detail);
           col+=vec3(.067,.088,.12)*(1.-sky)*(.39+streak)*smoothstep(.14,.64,level);
           col+=vec3(.72,.85,.99)*snow*(body||kind<.5?.52:.18)*smoothstep(.35,.9,n.y)*smoothstep(.5,.96,dust)*.64;
           col+=vec3(.005,.049,.042)*northernLight(P)*sky;
@@ -191,9 +194,9 @@ function material(rig,sun,white,face){
             vec3 surround=col;
             // The lids close from above. The lighter lower crescent catches
             // the sky, while the brow occludes most of the upper iris.
-            float cycle=mod(clock+2.4,4.73);
+            float cycle=mod(clock+2.4+.241*sin(clock*.81),4.73);
             float blink=smoothstep(.06,.14,cycle)*(1.-smoothstep(.14,.29,cycle));
-            float lift=smoothstep(.05,.44,awake)*(1.-blink);
+            float lift=smoothstep(.05,.44,awake)*(1.-blink)*(1.-.14*climate.w);
             float x=lid.x,y=lid.y,span=max(0.,1.-x*x);
             float slope=-.456*x-.057-.087*x*x;
             float bottom=slope-.58*span;
@@ -204,7 +207,7 @@ function material(rig,sun,white,face){
             float r=length(p),a=atan(p.y,p.x);
             float grain1=texture2D(grain,vec2(a*.194,r*.026)).r;
             float rays=texture2D(grain,vec2(a*.059+.006*r,r*.014)).b;
-            float dilation=.62-.265*smoothstep(.15,.81,awake)+.041*smoothstep(.85,1.1,awake);
+            float dilation=.62+.067*(1.-climate.x)-.061*climate.x-.265*smoothstep(.15,.81,awake)+.041*smoothstep(.85,1.1,awake);
             float amberBand=smoothstep(dilation-.015,dilation+.058,r)*(1.-smoothstep(.66,.88,r));
             vec3 amber=mix(vec3(.18,.108,.061),vec3(.739,.541,.277),.27+.29*grain1+.29*rays);
             amber*=.76+.31*texture2D(grain,p*.099).r+.16*sin(a*18.+grain1*3.);
@@ -431,7 +434,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
     const mesh=new T.Mesh(g,paint);mesh.name='Winter coat';
     joint.add(mesh);skin.push(mesh);
   }
-  function show(t,wind,exposed=0,chase=false){
+  function show(t,wind,exposed=0,chase=false,moisture=0){
     body.animate();
     const {rotation,position,scale}=rig.root;
     const x=cos(rotation.y),z=-sin(rotation.y);
@@ -449,7 +452,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
       if(chase)g.setDrawRange(ranges.full,ranges.chase);
       else g.setDrawRange(0,ranges.full);
     }
-    paint.uniforms.clock.value=t;
+    paint.uniforms.clock.value=t;paint.uniforms.moisture.value=moisture;
     paint.uniforms.breeze.value=wind;
   }
   show(0,0);

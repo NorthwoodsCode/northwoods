@@ -1,4 +1,4 @@
-import {clearStep,solid} from './navigation.js';
+import {clearStep,solid,nearSolids} from './navigation.js';
 import {distance,ground,shoreDistance} from './region.js';
 import {wildlife,foxTrail} from './waystations.js';
 import {subjectName} from './journal.js';
@@ -83,7 +83,7 @@ export function framedAnimal(s,eye,project){
     for(let i=.25;i<d-.32&&!blocked;i+=.27){
       const t=i/d,x=eye.x+(p.x-eye.x)*t,z=eye.z+(p.z-eye.z)*t,h=eye.y+(y-eye.y)*t;
       if(h<ground(x,z)){blocked=true;break;}
-      for(const o of s.solids){
+      for(const o of nearSolids(s,x,z)){
         if(!solid(o)||h>o.y+o.h)continue;
         if(o.w?abs(x-o.x)<o.w&&abs(z-o.z)<o.d:(x-o.x)**2+(z-o.z)**2<o.r*o.r){blocked=true;break;}
       }

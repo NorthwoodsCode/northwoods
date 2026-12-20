@@ -188,11 +188,11 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       resizeBuffer(moving,true);
       area??=valley(scene,s,maps,software,lens,quality,renderer);
       area.group.visible=true;
-      route.visible=grid.visible=false;wolf.root.visible=!(photo&&s.lens);
+      route.visible=grid.visible=false;wolf.root.visible=!!s.room||!(photo&&s.lens);
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
-      wolf.finish.snow.value=.21+s.sky.snow*.52;wolf.finish.damage.value=0;
-      pelt.show(s.time,reduce?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3);
+      wolf.finish.snow.value=s.coatSnow;wolf.finish.damage.value=0;
+      pelt.show(s.time,reduce?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet);
       const marker=area.draw(camera,s,reduce,wolf,photo);
       const {x,y,z}=wolf.root.position;
       lens.shadow(area.group,grid,x,y,z,s.minutes);
@@ -322,11 +322,11 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
       }
       if(options.explore){
         const s=options.explore;
-        roamPose(wolf,s,s.time);
+        roamPose(wolf,s.room??s,s.time);
         roamCamera(camera,s,photo);
         wolf.root.updateMatrixWorld();
         const marker=view.explore(camera,s,reduce,photo);
-        if(photo)marker.animal=framedAnimal(s,camera.position,(x,y,z)=>v.set(x,y,z).project(camera));
+        if(photo&&!s.room)marker.animal=framedAnimal(s,camera.position,(x,y,z)=>v.set(x,y,z).project(camera));
         return marker;
       }
       camera.far=150;

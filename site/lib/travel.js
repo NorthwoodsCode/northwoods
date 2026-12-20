@@ -1,6 +1,7 @@
 import {ground,shoreDistance,distance,lake} from './region.js';
 import {clamp} from './mechanics.js';
-import {onDeck} from './waystations.js';
+import {onDeck,riverX} from './waystations.js';
+import {dockDistance} from './frontier.js';
 import {cracks} from './lakeland.js';
 
 const {sin,cos,hypot,exp}=Math;
@@ -13,7 +14,13 @@ export function onThinIce(s){
 // Sample across a few strides. Small drifts tilt the rig without constantly
 // changing its speed. A jump keeps a world-space arc over uneven ground.
 export function travel(s,input,dt){
-  const {x,z}=s,ice=shoreDistance(x,z)<0&&!onDeck(x,z),thin=ice&&onThinIce(s);
+  const {x,z}=s;
+  const dock=dockDistance(x,z)<=0;
+  const wading=!dock&&z< -297&&z> -495&&!onDeck(x,z)&&Math.abs(x-riverX(z)-2.8*sin(z*.33))<3.8;
+  const ice=!dock&&!wading&&shoreDistance(x,z)<0&&!onDeck(x,z),thin=ice&&onThinIce(s);
+  if(wading&&!s.lift)s.wet=1;
+  else s.wet=Math.max(0,(s.wet??0)-dt*.025);
+  s.coatSnow=clamp((s.coatSnow??.21)+dt*(.017*s.sky.snow-.0035-.08*s.wet),.05,.84);
   const right=input.right||0,forward=input.forward||0;
   const mag=hypot(right,forward),scale=1/Math.max(1,mag);
   const dx=(right*cos(s.yaw)+forward*sin(s.yaw))*scale;
@@ -21,11 +28,11 @@ export function travel(s,input,dt){
   const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!s.lift;
   const slope=ice||mag<.01?0:(ground(x+dx*2,z+dz*2)-ground(x-dx*2,z-dz*2))*.25;
   const grade=clamp(slope,-.62,1);
-  const speed=(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
+  const speed=(wading?.58:1)*(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
   // Wind blows east. Change effort without steering the player or
   // interfering with a precision approach to a paw plate.
   const wind=s.sky.sheltered?0:s.sky.storm;
-  const drain=.128*(1+Math.max(0,grade)*.8)*(s.relay.lit?.65:1)*(1-wind*dx*(dx<0?.45:.18));
+  const drain=.128*((s.pack?.kit&1)?.72:1)*(1+Math.max(0,grade)*.8)*(s.relay.lit?.65:1)*(1-wind*dx*(dx<0?.45:.18));
   s.stamina=clamp(s.stamina+dt*(sprint?-drain:.098),0,1);
   if(s.stamina===0)s.tired=true;
   if(s.stamina>.28)s.tired=false;

@@ -128,8 +128,11 @@ function foundry(parent,light,sign){
     const awake=s.trips.hodag===3;
     head.group.rotation.set(0,awake?.71+.19*sin(t*1.05):.5,awake?-.12+.095*cos(t*2):.54);
     jaw.group.rotation.z=awake?.29+.19*sin(t*3):.018;
-    animal.group.position.y=awake?.025*sin(t*4):-.165;
-    eyes.forEach((fn,j)=>fn(-.59,.245,j?.656:-.656,.81,0x66ffb4,awake?.88:0));
+    const fight=s.boss?.type==='hodag'?s.boss:null;
+    animal.group.position.set(0,awake?.025*sin(t*4):-.165,fight?15:3.62);
+    animal.group.rotation.y=fight?-PI/2-fight.heading:0;
+    animal.group.scale.setScalar(fight?1.46:1);
+    eyes.forEach((fn,j)=>fn(-.59,.245,j?.656:-.656,.81,fight?.hp?0xff4828:0x66ffb4,awake?.88:0));
     pin(0,3.89,3.3,1.78,awake?green:amber,awake?.42:.36);
   };
 }
@@ -250,7 +253,7 @@ function railYard(parent,light,sign){
       arms[i].rotation.z=open?1.17:0;
       signals[i](i*7-7,2.46,.51,1.68,open?green:0xff301e,1.24);
     }
-    const x=live?10*cos(.37*t):10,turn=(10-x)/.87;
+    const x=live?10*cos((s.pack.chapter>9?.64:.37)*t):10,turn=(10-x)/.87;
     train.group.position.x=x;
     for(const part of wheels)part.rotation.z=turn;
     piston.group.position.set(.41*cos(turn),1.16+.41*sin(turn),1.43);

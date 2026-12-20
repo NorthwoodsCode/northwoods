@@ -1,3 +1,6 @@
+import {fieldGuide} from './field-guide.js';
+import {activeLine} from './patrol.js';
+import {lineStops} from './frontier.js';
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
   prompt,regionAt,den,travelToTown} from './roam.js';
@@ -59,6 +62,8 @@ export function explorer({exit,save}){
     }else document.activeElement?.blur();
   }
   function outlook(show,journal=false,north=false){
+    $('guide').hidden=true;
+    $('fieldToggle').setAttribute('aria-pressed','false');
     $('northRoutes').hidden=!north;
     $('northToggle').setAttribute('aria-pressed',String(north));
     text($('northToggle'),north?'Wausau ↓':'Northwoods ↑');
@@ -99,6 +104,16 @@ export function explorer({exit,save}){
     if(!travelToTown(s,p))return;
     sprint=false;saveTrail();pause(false);
   }
+  function showGuide(){
+    outlook(false);
+    $('atlas').hidden=$('mapRoutes').hidden=true;
+    $('guide').hidden=false;
+    text($('mapTitle'),'Field guide');
+    $('fieldToggle').setAttribute('aria-pressed','true');
+    fieldGuide(s,$('guide'),saveTrail,()=>pause(false));
+    $('guide').querySelector('button').focus({preventScroll:true});
+  }
+  $('fieldToggle').onclick=()=>{if($('guide').hidden)showGuide();else showPlaces();};
   function showNorth(){
     outlook(false,false,true);
     drawMap($('atlas'),s,base,true,true);
@@ -199,12 +214,13 @@ export function explorer({exit,save}){
   }
   function camera(value){
     if(!ready||paused)return;
-    photo=value;capture=false;photoNote='';s.lens=value&&(s.book.track==='album'||s.book.track==='tracker');
+    photo=value;capture=false;photoNote='';s.lens=value&&!s.room&&(s.book.track==='album'||s.book.track==='tracker'||activeLine(s)&&lineStops[s.pack.chapter]?.[0]==='tracker');
     if(!s.lens)s.pitch=Math.max(-.12,s.pitch);
     $('photoView').setAttribute('aria-pressed',String(s.lens));
     resetInput();display();
   }
   function rotate(x,y){
+    if(s.room)return;
     s.yaw+=x;s.pitch=clamp(s.pitch+y,photo&&s.lens?-.96:-.12,.92);
   }
   function zoom(d){s.zoom=clamp(s.zoom+d,.66,1.62);}
@@ -318,6 +334,10 @@ export function explorer({exit,save}){
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
     if(e.code==='KeyM'&&!e.repeat)toggleMap();
+    else if(e.code==='KeyB'&&ready&&!photo&&!e.repeat){
+      if(mapping&&!$('guide').hidden)toggleMap();
+      else{if(!mapping)toggleMap();showGuide();}
+    }
     else if(e.code==='KeyN'&&ready&&!photo&&!e.repeat){
       if(mapping&&!$('northRoutes').hidden)toggleMap();
       else{if(!mapping)toggleMap();showNorth();}
@@ -341,6 +361,7 @@ export function explorer({exit,save}){
     if(!pad){padButtons=[];fire.delete('pad');return [0,0,false];}
     const down=pad.buttons.map(b=>b.pressed),tap=i=>down[i]&&!padButtons[i];
     if(tap(8))toggleMap();
+    else if(tap(15)&&active()){toggleMap();showGuide();}
     else if(mapping){
       const options=[...$('regionMap').querySelectorAll('button:enabled')].filter(b=>!b.closest('[hidden]'));
       const selected=options.indexOf(document.activeElement);
@@ -368,23 +389,24 @@ export function explorer({exit,save}){
     return [axis(0),-axis(1),down[10]];
   }
   function hud(marker){
-    const target=destination(s),promptText=prompt(s);
+    const target=s.room?null:destination(s),promptText=prompt(s);
     const thin=onThinIce(s);
-    text($('roamRegion'),thin?'Thin ice · Slow down':regionAt(s));
+    text($('roamRegion'),s.room?s.room.mill?'Merrill mill':'Cabin':thin?'Thin ice · Slow down':regionAt(s));
     const weather=s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
-    text($('roamWeather'),thin?'':clockText(s.minutes)+' · '+weather);
+    text($('roamWeather'),s.pack.survival?'Food '+Math.ceil(100*s.pack.food)+'% · Warmth '+Math.ceil(100*s.pack.warmth)+'%':thin||s.room?'':clockText(s.minutes)+' · '+weather);
     $('roamRegion').classList.toggle('danger',thin);
     $('iceStress').hidden=!thin;
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
     text($('roamGoal'),objective(s));
     const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
-    const guide=(s.book.track==='album'||s.book.track==='tracker'&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
-      s.book.track==='rail'&&distance(s,target)<25?'Switches flip neighbors':
+    const chapter=activeLine(s)&&lineStops[s.pack.chapter]?.[0];
+    const guide=target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
+      target&&(s.book.track==='rail'||chapter==='rail')&&distance(s,target)<25?'Switches flip neighbors':
       s.vision?'Scent trail active':s.waypoint?.buck||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
-    const town=townFor(s.book.track);
-    const hint=town&&distance(s,town)>95?town.name:guide;
-    text($('roamBearing'),target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const town=townFor(chapter||s.book.track);
+    const hint=s.boss?s.boss.hp?'Jump the ring':'Move within 12 m':town&&distance(s,town)>95?town.name:guide;
+    text($('roamBearing'),s.room?'Move back to the doorway to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     text($('roamToast'),s.time<s.until?s.message:'');
     text($('gait'),s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
@@ -396,7 +418,7 @@ export function explorer({exit,save}){
     text($('roamWeapon').lastElementChild,weapons[s.weapon].name);
     $('roamInteract').hidden=!promptText;
     text($('roamInteract').lastElementChild,promptText);
-    const sight=$('reticle');
+    const sight=$('reticle');sight.hidden=!!s.room;
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
     drawMap($('minimap'),s,base);

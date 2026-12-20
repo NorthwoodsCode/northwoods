@@ -25,6 +25,7 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 | Walk or sprint | Hold C to walk or Shift to sprint | Tilt slightly to walk or press the left stick to sprint |
 | Jump or interact | Space or E | A or B |
 | Open map and select a place | M, Tab and Enter | Back, D-pad up/down and A |
+| Open the Field guide | B, Tab and Enter | D-pad right, then up or down and A |
 | Choose a side trip | J, Tab and Enter | Open the map and choose Journal |
 | Track a northern expedition | N, Tab and Enter | Open the map and choose Northwoods |
 | Track a scent or toggle vision | H or V | Left bumper or X |
@@ -43,6 +44,28 @@ Howl to reveal the golden trail to the white wolf. When the reticle locks, fire 
 | Rib Mountain | Bring the white wolf to the summit and howl together. A green beacon marks the repair and Timber uses 35% less stamina when sprinting. |
 
 The lake and downtown repairs work in either order. If you get there early, choose **Inspect relay** to check what you need first. Select a waypoint to change course. You can keep exploring after the beacon lights up.
+
+### The North Line
+
+Press **B** or choose **Map → Field → Trails → Track campaign**. You can head straight for the river clock or bring the white wolf along after the rescue. The compass follows the next step. Vision draws the way around obstacles. Changing your destination keeps your progress, including any northern expeditions you finished before starting the campaign.
+
+| Section | What to do |
+| --- | --- |
+| Wausau to Merrill | Read the river gauge. Enter the [mill](art/stills/mill-interior.jpg) through the green door, walk between the boilers and follow the rails to the governor. Activate it and walk back to the doorway to leave. |
+| Tomahawk to Minocqua | Release the timber boom, follow the raft and look for the ledger on the island. The [dock](art/stills/minocqua-dock.jpg) leads to the lakeside cottages. |
+| Rhinelander to Boulder Junction | Wake the brass Hodag, cross the ice gates and photograph the bear. See the five expeditions below for details. |
+| Conover | Repair the railway, disable the [rail warden](art/stills/rail-warden.jpg) with tracers and a laser, then dispatch the freight train. Jump the blue shock wave. |
+| Land O’ Lakes | Restore the lake beacon. Tune the receiver at the [border station](art/stills/border-station.jpg) to pick up the guardian’s signal. |
+| Return to the foundry | Face the [Hodag](art/stills/guardian.jpg). Jump over the copper ring. Fire a fireball, tracers and a laser in sequence. Get within twelve metres and howl. |
+
+The final howl earns **Guardian**. Replay the freight run or the showdown from **Field → Trails**. The game saves your completed steps. Leaving a fight or reloading restarts that fight. Loading an indoor save returns Timber to the door outside.
+
+### Patrols, pack and supplies
+
+* **Trails** offers a repeatable patrol. Discoveries can also appear as you roam without a waypoint. Use **Track patrol** to follow one. Retrieve cargo, melt a hare’s frozen snare, spot a rare white stag or reach shelter during a squall. For encounters with a brass lynx, sentry or corrupted elk, use the indicated weapon. Jump at close range to avoid a hit. Moving over 160 m away or running out of time ends a patrol.
+* **Pack** unlocks after the rescue. Choose **Stay**, **Follow**, **Scout** toward a waypoint, **Track** a patrol or deer, or **Assist** in a fight. The downtown pressure plate takes priority during the repair.
+* **Supplies** lets you spend two gears per upgrade. The harness extends sprints, the capacitor doubles damage against patrol enemies, the lining slows heat loss and the field lens extends discovery range. Earn gears on patrols and at campaign milestones.
+* **Survival** starts off. Enable it in Supplies to manage hunger and warmth. Use **Hunt**, walk slowly up to a snowshoe hare and catch it to replenish rations. **Eat** restores food. Rest at a cabin stove or warm up at the den, border station or a lit fire. Low reserves limit sprinting. The cabin door is a few metres behind the fire pit.
 
 ### Take US 51 north
 
@@ -215,7 +238,7 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` for a short touch, controller and mill walkthrough. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

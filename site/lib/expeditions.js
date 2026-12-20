@@ -117,7 +117,7 @@ export function tripPhoto(s,p){
 }
 
 export function canTravel(s){
-  return !s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
+  return !s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
   if(!canTravel(s)||p!==den&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;

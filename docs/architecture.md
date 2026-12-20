@@ -34,6 +34,16 @@ The four paw positions determine Timber’s resting pitch and roll. The terrain 
 
 `lib/expeditions.js` handles local interactions, gate passage, the foundry howl, the bear portrait and town visits. The rail puzzle stores one bit per signal and flips adjacent bits with each pull. The pump targets follow the existing cabin, bridge and snowcat entries in the save. The journal stores each expedition independently of the four US 51 stamps. A save without expedition data starts with five unvisited towns. Travel validates the destination and escort state, moves the reunited companion and refreshes terrain and weather at the arrival point.
 
+### Campaign, encounters and interiors
+
+`lib/frontier.js` defines the campaign sequence and the new site coordinates. `lib/patrol.js` owns patrol selection, the two boss fights, gear, survival and room movement. `lib/field-guide.js` presents these choices with HTML buttons for touch, keyboard and standard gamepads. The original expedition flags determine which town chapters are already complete. Patrol timers advance only during outdoor play. Patrol generation checks clearance and reachability before placing a subject. The boss ring tests its expanding radius against Timber’s position and jump height once per pass.
+
+The optional `field` section of the valley save holds inventory, patrol progress, pack orders and campaign checkpoints. Boss combat and room coordinates are transient. Timber’s outdoor position remains at the door, while a separate local pose moves through the room. WebGL switches between the outdoor scene and an interior group under the same scene root. Canvas projects a cutaway using the same room coordinates.
+
+`lib/works.js` draws the mill, log yards, island dock, border station, rooms, patrols and terrain details. New small plants share three instance buffers refreshed when a tile row changes. The terrain shader skips close shading beyond 53 metres. The distant surface takes over completely at 63 metres. A ring buffer stores the latest 512 paw prints. Wind and wading affect the coat during outdoor play.
+
+`lib/navigation.js` indexes collision shapes in eight-metre cells with two metres of padding. Paw placement and wildlife checks query the nearby cell. Camera and weapon rays and the wider route search use the full streamed list. The Conover guide selects one switch from a minimum-length solution by testing the seven nonempty subsets of the three switches.
+
 ### Valley time and weather
 
 `lib/winter.js` advances a clock by two in-game minutes per second of active play. The daylight curve repeats every 24 game hours. A separate nine-hour snow front shifts its arrival each day. Together they repeat after three days. The save stores a single minute offset in that cycle, with a default of 05:30 for older saves. The forecast uses the same function as the simulation, including for times after midnight.

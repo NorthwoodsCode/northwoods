@@ -56,9 +56,15 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
         void main(){
           float key=max(0.,dot(normalize(n),winterKey()));
           float wood=sin(p.y*77.+p.z*3.+sin(p.x*3.1+p.z*7.));
-          vec3 c=albedo*(.48+.18*n.y+.36*key+.023*wood)*vec3(.81,.92,1.);
+          float wear=fract(sin(dot(floor(p*vec3(24.,52.,21.)),vec3(43.6,9.83,18.3)))*941.43);
+          float stain=sin(6.*p.x+4.*p.z+sin(p.y*1.36));
+          vec3 c=albedo*(.48+.18*n.y+.36*key+.043*wood+.064*(wear-.5)+.024*stain)*vec3(.81,.92,1.);
           if(albedo.r>.97)c+=albedo*vec3(.62,.45,.29)*lamplight()*(.91+.09*sin(3.7*p.y+p.x*.4));
           else c*=mix(sunlight(p+vec3(0.,.035,0.)),1.,.69*climate.z);
+          if(abs(p.x)<4.3&&p.z<4.2&&p.z> -14.1&&p.y<4.1){
+            float glow=exp(-.31*length(p-vec3(0.,1.,-3.)))+exp(-.4*length(p-vec3(0.,1.,-13.)));
+            c+=vec3(.38,.155,.043)*glow*(.4+albedo);
+          }
           gl_FragColor=vec4(winterColor(c,distance(cameraPosition,p)),1.);
         }`
     });

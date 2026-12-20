@@ -111,6 +111,9 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.beginPath();ctx.arc(x(target)*reach,z(target)*reach,ring,0,2*Math.PI);ctx.stroke();
     ctx.fillStyle=gold;ctx.beginPath();ctx.arc(x(target)*reach,z(target)*reach,ring*.46,0,2*Math.PI);ctx.fill();
   }
+  if(s.mission&&(!s.boss&&(full||s.vision||distance(s,s.mission)<(s.pack.kit&8?70:35)))){
+    mark(s.mission,full?10:6,s.mission.enemy?'#ff7050':'#e6bcf6');
+  }
   if(s.stage>=2)mark(s.companion,full?7:5,mint);
   ctx.save();ctx.translate(x(s),z(s));ctx.rotate(s.yaw);
   if(full)ctx.scale(1.8,1.8);

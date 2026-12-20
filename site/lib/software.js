@@ -103,7 +103,35 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
   }
   // The fallback projects nearby terrain strips and sorted silhouettes in
   // the same camera frame and world coordinates as the collision model.
+  function cutaway(s){
+    const {mill,z}=s.room;
+    ctx.fillStyle='#151824';ctx.fillRect(0,0,w,h);
+    const polygon=(color,...points)=>{
+      ctx.fillStyle=color;ctx.beginPath();
+      for(const [x,y,z] of points)ctx.lineTo(...point(x,y,z));
+      ctx.closePath();ctx.fill();
+    };
+    const end=mill?-13:-3.9;
+    for(let i=end;i<=Math.min(4,z+4);i++){
+      const r=i< -4?1.6:4;
+      polygon(i%2?'#644134':'#765143',[-r,0,i],[r,0,i],[r,0,i+1],[-r,0,i+1]);
+      for(const side of [-r,r]){
+        polygon(i%2?'#412923':'#50322c',[side,0,i],[side,3.5,i],[side,3.5,i+1],[side,0,i+1]);
+        if(i%2===0)polygon('#ffbc5b',[side,2,i],[side,2.7,i],[side,2.7,i+.3],[side,2,i+.3]);
+      }
+    }
+    polygon('#281e21',[-1.6,0,end],[1.6,0,end],[1.6,4,end],[-1.6,4,end]);
+    const [u,v]=point(0,1.4,end),r=Math.abs(v-point(0,2.45,end)[1]);
+    ctx.strokeStyle=mill&&s.pack.chapter>1?'#7eeacc':'#ffac49';
+    ctx.lineWidth=.11*r;ctx.beginPath();ctx.arc(u,v,r,0,2*Math.PI);ctx.stroke();
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u+r*Math.sin(a),v+r*Math.cos(a));ctx.stroke();
+    }
+    ctx.lineWidth=1;drawWolf(s.time,0);
+    return {x:0,y:0,locked:false};
+  }
   function valley(camera,s,photo){
+    if(s.room)return cutaway(s);
     const x=camera.position.x,z=camera.position.z;
     const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw);
     const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
@@ -124,6 +152,9 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    const patrol=s.boss??s.mission;
+    if(patrol)pads.push({...patrol,patrol:true});
+    if(s.book.track==='line'&&!s.boss&&destination(s))pads.push({...destination(s),h:1.4,chest:true});
     if(s.book.fox===3)pads.push({...cache,h:1,chest:true});
     if(s.z< -470){
       if(s.trips.hodag<2)pads.push({...clues[s.trips.hodag],h:.75,print:true});
@@ -137,7 +168,18 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
-      if(o.pad){
+      if(o.patrol){
+        ctx.save();ctx.translate(u,v);ctx.scale(size,size);
+        ctx.fillStyle=o.type==='stag'||o.type==='hunt'||o.type==='hare'?'#e2e9ed':'#154041';
+        ctx.beginPath();ctx.ellipse(0,-.49,.47,.34,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=o.enemy||o.type==='hodag'||o.type==='warden'?'#ff5a38':'#ffbe54';
+        for(const side of [-1,1]){
+          ctx.fillRect(side*.28-.05,-.37,.1,.37);
+          ctx.fillRect(side*.19-.06,-.65,.12,.12);
+          ctx.fillRect(side*.22-.04,-1,.08,.26);
+        }
+        ctx.restore();
+      }else if(o.pad){
         const pressed=s.relay.city||onPlate(o.x===city.x?s:s.companion,o);
         ctx.strokeStyle=pressed?'#82ffdf':o.x===city.x?'#ffbd53':'#d2f7ff';ctx.lineWidth=Math.max(1,.09*size);
         ctx.beginPath();ctx.ellipse(u,v,size*1.25,size*.32,0,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;
@@ -281,6 +323,16 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       mist.addColorStop(.43,'rgba(155,178,196,'+storm*.79+')');
       mist.addColorStop(.88,'rgba(155,178,196,0)');
       ctx.fillStyle=mist;ctx.fillRect(0,0,w,h);
+    }
+    if(s.boss?.hp&&s.boss.wave){
+      ctx.strokeStyle='#ff8d3f';ctx.lineWidth=5;ctx.beginPath();
+      for(let i=0;i<=90;i++){
+        const a=i*Math.PI/45,r=s.boss.wave;
+        const p={x:s.boss.x+r*Math.sin(a),z:s.boss.z+r*Math.cos(a)};
+        if(depth(p)>1)ctx.lineTo(...project(p,.25));
+        else ctx.moveTo(...project(p,.25));
+      }
+      ctx.stroke();ctx.lineWidth=1;
     }
     const goal=destination(s);
     if(!photo&&goal&&(s.vision||s.time-s.howl<scentDuration(s))){

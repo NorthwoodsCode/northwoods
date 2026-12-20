@@ -1,3 +1,4 @@
+import {sledTrail} from './frontier.js';
 // The northern half kilometre shares the valley coordinate system.
 // Station yards, ice and paths are also sampled by the atlas and collision.
 export const northEdge=-1000;
@@ -17,6 +18,7 @@ export const forestBear={x:-200,z:-806,species:'Bear',reserve:true};
 export const levers=[-1,0,1].map(i=>({x:conover.x+7*i,z:conover.z}));
 export const pumps=[{x:135,z:-921},{x:211,z:-948}];
 export const tracks=[
+  sledTrail,
   [[83,-445],[136,-504],[166,-552],[179,-574],[210,-612],[236,-675]],
   [[9,-468],[-34,-558],[-74,-635],[-150,-757],[-188,-793],[-200,-806]],
   [[-162,-772],[-60,-794],[39,-775],[148,-807],[206,-829]],
@@ -51,7 +53,7 @@ export function lakeEdge(x,z){
     abs(z+934+sin(x*.072)*8)-8+max(0,111-x,x-236),cut)+shore;
 }
 export const yards=[
-  {...rhinelander,w:16,d:10},{...boulder,w:10,d:10},{...conover,w:24,d:14}
+  {...rhinelander,w:16,d:20},{...boulder,w:10,d:10},{...conover,w:24,d:14}
 ];
 export const northernWildlife=[forestBear,{species:'Owl',x:-143,z:-789},{species:'Hare',x:-175,z:-752},
   {species:'Fox',x:165,z:-547},{species:'Owl',x:210,z:-814},{species:'Hare',x:142,z:-888}];

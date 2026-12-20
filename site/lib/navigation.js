@@ -1,11 +1,34 @@
 import {distance,inBounds} from './region.js';
 export const solid=o=>!o.broken||o.weapon===0||o.kind==='fuse'||!!o.job;
 
+// Bucket the static collision shapes when a row of tiles changes. Keep
+// references so breaking an ice target changes every query immediately.
+const cell=v=>Math.floor(v/8),margin=2,empty=[];
+export function collisions(solids){
+  const cells=new Map();
+  for(const o of solids){
+    const w=(o.w??o.r)+margin,d=(o.d??o.r)+margin;
+    for(let i=cell(o.x-w);i<=cell(o.x+w);i++){
+      for(let j=cell(o.z-d);j<=cell(o.z+d);j++){
+        const id=i+j*1024;
+        if(!cells.has(id))cells.set(id,[]);
+        cells.get(id).push(o);
+      }
+    }
+  }
+  return {cells,solids,count:solids.length};
+}
+export function nearSolids(s,x,z,r=.63){
+  const index=s.collisionIndex;
+  if(r>margin||index?.solids!==s.solids||index.count!==s.solids.length)return s.solids;
+  return index.cells.get(cell(x)+cell(z)*1024)??empty;
+}
+
 // Local routes cover the visible scent trail. Plan only in the streamed
 // tiles. Inflate trunks and walls by paw clearance, including diagonals.
 export function clearStep(s,x,z,padding=.63){
   if(!inBounds(x,z))return false;
-  for(const o of s.solids){
+  for(const o of nearSolids(s,x,z,padding)){
     if(!solid(o))continue;
     if(o.w){
       if(Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding)return false;

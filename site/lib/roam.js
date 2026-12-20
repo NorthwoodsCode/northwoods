@@ -1,7 +1,9 @@
 // The valley uses fixed world coordinates in metres. North is -Z.
 import {clamp,weapons} from './mechanics.js';
 import {createHerds,updateDeer,sighting,ranges} from './deer.js';
-import {clearStep,route,scentTrail,solid} from './navigation.js';
+import {clearStep,route,scentTrail,solid,collisions,nearSolids} from './navigation.js';
+import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
+  activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel} from './travel.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails} from './waystations.js';
@@ -36,6 +38,7 @@ export function streamValley(s){
   const nearby=s.structures.filter(o=>Math.abs(o.x-cx*cellSize)<=reach+(o.w??o.r)&&
     Math.abs(o.z-cz*cellSize)<=reach+(o.d??o.r));
   s.solids=[...props,...s.targets,...nearby];
+  s.collisionIndex=collisions(s.solids);
 }
 const restingPitch=.096;
 const walker=(x,z)=>({x,z,vx:0,vz:0,heading:0,stride:0,phase:0,pace:0,lift:0,turn:0});
@@ -56,20 +59,27 @@ export function startExplore(){
     deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks,...field],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
-  streamValley(s);winterTime(s,firstLight);return s;
+  s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);streamValley(s);winterTime(s,firstLight);return s;
 }
 export function destination(s){
+  if(activeLine(s)||onDuty(s))return fieldGoal(s);
   if(s.book.track)return jobGoal(s);
   if(s.waypoint)return s.waypoint;
   return s.stage===3?repairTarget(s):[prison,s.companion,den][s.stage];
 }
 export function travelToTown(s,p){
+  const line=activeLine(s);
   if(!travelTo(s,p))return false;
+  if(line)s.book.track='line';
+  s.boss=null;s.pack.command='Follow';
   streamValley(s);winterTime(s,s.minutes);
   note(s,'Arrived · '+p.name);
   return true;
 }
 export function objective(s){
+  if(s.room)return s.room.mill?s.pack.chapter>1?'Return to the mill entrance':'Find the governor in the tunnel':'Rest by the stove';
+  if(activeLine(s))return lineHint(s);
+  if(onDuty(s))return patrolHint(s);
   if(s.book.track)return jobHint(s);
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
   if(s.waypoint)return 'Explore '+s.waypoint.name;
@@ -80,6 +90,7 @@ export function objective(s){
 }
 function note(s,text,duration=2.6){s.message=text;s.until=s.time+duration;}
 export function action(s,key){
+  if(s.room&&key!=='interact')return;
   if(key==='jump'&&s.lift===0&&s.vertical===0){
     s.vertical=6.45;
   }
@@ -89,7 +100,7 @@ export function action(s,key){
   if(key==='vision')s.vision=!s.vision;
   if(key==='howl'&&s.time-s.howl>2.2){
     s.howl=s.time;
-    const encounter=tripHowl(s);
+    const encounter=calm(s)||tripHowl(s);
     if(encounter){note(s,encounter,4);return;}
     if(s.waypoint?.buck||s.book.track==='album'){
       note(s,'Use Vision to track quietly');return;
@@ -98,13 +109,14 @@ export function action(s,key){
       note(s,'Wausau relit · Sprint stamina upgraded',5);
       return;
     }
-    if(s.stage===3&&destination(s)){
+    if(s.stage===3&&destination(s)&&s.pack.command!=='Stay'){
       note(s,'Follow the white wolf');return;
     }
-    note(s,s.book.track?jobHint(s):s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
+    note(s,s.book.track?objective(s):s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
   }
   if(key==='interact'){
-    const result=tripInteract(s);
+    const result=fieldUse(s)||(!s.room&&tripInteract(s));
+    if(s.room&&!result)return;
     if(result){note(s,result,4);return;}
     const repaired=repair(s);
     if(repaired){note(s,repaired,4);return;}
@@ -131,13 +143,15 @@ export function action(s,key){
   }
 }
 export function prompt(s){
+  const local=fieldPromptFor(s);
+  if(local||s.room)return local;
   if(s.stage===1&&distance(s,s.companion)<4.8)return 'Befriend wolf';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';
   return tripPrompt(s)||repairPrompt(s)||fieldPrompt(s)||(sighting(s)?'Observe deer':'');
 }
 
 function collide(s,p){
-  for(const o of s.solids){
+  for(const o of nearSolids(s,p.x,p.z)){
     if(!solid(o)||p.lift>o.h+.06)continue;
     if(o.w){
       const dx=p.x-o.x,dz=p.z-o.z;
@@ -159,6 +173,13 @@ function collide(s,p){
       s.shake={x:o.x,z:o.z,h:o.h,time:s.time};
     }
     p.vx-=into*nx;p.vz-=into*nz;
+  }
+  if(s.boss){
+    const dx=p.x-s.boss.x,dz=p.z-s.boss.z,r=s.boss.r+.9;
+    const d=hypot(dx,dz);
+    if(d<r){
+      p.x=s.boss.x+(d?dx/d:0)*r;p.z=s.boss.z+(d?dz/d:1)*r;
+    }
   }
   if(!inBounds(p.x,p.z)){
     p.x=clamp(p.x,-radius,radius);p.z=clamp(p.z,northEdge,radius);
@@ -215,6 +236,11 @@ export function aimAt(s){
     if(d<=0||d>length||Math.abs(x*dz-z*dx)>t.r+.069*d)continue;
     lock=t;length=d;
   }
+  const enemy=threat(s);
+  if(enemy){
+    const x=enemy.x-s.x,z=enemy.z-s.z,d=x*dx+z*dz;
+    if(d>.01&&d<length&&Math.abs(x*dz-z*dx)<enemy.r+.085*d){lock=enemy;length=d;}
+  }
   const slope=lock?(lock.y+lock.h*.5-y)/length:restingPitch-s.pitch;
   const limit=obstruction(s,s.x,y,s.z,dx,slope,dz,length,0);
   let d=limit;
@@ -226,7 +252,7 @@ export function aimAt(s){
     {x:s.x+dx*d,y:y+slope*d,z:s.z+dz*d,lock:null};
 }
 export function fireExplore(s){
-  if(s.nextShot>s.time)return;
+  if(s.room||s.nextShot>s.time)return;
   s.fired=s.time;
   const end=aimAt(s),type=weapons[s.weapon];
   const y=ground(s.x,s.z)+1.26+s.lift;
@@ -241,6 +267,11 @@ function impacts(s){
     shot.done=true;
     const target=shot.end.lock;
     if(!target||target.broken)continue;
+    if(target.type){
+      const result=damage(s,target,shot.weapon);
+      if(result)note(s,result);
+      continue;
+    }
     if(shot.weapon!==target.weapon){
       note(s,'Switch to '+weapons[target.weapon].name);
       continue;
@@ -261,15 +292,18 @@ function impacts(s){
 }
 function track(p,x,z,dt,face){
   const dx=p.x-x,dz=p.z-z,step=hypot(dx,dz);
-  p.pace+=(step/dt-p.pace)*(1-exp(-dt*13));
+  const change=step/dt-p.pace;
+  p.pace+=change*(1-exp(-dt*13));
+  p.load??=0;p.load+=(clamp(change*.3,-1,1)-p.load)*(1-exp(-dt*9));
   p.stride+=step;
   p.phase+=step*2*PI/(2.32+2.106*ease((p.pace-5)/4));
-  p.turn=0;
+  let steering=0;
   if(step>.00001||face!=null){
     const angle=(face??atan2(dx,-dz))-p.heading;
-    p.turn=clamp(atan2(sin(angle),cos(angle)),-dt*10,dt*10);
-    p.heading+=p.turn;p.turn/=dt*10;
+    const delta=clamp(atan2(sin(angle),cos(angle)),-dt*10,dt*10);
+    p.heading+=delta;steering=delta/(dt*10);
   }
+  p.turn+=(steering-p.turn)*(1-exp(-dt*16));
 }
 // The ice hollow and den have open clearings. Step out of the ice path
 // and come alongside at the den so the two wolves can see each other.
@@ -287,10 +321,28 @@ function approach(p,point,dt,face){
 // overrides that behavior while the pack is working on the generator.
 function accompany(s,dt){
   const p=s.companion,d=distance(s,p);
-  const helping=assist(s),goal=destination(s);
-  const scouting=!helping&&goal&&s.time-s.howl<scentDuration(s)&&distance(s,goal)>6;
+  const mode=s.pack.command,helping=assist(s);
+  let goal=destination(s);
+  if(!helping&&mode==='Stay'){
+    track(p,p.x,p.z,dt,atan2(s.x-p.x,p.z-s.z));return;
+  }
+  if(d>54){
+    const near=s.trail[0];
+    p.x=near.x;p.z=near.z;p.detour=null;return;
+  }
+  if(mode==='Track'){
+    goal=s.mission??s.deer.reduce((a,b)=>distance(a,s)<distance(b,s)?a:b);
+  }
+  const scouting=!helping&&goal&&(mode==='Scout'||mode==='Track'||s.time-s.howl<scentDuration(s))&&distance(s,goal)>6;
   let target=helping?secondPlate:null;
-  if(scouting)target=scentTrail(s,goal)[5];
+  if(scouting){
+    if(mode==='Track'){
+      if(p.search?.goal!==goal||distance(s,p.search)>2||p.search.until<s.time)
+        p.search={goal,x:s.x,z:s.z,until:s.time+.7,points:route(s,s,goal)};
+      target=p.search.points[8]??p.search.points.at(-1);
+    }else target=scentTrail(s,goal)[5];
+  }
+  if(!helping&&mode==='Assist'&&s.mission?.enemy&&distance(s,s.mission)<25)target=s.mission;
   if(!target){
     const side=p.side??1,back=s.pace<.3?0:1.3;
     const flank=i=>({x:s.x+cos(s.heading)*i*2-sin(s.heading)*back,
@@ -334,7 +386,7 @@ function follow(s,dt){
     approach(p,{x:prison.x+2.1,z:prison.z+.55},dt,face);
     return;
   }
-  if(s.stage===3&&s.pace<.25&&distance(s,den)<5&&distance(p,den)<9){
+  if(s.stage===3&&s.pack.command==='Follow'&&s.pace<.25&&distance(s,den)<5&&distance(p,den)<9){
     const side=cos(s.heading)>=0?1:-1;
     const next={x:s.x+side*2.15,z:s.z};
     if(Math.abs(next.x)>4.6)next.x=s.x-side*2.15;
@@ -362,6 +414,7 @@ function follow(s,dt){
 function step(s,input,dt){
   s.time+=dt;
   advanceWinter(s,dt);
+  if(s.room){moveInside(s,input,dt);patrolStep(s,dt);return;}
   const {x,z}=s,alert=travel(s,input,dt);
   if(alert)note(s,alert,1.65);
   streamValley(s);collide(s,s);
@@ -375,7 +428,8 @@ function step(s,input,dt){
     if(encounter)note(s,encounter,4);
   }
   s.heat=Math.max(0,s.heat-dt*.37);
-  const event=tripStep(s);
+  const trip=tripStep(s),activity=patrolStep(s,dt);
+  const event=activity||trip;
   if(event)note(s,event,3.6);
 
   if(s.waypoint&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
@@ -397,7 +451,7 @@ export function progress(s){
   const {x,z,yaw,heading,stage,weapon}=s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
-    targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),
+    targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
 }
 export function resumeExplore(data){
@@ -418,7 +472,7 @@ export function resumeExplore(data){
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);
   restoreRepairs(s,data.relay);
-  loadJournal(s,data.journal);resumeFox(s);
+  loadJournal(s,data.journal);loadField(s,data.field);resumeFox(s);
   if(Array.isArray(data.sightings))s.sightings=new Set(data.sightings.filter(i=>Number.isInteger(i)&&i>=0&&i<ranges.length));
   if(!s.waypoint&&Number.isInteger(data.herd)&&!s.sightings.has(data.herd)){
     s.waypoint=s.deer.find(p=>p.buck&&p.id===data.herd)??null;

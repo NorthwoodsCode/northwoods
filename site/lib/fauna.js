@@ -65,8 +65,8 @@ function winterHair(vertexColors=false){
 // One draw per shared geometry across all visible herds.
 const {sin,cos,PI}=Math;
 export function drawWildlife(parent){
-  const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),6);
-  const capacity=6+wildlife.length;
+  const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),7);
+  const capacity=7+wildlife.length;
   const pelts=new T.InstancedMesh(trunk(true),bodies.material,wildlife.length);
   const ears=new T.InstancedMesh(new T.ConeGeometry(1,1,10),fur,wildlife.length*4);
   const shapes=new T.InstancedMesh(new T.SphereGeometry(1,14,10),fur,capacity*80);
@@ -114,13 +114,16 @@ export function drawWildlife(parent){
   }
   function draw(p,t,still){
     const size=p.buck?1.13:.96;
+    const pale=p.type==='stag',corrupt=p.type==='elk';
+    const coat=pale?0xf5f5e7:corrupt?0x483552:0x886042,back=pale?0xd1dfe1:0x694832;
     const phase=p.phase,running=Math.min(1,p.pace/6),grazing=p.mode==='graze';
     const stride=Math.min(1,p.pace/1.5);
     const rise=still?0:stride*(.026+.064*running)*sin(2*phase);
     pose(p,size);
     const hip=.91+rise,shoulder=.89+rise;
     part.position.set(0,hip,0);part.rotation.set(0,0,0);part.scale.setScalar(1);
-    place(bodies,0xffffff);
+    if(pale||corrupt)oval(0,hip,0,.74,.302,.24,coat);
+    else place(bodies,0xffffff);
     oval(-.705,hip,0,.072,.151,.145,cream,-.29);
     oval(-.777,hip+.02+running*.148,0,.15,.043,.056,running>.4?cream:back,1.18-2.17*running);
     for(const side of [-1,1])for(const front of [false,true]){
@@ -157,7 +160,7 @@ export function drawWildlife(parent){
     oval(.35,-.052,0,.054,.047,.072,hoof);
     for(const side of [-1,1]){
       oval(.124,.037,.105*side,.056,.041,.021,belly);
-      oval(.131,.041,.116*side,.026,.025,.015,0x0c0a08);
+      oval(.131,.041,.116*side,.026,.025,.015,corrupt?0xff5025:0x0c0a08);
       oval(.142,.05,.129*side,.007,.006,.005,cream);
       const tip=[-.134,.285,side*.217];
       link([-.023,.094,side*.052],tip,.062,back);
@@ -259,6 +262,12 @@ export function drawWildlife(parent){
     for(const p of s.animals)if(distance(s,p)<54){
       if(p.species==='Owl')owl(p,reduce);
       else mammal(p,reduce?0:s.time,reduce);
+    }
+    const m=s.mission;
+    if(m&&!s.boss&&distance(s,m)<54){
+      const p={...m,phase:m.phase??0,pace:m.pace??0,id:0,buck:true,mode:'alert'};
+      if(m.type==='hare'||m.type==='hunt')mammal({...p,species:'Hare'},s.time,reduce);
+      if(m.type==='stag'||m.type==='elk')draw(p,s.time,reduce);
     }
     for(const batch of groups){
       batch.visible=batch.count>0;batch.instanceMatrix.needsUpdate=true;
