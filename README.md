@@ -48,6 +48,23 @@ Howl to reveal the golden trail to the white wolf. When the reticle locks, fire 
 
 The lake and downtown repairs work in either order. If you get there early, choose **Inspect relay** to check what you need first. Select a waypoint to change course. You can keep exploring after the beacon lights up.
 
+### The 400 Block and the Rusty Musky
+
+Choose **Map → Town stops** in Wausau. Pin a door, turn on **Vision** and use **E**, controller **B** or the interaction button when you reach the counter. Every purchase is optional.
+
+| Stop | When it opens | What you can do |
+| --- | --- | --- |
+| The Old Fashioned | From the start | Read a bit of Wausau history and track **River lights** or **US 51 north**. |
+| Badger Stop | From the start | Swap a berry for a ration or travel free to the den or any northern town you’ve visited. Fast travel pauses while you lead the white wolf home. |
+| Timberline Motors | Reunite the pack | Spend two patrol gears on a harness, capacitor, lining or field lens. |
+| Pine Hollow Trading Post | Restart the downtown generator | Exchange two of one material for one of another or open the crafting bench. |
+
+Restarting the generator lights up [the 400 Block](art/stills/400-block.jpg). Glide across the outdoor rink with the skaters, look for the snow bear and head to the warming house by the north end to recover warmth and stamina.
+
+**Last Call at the Supper Club** becomes available after you reunite the pack. Pick it in **Town stops** or at The Old Fashioned, then start the trip at [the Rusty Musky](art/stills/rusty-musky.jpg) on Lake Wausau. When the blizzard hits, [follow the utility line](art/stills/last-call.jpg) east. Check three poles and repair the transformer. Meet the two travelers by the pickup and lead them west to the restaurant. They’ll wait if you sprint ahead. Walk them to the door and choose **See travelers inside** for 10 XP. The club stays warm on future visits.
+
+You can pause Last Call in **Town stops** or switch routes. Resume it there to pick up where you left off, even after a reload.
+
 ### The North Line
 
 Press **B** or choose **Map → Field → Trails → Track campaign**. You can head straight for the river clock or bring the white wolf along after the rescue. The compass follows the next step. Vision draws the way around obstacles. Changing your destination keeps your progress, including any northern expeditions you finished before starting the campaign.
@@ -294,7 +311,7 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, town counters, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

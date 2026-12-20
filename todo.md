@@ -12,6 +12,8 @@ Build on the existing winter world, wolf companion, US 51 journal, town machiner
 
 **[Forests and wildlife](docs/wisconsin-plan.md#3-forests-and-wildlife) is playable in Explore.** Open **Journal → Wildlife** to track eight bonus portraits. Bald eagles and beaver dams remain in milestone 9.
 
+**[Downtown and the supper club](docs/wisconsin-plan.md#4-downtown-and-the-supper-club) is playable in Explore.** Open **Map → Town stops** for the four counters, the warming house and the Rusty Musky. Reuniting the pack unlocks Last Call.
+
 The [build plan](docs/wisconsin-plan.md) gives each milestone a playable outcome and a way to test it. Use the checklists below to track completed work. Priorities and effort are estimates. Some features span several milestones.
 
 | Priority | Improvement | Relative effort | Build milestones |
@@ -33,8 +35,8 @@ The [build plan](docs/wisconsin-plan.md) gives each milestone a playable outcome
 
 - [x] Mount a rural fire-number sign beside the Spruce cabin driveway.
 - [ ] Add green county highway signs with lettered routes and fire numbers at other driveways.
-- [ ] Give plows room to turn around and leave snowbanks taller than Timber along the roads.
-- [ ] Park salt-stained pickups and logging trucks along forest roads.
+- [x] Give plows room to turn around and leave snowbanks taller than Timber along the roads.
+- [x] Park a salt-stained pickup and a logging truck at the lakeside turnaround.
 - [ ] Place weathered silos, red barns and deer stands at the edges of fields.
 - [x] Set out stacked firewood with a hand-painted price and an honor box at Spruce cabin.
 - [ ] Model Marathon County ginseng fields with rows of shade posts and the [shade cloth rolled up for winter](https://thebusinessnews.com/north-central/hsus-ginseng-deeply-rooted-in-marathon-county/).
@@ -44,18 +46,18 @@ The [build plan](docs/wisconsin-plan.md) gives each milestone a playable outcome
 
 Give the fictional businesses recognizable storefronts and reasons to visit.
 
-- [ ] **The Rusty Musky Supper Club** serves as a place to warm up and recover stamina.
+- [x] **The Rusty Musky Supper Club** serves as a place to warm up and recover stamina.
 - [ ] **Northwoods Bait & Tackle** stocks fishing supplies and offers local rumors.
-- [ ] **Timberline Motors** installs mechanical upgrades for Timber.
-- [ ] **The Old Fashioned** offers side quests and stories about local history.
-- [ ] **Badger Stop** offers travel supplies and fast travel.
-- [ ] **Pine Hollow Trading Post** lets players craft items and trade resources.
+- [x] **Timberline Motors** installs mechanical upgrades for Timber.
+- [x] **The Old Fashioned** offers side quests and stories about local history.
+- [x] **Badger Stop** offers travel supplies and fast travel.
+- [x] **Pine Hollow Trading Post** lets players craft items and trade resources.
 - [ ] **The Hodag Hideaway** offers rare collectibles and leads to folklore missions.
-- [ ] Dress the stops with neon **FRIDAY FISH FRY** signs, mounted muskies, wood paneling, string lights and snowmobile parking.
+- [x] Dress the Rusty Musky with a neon **FRIDAY FISH FRY** sign, a mounted musky, wood paneling, string lights and snowmobile parking.
 
 ## Northwoods soundscape
 
-These ideas are on hold. Milestones 1 and 3 leave the existing opt-in audio unchanged.
+These ideas are on hold. Milestones 1, 3 and 4 leave the existing opt-in audio unchanged.
 
 - [ ] Give distant sounds a direction and vary them with location, time and weather.
 - [ ] Let a snowmobile accelerate across the lake as deep cracks and booms travel through the ice.
@@ -106,7 +108,7 @@ Keep the opening view of the ski lights on Rib Mountain and the downtown skyline
 
 ## Wausau and the surrounding area
 
-- [ ] Turn the downtown plaza into a recognizable [400 Block](https://www.marathoncounty.gov/Home/Components/FacilityDirectory/FacilityDirectory/76/60) with an outdoor skating rink, warming house, Christmas lights, snow sculptures and seasonal gatherings.
+- [x] Turn the downtown plaza into a recognizable [400 Block](https://www.marathoncounty.gov/Home/Components/FacilityDirectory/FacilityDirectory/76/60) with an outdoor skating rink, warming house, Christmas lights, snow sculptures and seasonal gatherings.
 - [ ] Add [Nine Mile Forest](https://www.marathoncounty.gov/recreation/things-to-do) with lit nighttime trails, parallel ski tracks, a warming chalet and woodland endurance races.
 - [ ] Expand Rib Mountain beyond the ski slopes. Use the [old quartzite quarry and rock staircases](https://dnr.wisconsin.gov/topic/parks/ribmt/recreation/hiking) as the setting for abandoned mining equipment and fictional underground machinery.
 - [ ] Open the Dells of the Eau Claire for exploration with frozen waterfalls, rocky gorges, narrow crossings and hidden caves.
@@ -128,9 +130,9 @@ The [real 45×90 Club](https://www.visitwausau.com/45x90-club/) commemorates a v
 
 ### Last Call at the Supper Club
 
-- [ ] Knock out power to a remote lakeside supper club during a blizzard.
-- [ ] Let Timber follow utility poles through the woods to find and repair a damaged transformer.
-- [ ] Guide stranded travelers back to the lighted restaurant. Keep it available as a warm refuge afterward.
+- [x] Knock out power to a remote lakeside supper club during a blizzard.
+- [x] Let Timber follow utility poles through the woods to find and repair a damaged transformer.
+- [x] Guide stranded travelers back to the lighted restaurant. Keep it available as a warm refuge afterward.
 
 ## More destinations and outdoor activities
 

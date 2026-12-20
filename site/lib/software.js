@@ -1,3 +1,4 @@
+import {townPads,townSilhouette,townSurface} from './town-canvas.js';
 import {visibleAnimal} from './sightings.js';
 import {forestAnimal} from './forest-fauna.js';
 import {patches,available} from './outfit.js';
@@ -258,6 +259,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    townPads(s,reduce?0:s.time,pads);
     // The huts are visible from the den, beyond the streamed collision tiles.
     for(const hut of fishingHuts)if(distance(s,hut)<213)pads.push(hut);
     if(distance(s,lakeHuts[1])<110)for(let i=1;i<sledMarks.length;i++){
@@ -294,6 +296,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
+      if(townSilhouette(ctx,s,o,u,v,size/o.h,dx,dz))return;
       if(o.focus||o.tree&&o.kind&&o.kind!=='sapling'||o.kind==='leaves'||o.kind==='cattails'||
         o.fixture==='barn'||o.fixture==='windfall'||o.fixture==='feeder'){
         forest(o,u,v,size/(o.h??1.6),s,reduce);
@@ -485,7 +488,8 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         ctx.fillStyle='#233a4b';ctx.beginPath();ctx.ellipse(u,v,size*.89,size,0,0,Math.PI*2);ctx.fill();
       }
     }
-    let previous,next=0;
+    const pavement=townSurface(ctx,s,depth,project);
+    let previous,next=0,far=980;
     for(let d=980;d>.4;d*=.915){
       const row=[];
       for(let i=-25;i<=25;i++){
@@ -503,7 +507,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         }
         row.push(pos);
       }
-      previous=row;
+      pavement(d,far);far=d;previous=row;
       while(next<visible.length&&depth(visible[next])>=d)silhouette(visible[next++]);
     }
     if(storm>0){

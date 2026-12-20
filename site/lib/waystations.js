@@ -80,7 +80,7 @@ export const cabinsAndRails=[
   ...cabins.map(p=>({...p,w:4.4,d:3.4,h:5.4,cabin:true})),
   ...cabins.map(p=>({x:p.x-2.77,z:p.z+5.29,w:1.16,d:.32,h:1.13,bench:true})),
   ...[-1,1].flatMap(side=>[
-    {x:144+side*6.8,z:-337.5,w:1.16,d:.32,h:1.13,bench:true},
+    {x:144+side*6.8,z:side<0?-321.1:-337.5,w:1.16,d:.32,h:1.13,bench:true},
     ...[-336,-324].map(z=>({x:144+side*9,z,r:.62,h:2.97,planter:true}))
   ]),
   ...crossings.flatMap(p=>[-1,1].map(side=>({x:p.x,z:p.z+side*deckWidth,w:deckHalf,d:.13,h:4.8,rail:true}))),

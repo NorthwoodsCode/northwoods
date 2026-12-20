@@ -1,3 +1,4 @@
+import {byFire} from './town-sites.js';
 import {earn,atCamp,recover} from './outfit.js';
 import {bossAttack,hunt,cover} from './combat.js';
 import {worksites,loadPressure,powered,turnValve,dialAt} from './steam.js';
@@ -306,7 +307,7 @@ function needs(s,dt){
   const kit=s.outfit;
   if(kit.heatLeft>0)kit.heatLeft=Math.max(0,kit.heatLeft-dt);
   if(!b.survival){kit.bruise=0;return;}
-  const warm=kit.heatLeft||atCamp(s)||s.room||distance(s,den)<8||distance(s,outpost)<8||s.field.some(p=>p.job==='hearth'&&p.broken&&distance(s,p)<5);
+  const warm=kit.heatLeft||atCamp(s)||byFire(s)||s.room||distance(s,den)<8||distance(s,outpost)<8||s.field.some(p=>p.job==='hearth'&&p.broken&&distance(s,p)<5);
   kit.bruise=Math.max(0,kit.bruise-dt*(warm?5:1));
   b.food=clamp(b.food-dt*(s.pace>6?.003:.0015),0,1);
   b.warmth=clamp(b.warmth+dt*(warm?.12:-(.0018+.009*s.sky.storm)*(s.sky.sheltered?.35:1)*(equipped(s,2)?.5:1)),0,1);

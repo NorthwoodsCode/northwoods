@@ -1,5 +1,6 @@
 // Two valley minutes per second. The light and snow fronts share a
 // three-day cycle, independent of frame time, time zones and the network.
+import {musky,stranded} from './town-sites.js';
 import {den,distance} from './region.js';
 import {clamp} from './mechanics.js';
 
@@ -55,6 +56,16 @@ function localSky(s){
   if(s.events?.afterglow>0){
     sky.aurora=Math.max(sky.aurora,Math.min(1,s.events.afterglow/10));
     if(sky.aurora>.78&&sky.storm<=.35)sky.label='Aurora';
+  }
+  // The outage front stays over the lakeside road and follows the side
+  // trip, so switching back to a relay or patrol restores the local forecast.
+  if(s.book?.track==='lastCall'&&s.lastCall?.step>0&&s.lastCall.step<7){
+    const storm=1-smooth(18,42,Math.hypot(Math.max(musky.x-s.x,0,s.x-stranded.x),s.z-musky.z));
+    if(storm>0){
+      sky.storm=Math.max(sky.storm,storm);sky.snow=Math.max(sky.snow,storm);
+      sky.wind=Math.max(sky.wind,Math.round(41*storm));
+      if(storm>.5){sky.label='Blizzard';sky.aurora=0;}
+    }
   }
   return sky;
 }

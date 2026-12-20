@@ -1,5 +1,6 @@
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
+import {townMenu} from './town-menu.js';
 import {fieldGuide} from './field-guide.js';
 import {activeLine} from './patrol.js';
 import {lineStops} from './frontier.js';
@@ -71,7 +72,7 @@ export function explorer({exit,save}){
     }else document.activeElement?.blur();
   }
   function outlook(show,journal=false,north=false){
-    $('guide').hidden=true;
+    $('guide').hidden=$('district').hidden=true;
     $('fieldToggle').setAttribute('aria-pressed','false');
     $('northRoutes').hidden=!north;
     $('northToggle').setAttribute('aria-pressed',String(north));
@@ -157,6 +158,15 @@ export function explorer({exit,save}){
   }
   $('northToggle').onclick=()=>{if($('northRoutes').hidden)showNorth();else showPlaces();};
   $('toDen').onclick=()=>visit(den);
+  function showTown(shop){
+    outlook(false);
+    $('atlas').hidden=$('mapRoutes').hidden=true;
+    $('district').hidden=false;
+    text($('mapTitle'),'Town stops');
+    townMenu(s,$('district'),shop,{save:saveTrail,close:()=>pause(false),visit,
+      craft:()=>showGuide('Craft'),map:showPlaces});
+  }
+  $('townStops').onclick=()=>showTown();
   function showJournal(wild=false){
     outlook(false,true);
     const list=$('jobs'),toggle=$('wildlifeToggle');
@@ -266,7 +276,8 @@ export function explorer({exit,save}){
     if(key==='sprint'){sprint=!sprint;if(sprint)s.aim=false;}
     else if(key==='aim'){s.aim=!s.aim;if(s.aim)sprint=false;}
     else{
-      action(s,key);
+      const stop=action(s,key);
+      if(stop?.store){toggleMap();showTown(stop);return;}
       if(key==='interact'||key==='howl')saveTrail();
       if(s.room){sprint=false;fire.clear();s.aim=false;}
     }
@@ -472,7 +483,7 @@ export function explorer({exit,save}){
     const thin=onThinIce(s);
     const condition=s.outfit.bruise?'Bruised · Rest or use heat':s.outfit.heatLeft?'Heat pack · '+Math.ceil(s.outfit.heatLeft)+' s':'';
     text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':condition||regionAt(s));
-    const weather=s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
+    const weather=s.sky.label!=='Blizzard'&&s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
     text($('roamWeather'),s.pack.survival?'Food '+Math.ceil(100*s.pack.food)+'% · Warmth '+Math.ceil(100*s.pack.warmth)+'%':thin||s.room?'':clockText(s.minutes)+' · '+weather);
     $('roamRegion').classList.toggle('danger',thin);
     $('iceStress').hidden=!thin;

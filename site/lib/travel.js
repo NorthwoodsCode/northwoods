@@ -2,6 +2,7 @@ import {ground,shoreDistance,distance,lake} from './region.js';
 import {clamp} from './mechanics.js';
 import {onDeck,riverX} from './waystations.js';
 import {dockDistance} from './frontier.js';
+import {skating} from './town-sites.js';
 import {habitatAt} from './habitats.js';
 import {cracks} from './lakeland.js';
 
@@ -18,7 +19,7 @@ export function travel(s,input,dt){
   const {x,z}=s;
   const dock=dockDistance(x,z)<=0;
   const wading=!dock&&z< -297&&z> -495&&!onDeck(x,z)&&Math.abs(x-riverX(z)-2.8*sin(z*.33))<3.8;
-  const ice=!dock&&!wading&&shoreDistance(x,z)<0&&!onDeck(x,z),thin=ice&&onThinIce(s);
+  const ice=skating(s,x,z)||!dock&&!wading&&shoreDistance(x,z)<0&&!onDeck(x,z),thin=ice&&onThinIce(s);
   if(wading&&!s.lift)s.wet=1;
   else s.wet=Math.max(0,(s.wet??0)-dt*.025);
   s.coatSnow=clamp((s.coatSnow??.21)+dt*(.017*s.sky.snow-.0035-.08*s.wet),.05,.84);

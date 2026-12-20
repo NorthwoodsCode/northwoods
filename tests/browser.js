@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
+import {street} from '../site/lib/district.js';
+import {startExplore,progress} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
 
 const server=northwoodsServer();
@@ -61,6 +63,62 @@ async function fit(page) {
   assert.deepEqual(clipped,[]);
 }
 
+async function townControls(page,key){
+  const card=name=>page.locator('#district').getByRole('button',{name});
+  const phones=async()=>{
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});
+      await fit(page);
+    }
+  };
+  await page.tap('#openMap');await page.tap('#townStops');
+  await phones();
+  assert.ok(await card(/Last Call/).isDisabled());
+  await card(/Timberline Motors/).tap();
+  await page.waitForSelector('#roamGoal:has-text("Visit Timberline Motors")');
+  await page.tap('#roamPause');
+  for(const {x,z,name,store} of street){
+    // Start at each door with a restored generator and a stocked pack.
+    const data=progress(startExplore());
+    Object.assign(data,{x,z,stage:3,trail:[{x,z,lift:0}],companion:{x:x+1,z:z+1,heading:0}});
+    data.targets[0]=data.targets[1]=data.relay.city=data.relay.unjammed=true;
+    data.field.gears=2;data.outfit.stock=[2,2,0];
+    await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[key,data]);
+    await page.reload();await page.waitForSelector('#roamInteract:visible');
+    await page.tap('#roamInteract');
+    await page.waitForSelector('#district h3:visible');
+    assert.equal(await page.textContent('#district h3'),name);
+    await phones();
+    if(store==='stories'){
+      await card(/River lights/).tap();
+      await page.waitForSelector('#roamGoal:has-text("Laser")');
+    }else if(store==='motors'){
+      await card(/Harness/).tap();
+      assert.ok(await card(/Harness.*Installed/).isDisabled());
+      await page.tap('#closeMap');
+    }else if(store==='badger'){
+      await card(/Pack a ration/).tap();
+      assert.match(await page.textContent('#district p'),/Ration packed/);
+      await card(/Pack den/).tap();
+      await page.waitForSelector('#roamRegion:has-text("Pack den")');
+    }else{
+      await card(/2 Cedar → 1 Copper/).tap();
+      assert.match(await page.textContent('#district p'),/Received 1 Copper/);
+      await card(/Craft at the bench/).tap();
+      await page.waitForSelector('#guide:has-text("Trail mix")');
+      await page.tap('#closeMap');
+    }
+    await page.tap('#roamPause');
+  }
+  await page.tap('#roamResume');await page.tap('#openMap');await page.tap('#townStops');
+  await card(/Last Call/).tap();
+  await page.waitForSelector('#roamGoal:has-text("Visit the Rusty Musky")');
+  await page.reload();await page.waitForSelector('#roamGoal:has-text("Visit the Rusty Musky")');
+  await page.tap('#roamPause');
+  await page.evaluate(k=>localStorage.removeItem(k),key);
+  await page.reload();await page.waitForSelector('#roamHud:visible');
+}
+
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -100,6 +158,7 @@ async function fieldControls(){
   await alt.evaluate(key=>localStorage.removeItem(key),saveKey);
   await alt.reload();
   await alt.waitForSelector('#roamHud:visible');
+  await townControls(alt,saveKey);
   await alt.tap('#openMap');
   await alt.tap('#fieldToggle');
   await alt.waitForSelector('#guide:visible');

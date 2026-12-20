@@ -380,3 +380,33 @@
 
 #roamInteract.ventReady{background:#79f4c1;color:#092d2c}
 #roamBearing.danger{color:#ff8961}
+
+/* Store directory and walk-up counters */
+#townStops{color:var(--gold)}
+#mapRoutes .map-actions{gap:5px}
+#mapRoutes .map-actions button{font-size:clamp(11px,1.14vw,13px);line-height:1.18}
+#district{grid-column:1/-1;width:100%;color:#ecf8ff}
+#district .counterHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#district h3{font-size:clamp(17px,2.1vw,24px);line-height:1.1;color:#ffe7bc}
+#district button{border:1px solid #8bbec555;border-radius:10px;background:linear-gradient(130deg,#14374a,#0b2233);text-align:left;min-height:46px;padding:12px 14px;line-height:1.28;font-weight:700;font-size:16px;touch-action:pan-y}
+#district .counterHeader button{font-size:13px;padding:7px 15px;min-height:38px;border-radius:24px;color:var(--ice);white-space:nowrap}
+#district>div:not(.counterHeader){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#district>div:not(.counterHeader) button:last-child:nth-child(odd){grid-column:1/-1;border-color:#e1a96191;color:#ffdc9e;background:linear-gradient(120deg,#472819,#262327)}
+#district small{display:block;color:#cce7ed;font-weight:500;font-size:13px;margin-top:3px}
+#district p{margin-top:12px;color:var(--ice);line-height:1.35;font-size:14px}
+#district button:is(:focus-visible,:hover,[aria-pressed=true]):enabled{border-color:var(--gold);background:#274554}
+#district button:disabled{opacity:.68}
+@media(max-width:650px),(max-height:510px){
+ #district .counterHeader{margin-bottom:6px}
+ #district p{font-size:12px;margin-top:7px}
+ #district button{font-size:13px;padding:7px}
+ #district small{font-size:11px}
+ #district>div:not(.counterHeader){gap:5px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #district>div:not(.counterHeader){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #district>div:not(.counterHeader).tales{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #district .counterHeader button{min-height:28px;padding:3px 10px}
+ #district button{min-height:36px;padding:4px 6px;font-size:12px}
+ #district small,#district p{font-size:10px;margin-top:2px}
+}

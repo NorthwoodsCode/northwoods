@@ -1,4 +1,5 @@
-import {ground,inBounds,distance,den} from './region.js';
+import {stops} from './district.js';
+import {ground,inBounds,distance,den,city} from './region.js';
 import {clearStep,route} from './navigation.js';
 import {earn,patches} from './outfit.js';
 
@@ -72,7 +73,7 @@ function point(s,from,points,angle){
     const a=angle+j*2.4,d=16+(j*7)%20;
     const p={x:from.x+Math.sin(a)*d,z:from.z-Math.cos(a)*d};
     if(distance(p,s)>43||distance(p,s)<9||distance(p,den)<7||s.outfit.camp&&distance(p,s.outfit.camp)<4||
-       !clearStep(s,p.x,p.z,1.95)||
+       distance(p,city)<16||stops.some(q=>distance(p,q)<5.6)||!clearStep(s,p.x,p.z,1.95)||
        points.some(q=>distance(p,q)<10)||patches.some(q=>distance(p,q)<4))continue;
     const end=route(s,from,p).at(-1);
     if(end&&distance(end,p)<1.4)return p;

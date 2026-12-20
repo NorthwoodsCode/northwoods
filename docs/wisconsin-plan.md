@@ -54,11 +54,13 @@ The [habitat tests](../tests/habitats.test.js) walk all eight routes from the de
 
 ## 4. Downtown and the supper club
 
-Build the 400 Block around the existing plaza. Let the generator bring the rink, holiday lights and warming house to life. Place sculptures and gatherings around the edges, keeping the [fuse and both paw plates](../site/lib/relay.js) accessible.
+**Implemented in Explore without new audio.** Choose **Map → Town stops** to pin a door. The [player guide](../README.md#the-400-block-and-the-rusty-musky) lists each service and unlock. No purchase is required to finish the campaign.
 
-Open Timberline Motors, The Old Fashioned, Badger Stop and Pine Hollow Trading Post in stages using existing upgrades, stories, travel and crafting. Add storefront details, a plow turnaround, snowbanks, trucks, town sounds and cabin radio reports. Use the escort from Fish On! for **Last Call at the Supper Club**. Follow the poles, repair the transformer and lead the travelers to the Rusty Musky.
+- **Downtown.** The [generator](../site/lib/relay.js) powers the rink, holiday lights, warming house and Pine Hollow Trading Post. Skaters circle the ice and spectators gather by the snow sculptures. Optional flares and timed event stops stay clear of the plaza and doors.
+- **Local stories.** The Old Fashioned pairs two existing side trips with short accounts of the Big Bull Falls sawmill and the arrival of the railroad. The historical details come from the [City of Wausau’s history](https://www.wausauwi.gov/about-wausau/history-of-wausau). All four businesses are fictional.
+- **Last Call at the Supper Club.** The [lakeside road](../art/stills/last-call.jpg) runs from the Rusty Musky to a plow turnaround with a pickup and logging truck. Start at the club, check three poles, repair the transformer and walk the travelers back through the blizzard. This trip has its own [saved escort](../site/lib/district.js) and works independently of Fish On! The storm is local and clears when the player changes routes.
 
-**Ready when** the white wolf still takes its plate, the restored supper club remains warm after a reload, and every shop provides its [listed service](../todo.md#small-town-stops) without requiring purchases to finish the campaign.
+The [district tests](../tests/district.test.js) follow the scent trail to each door, reload the escort and check that the restored club stays warm. The [relay tests](../tests/expedition.test.js) verify that both wolves can still reach their plates in either repair order. The [browser tests](../tests/browser.js) use the four counters on a touch screen.
 
 ## 5. Highway 29
 

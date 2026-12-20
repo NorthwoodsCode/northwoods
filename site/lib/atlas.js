@@ -1,3 +1,5 @@
+import {stops,closed,calling} from './district.js';
+import {musky,poles,stranded} from './town-sites.js';
 import {visibleAnimal} from './sightings.js';
 import {barns} from './habitats.js';
 import {patches,available} from './outfit.js';
@@ -41,6 +43,7 @@ export function mapLayer(){
     line(bank,'#92c4b3',3);
   }
   line(liftLine,'#f3dab8',3);
+  line([musky,...poles,stranded],'#ad9266',2.6);
   line(northRoute,'#c0affc',5);
   for(const path of tracks)line(path.map(([x,z])=>({x,z})),'#d5a56f',3);
   line(gates,'#8ce6e1',3);
@@ -116,6 +119,9 @@ export function drawMap(canvas,s,base,full=false,north=false){
   for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);
   for(const p of places)mark(p,full?7:4,s.found.has(p.name)?mint:'#c1dce7');
   if(s.targets[1].broken||s.vision)for(const t of s.targets)if(!t.broken)mark(t,full?5:3,'#54e5ff');
+  if(!full||calling(s))for(const p of stops)if(distance(s,p)<86||p===musky&&calling(s))
+    mark(p,4,closed(s,p)?'#ae9b85':mint);
+  if(calling(s))for(const p of poles)mark(p,3,p.number<s.lastCall.step?mint:chalk);
   if(target){
     const reach=full?1:Math.min(1,95/(scale*distance(s,target)));
     const ring=full?15:9;

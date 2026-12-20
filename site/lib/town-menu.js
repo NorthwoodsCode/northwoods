@@ -1,0 +1,96 @@
+import {distance,den} from './region.js';
+import {stops,closed,trackCall,calling,completedCall,callHint,trade,provisions} from './district.js';
+import {towns} from './lakeland.js';
+import {materials} from './outfit.js';
+import {selectField,gear,upgrade,equipped} from './patrol.js';
+import {canTravel} from './expeditions.js';
+import {earned} from './journal.js';
+
+const amount=(n,i)=>n+' '+(i===1&&n===1?'Berry':materials[i]);
+
+// The directory pins a door. Interacting at a counter opens its services in
+// the existing map dialog, with the same keyboard and controller navigation.
+export function townMenu(s,root,shop,{save,close,visit,craft,map}){
+  function element(parent,tag,text){
+    const el=document.createElement(tag);
+    el.textContent=text;parent.append(el);return el;
+  }
+  function page(p,message='',focus=''){
+    root.replaceChildren();
+    const header=element(root,'div',''),list=element(root,'div','');
+    header.className='counterHeader';
+    element(header,'h3',p?.name??'The 400 Block & Lake Wausau');
+    const back=element(header,'button',p?'All stops':'Map');
+    back.onclick=p?()=>page(null):map;
+    function card(title,tip,click,disabled=false,active=false){
+      const b=element(list,'button',title);
+      element(b,'small',tip);
+      b.disabled=disabled;b.onclick=click;
+      if(active)b.setAttribute('aria-pressed','true');
+    }
+    const status=element(root,'p','');
+    status.setAttribute('role','status');
+    function refresh(title,result){save();page(p,result,title);}
+    function play(){save();close();}
+    function lastCall(){
+      const done=completedCall(s),active=calling(s),started=s.lastCall.step>0;
+      const title=(done?'✓ ':active?'Pause ':started?'Resume ':'')+'Last Call at the Supper Club';
+      card(title,s.stage!==3?'Reunite the pack first':started?callHint(s):'Follow the power line and guide two travelers home',
+        ()=>{if(trackCall(s))play();},done||s.stage!==3||!!s.room||!!s.boss,active);
+    }
+    if(!p){
+      for(const stop of stops){
+        const active=stop===s.waypoint;
+        card((active?'◆ ':'')+stop.name,Math.round(distance(s,stop))+' m · '+(closed(s,stop)||stop.tip),()=>{
+          selectField(s,null);s.waypoint=active?null:stop;play();
+        },!!s.room||!!s.boss,active);
+      }
+      lastCall();
+      message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
+        'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(p.store==='motors'){
+      for(const [i,[name,tip]] of gear.entries()){
+        const installed=equipped(s,i);
+        card(name,(installed?'Installed':'2 gears')+' · '+tip,()=>{
+          if(upgrade(s,i))refresh(name,name+' installed.');
+        },installed||s.pack.gears<2);
+      }
+      message=(message||'Earn gears on patrols.')+' '+s.pack.gears+(s.pack.gears===1?' gear':' gears')+' in your pack.';
+    }else if(p.store==='trade'){
+      const stock=s.outfit.stock;
+      for(const i of materials.keys())for(const j of materials.keys())if(i!==j){
+        const title=amount(2,i)+' → '+amount(1,j);
+        card(title,'Trade resources',()=>{if(trade(s,i,j))refresh(title,'Received '+amount(1,j)+'.');},stock[i]<2||stock[j]>=30);
+      }
+      card('Craft at the bench','Build equipment or prepare supplies',craft);
+      message=(message?message+'  ':'')+stock.map(amount).join(' · ');
+    }else if(p.store==='badger'){
+      card('Pack a ration','1 berry · '+s.pack.rations+' / 9 rations',()=>{
+        if(provisions(s))refresh('Pack a ration','Ration packed.');
+      },s.outfit.stock[1]<1||s.pack.rations>=9);
+      for(const town of [...towns,den]){
+        const known=town===den||s.trips.visited.includes(town.id);
+        card(town.name,known?'Travel free':'Visit first',()=>visit(town),!known||!canTravel(s));
+      }
+      const berries=s.outfit.stock[1];
+      message=(message||(s.stage===2?'Lead the wolf home to resume fast travel.':'Travel to the den or a town you’ve visited.'))+
+        ' '+berries+(berries===1?' berry':' berries')+' in your pack.';
+    }else{
+      // Wausau's local history is sourced in docs/wisconsin-plan.md.
+      for(const [id,title,story] of [
+        ['river','River lights','By 1840 a sawmill at Big Bull Falls was turning pine into lumber.'],
+        ['north','US 51 north','Wausau welcomed the railroad in 1874. Today our trail follows the highway north.']
+      ]){
+        const done=earned(s,id);
+        card((done?'✓ ':'')+title,story,()=>{selectField(s,id);play();},done);
+      }
+      lastCall();
+      message='Pick a story to track its side trip.';
+    }
+    list.className=p?.store==='stories'?'tales':'';
+    status.textContent=message;
+    const options=[...list.querySelectorAll('button:enabled')];
+    (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});
+  }
+  page(shop);
+}

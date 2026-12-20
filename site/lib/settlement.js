@@ -1,6 +1,7 @@
 // Street and trail furniture share geometry and a single light model.
 // Each cluster is batched once. Only the moving lift and fire need updates.
 import * as T from '../vendor/three.module.min.js';
+import {street} from './district.js';
 import {blocks,city,ground,distance,archZ} from './region.js';
 import {crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
 import {winterLight} from './winter-light.js';
@@ -101,10 +102,10 @@ function bench(b,x,y,z){
 }
 function mainStreet(parent,light,textures){
   const district=new T.Group();parent.add(district);
-  const shops=['NORTH STAR OUTFITTERS','BIRCH & BRASS','RIVERBEND BOOKS','SUGAR MAPLE','WAUSAU MARKET'];
+  const shops=[{block:blocks.find(b=>b.high),side:0,name:'WAUSAU  •  400 BLOCK'},...street];
   const colors=[0x316450,0x9c4331,0x315276,0x813f53,0x9b6127];
-  for(const [i,[x,z,side]] of [[144,-351,0],[123,-330,1],[165,-330,-1],[123,-351,0],[165,-351,0]].entries()){
-    const block=blocks.find(b=>b.x===x&&b.z===z);
+  for(const [i,{block,side,name}] of shops.entries()){
+    const {x,z}=block;
     const w=side?block.d:block.w;
     const b=batch(district,light,{x:x+side*block.w,z:z+(side?0:block.d)},block.y,side*PI/2);
     const {box,rod}=b;
@@ -132,12 +133,12 @@ function mainStreet(parent,light,textures){
       box(u,2.62,1.31,w/10.45,.26,.075,j%2?colors[i]:0xe2d1ab);
     }
     box(0,4.17,.18,w*2+.3,.25,.49,snow);
-    textures.push(label(b.group,shops[i],0,3.65,.24,7.1));
+    textures.push(label(b.group,name.toUpperCase(),0,3.65,.24,i===4?9.3:8.1));
     b.finish();
   }
   const plaza=batch(district,light,city);
   for(const sign of [-1,1]){
-    bench(plaza,sign*6.8,0,-7.5);
+    bench(plaza,sign*6.8,0,sign<0?8.9:-7.5);
     for(const z of [-6,6]){
       const x=sign*9;
       plaza.rod(x,.31,z,.57,.62,dark);

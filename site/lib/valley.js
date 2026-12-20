@@ -1,4 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
+import {townArt} from './town-art.js';
+import {rink} from './town-sites.js';
 import {fieldWorks,brush} from './works.js';
 import {drawWildlife} from './fauna.js';
 import {forestStands,forestFixtures} from './forest.js';
@@ -143,7 +145,8 @@ function terrain(maps,low,sun,reflection,focus){
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
       camp:{value:new T.Vector4()},fieldLight:{value:V()},
-      stress:{value:0},stabilized:{value:false},
+      stress:{value:0},stabilized:{value:false},rinkOpen:{value:false},
+      rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
     vertexShader:`
@@ -177,7 +180,8 @@ function terrain(maps,low,sun,reflection,focus){
       uniform vec4 camp;
       uniform vec3 fieldLight;
       uniform float stress;
-      uniform bool stabilized;
+      uniform bool stabilized,rinkOpen;
+      uniform vec4 rink;
       uniform vec3 fracture;
       varying vec3 world,n;
       varying vec3 detail;
@@ -209,6 +213,9 @@ function terrain(maps,low,sun,reflection,focus){
         // Cross-lit wind crust and isolated ice crystals close to the camera.
         float grainLight=pow(max(0.,dot(reflect(ray,normal),lightRay)),16.);
         snow+=vec3(.36,.43,.55)*grainLight*smoothstep(.69,.84,pale+.31*bump.x)*(1.-smoothstep(5.,19.,d));
+        vec2 court=q-rink.xy;
+        bool skating=rinkOpen&&all(lessThan(abs(court),rink.zw));
+        if(skating)rim=-3.;
         vec3 color=snow;
         if(rim<.82){
           vec2 scratches=vec2(slab.g-.175,powder-.17)*.71;
@@ -266,7 +273,22 @@ function terrain(maps,low,sun,reflection,focus){
             current+=vec3(.37,.62,.69)*foam*smoothstep(2.5,4.3,line);
             ice=mix(ice,current,lead);
           }
+          if(skating){
+            float line=min(abs(length(court)-1.69),abs(court.x));
+            float border=min(rink.z-abs(court.x),rink.w-abs(court.y));
+            ice=mix(ice,vec3(.14,.52,.75),.39)+vec3(.14,.18,.16)*open;
+            ice=mix(ice,vec3(.76,.91,.96),.75*(1.-smoothstep(.036,.082,line)));
+            ice+=vec3(.44,.22,.08)*exp(-border*1.6);
+          }
           color=mix(ice,snow,smoothstep(-.48,.82,rim));
+        }
+        // Tire ruts lead around the plow turnaround above the supper club.
+        if(q.x>179.&&q.x<273.&&abs(q.y+109.)<13.){
+          vec2 road=q-vec2(260.,-109.);
+          float bend=abs(length(road)-8.7);
+          float line=min(bend,max(road.x,abs(road.y)));
+          float tread=1.-smoothstep(.11,.29,abs(line-.86)+.11*powder);
+          color*=1.-(.094+.16*tread)*(1.-smoothstep(2.,3.6,line));
         }
         // Sample contacts on the actual surface to keep them attached to
         // sloping banks. Paw weight fades as each foot leaves the ground.
@@ -611,7 +633,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const focus=new T.Vector2();
   const lights=cityAndSlopes(group,maps,lighting.uniforms);
   const works=fieldWorks(group,inside,sun),thicket=brush(group,low);
-  const forest=forestFixtures(group,sun);
+  const forest=forestFixtures(group,sun),town=townArt(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
@@ -656,14 +678,14 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     renderer.setRenderTarget(null);
     flakes.mesh.visible=falling;land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
-  return {group:root,reflect,dispose(){works.dispose();reflection.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
+  return {group:root,reflect,dispose(){works.dispose();reflection.dispose();town.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
     const t=reduce?0:s.time;
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
-    village.draw(s,t);north.draw(s,t);forest(s);wildlife(s,reduce);snow(s,reduce);
+    village.draw(s,t);north.draw(s,t);town.draw(s,t);forest(s);wildlife(s,reduce);snow(s,reduce);
     const camp=s.outfit.camp;
     if(camp&&distance(s,camp)<55)lake.camp.value.set(camp.x,camp.z,cos(camp.yaw),-sin(camp.yaw));
     else lake.camp.value.set(0,0,0,0);
@@ -671,7 +693,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     if(source)lake.fieldLight.value.set(source.x,source.z,
       ['laser','thaw','howl'].includes(source.action)?-.41:source.action==='stove'?.91:.22);
     else lake.fieldLight.value.z=0;
-    lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
+    lake.rinkOpen.value=s.relay.city;lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
     const f=s.fracture;
     if(f)lake.fracture.value.set(f.x,f.z,s.time-f.time);
     else lake.fracture.value.z=100;
