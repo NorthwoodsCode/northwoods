@@ -126,13 +126,50 @@ async function fieldControls(){
   await alt.reload();await alt.waitForSelector('#roamInteract:visible');
   await alt.tap('#roamInteract');
   await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Merrill mill');
+  assert.ok(await alt.locator('#roamFire').isHidden());
   await alt.keyboard.down('w');
+  await alt.waitForSelector('#gait:has-text("Walk")');
   await alt.waitForFunction(()=>document.getElementById('roamInteract').textContent.includes('Start governor'));
   await alt.keyboard.up('w');await alt.tap('#roamInteract');
   await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('Return'));
+  await alt.keyboard.press('p');
+  await alt.evaluate(()=>{
+    const key='northwoods.valley.v1',save=JSON.parse(localStorage.getItem(key));
+    Object.assign(save,{x:179,z:-556,yaw:0,weapon:2});
+    Object.assign(save.field,{chapter:12,warden:true});
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await alt.reload();
+  await alt.waitForSelector('#roamGoal:has-text("Fireball")');
+  for(const next of ['Tracers','Laser','Howl']){
+    const fire=await alt.locator('#roamFire').boundingBox();
+    await alt.mouse.move(fire.x+fire.width/2,fire.y+fire.height/2);
+    await alt.mouse.down();
+    await alt.waitForSelector('#roamGoal:has-text("'+next+'")');
+    await alt.mouse.up();
+    if(next!=='Howl'){
+      await alt.tap('#roamWeapon');await alt.tap('#roamWeapon');
+    }
+  }
+  await alt.tap('#roamHowl');
+  const resume=alt.getByRole('button',{name:'Continue exploring'});
+  await resume.waitFor();
+  assert.ok(await resume.evaluate(el=>el===document.activeElement),'Continue exploring should be focused');
+  const win=await alt.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')).field);
+  assert.ok(win.guardian);assert.equal(win.chapter,13);
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await alt.setViewportSize({width,height});
+    await fit(alt);
+  }
+  await resume.tap();
+  await alt.waitForSelector('#roamHud:visible');
+  await alt.reload();await alt.waitForSelector('#roamHud:visible');
+  await alt.keyboard.press('b');
+  await alt.getByRole('button',{name:'Replay showdown'}).tap();
+  await alt.waitForSelector('#roamGoal:has-text("Fireball")');
   await alt.close();
   assert.deepEqual(errors,[]);
-  console.log('Touch layouts, patrols, save, mill and tunnel passed');
+  console.log('Touch layouts, patrols, mill, guardian victory, save and replay passed');
 }
 
 async function allScenes(){

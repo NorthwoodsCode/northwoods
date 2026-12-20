@@ -49,6 +49,8 @@ The lake and downtown repairs work in either order. If you get there early, choo
 
 Press **B** or choose **Map → Field → Trails → Track campaign**. You can head straight for the river clock or bring the white wolf along after the rescue. The compass follows the next step. Vision draws the way around obstacles. Changing your destination keeps your progress, including any northern expeditions you finished before starting the campaign.
 
+If you befriend the white wolf during a campaign or patrol, the compass guides you back to the den. Choose **Reunite pack** there to resume your route. The patrol timer pauses during the escort.
+
 | Section | What to do |
 | --- | --- |
 | Wausau to Merrill | Read the river gauge. Enter the [mill](art/stills/mill-interior.jpg) through the green door, walk between the boilers and follow the rails to the governor. Activate it and walk back to the doorway to leave. |
@@ -58,7 +60,7 @@ Press **B** or choose **Map → Field → Trails → Track campaign**. You can h
 | Land O’ Lakes | Restore the lake beacon. Tune the receiver at the [border station](art/stills/border-station.jpg) to pick up the guardian’s signal. |
 | Return to the foundry | Face the [Hodag](art/stills/guardian.jpg). Jump over the copper ring. Fire a fireball, tracers and a laser in sequence. Get within twelve metres and howl. |
 
-The final howl earns **Guardian**. Replay the freight run or the showdown from **Field → Trails**. The game saves your completed steps. Leaving a fight or reloading restarts that fight. Loading an indoor save returns Timber to the door outside.
+The final howl earns **Guardian**. The first time you finish, choose **Continue exploring** or **View replays**. You can replay the freight run or the showdown anytime from **Field → Trails**. The game saves your completed steps. Leaving a fight or reloading restarts that fight. Loading an indoor save returns Timber to the door outside.
 
 ### Patrols, pack and supplies
 

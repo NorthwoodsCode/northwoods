@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {pumps,gates,clues,pawTrail} from '../site/lib/lakeland.js';
+import {shoreDistance,ground} from '../site/lib/region.js';
+import {finished} from '../site/lib/expeditions.js';
+import {PerspectiveCamera,Vector3} from '../site/vendor/three.module.min.js';
+import {roamCamera} from '../site/lib/valley.js';
+import {framedAnimal} from '../site/lib/woodland.js';
 import {startExplore,advanceExplore,streamValley,action,fireExplore,aimAt,prompt,progress,resumeExplore,
   destination,objective,travelToTown,den,distance} from '../site/lib/roam.js';
 import {finale} from '../site/lib/frontier.js';
 import {scentTrail} from '../site/lib/navigation.js';
 import {winterTime} from '../site/lib/winter.js';
-import {startPatrol,command,selectField,eat,upgrade} from '../site/lib/patrol.js';
-import {badges} from '../site/lib/journal.js';
-import {roomDoors} from '../site/lib/patrol.js';
+import {startPatrol,command,selectField,eat,upgrade,roomDoors} from '../site/lib/patrol.js';
+import {badges,logPhoto} from '../site/lib/journal.js';
 
 const load=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
 function stand(s,p,back=0){
@@ -31,7 +36,63 @@ function hike(s,stop=2.6){
   advanceExplore(s,{},.6);
   assert.ok(distance(s,p)<stop+.85,'Stuck at '+s.x+' / '+s.z+' heading to '+objective(s));
 }
-test('Walk the new river route, enter the mill, reuse past expeditions and defeat the guardian',()=>{
+function northernTowns(s){
+  for(const [i,p] of clues.entries()){
+    assert.equal(destination(s),p);
+    hike(s);
+    if(i===0)use(s,'Read claw marks');
+    if(i===1)use(s,'Examine gear');
+    if(i===2)action(s,'howl');
+    s=load(s);
+    assert.equal(s.trips.hodag,i+1);
+  }
+
+  for(const [i,p] of gates.entries()){
+    assert.equal(destination(s),p);
+    assert.ok(shoreDistance(p.x,p.z)<0);
+    hike(s,.9);s=load(s);
+    assert.equal(s.trips.iceRun,i+1);
+  }
+
+  for(const p of pawTrail){
+    assert.equal(destination(s),p);hike(s,2.2);use(s,'Read tracks');
+  }
+  s=load(s);
+  const bear=destination(s);
+  assert.ok(bear.reserve);
+  hike(s,10);
+  // A prior bear portrait from the valley must not block this challenge.
+  logPhoto(s,s.animals.find(p=>p.species==='Bear'&&!p.reserve));
+  assert.ok(!finished(s,'tracker'));
+  s.lens=true;
+  s.yaw=Math.atan2(bear.x-s.x,s.z-bear.z);
+  s.pitch=Math.atan2(ground(s.x,s.z)+.47-ground(bear.x,bear.z),distance(s,bear));
+  const cam=new PerspectiveCamera();cam.aspect=16/9;roamCamera(cam,s,true);
+  const subject=framedAnimal(s,cam.position,(x,y,z)=>new Vector3(x,y,z).project(cam));
+  assert.equal(subject,bear);
+  logPhoto(s,subject);s=load(s);
+  assert.ok(finished(s,'tracker'));
+
+  for(const i of [0,2]){
+    hike(s,2.4);use(s,'Pull switch '+(i+1));
+    s=load(s);
+  }
+  return s;
+}
+
+function headwaters(s){
+  for(const p of pumps){
+    const target=destination(s);
+    assert.equal(target.x,p.x);
+    hike(s,3.6);
+    shoot(s,target,target.weapon);
+    s=load(s);
+  }
+  hike(s);use(s,'Start beacon');s=load(s);
+  return s;
+}
+
+for(const returning of [false,true])test('Walk the North Line and defeat both guardians · '+(returning?'existing expeditions':'fresh save'),()=>{
   let s=startExplore();selectField(s,'line');
   hike(s);use(s,'Read gauge');s=load(s);
   hike(s,1.3);use(s,'Enter mill');assert.ok(s.room.mill);
@@ -43,13 +104,17 @@ test('Walk the new river route, enter the mill, reuse past expeditions and defea
     hike(s);use(s,label);s=load(s);
   }
   assert.match(objective(s),/claw/);
-  Object.assign(s.trips,{hodag:3,iceRun:4,tracker:4,rail:7,lights:1});
-  for(const t of s.field)if(t.job==='lights')t.broken=true;
-  s=load(s);
+  if(returning){
+    Object.assign(s.trips,{hodag:3,iceRun:4,tracker:4,rail:7,lights:1});
+    for(const t of s.field)if(t.job==='lights')t.broken=true;
+    s=load(s);
+  }else s=northernTowns(s);
   assert.equal(s.pack.chapter,9);
   hike(s,8);assert.equal(s.boss.type,'warden');
   shoot(s,s.boss,1);shoot(s,s.boss,0);assert.ok(s.pack.warden);
-  hike(s);use(s,'Send freight');hike(s);use(s,'Tune receiver');
+  hike(s);use(s,'Send freight');
+  if(!returning)s=headwaters(s);
+  hike(s);use(s,'Tune receiver');
   assert.equal(s.pack.chapter,finale);
   s=load(s);
   hike(s,9);
@@ -58,9 +123,28 @@ test('Walk the new river route, enter the mill, reuse past expeditions and defea
   shoot(s,boss,1);assert.equal(boss.hp,3);
   for(const weapon of [2,1,0])shoot(s,boss,weapon);
   assert.equal(boss.hp,0);action(s,'howl');
+  assert.ok(s.celebrate);
   assert.ok(badges(load(s)).includes('Guardian'));
+  assert.ok(!load(s).celebrate);
   assert.equal(s.book.track,null);
 });
+test('Escorting the wolf suspends field guidance across saves until the reunion',()=>{
+  for(const track of ['line','patrol']){
+    let s=startExplore();
+    advanceExplore(s,{forward:1},6);fireExplore(s);
+    advanceExplore(s,{forward:1},2.3);
+    if(track==='patrol')assert.ok(startPatrol(s,'cache'));
+    else{s.pack.chapter=1;selectField(s,track);}
+    const target=destination(s),left=s.mission?.left;
+    use(s,'Befriend wolf');assert.equal(destination(s),den);
+    s=load(s);assert.equal(destination(s),den);assert.match(objective(s),/den/);
+    advanceExplore(s,{forward:-1},9.8);advanceExplore(s,{},1);
+    assert.equal(s.mission?.left,left);
+    use(s,'Reunite pack');
+    assert.equal(s.book.track,track);assert.equal(distance(destination(s),target),0);
+  }
+});
+
 test('Field patrols handle shots, cooldown, rewards, tracking and old saves',()=>{
   let s=startExplore();
   for(const type of ['lynx','sentry','elk','hare']){
@@ -121,7 +205,6 @@ test('The white wolf holds, scouts, tracks, guards and returns',()=>{
 
 test('Spatial queries match the full collision list on city, ice, dock and woodland edges',async()=>{
   const {clearStep}=await import('../site/lib/navigation.js');
-  const {ground}=await import('../site/lib/region.js');
   const {dockY}=await import('../site/lib/frontier.js');
   const s=startExplore();
   for(const [x,z] of [[0,14],[146,-335],[218,-828],[-165,-770],[54,-475]]){

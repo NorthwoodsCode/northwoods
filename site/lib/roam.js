@@ -61,7 +61,11 @@ export function startExplore(){
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
   s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);streamValley(s);winterTime(s,firstLight);return s;
 }
+// Keep the selected field assignment in the save while the wolf needs an escort.
+// Explicit map pins and journal routes remain available during the walk home.
+const leadingHome=s=>s.stage===2&&(activeLine(s)||onDuty(s)||!s.book.track&&!s.waypoint);
 export function destination(s){
+  if(leadingHome(s))return den;
   if(activeLine(s)||onDuty(s))return fieldGoal(s);
   if(s.book.track)return jobGoal(s);
   if(s.waypoint)return s.waypoint;
@@ -78,13 +82,13 @@ export function travelToTown(s,p){
 }
 export function objective(s){
   if(s.room)return s.room.mill?s.pack.chapter>1?'Return to the mill entrance':'Find the governor in the tunnel':'Rest by the stove';
+  if(leadingHome(s))return 'Lead the wolf back to the den';
   if(activeLine(s))return lineHint(s);
   if(onDuty(s))return patrolHint(s);
   if(s.book.track)return jobHint(s);
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
   if(s.waypoint)return 'Explore '+s.waypoint.name;
   if(s.stage===3)return instructions(s);
-  if(s.stage===2)return 'Lead the wolf back to the den';
   if(s.stage===1)return 'Approach the white wolf';
   return distance(s,prison)<36?'Melt the ice with a fireball':'Find the lost wolf across the lake';
 }
@@ -126,10 +130,10 @@ export function action(s,key){
       streamValley(s);winterTime(s,s.minutes);return;
     }
     if(s.stage===1&&distance(s,s.companion)<4.8){
-      s.stage=2;note(s,'The white wolf is following you');
+      s.stage=2;s.path=null;note(s,'The white wolf is following you');
       s.trail.push({x:s.x,z:s.z,lift:s.lift});
     }else if(s.stage===2&&distance(s,den)<5&&distance(s.companion,den)<9){
-      s.stage=3;note(s,'Home together · Pack reunited',5);
+      s.stage=3;s.path=null;note(s,'Home together · Pack reunited',5);
     }else if(distance(s,den)<5){
       s.stamina=1;s.tired=false;note(s,'Rested at the den');
     }else{

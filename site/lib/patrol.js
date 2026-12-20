@@ -68,7 +68,10 @@ function reward(s,n){
 export function checkpoint(s){
   if(s.pack.chapter>finale)return '';
   const end=s.pack.chapter++===finale;
-  if(end)s.pack.guardian=true;
+  if(end){
+    s.celebrate=!s.pack.guardian;
+    s.pack.guardian=true;
+  }
   reward(s,end?3:1);advanceLine(s);s.path=null;
   return end?'North Line restored · Guardian badge earned':'+1 gear · '+lineHint(s);
 }
@@ -196,7 +199,7 @@ function strike(s){
 function guardian(s,dt){
   const rail=s.pack.chapter===9&&!s.pack.warden;
   const p=rail?yardGuard:lineStops[finale][0];
-  if(!activeLine(s)||(!rail&&s.pack.chapter!==finale)||distance(s,p)>38){s.boss=null;return '';}
+  if(s.stage===2||!activeLine(s)||(!rail&&s.pack.chapter!==finale)||distance(s,p)>38){s.boss=null;return '';}
   if(!s.boss&&distance(s,p)<16){
     if(rail){
       s.boss={...p,type:'warden',r:1.4,h:4.4,y:ground(p.x,p.z),hp:2,weapon:1,hit:0,
@@ -239,9 +242,8 @@ export function fieldPromptFor(s){
     const door=roomDoors.find(p=>distance(s,p)<1.95);
     if(door)return door===roomDoors[2]?'Enter mill':'Enter cabin';
   }
-  if(activeLine(s)&&!s.boss){
+  if(s.stage!==2&&activeLine(s)&&!s.boss&&(s.pack.chapter!==9||s.pack.warden)){
     const entry=lineStops[s.pack.chapter];
-    if(s.pack.chapter===9&&!s.pack.warden)return '';
     if(entry&&typeof entry[0]!=='string'&&s.pack.chapter!==1&&s.pack.chapter!==finale&&distance(s,entry[0])<3.8)
       return ['Read gauge','','Open boom','Check raft','Take ledger','','','','','Send freight','','Tune receiver'][s.pack.chapter];
   }
@@ -320,7 +322,7 @@ export function patrolStep(s,dt){
     return '';
   }
   const d=distance(s,m);
-  m.left-=dt;
+  if(s.stage!==2)m.left-=dt;
   if(d>160||m.left<=0){
     const lost=m.type==='shelter';dismiss(s);
     return lost?'Whiteout · Rescue window closed':'Trail gone cold';

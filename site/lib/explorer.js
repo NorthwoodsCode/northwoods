@@ -104,13 +104,13 @@ export function explorer({exit,save}){
     if(!travelToTown(s,p))return;
     sprint=false;saveTrail();pause(false);
   }
-  function showGuide(){
+  function showGuide(tab){
     outlook(false);
     $('atlas').hidden=$('mapRoutes').hidden=true;
     $('guide').hidden=false;
     text($('mapTitle'),'Field guide');
     $('fieldToggle').setAttribute('aria-pressed','true');
-    fieldGuide(s,$('guide'),saveTrail,()=>pause(false));
+    fieldGuide(s,$('guide'),saveTrail,()=>pause(false),tab);
     $('guide').querySelector('button').focus({preventScroll:true});
   }
   $('fieldToggle').onclick=()=>{if($('guide').hidden)showGuide();else showPlaces();};
@@ -226,14 +226,17 @@ export function explorer({exit,save}){
   function zoom(d){s.zoom=clamp(s.zoom+d,.66,1.62);}
   function firing(source,down){
     if(!down){fire.delete(source);return;}
-    if(!active())return;
+    if(!active()||s.room)return;
     fire.add(source);fireExplore(s);
   }
   function press(key){
-    if(!active())return;
+    if(!active()||(s.room&&key!=='interact'))return;
     if(key==='sprint'){sprint=!sprint;if(sprint)s.aim=false;}
     else if(key==='aim'){s.aim=!s.aim;if(s.aim)sprint=false;}
-    else action(s,key);
+    else{
+      action(s,key);
+      if(s.room){sprint=false;fire.clear();s.aim=false;}
+    }
   }
   $('roamPause').onclick=()=>ready?pause(!paused):exit('wake');
   $('roamResume').onclick=()=>pause(false);
@@ -255,7 +258,12 @@ export function explorer({exit,save}){
   for(const key of ['Jump','Sprint','Vision','Weapon','Howl','Interact','Aim']){
     const button=$('roam'+key),command=key.toLowerCase();
     // Secondary contacts need to work while the first thumb holds the stick.
-    button.onpointerdown=e=>{if(e.button===0)press(command);};
+    button.onpointerdown=e=>{
+      if(e.button!==0)return;
+      press(command);
+      // A synthetic mouse-down on the disappearing HUD can steal focus from the recap.
+      if(s.celebrate)e.preventDefault();
+    };
     button.onclick=e=>{if(!e.detail)press(command);}; // keyboard or assistive tech
   }
   function contact(e){return {id:e.pointerId,x:e.clientX,y:e.clientY,travel:0};}
@@ -390,6 +398,7 @@ export function explorer({exit,save}){
   }
   function hud(marker){
     const target=s.room?null:destination(s),promptText=prompt(s);
+    $('roamHud').classList.toggle('indoors',!!s.room);
     const thin=onThinIce(s);
     text($('roamRegion'),s.room?s.room.mill?'Merrill mill':'Cabin':thin?'Thin ice · Slow down':regionAt(s));
     const weather=s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
@@ -400,15 +409,15 @@ export function explorer({exit,save}){
     text($('roamGoal'),objective(s));
     const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
-    const chapter=activeLine(s)&&lineStops[s.pack.chapter]?.[0];
+    const chapter=s.stage!==2&&activeLine(s)&&lineStops[s.pack.chapter]?.[0];
     const guide=target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
       target&&(s.book.track==='rail'||chapter==='rail')&&distance(s,target)<25?'Switches flip neighbors':
       s.vision?'Scent trail active':s.waypoint?.buck||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
     const town=townFor(chapter||s.book.track);
-    const hint=s.boss?s.boss.hp?'Jump the ring':'Move within 12 m':town&&distance(s,town)>95?town.name:guide;
-    text($('roamBearing'),s.room?'Move back to the doorway to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const hint=s.boss?s.boss.hp?'Jump the ring':distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide;
+    text($('roamBearing'),s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     text($('roamToast'),s.time<s.until?s.message:'');
-    text($('gait'),s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
+    text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
     $('energy').classList.toggle('low',s.tired);
     $('roamHeat').style.transform='scaleX('+s.heat+')';
@@ -445,6 +454,11 @@ export function explorer({exit,save}){
       if(active()){
         advanceExplore(s,{right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
           sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:fire.size>0},dt);
+        // Wait until the landing so the final checkpoint is saved before the recap.
+        if(s.celebrate&&!s.lift){
+          s.celebrate=false;
+          toggleMap();showGuide('Complete');
+        }
       }
       if(s.time>=nextSave)saveTrail();
       const marker=world.draw(null,false,s.time,false,reduce,null,{explore:s,photo});

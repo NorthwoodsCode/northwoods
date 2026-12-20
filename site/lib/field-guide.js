@@ -32,18 +32,29 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
     const h=el('p',kicker);h.className='overline';
     parent.append(h,el('h3',title),el('p',copy));
   }
+  if(tab==='Complete'){
+    root.replaceChildren(content);
+    content.className='guardian';
+    head(content,'Guardian badge · '+b.chapter+' / '+lineStops.length,'The North Line restored',
+      'The Hodag settles beside the foundry. From Wausau to Land O’ Lakes, the signal lamps glow again.');
+    content.append(el('p',b.gears+' gears in your pack · '+b.runs+(b.runs===1?' patrol':' patrols')+' complete'));
+    button(content,'Continue exploring',play);
+    button(content,'View replays',()=>refresh('Trails'));
+    return;
+  }
   for(const name of ['Trails','Pack','Supplies'])button(nav,name,()=>refresh(name),name===tab);
   nav.append(el('span',b.gears+' gears'));
   if(tab==='Trails'){
     const i=b.chapter,live=activeLine(s),done=i>finale;
     head(content,done?'Guardian badge':'North Line · '+(i+1)+' / '+lineStops.length,
-      lineHint(s),lineStops[i]?.[2]??'The guardian is free. Replay the showdown at the foundry.');
+      lineHint(s),s.stage===2?'Lead the white wolf to the den first. Your trail will resume there.':
+      lineStops[i]?.[2]??'The guardian is free. Replay the showdown at the foundry.');
     button(content,done?'Replay showdown':live?'Leave campaign':'Track campaign',()=>{
       if(done)b.chapter=finale;
       selectField(s,live?null:'line');play();
     },live,!!s.room);
     head(side,'Patrols · '+b.runs+' complete',patrolHint(s)||'Winter patrol',
-      s.mission?'Follow the compass or use Vision. Leaving the area ends the patrol.':
+      s.stage===2?'Patrols resume when the pack is home.':s.mission?'Follow the compass or use Vision. Leaving the area ends the patrol.':
       'Search nearby for lost cargo, wildlife or a rogue machine. Earn gears for equipment.');
     if(s.mission)button(side,'Abandon patrol',()=>{dismiss(s);refresh();},false,!!s.room);
     if(done)button(content,'Replay freight run',()=>{

@@ -12,6 +12,8 @@
 #roamWait{width:80%;text-align:center}
 #roamHud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 5px #010912}
 #roamHud button,#stick{pointer-events:auto;touch-action:none}
+#roamHud.indoors :is(.roam-tools,.roam-hint){display:none}
+#roamHud.indoors #roamInteract{bottom:calc(var(--bottom) + 30px)}
 .quest,.roam-nav,.roam-tools,#roamCamera{position:absolute;display:flex;align-items:center;gap:10px}
 .quest{top:var(--top);left:var(--left);gap:18px;right:calc(var(--right) + 116px)}
 #minimap{flex:none;width:clamp(84px,9vw,115px);aspect-ratio:1;border:1px solid #c6e5ef9c;border-radius:100%;background:#03141db5;box-shadow:0 0 0 4px #01142164}
@@ -274,6 +276,18 @@
 #guide div button{margin:10px 5px 0 0;border-radius:10px;background:#101f29}
 #guide button:disabled{opacity:.62}
 #guide small{display:block;font-size:12px;color:#d2e1e7;font-weight:400}
+#guide .guardian{grid-column:1/-1;padding:clamp(16px,5vh,54px) 5%;border-color:#e6b26a91;background:linear-gradient(90deg,#081725 5%,#081725db 48%,#08172522),url(assets/awakening-clean.webp) center 40%/cover}
+#guide .guardian h3{font-size:clamp(24px,4vw,42px);line-height:1.08;margin:12px 0}
+#guide .guardian p{max-width:42ch}
+#guide .guardian p+p{color:var(--ice);font-weight:700;margin:12px 0}
+#guide .guardian button:first-of-type{background:var(--gold);color:#081725}
+@media(max-width:530px){
+  #guide .guardian{padding-top:126px;background:linear-gradient(transparent 62px,#081725e6 137px,#081725 208px),#081725 url(assets/awakening-clean.webp) 67% -46px/auto 260px no-repeat}
+}
+@media(max-height:430px) and (orientation:landscape){
+  #guide .guardian{padding:10px 4%}
+  #guide .guardian h3,#guide .guardian p+p{margin:4px 0}
+}
 @media(max-width:730px),(max-height:540px){
   #fieldToggle{padding-inline:9px;font-size:12px}
   #guide{gap:6px;font-size:12px;line-height:1.3}
