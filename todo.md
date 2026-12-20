@@ -6,6 +6,10 @@ Make Wausau feel like home. Someone from north-central Wisconsin should be able 
 
 Build on the existing winter world, wolf companion, US 51 journal, town machinery, weather, photography and brass Hodag. The ideas below are proposed additions. The tagline above is a suggestion, too.
 
+**Future direction — [Explore to learn](docs/todo.md).** Start each new outing with a Wisconsin detail the player can investigate. Let them uncover history, natural science or a local story through observation and hands-on experiences. Keep fighting, timed runs and precision jumps optional on learning routes. The new checklist expands milestones 7 and 9 and proposes a first outing in places already built.
+
+**[Tourism and community partnerships](docs/tourism/todo.md).** [Winter Lights in Eagle River and Conover](docs/tourism/eagle-river-conover.md) is playable from the title screen. Follow lake ice into the castle, visit Conover’s sledding hill and save a real-world outing. Reuse the two-town pilot’s passport, postcards and trip planner for Greater Wausau next.
+
 ## Development priorities
 
 **[Lake Wausau at first light](docs/wisconsin-plan.md#1-lake-wausau-at-first-light) is playable in Explore.** Three fishing shacks sit left of the lost wolf. Spruce cabin has a fire number and firewood rack. The next planned side trip is [Fish On!](docs/wisconsin-plan.md#2-fish-on).
@@ -13,6 +17,8 @@ Build on the existing winter world, wolf companion, US 51 journal, town machiner
 **[Forests and wildlife](docs/wisconsin-plan.md#3-forests-and-wildlife) is playable in Explore.** Open **Journal → Wildlife** to track eight bonus portraits. Bald eagles and beaver dams remain in milestone 9.
 
 **[Downtown and the supper club](docs/wisconsin-plan.md#4-downtown-and-the-supper-club) is playable in Explore.** Open **Map → Town stops** for the four counters, the warming house and the Rusty Musky. Reuniting the pack unlocks Last Call.
+
+**[Highway 29 and the 45×90 Club](docs/wisconsin-plan.md#5-highway-29) is playable in Explore.** Choose **Map → Town stops → WIS 29 routes**. Head west to fit Timber’s medallion or east to watch six deer cross on the way to Hatley.
 
 The [build plan](docs/wisconsin-plan.md) gives each milestone a playable outcome and a way to test it. Use the checklists below to track completed work. Priorities and effort are estimates. Some features span several milestones.
 
@@ -34,13 +40,13 @@ The [build plan](docs/wisconsin-plan.md) gives each milestone a playable outcome
 ### Roads and farmland
 
 - [x] Mount a rural fire-number sign beside the Spruce cabin driveway.
-- [ ] Add green county highway signs with lettered routes and fire numbers at other driveways.
+- [x] Add green county highway signs with lettered routes and fire numbers at other driveways.
 - [x] Give plows room to turn around and leave snowbanks taller than Timber along the roads.
 - [x] Park a salt-stained pickup and a logging truck at the lakeside turnaround.
-- [ ] Place weathered silos, red barns and deer stands at the edges of fields.
+- [x] Place weathered silos, red barns and deer stands at the edges of fields.
 - [x] Set out stacked firewood with a hand-painted price and an honor box at Spruce cabin.
-- [ ] Model Marathon County ginseng fields with rows of shade posts and the [shade cloth rolled up for winter](https://thebusinessnews.com/north-central/hsus-ginseng-deeply-rooted-in-marathon-county/).
-- [ ] Put a **Watch for Deer** sign just before a spot where six deer occasionally cross the road.
+- [x] Model Marathon County ginseng fields with rows of shade posts and the [shade cloth rolled up for winter](https://thebusinessnews.com/north-central/hsus-ginseng-deeply-rooted-in-marathon-county/).
+- [x] Put a **Watch for Deer** sign just before a spot where six deer occasionally cross the road.
 
 ### Small-town stops
 
@@ -57,7 +63,7 @@ Give the fictional businesses recognizable storefronts and reasons to visit.
 
 ## Northwoods soundscape
 
-These ideas are on hold. Milestones 1, 3 and 4 leave the existing opt-in audio unchanged.
+These ideas are on hold. Milestones 1, 3, 4 and 5 leave the existing opt-in audio unchanged.
 
 - [ ] Give distant sounds a direction and vary them with location, time and weather.
 - [ ] Let a snowmobile accelerate across the lake as deep cracks and booms travel through the ice.
@@ -112,16 +118,16 @@ Keep the opening view of the ski lights on Rib Mountain and the downtown skyline
 - [ ] Add [Nine Mile Forest](https://www.marathoncounty.gov/recreation/things-to-do) with lit nighttime trails, parallel ski tracks, a warming chalet and woodland endurance races.
 - [ ] Expand Rib Mountain beyond the ski slopes. Use the [old quartzite quarry and rock staircases](https://dnr.wisconsin.gov/topic/parks/ribmt/recreation/hiking) as the setting for abandoned mining equipment and fictional underground machinery.
 - [ ] Open the Dells of the Eau Claire for exploration with frozen waterfalls, rocky gorges, narrow crossings and hidden caves.
-- [ ] Build a fast downhill tubing course at Sylvan Hill with jumps and shortcuts.
-- [ ] Make both branches of the existing WIS 29 sign playable. Head west toward Marathon City and east toward Weston and Hatley along the [Mountain-Bay State Trail](https://dnr.wisconsin.gov/topic/parks/mountainbay/recreation).
+- [ ] Build a scenic tubing run at Sylvan Hill with optional jumps, shortcuts and timed challenges.
+- [x] Make both branches of the existing WIS 29 sign playable. Head west toward Marathon City and east toward Weston and Hatley along the [Mountain-Bay State Trail](https://dnr.wisconsin.gov/topic/parks/mountainbay/recreation).
 
 ### The 45×90 Club
 
 The [real 45×90 Club](https://www.visitwausau.com/45x90-club/) commemorates a visit to the intersection of 45° north and 90° west with a keepsake coin.
 
-- [ ] Follow Highway 29 west and turn onto county roads through snowy farmland and ginseng fields.
-- [ ] Use Timber's compass to locate the geographic marker.
-- [ ] Uncover a buried brass mechanism and earn a permanent 45×90 medallion for Timber's harness.
+- [x] Follow Highway 29 west and turn onto county roads through snowy farmland and ginseng fields.
+- [x] Use Timber's compass to locate the geographic marker.
+- [x] Uncover a buried brass mechanism and earn a permanent 45×90 medallion for Timber's harness.
 
 ### The Cookie Trail
 

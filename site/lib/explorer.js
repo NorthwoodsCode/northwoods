@@ -494,7 +494,7 @@ export function explorer({exit,save}){
     const chapter=s.stage!==2&&activeLine(s)&&lineStops[s.pack.chapter]?.[0];
     const guide=target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
       target&&(s.book.track==='rail'||chapter==='rail')&&distance(s,target)<25?'Switches flip neighbors':
-      s.vision?'Scent trail active':s.waypoint?.buck||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
+      s.vision?'Scent trail active':s.waypoint?.buck||s.waypoint?.branch||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
     const town=townFor(chapter||s.book.track);
     const combat=warning(s);
     const event=activeEvent(s);

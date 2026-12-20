@@ -5,7 +5,8 @@ import {supper,roadClear,musky,pickup} from './town-sites.js';
 import {seedStream} from './seed.js';
 import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
 import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
-import {crossings,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
+import {gradeRoad,roadRegion,roadClearance} from './roads.js';
+import {crossings,bridges,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
 
 const {sin,cos,hypot,abs,max,min,exp}=Math;
 const smooth=t=>{t=max(0,min(t,1));return t*t*(3-2*t);};
@@ -81,6 +82,7 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
     const edge=max(abs(z-musky.z)-6,x-270);
     y+=(road-y)*smooth((x-186)/5)*(1-smooth(edge/11));
   }
+  y=gradeRoad(x,z,y,deckY,deckHalf);
   const gap=dockDistance(x,z);
   if(gap<4&&y>dockY-.18)y+=(dockY-.18-y)*(1-smooth(gap/4));
   return y;
@@ -107,7 +109,9 @@ export function regionAt(p){
   }
   if(p.z< -384)for(const q of northRoute)if(distance(p,q)<9)return q.name;
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
-  if(onDeck(p.x,p.z))return crossings.find(b=>abs(b.z-p.z)<4).name;
+  if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
+  const road=roadRegion(p);
+  if(road)return road;
   if(pathDistance(p.x,p.z)<3)return 'Riverwalk';
   for(const c of cabins)if(distance(p,c)<12)return c.name;
   if(distance(p,city)<13)return 'The 400 Block';
@@ -166,7 +170,7 @@ export function createTile(cx,cz){
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
     if(additions.some(p=>abs(px-p.x)<p.w+3+r&&abs(pz-p.z)<p.d+4+r))continue;
-    if(keepOpen(px,pz,r)||northPath(px,pz)<3+r||pathDistance(px,pz)<3+r||crossings.some(b=>abs(px-b.x)<39&&abs(pz-b.z)<7))continue;
+    if(roadClearance(px,pz)<r||keepOpen(px,pz,r)||northPath(px,pz)<3+r||pathDistance(px,pz)<3+r||bridges.some(b=>abs(px-b.x)<39&&abs(pz-b.z)<7))continue;
     // Keep branches out of the chase camera when reading a trail sign.
     if(pz< -390&&northRoute.some(p=>abs(px-p.x-1)<8+r&&abs(pz-p.z-4)<8+r))continue;
     if(abs(px)<7&&pz>-42&&pz<43)continue;

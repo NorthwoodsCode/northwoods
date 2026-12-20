@@ -4,6 +4,8 @@ Start in **Explore** at 5:30 a.m. From the den, a player sees three warm windows
 
 The [feature checklist](../todo.md) tracks scope and completion. This plan proposes ten milestones. Each ends with something a player can try. Keep the opening, arcade crossing, portfolio and shared howls working independently of Explore.
 
+For future Explore builds, use the [Explore to learn checklist](todo.md). Design a visual question, a walkable way to investigate it and an optional sourced journal entry. Test the discovery without weapons, precise jumps, timers or audio. Keep existing campaign choices and saves available.
+
 ## 1. Lake Wausau at first light
 
 **Implemented in Explore.** Lake Wausau shares Eagle River's shanty model. The three shacks and Spruce cabin rack are scenery. The mission remains in milestone 2. This milestone leaves audio and the save format unchanged.
@@ -64,12 +66,12 @@ The [district tests](../tests/district.test.js) follow the scent trail to each d
 
 ## 5. Highway 29
 
-Branch from the existing WIS 29 sign without changing the four US 51 stamps. Lay out both routes in the compressed valley before placing scenery. Share the paths between [waystations](../site/lib/waystations.js), [terrain clearings](../site/lib/region.js) and the [atlas](../site/lib/atlas.js).
+**Implemented in Explore without new audio.** Open **Map → Town stops → WIS 29 routes** or interact at the Wausau junction. The [player guide](../README.md#follow-wis-29) covers the route choices and the return walk.
 
-- **West** — Pass Marathon City, lettered county roads, barns, silos, deer stands and ginseng fields. Follow the compass to the 45×90 marker, uncover the mechanism and fit the medallion to Timber's harness.
-- **East** — Follow the Mountain-Bay corridor toward Weston and Hatley. Stage the six-deer crossing just past the warning sign, independent of the twelve tracked herds.
+- **West.** A third bridge crosses the Wisconsin River. The road leads through Marathon City and past red barns, weathered silos, deer stands and ginseng beds. The county turns follow [Visit Wausau’s directions](https://www.visitwausau.com/45x90-club/) at valley scale. Uncovering the fictional mechanism and fitting its medallion are separately saved steps.
+- **East.** The packed Mountain-Bay Trail runs beside WIS 29 between Weston and Hatley. The warning sign triggers six passing deer. Waiting near the sign lets the player see them again after 42 seconds of play.
 
-**Ready when** both routes can be walked from the junction and back. An existing Northbound save keeps its stamps, and the medallion survives reload without affecting other harness upgrades.
+The [walking tests](../tests/highway.test.js) take the reunited pack to both destinations and back. They check bridge footing, the survey count, old saves, repeated interaction and the harness before and after upgrades. The [browser tests](../tests/browser.js) cover route controls and the marker in touch layouts with keyboard and simulated gamepad inputs.
 
 ## 6. Nine Mile and Rib Mountain
 
@@ -80,6 +82,8 @@ At Rib Mountain, take the player down stone steps to the quartzite quarry. Reuse
 **Ready when** a reload at five mailboxes preserves the exact missing one, the race can be retried, and entering or leaving the quarry keeps the lift, ski runs and summit howl reachable.
 
 ## 7. Logging camp and folklore
+
+Use the [encounter designs](todo.md#milestone-7--logging-camp-and-folklore) to distinguish documented history, regional tales and Timber's fictional backstory.
 
 Use the [Lost Logging Camp](../todo.md#the-lost-logging-camp) to tell the story of Timber's parts. Let players piece together a journal from the log sleds, frozen machinery and riverworks. Open the Hodag Hideaway in Rhinelander for rumors and collectibles.
 
@@ -97,11 +101,13 @@ The current camera downloads PNGs. For a [photo wall](../todo.md#a-lakeside-cabi
 
 ## 9. Winter expeditions
 
+Follow the [seven expedition designs](todo.md#milestone-9--winter-expeditions) for the visual discoveries and their sources. Include the scenic route in the first playable version of each site.
+
 Build the [remaining destinations](../todo.md#more-destinations-and-outdoor-activities) one at a time. Test a rough walkable route in the atlas before committing to the art. Keep the current compressed map where space allows. If a site crowds another mission, try a separate area with a return point before changing world bounds or existing save coordinates.
 
 | Visit | Reuse and extend | Playable check |
 | --- | --- | --- |
-| Dells of the Eau Claire and Sylvan Hill | Quarry rock, caves, downhill momentum and timed runs | Cross the frozen gorge, take a tubing shortcut and restart after a missed jump. |
+| Dells of the Eau Claire and Sylvan Hill | Quarry rock, caves, downhill momentum and optional timed runs | Walk to the gorge overlook, see how a rock hollow formed and finish a scenic tubing run without jumping. |
 | Lake DuBay | Village props, ice fishing, snowmobile trails and blizzard shelter | Visit an island, fish and reach shelter during a storm with Survival on or off. |
 | Timm's Hill and the Bearskin Trail | Summit climbing, bridge decks and the Nine Mile race | Reach the lookout and run from Tomahawk to Minocqua without losing a US 51 stamp. |
 | Grandfather Falls and nearby wetlands | Turbines, dam puzzles, circling eagles and beaver dams | Change a side channel and verify the water, map, movement and companion path agree before and after reload. |
@@ -122,6 +128,7 @@ Prototype [season changes](../todo.md#four-seasons) in one inlet first. Today, t
 
 ## Checks for each milestone
 
+- **Learning.** Follow the [discovery playtest](todo.md#check-before-each-release). Ask what players figured out from the scene and which parts belong to Timber's story.
 - **Simulation.** Run `npm test`. Add walking, collision, save and failure cases alongside the [existing tests](../tests/). Exercise each new interaction twice to catch duplicate rewards. Keep original target order, supply indices, names and the eight-target save length stable.
 - **Browser.** Extend [browser coverage](../tests/browser.js) for each new interaction. Run `npm run test:browser -- --field` during development and `npm run test:browser` before release. Check keyboard, touch and controller access, including cancel and resume.
 - **Presentation.** Compare the same camera poses, weather, hardware and preset. Check desktop and portrait, WebGL and Canvas, reduced motion and muted audio. Walk away and back to catch missing scenery or accumulating objects. Record any physical phone or controller checks still outstanding.

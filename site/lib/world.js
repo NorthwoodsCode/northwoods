@@ -1,4 +1,7 @@
+import {harness} from './highway-art.js';
 import {roamCamera,roamPose,valley} from './valley.js';
+import {winterScene,tourCamera} from './winter-scenes.js';
+import {companion} from './winter-lights.js';
 import {framedAnimal} from './woodland.js';
 import {winterWolf} from './pelt.js';
 import * as T from '../vendor/three.module.min.js';
@@ -161,6 +164,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   }
   const coat=winterCoat(wolf,lens.sun,software);
   const pelt=winterWolf(wolf,lens.sun,software,false,false,maps.mask);
+  const belt=harness(wolf);
   const disk=document.createElement('canvas');disk.width=disk.height=128;
   const brush=disk.getContext('2d'),fade=brush.createRadialGradient(64,64,2,64,64,64);
   fade.addColorStop(0,'#ffffff');fade.addColorStop(.46,'#ffffffa8');fade.addColorStop(1,'#ffffff00');
@@ -172,6 +176,8 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   });
   const grid=new T.GridHelper(30,40,0x7298ab,0x2c475b);scene.add(grid);
   let screenW,screenH,budget,area,lastTravel=-1;
+  let tour;
+  function leaveTour(){tour?.dispose();tour=null;}
   function resizeBuffer(moving,explore=false){
     const pixels=quality.budget(moving,explore);
     if(pixels===budget)return;
@@ -185,7 +191,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   return {
     resize(w,h){screenW=w;screenH=h;budget=0;},
     dispose(){
-      lens.dispose();landscape.dispose();area?.dispose();
+      leaveTour();lens.dispose();landscape.dispose();area?.dispose();
       scene.traverse(o=>{
         o.skeleton?.dispose();o.geometry?.dispose();
         if(Array.isArray(o.material))for(const material of o.material)material.dispose();
@@ -194,6 +200,32 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       for(const tex of Object.values(maps))tex.dispose();
       renderer.dispose();renderer.forceContextLoss();
     },
+    leaveTour,
+    tour(camera,s,reduce){
+      resizeBuffer(s.pace>.1||s.riding,true);
+      if(tour?.id!==s.id){
+        leaveTour();
+        tour=winterScene(s.hill);tour.id=s.id;
+      }
+      if(s.friend&&!tour.friend){
+        tour.friend=createWolf(false,true);
+        tour.coat=winterWolf(tour.friend,lens.sun,true,true,true,maps.mask);
+        tour.scene.add(tour.friend.root);
+      }
+      wolf.root.visible=true;belt.visible=false;
+      wolf.finish.snow.value=.38;wolf.finish.damage.value=0;
+      wolf.finish.signal.value.set(1000,1000);
+      pelt.show(s.time,reduce?0:.35,0,quality.light,0);
+      tour.update(s,reduce);
+      if(tour.friend)tour.friend.root.visible=s.friend;
+      if(s.friend){
+        roamPose(tour.friend,companion(s),s.time,.61);
+        tour.coat.show(s.time,0,0,false);
+      }
+      tour.scene.add(wolf.root);
+      try{renderer.setRenderTarget(null);renderer.render(tour.scene,camera);}
+      finally{scene.add(wolf.root);}
+    },
     explore(camera,s,reduce,photo){
       // Keep a steady drawing buffer through brief stops and reversals.
       if(s.time<lastTravel)lastTravel=-1;
@@ -201,7 +233,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       const moving=!photo&&s.time-lastTravel<.35;
       resizeBuffer(moving,true);
       area??=valley(scene,s,maps,software,lens,quality,renderer);
-      area.group.visible=true;
+      area.group.visible=true;belt.visible=s.medallion===2;
       route.visible=grid.visible=false;wolf.root.visible=!!s.room||!(photo&&s.lens);
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
@@ -215,6 +247,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       return marker;
     },
     draw(camera,run,inspection,opening,reduce,vision,photo,landing,time,exposed){
+      belt.visible=false;
       if(area?.group.visible){area.group.visible=false;lens.lighting.landscape(null);}
       if(landing)run={...run,time:duration+landing*(1-.46*landing)};
       const portrait=opening!==null||(!inspection&&!run.time);
@@ -319,6 +352,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
   });
   return {
     quality,
+    leaveTour(){view.leaveTour?.();},
     get animating(){return Math.abs(spread-target)>.004;},
     idleInterval:quality.light?Infinity:66,
     dispose(){canvas.removeEventListener('webglcontextlost',lost);view.dispose?.();},
@@ -351,6 +385,13 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
       if(w!==host.clientWidth || h!==host.clientHeight){
         w=host.clientWidth;h=host.clientHeight;view.resize(w,h);
         camera.aspect=w/h;
+      }
+      if(options.tour){
+        const s=options.tour;
+        tourCamera(camera,s);
+        roamPose(wolf,s,s.time);
+        if(s.ride)wolf.root.position.y+=.46;
+        return view.tour(camera,s,reduce);
       }
       if(options.explore){
         const s=options.explore;

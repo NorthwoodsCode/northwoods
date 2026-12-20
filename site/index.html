@@ -18,6 +18,7 @@
   <link rel="preload" href="assets/barlow-condensed.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="explore.css">
+  <link rel="stylesheet" href="winter-lights.css">
   <script type="module" src="main.js"></script>
 </head>
 <body data-scene="wake">
@@ -50,15 +51,26 @@
       <div class="hero-copy">
         <p class="overline"><i></i> Wausau, Wisconsin</p>
         <h1>Northwoods</h1>
+        <a class="primary" id="firstMission" href="#winter-lights/conover"><span>Mission 1</span>Help Conover Fire &amp; Rescue</a>
         <div class="launch">
-        <button class="primary" id="roamNow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 7-2.6 6.6L7 17l3-7z"/></svg>Explore</button>
+        <button class="secondary" id="roamNow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 7-2.6 6.6L7 17l3-7z"/></svg>Explore</button>
         <button id="ignite" class="hold" aria-label="Wake the wolf, or press Enter">
           <span class="dial"><svg viewBox="0 0 64 64"><circle id="charge" pathLength="100" cx="32" cy="32" r="30"/></svg><svg viewBox="0 0 24 24"><path d="M12 3v9M6.4 6A9 9 0 1 0 17.6 6"/></svg></span>
           <span id="wakeLabel">Wake Timber</span>
         </button>
         </div>
+        <button id="startLights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M2.5 6.5l19 11m0-11-19 11M9 4l3 3 3-3m-6 16 3-3 3 3M4 10l4-.4-1.6-4M20 14l-4 .4 1.6 4M4 14l4 .4-1.6 4M20 10l-4-.4 1.6-4"/></svg>Winter Lights <span>Explore two towns →</span></button>
         <p id="wakeStatus" class="mono" role="status"></p>
       </div>
+    </section>
+    <section id="lights" aria-label="Winter Lights" hidden>
+      <div class="wl-bar">
+        <button data-light="choose" aria-label="Winter Lights town chooser"><span>Winter Lights</span><small>Two towns</small></button>
+        <button data-light="journal">Journal</button>
+        <button data-light="trip">My trip</button>
+        <button data-light="exit">Home</button>
+      </div>
+      <div id="lightContent"></div>
     </section>
     <section id="explore" aria-label="Explore the valley" hidden>
       <div id="roamWait" class="mono" role="status">Entering the valley…</div>

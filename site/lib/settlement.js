@@ -3,7 +3,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {street} from './district.js';
 import {blocks,city,ground,distance,archZ} from './region.js';
-import {crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
+import {bridges,crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
 import {winterLight} from './winter-light.js';
 import {shade} from './optics.js';
 import {denStyle} from './journal.js';
@@ -154,7 +154,8 @@ function mainStreet(parent,light,textures){
 
 function riverwalk(parent,light){
   const b=batch(parent,light,{x:0,z:0},0),lamps=[];
-  for(const {x,z} of crossings){
+  for(const bridge of bridges){
+    const {x,z}=bridge;
     const h=deckY;
     b.box(x,h-.23,z,deckHalf*2,.38,deckWidth*2,iron);
     for(let j=-52;j<52;j++)
@@ -177,13 +178,14 @@ function riverwalk(parent,light){
       b.box(x,h+2.16,v,52,.22,.26,iron);b.box(x,h+2.31,v,52,.12,.31,snow);
       b.box(x,h+.79,v,52,.15,.22,iron);
     }
+    if(!crossings.includes(bridge))continue;
     b.rod(x,h+1.25,z+1.9,.21,2.5,iron);
     for(const y of [.29,1.44,2.5])b.rod(x,h+y,z+1.9,.39,.19,copper);
     b.cone(x,h+2.87,z+1.9,.56,.51,iron);
     lamps.push(glow(b.group));
   }
   for(const bank of [-1,1])for(let z=-399;z<-300;z+=6){
-    if(crossings.some(p=>Math.abs(p.z-z)<6))continue;
+    if(bridges.some(p=>Math.abs(p.z-z)<6))continue;
     const x=pathX(z,bank)+3.3*bank,y=ground(x,z);
     if(blocks.some(p=>Math.abs(x-p.x)<p.w+2&&Math.abs(z-p.z)<p.d+2))continue;
     b.rod(x,y+.49,z,.18,1.25,dark);b.rod(x,y+1.08,z,.2,.16,amber);

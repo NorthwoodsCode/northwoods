@@ -71,6 +71,9 @@ export function soundscape(offline=null) {
   });
   return {
     enable,
+    quiet(mute){
+      if(bus&&enabled)bus.gain.setTargetAtTime(mute?0:.34,ctx.currentTime,.02);
+    },
     score(from,run){
       if(!enabled)return;
       const t=run.time,beat=Math.floor(t/.35);

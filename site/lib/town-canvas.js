@@ -1,4 +1,6 @@
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
+import {lanes,roadBridge,mountainBay} from './roads.js';
+import {highwayRails,deckWidth,deckHalf} from './waystations.js';
 import {street,visitors} from './district.js';
 import {townProps,blackout,musky,rink} from './town-sites.js';
 import {city,distance} from './region.js';
@@ -36,6 +38,53 @@ export function townSurface(ctx,s,depth,project){
       for(const side of [-1,1])patch(x,musky.z+side*.86,4,.12,'#768c9e');
     }
   }
+  for(const p of lanes){
+    if(Math.abs(s.x-p.x)>p.w+54||Math.abs(s.z-p.z)>p.d+54)continue;
+    const alongX=p.w>0;
+    const axis=alongX?'x':'z',half=alongX?p.w:p.d;
+    const start=Math.max(-half,s[axis]-p[axis]-56),end=Math.min(half,s[axis]-p[axis]+56);
+    for(let i=start;i<end;i+=7){
+      const n=Math.min(end-i,7)*.5;
+      const x=p.x+(alongX?i+n:0),z=p.z+(alongX?0:i+n);
+      patch(x,z,alongX?n:2.65,alongX?2.65:n,'#8fa4b3');
+      for(const side of [-.92,.92])patch(x+(alongX?0:side),z+(alongX?side:0),alongX?n:.12,alongX?.12:n,'#677d91');
+      patch(x,z,alongX?n*.41:.05,alongX?.05:n*.41,'#e2b461');
+    }
+  }
+  if(Math.abs(s.z-mountainBay.z)<54){
+    const {start,end,z}=mountainBay;
+    for(let x=start+3;x<end;x+=6)if(Math.abs(x-s.x)<60){
+      patch(x,z,3,1.66,'#b3c8d8');
+      for(const side of [-.69,-.43,.43,.69])patch(x,z+side,3,.04,'#90acbd');
+    }
+  }
+  if(distance(s,roadBridge)<92)patch(roadBridge.x,roadBridge.z,deckHalf,deckWidth,'#ada69a');
+  // Place cross braces at the near end of each span in the depth sort.
+  // Use deck-height samples on the rail itself, never the river below it.
+  const beams=[];
+  function beam(a,b,low,high,color,width){
+    const start=Math.min(depth(a),depth(b));
+    if(start>1)beams.push({a,b,low,high,color,width,start});
+  }
+  if(distance(s,roadBridge)<92)for(const rail of highwayRails){
+    for(let j=-6;j<=6;j++){
+      const a={x:rail.x+j*4,z:rail.z},b={x:a.x+4,z:rail.z};
+      beam(a,a,0,2.35,ink,.21);
+      if(j%3===0){
+        beam(a,a,2.3,3.25,ink,.12);
+        beam(a,a,2.96,3.54,amber,.46);
+      }
+      if(j<6){
+        beam(a,b,.09,2.16,timber,.11);beam(a,b,2.16,.09,timber,.11);
+        beam(a,b,2.17,2.17,ink,.21);beam(a,b,2.33,2.33,snow,.11);
+      }
+    }
+  }
+  for(const a of s.solids)if(a.road==='ginseng'&&a.link){
+    const b={x:a.x+5,z:a.z};
+    beam(a,b,2.18,2.18,ink,.25);beam(a,b,2.32,2.32,snow,.052);
+    beam(a,b,.07,.07,'#aec0ce',.13);
+  }
   function clip(points,d,side){
     const out=[];
     let a=points.at(-1);
@@ -57,10 +106,17 @@ export function townSurface(ctx,s,depth,project){
       for(const p of clip(clip(points,near,1),far,-1))ctx.lineTo(...project(p,0));
       ctx.closePath();ctx.fill();ctx.stroke();
     }
+    for(const {a,b,low,high,color,width,start} of beams){
+      if(start<near||start>=far)continue;
+      const p=project(a,low),q=project(b,high);
+      ctx.lineWidth=Math.max(1,width*Math.abs(project(a,low+1)[1]-p[1]));
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();
+    }
+    ctx.lineWidth=1;
   };
 }
 export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
-  if(!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
+  if(!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
   ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
   function box(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x-w/2,-y-h/2,w,h);
@@ -75,7 +131,43 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
     ctx.fillText(title,0,-y*50,w*46);ctx.restore();
   }
   const w=Math.abs(dx)*o.d+Math.abs(dz)*o.w;
-  if(o.bulb!=null){
+  if(o.road==='sign'){
+    box(0,o.h/2,.14,o.h,ink);
+    const warning=o.kind==='warning';
+    sign(o.text,o.h-.51,2*Math.max(o.w,o.d),warning?'#ffc228':o.kind==='fire'?red:o.kind==='trail'?timber:'#075039',warning?ink:snow);
+  }else if(o.road==='blaze'){
+    box(0,.82,.25,1.64,timber);box(0,1.62,.29,.09,snow);
+    box(0,1.27,.39,.39,snow);box(0,1.27,.31,.31,'#168367');
+  }else if(o.road==='marker'){
+    box(0,1,2.78,2,'#50585e');
+    sign('45° N   90° W',1.95,2.82,ink,amber);
+    if(!s.medallion)oval(0,.27,1.67,1.03,snow);
+    else{
+      oval(0,.82,.66,.66,amber);oval(0,.82,.49,.49,ink);
+      box(0,.82,.088,.84,amber);box(0,.82,.84,.088,amber);
+    }
+  }else if(o.road==='dairy'){
+    box(0,2.32,2*w,4.64,red);
+    ctx.fillStyle=red;ctx.beginPath();ctx.moveTo(-w,-4.6);ctx.lineTo(0,-8);
+    ctx.lineTo(w,-4.6);ctx.fill();
+    ctx.strokeStyle=snow;ctx.lineWidth=.29;ctx.stroke();
+    box(0,2,4.1,4,snow);box(0,1.87,3.68,3.74,timber);
+    box(0,5.89,1.66,1.48,ink);
+    for(const side of [-1,1]){
+      box(side*w*.71,2.5,1.12,1.41,amber);
+      ctx.beginPath();ctx.moveTo(-1.79,-1.83+1.7*side);ctx.lineTo(1.79,-1.83-1.7*side);ctx.stroke();
+    }
+  }else if(o.road==='silo'){
+    oval(0,8.79,2.06,1.94,snow);
+    box(0,4.36,3.92,8.72,'#938373');
+    for(let i=0;i<13;i++)box(0,.5+i*.68,4,.086,ink);
+  }else if(o.road==='stand'){
+    for(const side of [-1,1])box(.86*side,1.86,.14,3.8,timber);
+    box(0,4.4,2.15,1.94,'#49512d');box(0,4.68,1.55,.57,ink);box(0,5.4,2.48,.22,snow);
+  }else if(o.road==='ginseng'){
+    box(0,1.19,.16,2.38,timber);
+    box(0,2.41,.23,.09,snow);
+  }else if(o.bulb!=null){
     oval(0,o.h,.11,.15,['#ff5644',amber,'#5de8b6','#71caff'][o.bulb%4]);
   }else if(o.store){
     if(o.side?o.side*dx<0:dz<0){

@@ -1,6 +1,7 @@
 import {distance,den} from './region.js';
 import {stops,closed,trackCall,calling,completedCall,callHint,trade,provisions} from './district.js';
 import {towns} from './lakeland.js';
+import {directory,chooseRoad} from './highway.js';
 import {materials} from './outfit.js';
 import {selectField,gear,upgrade,equipped} from './patrol.js';
 import {canTravel} from './expeditions.js';
@@ -45,9 +46,25 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
           selectField(s,null);s.waypoint=active?null:stop;play();
         },!!s.room||!!s.boss,active);
       }
+      card('WIS 29 routes',s.medallion===2?'✓ 45×90 Club':'Marathon City or Hatley',()=>page(directory));
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
         'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(p===directory){
+      for(const [id,title,tip] of [
+        ['west','West · Marathon City',s.medallion===2?'✓ 45×90 Club':'County roads to the 45×90 marker'],
+        ['east','East · Weston & Hatley','Mountain-Bay Trail · Watch for deer'],
+        ['return','Return to Wausau','Follow WIS 29 to the US 51 sign']
+      ]){
+        const active=s.waypoint?.branch&&(s.waypoint.back?'return':s.waypoint.branch)===id;
+        card((active?'Stop · ':'')+title,tip,()=>{
+          if(active)selectField(s,null);
+          else if(!chooseRoad(s,id))return;
+          play();
+        },!!s.room||!!s.boss||s.stage===2,!!active);
+      }
+      message=s.stage===2?'Lead the white wolf home first.':s.medallion===2?'45×90 medallion fitted to Timber’s harness.':
+        'Follow the compass through each turn. Use Vision to see the trail.';
     }else if(p.store==='motors'){
       for(const [i,[name,tip]] of gear.entries()){
         const installed=equipped(s,i);

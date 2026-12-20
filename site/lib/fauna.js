@@ -257,6 +257,7 @@ export function drawWildlife(parent){
   }
   return (s,reduce)=>{
     for(const batch of groups)batch.count=0;
+    for(const p of s.crossing)if(distance(s,p)<54)draw(p,reduce?0:s.time,reduce);
     for(const p of s.deer){
       if(distance(s,p)>54||shadows.count===6)continue;
       draw(p,reduce?0:s.time,reduce);

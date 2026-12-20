@@ -11,7 +11,9 @@ import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveIns
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel} from './travel.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
-import {cabinsAndRails,lakesideProps} from './waystations.js';
+import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
+import {roadProps} from './roads.js';
+import {loadRoad,saveRoad,roadStep,roadHint,roadPrompt,useRoad} from './highway.js';
 import {townProps,musky} from './town-sites.js';
 import {stops,stopAt,closed,calling,callGoal,callHint,callStep,callPrompt,callAction,loadCall} from './district.js';
 import {trails,forestProps} from './habitats.js';
@@ -58,13 +60,13 @@ export function startExplore(){
     t.broken=false;
   }
   const locks=fixtures(),field=fieldTargets();
-  const fixtures3d=[...cabinsAndRails,...forestProps,...townProps].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
+  const fixtures3d=[...cabinsAndRails,...forestProps,...townProps,...roadProps].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
     message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
-    deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
+    medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks,...field],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
   s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);loadOutfit(s);loadEvents(s);loadCall(s);streamValley(s);winterTime(s,firstLight);return s;
@@ -101,6 +103,7 @@ export function objective(s){
   if(s.waypoint?.patch!=null)return 'Gather '+s.waypoint.name.toLowerCase();
   if(s.waypoint?.camp)return 'Return to your lean-to';
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
+  if(s.waypoint?.branch)return roadHint(s);
   if(s.waypoint?.store)return 'Visit '+s.waypoint.name;
   if(s.waypoint?.key)return s.waypoint.town+' · '+s.waypoint.name;
   if(s.waypoint)return 'Explore '+s.waypoint.name;
@@ -186,6 +189,9 @@ export function action(s,key){
       note(s,fieldAction(s,command),4);
       streamValley(s);winterTime(s,s.minutes);return;
     }
+    const road=useRoad(s);
+    if(road?.store)return road;
+    if(road){note(s,road,4);return;}
     if(s.stage===1&&distance(s,s.companion)<4.8){
       s.stage=2;s.path=null;note(s,'The white wolf is following you');
       s.trail.push({x:s.x,z:s.z,lift:s.lift});
@@ -217,7 +223,7 @@ export function prompt(s){
   const stop=stopAt(s);
   const service=!stop?'':closed(s,stop)?'Check hours':
     stop===musky||stop.store==='warming'?'Warm up':'Visit '+stop.name;
-  return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||label||(sighting(s)?'Observe deer':'');
+  return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||(sighting(s)?'Observe deer':'');
 }
 
 function outsideBox(p,o,margin=0){
@@ -525,10 +531,11 @@ function step(s,input,dt){
   s.heat=Math.max(0,s.heat-dt*.37*(s.outfit.coil?1.5:1));
   callStep(s,dt);
   const trip=tripStep(s),activity=patrolStep(s,dt);
-  const event=activity||trip;
+  const road=roadStep(s);
+  const event=activity||trip||road;
   if(event)note(s,event,3.6);
 
-  if(s.waypoint&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
+  if(s.waypoint&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
     note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -548,7 +555,7 @@ export function progress(s){
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
     outfit:saveOutfit(s),events:saveEvents(s),
-    lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
+    highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
 }
@@ -566,7 +573,7 @@ export function resumeExplore(data){
   // Old saves may occupy new buildings or outdoor fixtures. Move each affected
   // wolf and escort point just clear of the nearest wall before streaming.
   s.trail=data.trail.map(p=>({...p}));
-  const additions=[...lakesideProps,...forestProps,...townProps];
+  const additions=[...lakesideProps,...forestProps,...townProps,...roadProps,...highwayRails];
   for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
   streamValley(s);
   s.waypoint=[...worksites,...places,...towns,...trails,...stops].find(p=>p.name===data.waypoint)??null;
@@ -578,7 +585,7 @@ export function resumeExplore(data){
   if(!s.waypoint&&Number.isInteger(data.herd)&&!s.sightings.has(data.herd)){
     s.waypoint=s.deer.find(p=>p.buck&&p.id===data.herd)??null;
   }
-  loadCall(s,data.lastCall);
+  loadCall(s,data.lastCall);loadRoad(s,data.highway);
   winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
   if(s.book.track)s.waypoint=null;
   return s;

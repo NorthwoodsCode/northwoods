@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {highwayArt,roadPaint} from './highway-art.js';
 import {townArt} from './town-art.js';
 import {rink} from './town-sites.js';
 import {fieldWorks,brush} from './works.js';
@@ -41,10 +42,11 @@ const surface=color=>new T.MeshStandardMaterial({color,roughness:.86});
 
 export function roamPose(rig,p,t,scale=bodyScale){
   const {x,z,heading,lift,pace}=p;
+  const surfaceAt=p.floor??ground;
   const dir=sin(heading),north=-cos(heading);
   // Support the torso on the snow beneath the four paws. A tangent taken
   // through the belly leaves the feet floating at the crest of a drift.
-  const sample=(f,r)=>p.mill!=null?0:ground(x+scale*(dir*f-north*r),z+scale*(north*f+dir*r));
+  const sample=(f,r)=>p.mill!=null?0:surfaceAt(x+scale*(dir*f-north*r),z+scale*(north*f+dir*r));
   const fr=sample(.75,.34),fl=sample(.75,-.34),br=sample(-1,.34),bl=sample(-1,-.34);
   const y=((fr+fl)+(br+bl)*.75)/3.5;
   const pitch=Math.atan((fr+fl-br-bl)/(3.5*scale));
@@ -60,7 +62,7 @@ export function roamPose(rig,p,t,scale=bodyScale){
   const probe=V();
   const floor=(forward,side)=>{
     probe.set(forward,.111,side).multiplyScalar(scale).applyQuaternion(root.quaternion).add(root.position);
-    return clamp((ground(probe.x,probe.z)+.111*scale-.009-probe.y)/scale,-.13,.13);
+    return clamp((surfaceAt(probe.x,probe.z)+.111*scale-.009-probe.y)/scale,-.13,.13);
   };
   rig.pose(t,ease(0,1.64,pace)*(1-.8*air),0,air,null,0,
     {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift||p.mill!=null?null:floor,
@@ -282,6 +284,7 @@ function terrain(maps,low,sun,reflection,focus){
           }
           color=mix(ice,snow,smoothstep(-.48,.82,rim));
         }
+        ${roadPaint}
         // Tire ruts lead around the plow turnaround above the supper club.
         if(q.x>179.&&q.x<273.&&abs(q.y+109.)<13.){
           vec2 road=q-vec2(260.,-109.);
@@ -633,7 +636,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const focus=new T.Vector2();
   const lights=cityAndSlopes(group,maps,lighting.uniforms);
   const works=fieldWorks(group,inside,sun),thicket=brush(group,low);
-  const forest=forestFixtures(group,sun),town=townArt(group,sun);
+  const forest=forestFixtures(group,sun),town=townArt(group,sun),roads=highwayArt(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
@@ -678,14 +681,14 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     renderer.setRenderTarget(null);
     flakes.mesh.visible=falling;land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
-  return {group:root,reflect,dispose(){works.dispose();reflection.dispose();town.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
+  return {group:root,reflect,dispose(){works.dispose();reflection.dispose();town.dispose();roads.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
     const t=reduce?0:s.time;
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
-    village.draw(s,t);north.draw(s,t);town.draw(s,t);forest(s);wildlife(s,reduce);snow(s,reduce);
+    village.draw(s,t);north.draw(s,t);town.draw(s,t);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);
     const camp=s.outfit.camp;
     if(camp&&distance(s,camp)<55)lake.camp.value.set(camp.x,camp.z,cos(camp.yaw),-sin(camp.yaw));
     else lake.camp.value.set(0,0,0,0);

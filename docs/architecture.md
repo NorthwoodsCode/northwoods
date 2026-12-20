@@ -2,7 +2,15 @@
 
 ## The frame loop
 
-`site/main.js` owns five scenes. The first frame uses a responsive image and a transparent canvas. The opening artwork stays visible and chapter navigation stays active while the 3D scene loads for the crossing. Exploring, crossing or inspecting the model loads `lib/world.js` and Three.js on demand. Entering Systems or Pack requests that chapter's WebP. Scene changes clear held input, queued calls and active room connections.
+`site/main.js` owns six scenes. The first frame uses a responsive image and a transparent canvas. The opening artwork stays visible and chapter navigation stays active while the 3D scene loads for the crossing. Exploring, starting a Winter Lights walk, crossing or inspecting the model loads `lib/world.js` and Three.js on demand. Entering Systems or Pack requests that chapter's WebP. Scene changes clear held input, queued calls and active room connections.
+
+## Winter Lights
+
+`#winter-lights` opens the chooser. Appending `/eagle-river` or `/conover` starts that walk. The routing, keyboard, touch and controller actions in `lib/winter-tour.js` run independently of Explore. This keeps the campaign clock, objectives, equipment, unlocks and both trail slots intact. Each stop has its own 24-metre approach. The crest is at local Z = 0 and the sled stops at Z = −23. These distances describe an illustration of the region.
+
+`lib/winter-lights.js` owns the walk, ride and two destination IDs. It validates and saves virtual stamps, ordered trip IDs and the optional `hillHelper` badge under `northwoods.winter-lights.v1`. Older saves start with the badge unearned. A failed write keeps progress in memory. The guided walk lights seven successive lantern pairs. Finishing the walk earns the badge independently of the red sled stamp. Skipping straight to the hill without starting the walk keeps the badge unearned.
+
+`lib/winter-scenes.js` builds one WebGL scene at a time. Timber uses the same joint pose as Explore with a local terrain sampler. The renderer borrows the rig for the draw and returns it even on a shader error. Canvas uses the projected rig over illustrated scenery. `lib/winter-prints.js` draws the illustrated steps, historical comparison, town cards and postcards without network access. Photo mode copies a rendered frame before the GPU buffer clears. No image enters either save.
 
 ## Exploring Wausau
 
@@ -19,6 +27,10 @@
 `lib/relay.js` manages the station, two independent repairs and the paired summit howl. The ice and fuse have separate weapon targets to preserve the original save format. `lib/machinery.js` renders the core, gears, paw plates and generator. `lib/powder.js` recycles world-space debris for strides, skids, landings, ice breaks and tree impacts. Reduced motion suppresses these particles.
 
 `lib/waystations.js` defines the riverwalk, bridge decks, cabins, chairlift and the ordered US 51 stops. The art, collision shapes, local route planner and map share these coordinates. `terrainHeight` models the river beneath each bridge while `ground` provides the walkable deck height. `lib/settlement.js` batches the WebGL scenery by site and updates moving objects such as lift chairs and the mill wheel.
+
+`lib/roads.js` supplies the WIS 29 junction, turns, bridge, Mountain-Bay trail bed and roadside footprints. The road grade, forest clearings, atlas and both renderers share these positions. `bridges` includes the highway deck while `crossings` retains just the original two River Lights targets. Each ginseng post has its own collision box so the wolves can move between posts under the rolled cloth.
+
+`lib/highway.js` advances the compass at turns. Choosing a route near the road picks up the nearest stretch. The optional `highway` save holds the branch, next stop index and return direction when pinned. Its independent `medallion` value is 0 under snow, 1 uncovered and 2 fitted. The US 51 journal, patrol gear bits and eight rescue targets retain their original indices. The six passing deer share the wildlife renderer and remain outside the survey arrays. Their crossing and cooldown are transient.
 
 `lib/town-sites.js` defines the rink, shelters, parked vehicles and utility line. `lib/district.js` derives the shop counters from the seeded downtown façades and supplies the same skater and traveler positions to `lib/town-art.js` and `lib/town-canvas.js`. The generator flag switches the rink surface and footing, lights, crowd and warming house together. The map and the walk-up counters share `lib/town-menu.js`. All trades and upgrades use the existing pack and crafting inventory.
 

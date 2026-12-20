@@ -1,4 +1,5 @@
 import {explorer} from './lib/explorer.js';
+import {winterTour} from './lib/winter-tour.js';
 import {fieldLog} from './lib/field-log.js';
 import {controller,saveFrame} from './lib/controller.js';
 import {levels} from './lib/quality.js';
@@ -39,6 +40,8 @@ const explore=explorer({
   save:()=>saveFrame($('world').querySelector('canvas'),$('air'))
 });
 $('roamNow').onclick=$('roamStart').onclick=()=>go('explore');
+const lights=winterTour({loadWorld,home:()=>go('wake'),reduce});
+$('startLights').onclick=()=>go('lights');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const chapters=[...document.querySelectorAll('[data-go]')];
 const pins=systems.map((sys,i)=>{
@@ -186,6 +189,11 @@ async function go(next,showOpening=false,flight=false) {
   const img=next==='pack'?$('lake'):next==='machine'?$('cutaway'):null;
   if(img&&!img.getAttribute('src'))img.src=img.dataset.src;
   if(scene==='explore')explore.exit();
+  if(scene==='lights'){
+    lights.exit();world?.leaveTour();audio.quiet(false);
+    if(location.hash.startsWith('#winter-lights')&&next!=='lights')
+      history.replaceState(null,'',location.pathname+location.search);
+  }
   if(next==='run'||next==='explore')loadWorld();
   if(!flight&&!reduce)await wait(115);
   $(scene).hidden=true;
@@ -195,6 +203,10 @@ async function go(next,showOpening=false,flight=false) {
   chapters.forEach(b=>{
     if(b.dataset.go===scene)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
   });
+  if(scene==='lights'){
+    audio.quiet(true);air.clear();
+    lights.enter(location.hash.split('/')[1]);
+  }
   if(scene==='explore'){
     air.clear();explore.enter();
     loadWorld().then(()=>{if(scene==='explore')explore.ready(!!world);});
@@ -481,6 +493,7 @@ document.fonts.ready.then(resize);
 
 document.addEventListener('keydown',e=>{
   if(dialog.open||changing||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(scene==='lights'){lights.key(e);return;}
   if(scene==='explore'){explore.key(e);return;}
   if(opening!==null){
     if(e.code==='Escape'){e.preventDefault();finishFilm();}
@@ -545,6 +558,7 @@ document.addEventListener('visibilitychange',()=>{
 
 function gamepad(key){
   if(dialog.open||changing)return;
+  if(scene==='wake'&&key==='start'){go('lights');return;}
   if(scene==='wake'&&key==='jump'){wake();return;}
   if(scene!=='run')return;
   if(opening!==null){if(key==='start')pauseFilm();else if(key==='duck')finishFilm();return;}
@@ -562,13 +576,17 @@ function frame(now){
   if(document.hidden)return;
   const elapsed=now-lastTime;
   const delta=runSeconds(elapsed,speed);lastTime=now;
-  const exploring=scene==='explore'&&!changing&&explore.active();
+  const exploring=!changing&&(scene==='explore'&&explore.active()||scene==='lights'&&lights.active());
   $('fps').classList.toggle('inactive',!(scene==='run'||model||exploring));
   if(world){
     const q=world.quality;
     q.sample(now,exploring||playing||opening!==null&&!filmPaused);
     if(!$('fps').hidden)label('fps',q.label+(q.fps?' · '+q.fps+' FPS':''));
     if(scene==='explore'&&!exploring)label('roamAuto',mode==='Auto'?'Auto · '+q.label:'Auto');
+  }
+  if(scene==='lights'){
+    if(!changing)lights.frame(clamp(elapsed*.001,0,.18),world);
+    return;
   }
   if(scene==='explore'){
     if(!changing){
@@ -633,6 +651,11 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 async function followLink(){
+  if(/^#winter-lights(?:\/(?:eagle-river|conover))?$/.test(location.hash)){
+    if(dialog.open)dialog.close();
+    go('lights');return;
+  }
+  if(!location.hash&&scene==='lights'){go('wake');return;}
   if(location.hash==='#explore'){if(dialog.open)dialog.close();go('explore');return;}
   if(location.hash==='#leap'){
     if(dialog.open)dialog.close();

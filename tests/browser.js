@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
+import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
 import {startExplore,progress} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
@@ -63,6 +64,19 @@ async function fit(page) {
   assert.deepEqual(clipped,[]);
 }
 
+async function controller(alt){
+  await alt.evaluate(()=>{
+    window.pad={mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false})),axes:[0,0,0,0]};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.pad]});
+  });
+  const tapPad=async index=>alt.evaluate(async i=>{
+    const frame=()=>new Promise(r=>requestAnimationFrame(r));
+    window.pad.buttons[i].pressed=true;await frame();await frame();
+    window.pad.buttons[i].pressed=false;await frame();await frame();
+  },index);
+  return tapPad;
+}
+
 async function townControls(page,key){
   const card=name=>page.locator('#district').getByRole('button',{name});
   const phones=async()=>{
@@ -115,6 +129,45 @@ async function townControls(page,key){
   await page.waitForSelector('#roamGoal:has-text("Visit the Rusty Musky")');
   await page.reload();await page.waitForSelector('#roamGoal:has-text("Visit the Rusty Musky")');
   await page.tap('#roamPause');
+  const startAt=async({x,z})=>{
+    const data=progress(startExplore());
+    Object.assign(data,{x,z,stage:3,trail:[{x,z,lift:0}],companion:{x:x+2,z:z+1,heading:0}});
+    data.journal.stamps=4;data.field.kit=1;
+    delete data.highway;
+    await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[key,data]);
+    await page.reload();await page.waitForSelector('#roamInteract:visible');
+  };
+  await startAt(junction);
+  await page.keyboard.press('e');await card(/West · Marathon/).waitFor();
+  await phones();
+  const tapPad=await controller(page);
+  await tapPad(1);await page.waitForSelector('#roamHud:visible');
+  await tapPad(1);await card(/West · Marathon/).waitFor();
+  await tapPad(13);await tapPad(0);
+  await page.waitForSelector('#roamGoal:has-text("East · Weston")');
+  await page.tap('#openMap');await page.tap('#townStops');
+  await card(/WIS 29 routes/).tap();
+  await card(/Stop · East/).tap();
+  await page.keyboard.press('e');await card(/West · Marathon/).tap();
+  await page.waitForSelector('#roamGoal:has-text("West · River bridge")');
+  await page.tap('#roamPause');
+  await startAt(marker);
+  await page.tap('#roamInteract');await page.waitForSelector('#roamInteract:has-text("Fit medallion")');
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Fit medallion")');
+  await page.keyboard.press('e');await page.waitForSelector('#roamInteract:has-text("WIS 29 routes")');
+  await page.tap('#roamInteract');
+  assert.match(await page.textContent('#district p'),/medallion fitted/);
+  await card(/Return to Wausau/).tap();
+  await page.waitForSelector('#roamGoal:has-text("Return · Meridian Road")');
+  await page.reload();await page.waitForSelector('#roamGoal:has-text("Return · Meridian Road")');
+  await page.tap('#roamPause');
+  await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamGoal:has-text("lost wolf")');
+  await page.tap('#roamPause');await page.tap('#roamRestore');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamGoal:has-text("Return · Meridian Road")');
+  await page.tap('#roamPause');
+  const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  assert.deepEqual([saved.highway.medallion,saved.journal.stamps,saved.field.kit],[2,4,1]);
   await page.evaluate(k=>localStorage.removeItem(k),key);
   await page.reload();await page.waitForSelector('#roamHud:visible');
 }
@@ -238,15 +291,7 @@ async function fieldControls(){
   await alt.waitForSelector('#roamFire:visible');
   // Standard gamepad edge handling, including opening the field guide
   // and saving a choice from the D-pad without keyboard or mouse input.
-  await alt.evaluate(()=>{
-    window.pad={mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false})),axes:[0,0,0,0]};
-    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.pad]});
-  });
-  const tapPad=async index=>alt.evaluate(async i=>{
-    const frame=()=>new Promise(r=>requestAnimationFrame(r));
-    window.pad.buttons[i].pressed=true;await frame();await frame();
-    window.pad.buttons[i].pressed=false;await frame();await frame();
-  },index);
+  const tapPad=await controller(alt);
   await tapPad(15);
   await alt.waitForSelector('#guide:visible');
   await tapPad(13);await tapPad(13);await tapPad(0);
@@ -785,11 +830,117 @@ async function allScenes(){
   assert.deepEqual(errors,[]);
   console.log('Static hosting fallback passed. No page or HTTP errors.');
 }
+async function winterLights(){
+  const key='northwoods.valley.v1',tour='northwoods.winter-lights.v1';
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  const campaign=progress(startExplore());
+  campaign.field.track='line';campaign.field.chapter=9;
+  const original=[JSON.stringify(campaign),JSON.stringify({x:0,z:22,stage:0})];
+  await context.addInitScript(({key,original})=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+    if(!localStorage.getItem(key)){
+      localStorage.setItem(key,original[0]);localStorage.setItem(key+'.previous',original[1]);
+    }
+  },{key,original});
+  const page=await visit({},pagesURL+'#winter-lights/conover',true,context);
+  const action=id=>page.locator('[data-light="'+id+'"]').first();
+  const tap=id=>action(id).tap();
+  const stored=k=>page.evaluate(k=>localStorage.getItem(k),k);
+  await page.waitForSelector('[data-page=walk]');
+  assert.equal(await page.getAttribute('#world','data-renderer'),'software');
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>parseInt(document.querySelector('#lightContent output')?.textContent)<24);
+  await page.keyboard.up('w');
+  await tap('walk');
+  assert.match(await page.textContent('#lightContent'),/Thanks, Timber/);
+  assert.equal(JSON.parse(await stored(tour)).hillHelper,true);
+  await tap('ride');await tap('rails');
+  await tap('summer');assert.equal(await page.inputValue('.wl-slider input'),'100');
+  await tap('track');assert.equal(await page.inputValue('.wl-slider input'),'0');
+  await tap('note');await tap('save');await tap('post');
+  const [download]=await Promise.all([page.waitForEvent('download'),tap('download')]);
+  assert.equal(download.suggestedFilename(),'Northwoods-conover.png');
+  await tap('choose');
+  assert.equal(await page.locator('.wl-cards button').first().getAttribute('data-light'),'conover');
+  await tap('friend');await tap('eagle-river');
+  await tap('hint');await tap('skip');await tap('cut');await tap('next');await tap('previous');
+  await tap('next');await tap('next');await tap('finish');await tap('camera');await tap('snap');
+  await tap('post');await tap('note-eagle-river');await tap('save');await tap('trip');
+  await tap('first-eagle-river');
+  assert.deepEqual(JSON.parse(await stored(tour)).trip,['eagle-river','conover']);
+  await page.reload();await page.waitForSelector('[data-page=walk]');
+  await tap('skip');await tap('cut');await tap('finish');await tap('restart');
+  await page.waitForSelector('[data-page=walk]');
+  assert.equal(await page.innerText('#lightContent output'),'24 m');
+  const pad=await controller(page);await pad(9);
+  assert.equal(await page.locator('.wl-stamps .earned').count(),2);
+  assert.match(await page.textContent('.wl-crew'),/Hill Helper/);
+  await tap('trip');await tap('remove-conover');
+  await tap('exit');await at(page,'wake');
+  assert.deepEqual(JSON.parse(await stored(tour)),{stamps:['conover','eagle-river'],trip:['eagle-river'],hillHelper:true});
+  assert.deepEqual([await stored(key),await stored(key+'.previous')],original);
+  // Leave before the renderer resolves. A late first frame must not take
+  // over the home screen, write the campaign or close a subsequent outing.
+  let resume;
+  const stalled=new Promise(resolve=>{resume=resolve;});
+  await page.route('**/lib/world.js',async route=>{await stalled;await route.fallback();},{times:1});
+  await page.reload();await page.tap('#startLights');
+  const pending=page.waitForRequest('**/lib/world.js');
+  await tap('eagle-river');await pending;
+  await page.waitForSelector('[data-page=loading]');
+  await tap('exit');await at(page,'wake');
+  resume();await page.waitForSelector('#world[data-renderer=software]',{state:'attached'});
+  await at(page,'wake');
+  assert.deepEqual([await stored(key),await stored(key+'.previous')],original);
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked storage');}}));
+  await page.reload();
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await page.setViewportSize({width,height});
+    await fit(page);
+    assert.ok(await page.evaluate(()=>{
+      const r=document.querySelector('#firstMission').getBoundingClientRect();
+      return r.left>=0&&r.right<=innerWidth&&r.top>=document.querySelector('header').getBoundingClientRect().bottom;
+    }));
+  }
+  await page.tap('#firstMission');
+  await tap('walk');await tap('stay');await tap('note');await tap('save');
+  assert.match(await page.innerText('#lightContent'),/Storage unavailable/);
+  await tap('trip');assert.match(await page.textContent('#lightContent'),/Conover Town Park/);
+  await context.close();assert.deepEqual(errors,[]);
+  console.log('Winter Lights, postcards, trip order, storage fallback and campaign isolation passed');
+}
+async function winterLightsGraphics(){
+  const page=await visit({viewport:{width:820,height:560}},pagesURL+'#winter-lights/eagle-river',true);
+  const click=action=>page.locator('[data-light="'+action+'"]').first().click();
+  await page.waitForSelector('[data-page=walk]');
+  assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
+  await click('choose');await click('friend');await click('return');
+  await click('skip');await click('cut');await click('finish');
+  await click('camera');await click('snap');
+  await page.waitForSelector('[data-page=post]');
+  await click('choose');await click('conover');await click('walk');
+  await page.waitForSelector('[data-light=ride]',{timeout:90000});
+  assert.match(await page.textContent('#lightContent'),/Hill Helper/);
+  await click('ride');
+  await page.waitForSelector('[data-light=rails]',{timeout:60000});
+  await click('rails');await click('note');await click('exit');await at(page,'wake');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('northwoods.valley.v1')),null);
+  assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
+}
 try {
-  if(!process.argv.includes('--field'))await loadingRecovery();
+  if(!process.argv.includes('--field')&&!process.argv.includes('--lights'))await loadingRecovery();
   if(!process.argv.includes('--loading')){
-    await fieldControls();
-    if(!process.argv.includes('--field'))await allScenes();
+    await winterLights();
+    if(!process.argv.includes('--field'))await winterLightsGraphics();
+    if(!process.argv.includes('--lights')){
+      await fieldControls();
+      if(!process.argv.includes('--field'))await allScenes();
+    }
   }
 }finally {
   await browser.close();

@@ -1,3 +1,4 @@
+import {roadBridge,junction} from './roads.js';
 import {yards,openSites,weir,timberStacks} from './frontier.js';
 import {northernWildlife,northernProps,shanty} from './lakeland.js';
 // Geometry shared by path planning, art, the journal and photo mode.
@@ -6,11 +7,14 @@ export const crossings=[
   {x:67,z:-319.5,name:'Market bridge'},
   {x:40,z:-361.5,name:'Mill bridge'}
 ];
+export const bridges=[...crossings,roadBridge];
 export const deckWidth=3.1,deckHalf=26,deckY=3.8;
+const rails=p=>[-1,1].map(side=>({x:p.x,z:p.z+side*deckWidth,w:deckHalf,d:.13,h:4.8,rail:true}));
+export const highwayRails=rails(roadBridge);
 export const riverX=z=>49+21*Math.sin(z*.036);
 export const pathX=(z,bank)=>riverX(z)+bank*24;
-export const onDeck=(x,z)=>z< -315&&z> -366&&crossings.some(p=>
-  Math.abs(x-p.x)<=deckHalf&&Math.abs(z-p.z)<=deckWidth);
+export const onDeck=(x,z)=>z< -315&&z> -400&&bridges.some(p=>
+  Math.abs(x-p.x)<=deckHalf&&z>=p.z-deckWidth&&z<=p.z+deckWidth);
 export function pathDistance(x,z){
   if(z< -405||z> -299)return Infinity;
   return Math.min(Math.abs(x-pathX(z,-1)),Math.abs(x-pathX(z,1)));
@@ -41,7 +45,7 @@ export const foxTrail=[foxStart,{x:-25,z:39},{x:-36,z:44},cache];
 // A compressed interpretive trail. These are posts for the communities
 // along the route, not a street map of each town.
 export const northRoute=[
-  {x:144,z:-395,name:'Wausau · WIS 29'},
+  junction,
   {x:104,z:-420,name:'Merrill'},
   {x:83,z:-445,name:'Tomahawk'},
   {x:9,z:-468,name:'Minocqua'}
@@ -83,6 +87,6 @@ export const cabinsAndRails=[
     {x:144+side*6.8,z:side<0?-321.1:-337.5,w:1.16,d:.32,h:1.13,bench:true},
     ...[-336,-324].map(z=>({x:144+side*9,z,r:.62,h:2.97,planter:true}))
   ]),
-  ...crossings.flatMap(p=>[-1,1].map(side=>({x:p.x,z:p.z+side*deckWidth,w:deckHalf,d:.13,h:4.8,rail:true}))),
+  ...crossings.flatMap(rails),...highwayRails,
   ...liftLine.map(p=>({...p,r:.53,h:9,tower:true}))
 ];

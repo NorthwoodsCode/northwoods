@@ -6,7 +6,8 @@ import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
 import {destination} from './roam.js';
-import {northRoute,crossings,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
+import {highways,marker,mountainBay} from './roads.js';
+import {northRoute,bridges,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
 import {towns,northEdge,tracks,gates,cracks} from './lakeland.js';
 import {finished} from './expeditions.js';
 
@@ -44,11 +45,14 @@ export function mapLayer(){
   }
   line(liftLine,'#f3dab8',3);
   line([musky,...poles,stranded],'#ad9266',2.6);
+  line(highways.west,'#f4ab68',6);
+  line([highways.east[0],highways.east.at(-1)],'#f4ab68',6);
+  line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),mint,3);
   line(northRoute,'#c0affc',5);
   for(const path of tracks)line(path.map(([x,z])=>({x,z})),'#d5a56f',3);
   line(gates,'#8ce6e1',3);
   c.fillStyle=chalk;
-  for(const p of crossings)c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
+  for(const p of bridges)c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
   c.fillStyle='#d7ac79';
   for(const p of cabins)c.fillRect(p.x-5,p.z-5,10,10);
   for(const p of [...lakeHuts,...barns])c.fillRect(p.x-p.w,p.z-p.d,p.w*2,p.d*2);
@@ -75,6 +79,10 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.fillStyle=chalk;ctx.shadowColor='#02141d';ctx.shadowBlur=6;
     if(!north){
       for(const p of [mountain,lake,city])ctx.fillText(p.name,x(p),z(p)+(p===city?80:-28));
+      ctx.fillStyle='#ffd6a2';
+      ctx.fillText('45×90',x(marker)+58,z(marker)+22);
+      ctx.fillText('WIS 29',-68,-363);
+      ctx.fillText('Hatley',380,-354);
       ctx.fillStyle='#d1c4ff';ctx.fillText('US 51 ↑',192,-443);
     }else{
       ctx.font='bold 32px Manrope, sans-serif';
@@ -114,6 +122,8 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.beginPath();ctx.moveTo(x(p),z(p)-r);ctx.lineTo(x(p)+r,z(p));
     ctx.lineTo(x(p),z(p)+r);ctx.lineTo(x(p)-r,z(p));ctx.fill();
   }
+  for(const path of Object.values(highways))for(const p of path)
+    mark(p,full?5:4,p===marker&&s.medallion===2?mint:'#ffc175');
   for(const [i,p] of northRoute.entries())mark(p,full?7:5,i<s.book.stamps?mint:'#c0affc');
   for(const p of towns)mark(p,full?11:6,finished(s,p.id)?mint:gold);
   for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);

@@ -10,6 +10,23 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, explore a sn
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
+## Winter Lights · Eagle River and Conover
+
+Choose **Mission 1 · Help Conover Fire & Rescue** on the title screen. At the fire engine, select **Light the trail** once or press E, Enter or controller A. Timber lights seven pairs of lanterns for families heading to the hill. He walks automatically. Choose **Finish now** to jump to the thank-you, or use reduced motion for an instant result. Your **Hill Helper** badge appears in the Journal before you choose whether to sled.
+
+Choose **Winter Lights** on the title screen or press Start on a controller to see both towns. You can bring the white wolf, take the other walk first or skip straight to the hill. The outing is silent and leaves your valley save and backup alone.
+
+| Local shortcut | Discovery |
+| --- | --- |
+| [Light the Way](http://127.0.0.1:4327/#winter-lights/conover) | Help the fire crew, ride down or stay at the crest, then slide between railroad tracks and the summer trail. |
+| [Light the Castle](http://127.0.0.1:4327/#winter-lights/eagle-river) | Follow a cloudy seam in a block of Silver Lake ice. Set it in the arch or watch the illustrated construction sequence. |
+
+To walk manually, hold W or ↑, push the left stick or drag up on the scene. Move sideways with A and D. Use E for the main action, J for the journal, F for a photo after the reveal and Esc to go back. On a controller, use the D-pad to choose an action, A to confirm, B to return and Start for the journal.
+
+Both paths earn the same virtual stamp. **Journal** holds your Field Notes, official visitor links and printable postcards. **My trip** lists the places you saved. Photos stay in memory until you switch towns or leave the outing. Download a postcard to keep it. Without browser storage, stamps and trip choices last until you close or reload the page.
+
+See the [pilot checklist and printable visitor cards](docs/tourism/eagle-river-conover.md) for the local sources and review steps.
+
 ## Explore Wausau, Wisconsin
 
 Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber can roam across 1.5 square kilometres of fictional terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
@@ -129,7 +146,16 @@ Open **Map → Journal → US 51 north**. Follow the bearing through downtown to
 
 Look for the [mill wheel at Merrill](art/stills/merrill.jpg), a [red canoe at Tomahawk](art/stills/tomahawk.jpg) and the star above the [Minocqua lookout](art/stills/minocqua.jpg). The fourth stamp earns the **Northbound** badge and unlocks North Star lights at the den. Open the Journal and tap **Den** to change the lights and banners.
 
-The purple line on the map is a short interpretive trail within the valley. Each stop represents a community with a fictional landmark. WIS 29 points west toward Marathon City and east toward Weston and Hatley on the junction sign. These branches are signposted only. The route draws on WisDOT’s [Marathon County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/marathon.pdf), [Lincoln County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/lincoln.pdf) and [Oneida County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/oneida.pdf) maps.
+The purple line on the map is a short interpretive trail within the valley. Each stop represents a community with a fictional landmark. The route draws on WisDOT’s [Marathon County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/marathon.pdf), [Lincoln County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/lincoln.pdf) and [Oneida County](https://wisconsindot.gov/Documents/travel/road/hwy-maps/oneida.pdf) maps.
+
+### Follow WIS 29
+
+Open **Map → Town stops → WIS 29 routes** or walk up to the Wausau sign. If **Stamp journal** appears there first, stamp once and interact again. Pick a direction, then follow the compass as it changes at each turn. **Vision** lights the way. The orange lines on the Wausau map show the roads.
+
+- **West to the 45×90 Club.** Cross the river, pass Marathon City and look for red barns, silos and rows of rolled shade cloth in the [ginseng fields](art/stills/ginseng.jpg). Take County M north, County U east and Meridian Road north. At the marker, choose **Uncover brass**, then **Fit medallion**. The [medallion](art/stills/45x90.jpg) stays on Timber’s harness and works with every patrol upgrade. The turns follow [Visit Wausau’s route](https://www.visitwausau.com/45x90-club/) in a much smaller valley. The buried mechanism is fictional.
+- **East to Hatley.** Pass Weston and slow down at **Watch for Deer**. Look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
+
+Choose **Return to Wausau** at either destination or in the route menu. Selecting an active route again stops guidance. You can switch back to US 51 in the Journal with all your stamps intact.
 
 ### Five northern expeditions
 
@@ -313,7 +339,7 @@ npm run test:browser
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
-Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, town counters, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 
