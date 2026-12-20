@@ -51,6 +51,10 @@ export function winterTour({loadWorld,home,reduce}){
       const ctx=c.getContext('2d'),hill=stops[i]==='conover';
       printView(ctx,hill);
       if(hill)fireCrew(ctx,65,427,.76);
+      // Keep the illustration if a preview is blocked or still loading.
+      const preview=new Image();
+      preview.onload=()=>ctx.drawImage(preview,0,0,c.width,c.height);
+      preview.src=new URL('../assets/winter-'+stops[i]+'.webp',import.meta.url);
     });
   }
   function begin(id){

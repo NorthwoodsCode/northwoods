@@ -21,6 +21,8 @@ Choose **Winter Lights** on the title screen or press Start on a controller to s
 | [Light the Way](http://127.0.0.1:4327/#winter-lights/conover) | Help the fire crew, ride down or stay at the crest, then slide between railroad tracks and the summer trail. |
 | [Light the Castle](http://127.0.0.1:4327/#winter-lights/eagle-river) | Follow a cloudy seam in a block of Silver Lake ice. Set it in the arch or watch the illustrated construction sequence. |
 
+Winter Lights uses real-time 3D for both towns. If WebGL is unavailable, Canvas projects the trees, lanterns, crew and Timber over an illustrated landscape. To refresh the two town previews and the Canvas crew after changing the models, run `node scripts/render-winter.js` with Chromium installed. The renders go in `site/assets/winter-*.webp`.
+
 To walk manually, hold W or ↑, push the left stick or drag up on the scene. Move sideways with A and D. Use E for the main action, J for the journal, F for a photo after the reveal and Esc to go back. On a controller, use the D-pad to choose an action, A to confirm, B to return and Start for the journal.
 
 Both paths earn the same virtual stamp. **Journal** holds your Field Notes, official visitor links and printable postcards. **My trip** lists the places you saved. Photos stay in memory until you switch towns or leave the outing. Download a postcard to keep it. Without browser storage, stamps and trip choices last until you close or reload the page.

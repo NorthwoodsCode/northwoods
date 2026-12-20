@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {outing,advanceWalk,arrive,downhill,stops,walkLength,runout,readBook,passport,lightTrail,lanternRows} from '../site/lib/winter-lights.js';
+import {winterGrove,torchX} from '../site/lib/winter-landscape.js';
+import {roundedBlock} from '../site/lib/winter-rescue.js';
 import {tourCamera} from '../site/lib/winter-scenes.js';
 import {PerspectiveCamera,Vector3} from '../site/vendor/three.module.min.js';
 
@@ -73,3 +75,40 @@ test('Corrupted, duplicate and unknown stamps cannot create visits or affect tri
   update('remove','conover');assert.deepEqual(book.trip,['eagle-river']);
   assert.deepEqual(book.stamps,stops);
 })
+
+test('The opening fits the engine, volunteer and wolf in portrait and landscape',()=>{
+  for(const aspect of [360/900,390/844,1,4/3,16/9]){
+    const s=outing('conover'),camera=new PerspectiveCamera();
+    camera.aspect=aspect;tourCamera(camera,s);
+    for(const [x,y,z] of [[-6.36,.56,22.5],[-6.36,-2.5,22.5],[-1.48,-.58,22.7],[.78,-2.7,24.8]]){
+      const v=new Vector3(x,y,z).project(camera);
+      assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z<1);
+    }
+    s.z=17;tourCamera(camera,s);
+    assert.equal(camera.position.x,0);
+  }
+});
+
+test('Both towns leave the walking lane and the volunteer clear of trees and lamps',()=>{
+  for(const hill of [true,false]){
+    for(const {x,h,z} of winterGrove(hill)){
+      if(z>=(hill?-runout:0)&&z<=walkLength)assert.ok(Math.abs(x)-h*.34>1.65);
+    }
+    for(let i=0;i<lanternRows;i++)for(const side of [-1,1]){
+      const z=walkLength*(1-i/(lanternRows-1));
+      assert.ok(Math.abs(torchX(hill,side,z))>2.8);
+    }
+  }
+  assert.ok(torchX(true,-1,walkLength)<-6.3);
+});
+
+test('Bevels stay inside the unit box and have outward unit normals',()=>{
+  const geo=roundedBlock(),{position,normal}=geo.attributes;
+  for(let i=0;i<position.count;i++){
+    const p=new Vector3().fromBufferAttribute(position,i);
+    const n=new Vector3().fromBufferAttribute(normal,i);
+    assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=.5);
+    assert.ok(Math.abs(n.length()-1)<.00001&&n.dot(p)>0);
+  }
+  geo.dispose();
+});

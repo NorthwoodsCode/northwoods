@@ -6,7 +6,7 @@ import {winterLight} from './winter-light.js';
 // Each sprig sits on its own bent pair of triangles along a radial bough.
 const shoots=[[.304,.215,.644,.61],[.638,.167,.963,.55],[.635,.627,.949,.969],[.18,.678,.446,.96]];
 
-function crown(type){
+export function crown(type){
   const random=seedStream(91+type*661);
   const vertices=[],coords=[],data=[],faces=[];
   function point(x,y,z,uv,kind,light,weight){

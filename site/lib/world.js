@@ -205,7 +205,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       resizeBuffer(s.pace>.1||s.riding,true);
       if(tour?.id!==s.id){
         leaveTour();
-        tour=winterScene(s.hill);tour.id=s.id;
+        tour=winterScene(s.hill,maps,quality.light);tour.id=s.id;
       }
       if(s.friend&&!tour.friend){
         tour.friend=createWolf(false,true);

@@ -17,8 +17,9 @@ import {clues,pawTrail,gates,cracks,shanties,trailDistance} from './lakeland.js'
 import {denStyle,scentDuration} from './journal.js';
 import {mast,posts,runDistance,city} from './region.js';
 import {roamPose} from './valley.js';
-import {printView,fireCrew} from './winter-prints.js';
-import {companion} from './winter-lights.js';
+import {printView,fireCrew,sled} from './winter-prints.js';
+import {companion,lanternRows,walkLength} from './winter-lights.js';
+import {winterGrove,torchX} from './winter-landscape.js';
 import {orbit} from './head.js';
 import {drawFire} from './weapons.js';
 
@@ -566,49 +567,99 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
     return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
   }
+  let crew,grove,town;
+  function winterScenery(camera,s){
+    if(town!==s.id){
+      town=s.id;
+      grove=winterGrove(s.hill).filter(tree=>Math.abs(tree.x)<21&&tree.z>-20);
+      for(const side of [-1,1])for(let i=0;i<lanternRows;i++){
+        const z=walkLength*(1-i/(lanternRows-1));
+        grove.push({i,z,x:torchX(s.hill,side,z)});
+      }
+      if(s.hill){
+        if(!crew){
+          crew=new Image();
+          crew.src=new URL('../assets/winter-crew.webp',import.meta.url);
+        }
+        grove.push({x:-4.08,z:22.52,engine:true});
+      }
+      grove.sort((a,b)=>a.z-b.z);
+    }
+    function glow(x,y,width,height,col){
+      ctx.save();ctx.translate(x,y);ctx.scale(width,height);
+      const g=ctx.createRadialGradient(0,0,0,0,0,1);
+      g.addColorStop(0,col);g.addColorStop(1,'transparent');
+      ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    }
+    for(const obj of grove){
+      const {x,z}=obj,base=s.floor(x,z);
+      if(z>=camera.position.z-1.25||z<s.z-34)continue;
+      const [u,v]=point(x,base,z),scale=v-point(x,base+1,z)[1];
+      if(scale<=0||u< -4*scale||u>w+4*scale)continue;
+      if(obj.h){
+        const size=scale*obj.h;
+        glow(u,v,size*.32,size*.077,'#10213fcf');
+        ctx.drawImage(maps.fir.image,u-size*.295,v-size,size*.59,size);
+      }else if(obj.engine){
+        glow(u,v,scale*2.81,scale*.65,'#141a32ee');
+        if(crew.naturalWidth)ctx.drawImage(crew,u-2.9*scale,v-3.87*scale,5.8*scale,4*scale);
+        else fireCrew(ctx,u-scale*2.45,v,scale*.018);
+        for(const dx of [-1.36,.65])glow(u+dx*scale,v+.17*scale,scale,scale*.45,'#ffc27b88');
+      }else{
+        const active=obj.i<s.rows;
+        glow(u,v,scale*1.67,scale*.55,active?'#ffab54cc':'#2e477c99');
+        ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
+        ctx.fillStyle='#2c2331';ctx.fillRect(-.077,-1.15,.154,1.15);
+        ctx.fillRect(-.207,-1.55,.414,.481);
+        ctx.beginPath();ctx.moveTo(-.323,-1.51);ctx.lineTo(.323,-1.51);ctx.lineTo(0,-1.8);ctx.fill();
+        ctx.fillStyle=active?'#ffe9bd':'#667e9a';ctx.fillRect(-.16,-1.473,.32,.329);
+        ctx.fillStyle='#2c2331';ctx.fillRect(-.017,-1.51,.034,.41);
+        if(active)glow(0,-1.32,1.05,1.05,'#ffbd5488');
+        if(!s.hill&&x>0){
+          ctx.fillStyle='#65b2e6';ctx.fillRect(-1.19,-.42,.794,.47);
+          ctx.fillStyle='#b7f5ff';ctx.fillRect(-1.19,-.42,.794,.106);
+        }
+        ctx.restore();
+      }
+    }
+    if(s.hill&&s.z<8&&!s.ride){
+      const [x,y]=point(1.64,0,0);sled(ctx,x,y,(y-point(1.64,1,0)[1])*.0083);
+    }
+  }
   return {
     tour(camera,s){
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      const wide=Math.max(w*1.1,h*1.08);
-      ctx.save();ctx.translate((w-wide)/2-s.angle*wide*.08,-.07*h);ctx.scale(wide/1000,h/560);
-      printView(ctx,s.hill,s.light>.1,Math.min(1.5,1-s.z*.021),s.rows);
-      ctx.fillStyle='#426196';ctx.fillRect(0,559,1000,42);
+      const wide=Math.max(w*1.1,h*.84),height=Math.min(h,wide*.65);
+      const top=h*.424-height*312/560;
+      ctx.fillStyle='#07182f';ctx.fillRect(0,0,w,h);
+      ctx.save();ctx.translate((w-wide)/2-s.angle*wide*.08,top);ctx.scale(wide/1000,height/560);
+      printView(ctx,s.hill,s.light>.1,Math.min(1.5,1-s.z*.021),s.rows,maps);
+      const edge=ctx.createLinearGradient(0,480,0,560);
+      edge.addColorStop(0,'#42619600');edge.addColorStop(1,'#426196');
+      ctx.fillStyle=edge;ctx.fillRect(0,480,1000,800);
       ctx.restore();
-      if(s.hill&&s.z>16){
-        const scale=Math.min(w*.0015,h*.00127);
-        fireCrew(ctx,w*.015-(24-s.z)*scale*46,h*.63,scale);
-      }
+
       if(s.hill&&s.z>0){
         for(const side of [-1,1]){
           ctx.beginPath();
-          for(let z=s.z-6;z<=s.z+2;z+=.25){
+          for(let z=Math.max(s.z-11,0);z<=camera.position.z-1.25;z+=.25){
             const x=side*.42+.56*Math.sin(z*.47);
             ctx.lineTo(...point(x,s.floor(x,z),z));
           }
           ctx.lineWidth=2;ctx.strokeStyle='#344676aa';ctx.stroke();
         }
       }
-      for(let i=8;i>=-2;i--){
-        const z=Math.floor(s.z)-i;
-        if(z<0||z>25)continue;
-        for(const side of [-1,1]){
-          const [x,y]=point(side*2.8,s.floor(0,z)+.14,z);
-          ctx.fillStyle=i%3||s.hill?'#9cadd0':'#ffe4a7';
-          ctx.beginPath();ctx.arc(x,y,Math.max(1,h/(i+5)*.028),0,Math.PI*2);ctx.fill();
-          if(!s.hill&&side>0&&i%3===0){
-            const k=h/(i+6)*.38;
-            ctx.fillStyle='#60b5ed';ctx.fillRect(x-k,y,k*.81,k*.45);
-            ctx.fillStyle='#b4edff';ctx.fillRect(x-k,y,k*.81,k*.11);
-          }
-        }
-      }
+      winterScenery(camera,s);
       if(s.friend){
         roamPose(wolf,companion(s),s.time,.61);
         drawWolf(s.time,0,false,true);roamPose(wolf,s,s.time);
         if(s.ride)root.position.y+=.46;
       }
       const [x,y]=point(s.x,s.floor(s.x,s.z),s.z);
-      ctx.fillStyle='#182b5577';ctx.beginPath();ctx.ellipse(x,y,h*.083,h*.042,0,0,Math.PI*2);ctx.fill();
+      ctx.save();ctx.translate(x,y);ctx.scale(h*.103,h*.043);
+      const shade=ctx.createRadialGradient(0,0,.1,0,0,1);
+      shade.addColorStop(0,'#182b5599');shade.addColorStop(1,'transparent');
+      ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
       if(s.ride){ctx.fillStyle='#e64332';ctx.fillRect(x-h*.08,y-h*.055,h*.16,h*.054);}
       drawWolf(s.time,0);
     },
