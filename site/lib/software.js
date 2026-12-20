@@ -1,3 +1,5 @@
+import {patches,available} from './outfit.js';
+import {activeEvent,valveOpen} from './events.js';
 import {opponent,hazard} from './combat.js';
 import {worksites,powered,gauges} from './steam.js';
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
@@ -163,6 +165,13 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    for(const p of patches)if(distance(s,p)<43&&available(s,p))pads.push({...p,h:1.15});
+    if(s.outfit.camp)pads.push({...s.outfit.camp,h:2.1});
+    if(s.events.signal)pads.push({...s.events.signal,action:'signal',h:1.9});
+    if(activeEvent(s)){
+      const p=s.waypoint;
+      pads.push(p.action==='hare'?{...p,species:'Hare',heading:1.28}:{...p,h:p.action==='howl'?3:p.h});
+    }
     const patrol=s.boss??s.mission;
     for(const p of worksites)if(distance(s,p)<55)pads.push({...p,h:3.1,work:p});
     for(const p of s.boss?.stacks??[])if(!p.broken)pads.push({...p,stack:true,h:2.5});
@@ -181,7 +190,42 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
-      if(o.stack){
+      if(o.patch!=null||o.camp||o.action&&!o.species){
+        ctx.save();ctx.translate(u,v);ctx.scale(size,size);
+        const circle=(x,y,r,c)=>{
+          ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+        };
+        if(o.camp){
+          ctx.fillStyle='#a64228';ctx.beginPath();ctx.moveTo(-.75,0);ctx.lineTo(0,-1);
+          ctx.lineTo(.75,0);ctx.fill();
+          ctx.fillStyle='#38231a';ctx.beginPath();ctx.moveTo(-.39,0);ctx.lineTo(0,-.84);
+          ctx.lineTo(.39,0);ctx.fill();
+          circle(0,-.62,.054,'#ffae3e');circle(.74,-.12,.142,'#f67b2d');circle(.74,-.09,.09,'#ffdb63');
+        }else if(o.material===0){
+          for(let j=0;j<3;j++)for(let k=0;k<3-j;k++){
+            const x=(k-1+j*.5)*.34,y=-.17-.29*j;
+            circle(x,y,.18,'#4c281a');circle(x,y,.129,'#ebb575');
+          }
+        }else if(o.material===1){
+          for(let i=0;i<8;i++){
+            const x=.38*Math.sin(i*2.4),y=-.28-i*.09;
+            ctx.fillStyle='#462921';ctx.fillRect(x-.014,y,.034,-y);
+            circle(x,y,.145,'#325548');circle(x-.06,y,.055,'#eb361b');circle(x+.05,y-.02,.06,'#e62114');
+          }
+        }else{
+          const mast=o.action==='howl'||o.action==='signal',width=mast?.095:o.action==='laser'?.23:.68;
+          ctx.fillStyle='#264445';ctx.fillRect(-width/2,-.9,width,.9);
+          ctx.fillStyle='#dfa457';
+          for(const y of [-.81,-.16])ctx.fillRect(-width*.59,y,width*1.18,.07);
+          const c=o.action==='vent'?valveOpen(s)?'#57ffa7':'#f73821':
+            ['laser','howl','thaw'].includes(o.action)?'#7ffaff':'#ffac42';
+          circle(0,-.88,mast?.094:.19,c);
+          if(o.material===2)for(let i=0;i<7;i++){
+            ctx.fillStyle='#c56738';ctx.fillRect(-.3+i*.09,-.69,.07,.48);
+          }
+        }
+        ctx.restore();
+      }else if(o.stack){
         ctx.fillStyle='#337679';ctx.fillRect(u-size*.21,top,size*.42,size);
         ctx.fillStyle='#d9ae67';
         for(let i=0;i<5;i++)ctx.fillRect(u-size*.23,top+i*size*.2,size*.46,size*.06);

@@ -1,3 +1,5 @@
+import {materials,closest,rank,ranks,thresholds,blueprints,canMake,make,costText,consume,pitch} from './outfit.js';
+import {events,beginEvent,liveEvent,tracking,eventClock,eventHint,conditionsEvent,limitFor,abandon,followEvent} from './events.js';
 import {worksites,powered} from './steam.js';
 import {canTravel} from './expeditions.js';
 import {travelToTown} from './roam.js';
@@ -10,8 +12,8 @@ const el=(tag,text)=>{
 };
 const help=['Walk at Timber’s side.','Hold this position until recalled.','Lead toward the current waypoint.',
   'Pick up the nearest herd or active patrol trail.','Attack a nearby threat every few seconds.'];
-export function fieldGuide(s,root,save,close,tab='Trails'){
-  const b=s.pack;
+export function fieldGuide(s,root,save,close,tab='Trails',message=''){
+  const b=s.pack,busy=!!s.room||!!s.boss||s.stage===2;
   root.replaceChildren();
   const nav=el('nav',''),content=el('div',''),side=el('div','');
   root.append(nav,content,side);
@@ -24,9 +26,9 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
     parent.append(btn);
     return btn;
   }
-  function refresh(next=tab,focus){
+  function refresh(next=tab,focus,note=''){
     save();
-    fieldGuide(s,root,save,close,next);
+    fieldGuide(s,root,save,close,next,note);
     const options=root.querySelectorAll('button:enabled');
     ([...options].find(o=>o.textContent.startsWith(focus??next))??options[0]).focus({preventScroll:true});
   }
@@ -45,9 +47,73 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
     button(content,'View replays',()=>refresh('Trails'));
     return;
   }
-  for(const name of ['Trails','Pack','Supplies'])button(nav,name,()=>refresh(name),name===tab);
+  for(const name of ['Trails','Pack','Supplies','Craft','Events'])button(nav,name,()=>refresh(name),name===tab);
   nav.append(el('span',b.gears+' gears'));
-  if(tab==='Works'){
+  if(tab==='Craft'){
+    const o=s.outfit,level=rank(s),cap=thresholds[level+1];
+    content.className='rucksack';side.className='blueprints';
+    const title=el('h3',ranks[level]),xp=el('span',o.xp+(cap?' / '+cap:'')+' XP');
+    title.append(xp);
+    const progress=el('progress','');
+    progress.max=(cap??o.xp+1)-thresholds[level];
+    progress.value=cap?o.xp-thresholds[level]:progress.max;
+    progress.setAttribute('aria-label','Rank progress');
+    const status=el('p',message||'Choose a material to track the nearest supply.');
+    status.setAttribute('role','status');
+    const inventory=el('div',''),tools=el('div','');
+    content.append(title,progress,status,inventory,tools);
+    for(const [i,name] of materials.entries()){
+      const p=closest(s,i),track=!!p&&s.waypoint===p;
+      const item=button(inventory,name,()=>{
+        selectField(s,null);
+        if(!track)s.waypoint=p;
+        play();
+      },track,!p||busy, o.stock[i]+' / 30');
+      item.className='material '+name.toLowerCase();
+    }
+    button(tools,'Eat mix',()=>{consume(s,'mix');refresh(tab,'Eat mix','Stamina restored');},
+      false,!o.mix||s.stamina>=1&&(!b.survival||b.food>=1),'× '+o.mix);
+    button(tools,'Warm up',()=>{consume(s,'heat');refresh(tab,'Warm up','Heat pack active · 90 s');},
+      false,!o.heat||o.heatLeft>0,o.heatLeft?Math.ceil(o.heatLeft)+' s':'× '+o.heat);
+    button(tools,o.camp?'Move camp':'Pitch tent',()=>{
+      if(pitch(s))play();
+      else status.textContent='Move to a fresh clearing away from ice and the den.';
+    },false,!o.tent||busy,o.tent?'Lean-to':'Locked');
+    if(o.camp)button(content,'Track camp',()=>{selectField(s,null);s.waypoint=o.camp;play();},s.waypoint===o.camp,busy);
+    for(const r of blueprints){
+      const done=!r.stack&&o[r.id],locked=level<r.unlock;
+      const btn=button(side,(done?'✓ ':'')+r.name,()=>{
+        const result=make(s,r);refresh(tab,r.name,result);
+      },!!done,!canMake(s,r),done?'Equipped':locked?'Requires '+ranks[r.unlock]:costText(r));
+      btn.append(el('small',r.tip));
+    }
+  }else if(tab==='Events'){
+    const m=s.events,live=liveEvent(s),offer=m.signal?events.find(e=>e.id===m.signal.id):conditionsEvent(s);
+    content.className='eventBrief';side.className='dispatches';
+    const job=live||offer;
+    content.dataset.kind=job.id;
+    head(content,live?(tracking(s)?'In progress':'Paused')+' · '+eventClock(s):m.signal?'Flare nearby':'Local forecast · '+s.sky.label,job.name,
+      live?eventHint(s)+' · '+job.copy:job.copy);
+    const status=el('p',s.mission?'Finish or abandon the current patrol first.':
+      busy?'Return to free exploration to start.':live?'Follow the gold trail. Switching routes pauses the clock.':
+      'Each run follows a new route. Choose an event to start.');
+    status.setAttribute('role','status');content.append(status);
+    if(live){
+      button(side,tracking(s)?'Continue event':'Resume event',()=>{if(followEvent(s))play();},false,busy);
+      button(side,'Abandon event',()=>{abandon(s);refresh(tab);});
+      head(side,'Record',m.wins[live.id]+' wins',live.id==='trial'&&m.best?'Best time · '+m.best.toFixed(1)+' s':'Win to earn gears and experience.');
+    }else{
+      for(const [i,e] of events.entries()){
+        const locked=e.id==='trial'&&!b.guardian;
+        const reward=['3 copper','2 rations','Northern lights','5 gears'][i];
+        const tip=locked?'Finish the North Line':limitFor(s,e)+' s · '+reward+' · '+(i===3&&m.best?'Best '+m.best.toFixed(1)+' s':m.wins[e.id]+' wins');
+        button(side,e.name,()=>{
+          if(beginEvent(s,e))play();
+          else status.textContent='No clear route here. Try an open clearing.';
+        },false,locked||!!s.mission||busy,tip);
+      }
+    }
+  }else if(tab==='Works'){
     for(const [i,p] of worksites.entries()){
       const online=powered(s,p),col=i<4?content:side;
       col.className='workList';
@@ -68,7 +134,7 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
     },live,!!s.room);
     button(content,'Town works · '+worksites.filter(p=>powered(s,p)).length+' / '+worksites.length,()=>refresh('Works'),false,!!s.room||s.stage===2||!!s.boss);
     head(side,'Patrols · '+b.runs+' complete',patrolHint(s)||'Winter patrol',
-      s.stage===2?'Patrols resume when the pack is home.':s.mission?'Follow the compass or use Vision. Leaving the area ends the patrol.':
+      s.events.run?'Finish or abandon your run in Events first.':s.stage===2?'Patrols resume when the pack is home.':s.mission?'Follow the compass or use Vision. Leaving the area ends the patrol.':
       'Search nearby for lost cargo, wildlife or a rogue machine. Earn gears for equipment.');
     if(s.mission)button(side,'Abandon patrol',()=>{dismiss(s);refresh();},false,!!s.room);
     if(done)button(content,'Replay freight run',()=>{
@@ -78,7 +144,7 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
       if(s.mission)selectField(s,'patrol');
       else if(!startPatrol(s)){side.querySelector('p:last-of-type').textContent='Move into a clearing and try again.';return;}
       play();
-    },onDuty(s),!!s.room||s.stage===2||!!s.boss);
+    },onDuty(s),busy||!!s.events.run);
   }else if(tab==='Pack'){
     head(content,'White wolf',s.stage===3?b.command:'Rescue the lost wolf',s.stage===3?
       help[commands.indexOf(b.command)]+' The generator takes priority when you stand on its plate.':
@@ -86,18 +152,18 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
     for(const name of commands)button(side,name,()=>{command(s,name);refresh(tab,name);},b.command===name,s.stage!==3);
   }else{
     head(content,'Survival',b.survival?'Food '+Math.round(100*b.food)+'% · Warmth '+Math.round(100*b.warmth)+'%':'Off',
-      b.survival?'Stalk hares at a walk. Warm up at the den, in cabins or beside a lit fire. Low reserves prevent sprinting.':
+      b.survival?s.outfit.bruise?'Bruised · Rest or use a heat pack to recover.':'Walk to hunt. Rest at camp or use heat packs. Low reserves prevent sprinting.':
       'Optional hunger and cold affect sprinting. Toggle anytime without losing progress.');
     button(content,b.survival?'Disable':'Enable survival',()=>{
       b.survival=!b.survival;
-      if(!b.survival&&hunting(s))dismiss(s);
+      if(!b.survival){s.outfit.bruise=0;if(hunting(s))dismiss(s);}
       refresh();
     },b.survival);
     if(b.survival){
       button(content,'Eat · '+b.rations,()=>{eat(s);refresh();},false,!b.rations||b.food>=1);
-      button(content,'Hunt',()=>{if(startPatrol(s,'hunt'))play();},false,!!s.mission||!!s.boss||s.stage===2||!!s.room);
+      button(content,'Hunt',()=>{if(startPatrol(s,'hunt'))play();},false,!!s.mission||busy||!!s.events.run);
     }
-    const title=el('p','Workshop · 2 gears each');title.className='overline';side.append(title);
+    const title=el('p',b.gears+' gears · 2 per upgrade');title.className='overline';side.append(title);
     for(const [i,[name,benefit]] of gear.entries()){
       const owned=equipped(s,i);
       button(side,(owned?'✓ ':'')+name,()=>{upgrade(s,i);refresh();},owned,owned||b.gears<2,benefit);

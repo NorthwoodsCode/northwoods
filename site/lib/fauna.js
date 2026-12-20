@@ -263,6 +263,9 @@ export function drawWildlife(parent){
       if(p.species==='Owl')owl(p,reduce);
       else mammal(p,reduce?0:s.time,reduce);
     }
+    if(s.waypoint?.event&&s.waypoint.action==='hare'&&s.stage!==2&&!s.boss){
+      mammal({...s.waypoint,species:'Hare',heading:1.28,pace:0,phase:0,lift:0,id:0},s.time,reduce);
+    }
     const m=s.mission;
     if(m&&!s.boss&&distance(s,m)<54){
       const p={...m,phase:m.phase??0,pace:m.pace??0,id:0,buck:true,mode:'alert'};

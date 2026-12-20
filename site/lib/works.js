@@ -1,3 +1,4 @@
+import {outdoorArt} from './trail-art.js';
 import {hazard,opponent} from './combat.js';
 import {worksites,powered,gauges,dialAt} from './steam.js';
 import * as T from '../vendor/three.module.min.js';
@@ -553,7 +554,7 @@ export function fieldWorks(parent,inside,sun){
   const rooms=[interior(inside,sun,false),interior(inside,sun,true),regulator(inside,sun,textures)];
   const draw=[...worksites.map(p=>steamPort(parent,sun,p,textures)),...yards.map(p=>station(parent,sun,p,textures)),district(parent,sun,textures),
     ...timberStacks.map(p=>timberYard(parent,sun,{x:p.x,z:p.z-1})),
-    lakefront(parent,sun),cascade(parent,sun),sledRoute(parent,sun,textures),wisps(parent),machines(parent,sun),warningPaint(parent,sun)];
+    lakefront(parent,sun),cascade(parent,sun),sledRoute(parent,sun,textures),wisps(parent),machines(parent,sun),warningPaint(parent,sun),outdoorArt(parent,sun)];
   return {
     update(s,t){for(const f of s.room?rooms:draw)f(s,t);},
     dispose(){for(const texture of textures)texture.dispose();}

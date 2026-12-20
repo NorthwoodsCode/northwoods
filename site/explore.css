@@ -313,7 +313,7 @@
   #guide nav{gap:3px}
   #guide nav span{font-size:11px}
   #guide small{font-size:10px}
-  #guide div:nth-child(3):not(.workList) button:has(small){width:48%;margin-right:1%;padding:4px 2px}
+  #guide div:nth-child(3):not(.workList,.blueprints,.dispatches) button:has(small){width:48%;margin-right:1%;padding:4px 2px}
   #northToggle,#journalToggle,#forecastToggle,#fieldToggle{min-width:44px;padding-inline:6px;font-size:11px}
 }
 @media(max-width:375px){
@@ -328,5 +328,53 @@
   #guide>div{padding:5px}
   #guide small{font-size:10px}
   #guide h3{margin:2px 0;font-size:14px}
-  #guide div:nth-child(3):not(.workList) button:has(small){width:48%;margin-right:1%;padding:2px}
+  #guide div:nth-child(3):not(.workList,.blueprints,.dispatches) button:has(small){width:48%;margin-right:1%;padding:2px}
 }
+
+/* Crafting and expeditions share the Field guide's keyboard order. */
+#guide .rucksack,#guide .eventBrief{background:radial-gradient(ellipse at top right,#36554e77,transparent 67%),linear-gradient(145deg,#143443,#071b25)}
+#guide .rucksack h3{display:flex;align-items:baseline;justify-content:space-between}
+#guide .rucksack h3 span{color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums}
+#guide progress{display:block;width:100%;height:5px;accent-color:#6fdbcc}
+#guide [role=status]{margin:11px 0;font-size:13px;color:#b3d3e2}
+#guide .rucksack>div,#guide .blueprints,#guide .dispatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#guide .rucksack>div+div{margin-top:7px}
+#guide .blueprints{grid-template-columns:repeat(2,minmax(0,1fr))}
+#guide .dispatches{grid-template-columns:1fr;align-content:center}
+#guide :is(.rucksack,.blueprints,.dispatches) button{padding:8px 5px;margin:0;line-height:1.26}
+#guide .rucksack>button{margin:6px 0 0;padding-inline:12px}
+#guide .material{border-top:3px solid var(--accent);background:linear-gradient(#183947,#102936)}
+#guide .cedar{--accent:#6fc4a1}
+#guide .berries{--accent:#eb8078}
+#guide .copper{--accent:#e69b58}
+#guide .blueprints button{padding:12px 10px;text-align:left}
+#guide .blueprints small:first-of-type{color:var(--ice);margin:4px 0}
+#guide .blueprints button:disabled{opacity:.75;border-color:#7697a544}
+#guide .eventBrief{display:flex;flex-direction:column;justify-content:end;background:linear-gradient(#07172415,#061420eb 54%,#071725),url(assets/03-pack.webp) center/cover;min-height:240px}
+#guide .eventBrief[data-kind=surge]{background-image:linear-gradient(#07172425,#061420e0 52%,#071725),url(assets/02-machinery.webp)}
+#guide .eventBrief[data-kind=trial]{background-image:linear-gradient(#07172425,#061420e0 52%,#071725),url(assets/awakening-clean.webp)}
+#guide .eventBrief [role=status]{color:var(--ice);margin-bottom:0}
+#guide .dispatches button{text-align:left;padding-left:16px}
+#guide button:enabled:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+@media(max-width:730px),(max-height:540px){
+  #guide nav span{display:none}
+  #guide nav{gap:3px}
+  #guide nav button{flex:1;padding-inline:3px;font-size:11px}
+  #guide .rucksack>div,#guide .blueprints,#guide .dispatches{gap:4px}
+  #guide .blueprints button,#guide .rucksack button,#guide .dispatches button{font-size:11px;padding:4px}
+  #guide :is(.rucksack,.blueprints,.dispatches) small{font-size:10px}
+  #guide .eventBrief{min-height:145px}
+  #guide [role=status]{margin:5px 0;font-size:11px}
+  #guide .rucksack h3{margin:2px 0}
+}
+@media(max-height:430px){
+  #guide .blueprints small:first-of-type{margin:1px 0}
+  #guide .dispatches{grid-template-columns:1fr 1fr}
+  #guide .dispatches p,#guide .dispatches h3{grid-column:1/-1}
+  #guide .dispatches button{text-align:center}
+  #guide .rucksack>div+div{margin-top:3px}
+  #guide .rucksack>button{margin-top:3px}
+}
+
+#roamInteract.ventReady{background:#79f4c1;color:#092d2c}
+#roamBearing.danger{color:#ff8961}

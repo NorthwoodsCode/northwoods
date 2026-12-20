@@ -50,15 +50,23 @@ export function inShelter(s){
   }
   return false;
 }
+function localSky(s){
+  const sky=conditions(s.minutes,s.sky);
+  if(s.events?.afterglow>0){
+    sky.aurora=Math.max(sky.aurora,Math.min(1,s.events.afterglow/10));
+    if(sky.aurora>.78&&sky.storm<=.35)sky.label='Aurora';
+  }
+  return sky;
+}
 export function winterTime(s,minutes){
   s.minutes=minutes%cycle;
-  conditions(s.minutes,s.sky);
+  localSky(s);
   s.sky.sheltered=inShelter(s);
   s.sky.check=s.time+.2;
 }
 export function advanceWinter(s,dt){
   s.minutes=(s.minutes+dt*2)%cycle;
-  const sky=conditions(s.minutes,s.sky);
+  const sky=localSky(s);
   if(s.time>=sky.check){
     sky.sheltered=inShelter(s);sky.check=s.time+.2;
   }

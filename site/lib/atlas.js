@@ -1,3 +1,4 @@
+import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
 import {destination} from './roam.js';
@@ -87,6 +88,11 @@ export function drawMap(canvas,s,base,full=false,north=false){
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.setLineDash([7,8]);
       ctx.beginPath();ctx.moveTo(x(s),z(s));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
+  }
+  if(s.outfit?.camp)mark(s.outfit.camp,full?8:5,'#74ead5');
+  if(s.events?.signal)mark(s.events.signal,full?9:5,'#ff873e');
+  if(s.vision&&s.outfit)for(const p of patches){
+    if(available(s,p)&&(full||distance(s,p)<65))mark(p,full?4:3,['#78e1b7','#ff8682','#edb178'][p.material]);
   }
   if(s.vision||full){
     if(!s.relay.lake)for(const p of weakIce)mark(p,16*scale,'#fda85c50');

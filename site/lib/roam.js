@@ -1,4 +1,7 @@
 // The valley uses fixed world coordinates in metres. North is -Z.
+import {loadOutfit,saveOutfit,collect,closest,atCamp,recover} from './outfit.js';
+import {loadEvents,saveEvents,tracking,activeEvent,eventPrompt,eventAction,eventHint,eventStep,
+  signalNear,answerSignal} from './events.js';
 import {evade} from './combat.js';
 import {worksites,workshopHint} from './steam.js';
 import {clamp,weapons} from './mechanics.js';
@@ -61,11 +64,11 @@ export function startExplore(){
     deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks,...field],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
-  s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);streamValley(s);winterTime(s,firstLight);return s;
+  s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);loadOutfit(s);loadEvents(s);streamValley(s);winterTime(s,firstLight);return s;
 }
 // Keep the selected field assignment in the save while the wolf needs an escort.
 // Explicit map pins and journal routes remain available during the walk home.
-const leadingHome=s=>s.stage===2&&(activeLine(s)||onDuty(s)||!s.book.track&&!s.waypoint);
+const leadingHome=s=>s.stage===2&&(activeLine(s)||onDuty(s)||!s.book.track&&(!s.waypoint||s.waypoint.event||s.waypoint.patch!=null||s.waypoint.camp));
 export function destination(s){
   if(leadingHome(s))return den;
   if(activeLine(s)||onDuty(s))return fieldGoal(s);
@@ -89,12 +92,36 @@ export function objective(s){
   if(activeLine(s))return lineHint(s);
   if(onDuty(s))return patrolHint(s);
   if(s.book.track)return jobHint(s);
+  if(tracking(s))return eventHint(s);
+  if(s.waypoint?.patch!=null)return 'Gather '+s.waypoint.name.toLowerCase();
+  if(s.waypoint?.camp)return 'Return to your lean-to';
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
   if(s.waypoint?.key)return s.waypoint.town+' · '+s.waypoint.name;
   if(s.waypoint)return 'Explore '+s.waypoint.name;
   if(s.stage===3)return instructions(s);
   if(s.stage===1)return 'Approach the white wolf';
   return distance(s,prison)<36?'Melt the ice with a fireball':'Find the lost wolf across the lake';
+}
+function outdoorAction(s){
+  if(s.room||s.lift||s.vertical||s.stage===2||s.boss)return '';
+  const event=eventPrompt(s);
+  if(event)return event;
+  if(s.waypoint?.patch!=null&&distance(s,s.waypoint)<2.8)return 'Gather '+s.waypoint.name.toLowerCase();
+  if(atCamp(s))return 'Rest at camp';
+  if(signalNear(s))return 'Answer flare';
+  if(tracking(s)||s.stage===1&&distance(s,s.companion)<4.8||distance(s,den)<5)return '';
+  const p=closest(s,null,2.8);
+  return p?'Gather '+p.name.toLowerCase():'';
+}
+function useOutdoors(s,label){
+  if(label==='Rest at camp'){
+    recover(s);
+    if(s.waypoint?.camp)s.waypoint=s.path=null;
+    return 'Rested · Warmth and stamina restored';
+  }
+  if(label==='Answer flare')return answerSignal(s);
+  if(label.startsWith('Gather '))return collect(s,closest(s,null,2.8));
+  return eventAction(s,'interact');
 }
 function note(s,text,duration=2.6){s.message=text;s.until=s.time+duration;}
 export function action(s,key){
@@ -112,7 +139,7 @@ export function action(s,key){
   if(key==='vision')s.vision=!s.vision;
   if(key==='howl'&&s.time-s.howl>2.2){
     s.howl=s.time;
-    const encounter=calm(s)||tripHowl(s);
+    const encounter=eventAction(s,'howl')||calm(s)||tripHowl(s);
     if(encounter){note(s,encounter,4);return;}
     if(s.waypoint?.buck||s.book.track==='album'){
       note(s,'Use Vision to track quietly');return;
@@ -127,6 +154,10 @@ export function action(s,key){
     note(s,s.book.track?objective(s):s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
   }
   if(key==='interact'){
+    const label=outdoorAction(s);
+    if(label&&(s.waypoint?.event||s.waypoint?.patch!=null||s.waypoint?.camp)){
+      note(s,useOutdoors(s,label),3);return;
+    }
     const result=fieldUse(s)||(!s.room&&tripInteract(s));
     if(s.room&&!result)return;
     if(result){note(s,result,4);return;}
@@ -143,7 +174,9 @@ export function action(s,key){
     }else if(s.stage===2&&distance(s,den)<5&&distance(s.companion,den)<9){
       s.stage=3;s.path=null;note(s,'Home together · Pack reunited',5);
     }else if(distance(s,den)<5){
-      s.stamina=1;s.tired=false;note(s,'Rested at the den');
+      recover(s);note(s,'Rested at the den');
+    }else if(label){
+      note(s,useOutdoors(s,label),3);
     }else{
       const deer=sighting(s);
       if(deer){
@@ -155,11 +188,13 @@ export function action(s,key){
   }
 }
 export function prompt(s){
+  const label=outdoorAction(s);
+  if(label&&(s.waypoint?.event||s.waypoint?.patch!=null||s.waypoint?.camp))return label;
   const local=fieldPromptFor(s);
   if(local||s.room)return local;
   if(s.stage===1&&distance(s,s.companion)<4.8)return 'Befriend wolf';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';
-  return tripPrompt(s)||repairPrompt(s)||fieldPrompt(s)||(sighting(s)?'Observe deer':'');
+  return tripPrompt(s)||repairPrompt(s)||fieldPrompt(s)||label||(sighting(s)?'Observe deer':'');
 }
 
 function collide(s,p){
@@ -255,6 +290,11 @@ export function aimAt(s){
     if(d<=0||d>length||Math.abs(x*dz-z*dx)>t.r+.069*d)continue;
     lock=t;length=d;
   }
+  const p=s.waypoint;
+  if(activeEvent(s)&&p.weapon!=null){
+    const x=p.x-s.x,z=p.z-s.z,d=x*dx+z*dz;
+    if(d>0&&d<length&&Math.abs(x*dz-z*dx)<p.r+.078*d){lock=p;length=d;}
+  }
   const enemy=threat(s);
   // A passing patrol must not steal a matching shot at a relay or a
   // story target. Explicitly tracking an enemy restores combat priority.
@@ -289,6 +329,13 @@ function impacts(s){
     shot.done=true;
     const target=shot.end.lock;
     if(!target||target.broken)continue;
+    if(target.event){
+      if(s.waypoint===target){
+        const result=target.weapon===shot.weapon?eventAction(s,'shot',target):'Switch to '+weapons[target.weapon].name;
+        if(result)note(s,result,3.6);
+      }
+      continue;
+    }
     if(target.type){
       const result=damage(s,target,shot.weapon);
       if(result)note(s,result);
@@ -436,6 +483,8 @@ function follow(s,dt){
 function step(s,input,dt){
   s.time+=dt;
   advanceWinter(s,dt);
+  const dispatch=eventStep(s,dt);
+  if(dispatch)note(s,dispatch,4);
   if(s.room){moveInside(s,input,dt);patrolStep(s,dt);return;}
   const {x,z}=s,alert=travel(s,input,dt);
   if(alert)note(s,alert,1.65);
@@ -449,12 +498,12 @@ function step(s,input,dt){
     const encounter=wildlifeStep(s,s.animalClock);s.animalClock=0;
     if(encounter)note(s,encounter,4);
   }
-  s.heat=Math.max(0,s.heat-dt*.37);
+  s.heat=Math.max(0,s.heat-dt*.37*(s.outfit.coil?1.5:1));
   const trip=tripStep(s),activity=patrolStep(s,dt);
   const event=activity||trip;
   if(event)note(s,event,3.6);
 
-  if(s.waypoint&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
+  if(s.waypoint&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
     note(s,'Arrived · '+s.waypoint.name);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -473,6 +522,7 @@ export function progress(s){
   const {x,z,yaw,heading,stage,weapon}=s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
+    outfit:saveOutfit(s),events:saveEvents(s),
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
 }
@@ -494,7 +544,7 @@ export function resumeExplore(data){
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);
   restoreRepairs(s,data.relay);
-  loadJournal(s,data.journal);loadField(s,data.field);resumeFox(s);
+  loadJournal(s,data.journal);loadField(s,data.field);loadOutfit(s,data.outfit);loadEvents(s,data.events);resumeFox(s);
   if(Array.isArray(data.sightings))s.sightings=new Set(data.sightings.filter(i=>Number.isInteger(i)&&i>=0&&i<ranges.length));
   if(!s.waypoint&&Number.isInteger(data.herd)&&!s.sightings.has(data.herd)){
     s.waypoint=s.deer.find(p=>p.buck&&p.id===data.herd)??null;

@@ -54,3 +54,71 @@ export function looseSnow(group){
     flakes.instanceMatrix.needsUpdate=true;
   };
 }
+
+// A small shared billboarding pass for both wolves. Record the muzzle in
+// world space on exhalation so an older puff stays behind during a turn.
+export function winterBreath(group){
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 st;
+      varying float opacity;
+      void main(){
+        st=position.xy;
+        vec4 center=modelViewMatrix*instanceMatrix[3];
+        center.xy+=st*instanceMatrix[0].x;
+        opacity=instanceMatrix[1].y;
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      varying float opacity;
+      void main(){
+        float soft=max(0.,1.-dot(st,st));
+        gl_FragColor=vec4(.78,.891,.965,soft*soft*opacity);
+      }`
+  });
+  const mist=new T.InstancedMesh(new T.PlaneGeometry(2,2),material,32);
+  mist.frustumCulled=false;mist.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mist);
+  const pool=Array.from({length:mist.count},()=>({at:-2,p:new T.Vector3(),v:new T.Vector3()}));
+  const matrix=new T.Matrix4(),last=[-1,-1];
+  let owner,index=0;
+  function breathe(s,p,rig,i){
+    if(!rig.root.visible||s.time-last[i]<.075)return;
+    const fatigue=1-(p.stamina??1);
+    const effort=Math.min(1,fatigue+p.pace*.084);
+    const blowing=Math.sin(2.03*s.time+.86*i)>.6||effort>.35&&Math.sin(9*s.time)>.36||
+      s.time-p.howl<1.3;
+    if(!blowing)return;
+    last[i]=s.time;
+    const f=pool[index++%pool.length];
+    f.at=s.time;f.alpha=.094+.087*effort;
+    rig.breath.getWorldPosition(f.p);
+    f.v.set(1,0,0).transformDirection(rig.jaw.matrixWorld);
+    f.p.addScaledVector(f.v,.096);
+    f.v.multiplyScalar(.82+.33*effort);
+    f.v.y+=.22+.074*Math.cos(index*1.45);
+    f.v.x+=.35*(p.vx??0)+.11*Math.sin(index);
+    f.v.z+=.35*(p.vz??0)+.11*Math.cos(index);
+  }
+  return (s,wolf,friend,reduce)=>{
+    mist.count=0;
+    if(owner!==s||reduce){
+      owner=s;last.fill(-1);
+      for(const f of pool)f.at=-2;
+    }
+    if(reduce)return;
+    breathe(s,s,wolf,0);
+    if(s.stage>0)breathe(s,s.companion,friend,1);
+    const wind=s.sky.sheltered?.055:.27+.61*s.sky.storm;
+    for(const f of pool){
+      const age=s.time-f.at;
+      if(age<0||age>=1)continue;
+      const r=.061+.305*age,opacity=f.alpha*(1-age)*Math.min(1,age*12);
+      matrix.makeScale(r,opacity,1);
+      matrix.setPosition(f.p.x+age*(f.v.x+wind*age),f.p.y+age*(f.v.y+.156*age),f.p.z+f.v.z*age);
+      mist.setMatrixAt(mist.count++,matrix);
+    }
+    if(mist.count)mist.instanceMatrix.needsUpdate=true;
+  };
+}

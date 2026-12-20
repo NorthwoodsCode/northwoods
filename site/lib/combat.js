@@ -20,7 +20,7 @@ export function warning(s){
 export function evade(s){
   if(!opponent(s)||s.lift||s.vertical||s.recover>s.time)return '';
   if(s.stamina<.16)return 'Recover stamina';
-  s.stamina-=.16;s.recover=s.time+1.25;s.dash=s.time+.31;
+  s.stamina-=.16;s.recover=s.time+(s.outfit.charm?.625:1.25);s.dash=s.time+.31;
   s.evading=true;
   return 'Sidestep';
 }
@@ -30,7 +30,10 @@ export function strike(s,b){
     return s.dash>s.time?'Clean dodge · Counter now':'Clean jump · Counter now';
   }
   s.impact=1;s.hurt=s.time;s.stamina=Math.max(0,s.stamina-.38);
-  if(s.pack.survival)s.pack.warmth=Math.max(0,s.pack.warmth-.1);
+  if(s.pack.survival){
+    s.pack.warmth=Math.max(0,s.pack.warmth-.1);
+    if(!s.outfit.heatLeft)s.outfit.bruise=75;
+  }
   s.vx*=.25;s.vz*=.25;
   if(s.stamina<=0)s.tired=true;
   return 'Hit · Dodge the next attack';

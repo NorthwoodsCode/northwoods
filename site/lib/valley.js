@@ -5,7 +5,7 @@ import {settlement} from './settlement.js';
 import {northernSites} from './northern-sites.js';
 import {scentDuration} from './journal.js';
 import {fieldRepairs} from './machinery.js';
-import {looseSnow} from './powder.js';
+import {looseSnow,winterBreath} from './powder.js';
 import {weakIce} from './travel.js';
 import {cracks} from './lakeland.js';
 import {scentTrail} from './navigation.js';
@@ -141,6 +141,7 @@ function terrain(maps,low,sun,reflection,focus){
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
+      camp:{value:new T.Vector4()},fieldLight:{value:V()},
       stress:{value:0},stabilized:{value:false},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
@@ -172,6 +173,8 @@ function terrain(maps,low,sun,reflection,focus){
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
       uniform vec2 denArch,weak[5];
+      uniform vec4 camp;
+      uniform vec3 fieldLight;
       uniform float stress;
       uniform bool stabilized;
       uniform vec3 fracture;
@@ -278,6 +281,23 @@ function terrain(maps,low,sun,reflection,focus){
             vec2 offset=q-paw.xy;
             contact*=1.-paw.z*.68*exp(-dot(offset,offset)*46.);
           }
+        }
+        // World-space footing and warm light bounce stay on the slope
+        // when Timber orbits the fire or moves the shelter to a new site.
+        if(dot(camp.zw,camp.zw)>.5){
+          vec2 v=q-camp.xy;
+          vec2 tent=vec2(dot(v,camp.zw),dot(v,vec2(-camp.w,camp.z)));
+          contact*=1.-.72*exp(-.75*dot(tent,tent));
+          vec2 pit=tent-vec2(1.25,1.8);
+          float heat=exp(-dot(pit,pit)*.57)*(.93+.07*sin(weather.x*19.));
+          color+=vec3(.98,.318,.046)*(.12+.88*lamplight())*(heat+.23*exp(-length(tent-vec2(0.,1.31))));
+        }
+        if(fieldLight.z!=0.){
+          vec2 v=q-fieldLight.xy;
+          float r2=dot(v,v);
+          contact*=1.-.67*exp(-r2*2.6);
+          vec3 tint=fieldLight.z>0.?vec3(.94,.34,.047):vec3(.045,.64,.57);
+          color+=tint*abs(fieldLight.z)*exp(-r2*.63);
         }
         vec2 cave=q-denArch;
         contact*=1.-.67*exp(-dot(cave*cave,vec2(.043,.21)));
@@ -583,7 +603,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const trees=streamScene(group,land,material,maps,low,lighting,focus);
   const sites=landmarks(group,initial,maps,lighting);
   const drawEffects=effects(group),tracks=trails(group);
-  const wildlife=drawWildlife(group),snow=looseSnow(group);
+  const wildlife=drawWildlife(group),snow=looseSnow(group),breath=winterBreath(group);
   const friend=createWolf(false,true);group.add(friend.root);
   const coat=winterWolf(friend,sun,true,true,true,maps.mask);
   const foot=V();
@@ -625,6 +645,13 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);wildlife(s,reduce);snow(s,reduce);
+    const camp=s.outfit.camp;
+    if(camp&&distance(s,camp)<55)lake.camp.value.set(camp.x,camp.z,cos(camp.yaw),-sin(camp.yaw));
+    else lake.camp.value.set(0,0,0,0);
+    const source=s.waypoint?.event&&!s.boss&&s.stage!==2?s.waypoint:s.events.signal;
+    if(source)lake.fieldLight.value.set(source.x,source.z,
+      ['laser','thaw','howl'].includes(source.action)?-.41:source.action==='stove'?.91:.22);
+    else lake.fieldLight.value.z=0;
     lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
     const f=s.fracture;
     if(f)lake.fracture.value.set(f.x,f.z,s.time-f.time);
@@ -639,6 +666,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
       friend.finish.snow.value=.21+s.sky.snow*.52;
       roamPose(friend,p,s.time,.61);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12);
     }
+    breath(s,wolf,friend,reduce);
     contacts(0,s,wolf);
     if(friend.root.visible)contacts(1,p,friend);
     else{

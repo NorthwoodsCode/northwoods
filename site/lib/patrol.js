@@ -1,3 +1,4 @@
+import {earn,atCamp,recover} from './outfit.js';
 import {bossAttack,hunt,cover} from './combat.js';
 import {worksites,loadPressure,powered,turnValve,dialAt} from './steam.js';
 import {clamp,weapons} from './mechanics.js';
@@ -75,7 +76,7 @@ export function checkpoint(s){
     s.celebrate=!s.pack.guardian;
     s.pack.guardian=true;
   }
-  reward(s,end?3:1);advanceLine(s);s.path=null;
+  earn(s,end?20:6);reward(s,end?3:1);advanceLine(s);s.path=null;
   return end?'North Line restored · Guardian badge earned':'+1 gear · '+lineHint(s);
 }
 export function fieldGoal(s){
@@ -149,7 +150,7 @@ function nearby(s,roll){
   }
 }
 export function startPatrol(s,type,track=true,random=Math.random){
-  if(s.room||s.boss||s.stage===2)return false;
+  if(s.room||s.boss||s.stage===2||s.events.run)return false;
   const roof=nearestRoof(s),d=distance(s,roof);
   if(s.mission)return false;
   if(!type){
@@ -164,7 +165,7 @@ export function startPatrol(s,type,track=true,random=Math.random){
   if(!Object.hasOwn(labels,type)||type==='hunt'&&!s.pack.survival)return false;
   const p=type==='shelter'?roof:nearby(s,random());
   if(!p)return false;
-  s.mission=create(type,p);
+  s.events.signal=null;s.mission=create(type,p);
   s.pack.previous=type;s.patrolDistance=0;
   if(track)selectField(s,'patrol');
   return true;
@@ -180,7 +181,7 @@ function finish(s){
   s.pack.runs=Math.min(99999,s.pack.runs+1);
   reward(s,n);dismiss(s);
   return ({hare:'Hare rescued',stag:'White stag recorded',hunt:'Two rations gathered',
-    shelter:'Safe from the storm',cache:'Cargo recovered',elk:'Elk freed'}[type]??'Threat cleared')+' · +'+n+' gear'+(n>1?'s':'');
+    shelter:'Safe from the storm',cache:'Cargo recovered',elk:'Elk freed'}[type]??'Threat cleared')+' · +'+n+' gear'+(n>1?'s':'')+earn(s,6);
 }
 export function threat(s){
   if(s.boss?.hp)return s.boss;
@@ -279,11 +280,11 @@ export function fieldUse(s){
   if(prompt.startsWith('Turn ')){
     const p=s.room.shop;
     if(!turnValve(s,p))return 'Move left or right to change valves';
-    reward(s,2);s.pack.warmth=1;
+    reward(s,2);earn(s,8);s.pack.warmth=1;
     return p.story+' +2 gears · Travel unlocked';
   }
   if(prompt==='Rest at stove'||prompt==='Warm up'){
-    s.pack.warmth=s.stamina=1;s.tired=false;
+    recover(s);
     return 'Warmth and stamina restored';
   }
   if(prompt==='Inspect governor')return s.pack.chapter>1?'Governor running':'Read the gauge on the Wausau riverwalk';
@@ -302,8 +303,11 @@ export function moveInside(s,input,dt){
 }
 function needs(s,dt){
   const b=s.pack;
-  if(!b.survival)return;
-  const warm=s.room||distance(s,den)<8||distance(s,outpost)<8||s.field.some(p=>p.job==='hearth'&&p.broken&&distance(s,p)<5);
+  const kit=s.outfit;
+  if(kit.heatLeft>0)kit.heatLeft=Math.max(0,kit.heatLeft-dt);
+  if(!b.survival){kit.bruise=0;return;}
+  const warm=kit.heatLeft||atCamp(s)||s.room||distance(s,den)<8||distance(s,outpost)<8||s.field.some(p=>p.job==='hearth'&&p.broken&&distance(s,p)<5);
+  kit.bruise=Math.max(0,kit.bruise-dt*(warm?5:1));
   b.food=clamp(b.food-dt*(s.pace>6?.003:.0015),0,1);
   b.warmth=clamp(b.warmth+dt*(warm?.12:-(.0018+.009*s.sky.storm)*(s.sky.sheltered?.35:1)*(equipped(s,2)?.5:1)),0,1);
   if(b.warmth<.1||b.food<.1){s.stamina=Math.min(.22,s.stamina);s.tired=true;}
@@ -328,7 +332,7 @@ export function patrolStep(s,dt){
   if(s.boss||alert)return alert;
   const m=s.mission;
   if(!m){
-    if(!s.waypoint&&!s.book.track&&s.stage!==2&&s.pace>1){
+    if(!s.events.run&&!s.events.signal&&!s.waypoint&&!s.book.track&&s.stage!==2&&s.pace>1){
       s.patrolDistance+=dt*s.pace;
       const site=s.stage===3&&s.patrolDistance>110?nextRepair(s):null;
       if(s.patrolDistance>110&&(!site||distance(s,site)>38)){

@@ -82,6 +82,28 @@ Start at the [Wausau clock house](art/stills/clock-house.jpg). Try the Tomahawk 
 * **Supplies** lets you spend two gears per upgrade. The harness extends sprints, the capacitor doubles damage against patrol enemies, the lining slows heat loss and the field lens extends discovery range. Earn gears on patrols and at campaign milestones.
 * **Survival** starts off. Enable it in Supplies to manage hunger and warmth. Use **Hunt**, walk slowly up to a snowshoe hare and catch it to replenish rations. **Eat** restores food. Rest at a cabin stove or warm up at the den, border station or a lit fire. Low reserves limit sprinting. The cabin door is a few metres behind the fire pit.
 
+### Gather supplies and make camp
+
+Open **B → Craft** or **Map → Field → Craft**. Choose **Berries**, switch on **Vision** and follow the trail. Use **E** or tap **Gather berries** beside the red shrub. Your first harvest makes one trail mix. Craft it and eat it after a sprint. Gathering and crafting work with Survival off.
+
+* The map has 87 supply sites. Vision marks cedar in green, berries in red and copper in amber. Each site recovers after three minutes of play. Each material stacks to 30.
+* Gathering, crafting, patrols, workshops and campaign checkpoints earn experience. At 12 XP, **Forager** unlocks a [reusable lean-to](art/stills/winter-camp.jpg). Gather three cedar and two copper, then choose **Pitch tent** on open ground. Rest by the fire or use **Track camp** to find it again.
+* **Ranger** increases harvests and unlocks ice cleats. **Guide** unlocks a cooling coil for weapons. **Trail keeper** unlocks a charm that halves dodge recovery.
+* With Survival on, hits can bruise Timber and make sprints more tiring. Rest at camp or the den, or use a heat pack for 90 seconds of warmth and faster stamina recovery.
+
+### Answer a flare or race the clock
+
+When exploring without a waypoint, watch for an amber flare. Approach to answer it, or choose a run in **Field → Events**. The weather and time of day determine which event the flare offers. Each run picks a fresh route nearby. Finish or abandon any patrol first. Switching to another destination pauses your event. Return to **Events → Resume event** to continue.
+
+| Event | What to do | Reward |
+| --- | --- | --- |
+| Steam surge | Collect the tools, [vent the boiler](art/stills/steam-surge.jpg) when the needle enters the green zone and restart the pump. | 3 copper |
+| Snowbound | Melt the snare with a fireball, slow down to lift the hare and carry it to a stove. | 2 rations and full warmth |
+| Aurora watch | Howl at the first mast, fire a laser at the prism and howl at the second mast. | Two minutes of stronger northern lights |
+| Guardian circuit | Finish the North Line to unlock a five-station race. Each victory shortens the next time limit by eight seconds, from 90 down to 50. | 5 gears, 30 XP and a personal best time |
+
+The first three events also pay two gears and 16 XP each. Win all three for **First responder**. Win the circuit for **Circuit champion**. Wins, records, camp location, cooldowns and the current run stay with your local save.
+
 ### Take US 51 north
 
 Open **Map → Journal → US 51 north**. Follow the bearing through downtown to the [Wausau junction](art/stills/junction.jpg). Use **Vision** for a trail around buildings and trees. Walk up to the amber light and choose **Stamp journal**. Each stamp turns the light green and points you to the next stop.
@@ -253,7 +275,7 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

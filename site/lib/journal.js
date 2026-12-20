@@ -91,7 +91,8 @@ export function jobHint(s,id=s.book.track){
   return (id==='river'?'Laser · ':'Fireball · ')+target.name+(last?' (2/2)':'');
 }
 export function badges(s){
-  return [s.pack?.guardian&&'Guardian',s.pack?.pressure&&worksites.every(p=>powered(s,p))&&'Steam engineer',s.stage===3&&'Pack reunited',s.relay.lit&&'Beacon keeper',s.sightings.size===12&&'Tracker',
+  return [s.events?.wins.trial&&'Circuit champion',s.events&&['surge','rescue','aurora'].every(id=>s.events.wins[id])&&'First responder',
+    s.outfit?.xp>=125&&'Trail keeper',s.pack?.guardian&&'Guardian',s.pack?.pressure&&worksites.every(p=>powered(s,p))&&'Steam engineer',s.stage===3&&'Pack reunited',s.relay.lit&&'Beacon keeper',s.sightings.size===12&&'Tracker',
     jobs.slice(0,4).every(j=>earned(s,j.id))&&'Machinist',earned(s,'album')&&'Naturalist',
     earned(s,'north')&&'Northbound',earned(s,'polar')&&'Five towns'].filter(Boolean);
 }

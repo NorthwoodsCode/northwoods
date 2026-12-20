@@ -77,11 +77,39 @@ async function fieldControls(){
   await alt.waitForSelector('#guide:visible');
   for(const [width,height] of [[320,568],[568,320],[390,844]]){
     await alt.setViewportSize({width,height});
-    for(const name of ['Pack','Supplies','Trails']){
+    for(const name of ['Pack','Supplies','Craft','Events','Trails']){
       await alt.locator('#guide nav').getByRole('button',{name,exact:true}).tap();
       await fit(alt);
     }
   }
+  const guideTab=name=>alt.locator('#guide nav').getByRole('button',{name,exact:true}).tap();
+  const openGuide=async name=>{
+    await alt.tap('#openMap');await alt.tap('#fieldToggle');await guideTab(name);
+  };
+  const saveKey='northwoods.valley.v1';
+  await guideTab('Craft');
+  await alt.getByRole('button',{name:/Berries/}).tap();
+  await alt.waitForSelector('#roamGoal:has-text("Gather berries")');
+  await alt.tap('#roamPause');
+  await alt.evaluate(key=>{
+    const data=JSON.parse(localStorage.getItem(key));
+    if(data.outfit.pin!==1)throw new Error('Unexpected berry patch '+data.outfit.pin);
+    data.x=-10;data.z=30.5;localStorage.setItem(key,JSON.stringify(data));
+  },saveKey);
+  await alt.reload();await alt.waitForSelector('#roamGoal:has-text("Gather berries")');
+  await alt.tap('#roamInteract');await openGuide('Craft');
+  await alt.getByRole('button',{name:/Trail mix/}).tap();
+  await alt.waitForSelector('#guide [role=status]:has-text("Trail mix crafted")');
+  await guideTab('Events');
+  assert.ok(await alt.getByRole('button',{name:/Guardian circuit/}).isDisabled());
+  await alt.getByRole('button',{name:/Steam surge/}).tap();
+  await alt.waitForSelector('#roamGoal:has-text("repair case")');
+  await alt.reload();await alt.waitForSelector('#roamGoal:has-text("repair case")');
+  await openGuide('Events');await fit(alt);
+  await alt.getByRole('button',{name:'Abandon event'}).tap();
+  const saved=await alt.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
+  assert.equal(saved.outfit.mix,1);assert.equal(saved.outfit.xp,7);assert.equal(saved.events.run,null);
+  await guideTab('Trails');
   await alt.getByRole('button',{name:/Town works/}).tap();
   for(const [width,height] of [[320,568],[568,320],[390,844]]){
     await alt.setViewportSize({width,height});await fit(alt);
@@ -137,7 +165,7 @@ async function fieldControls(){
   await alt.waitForSelector('#guide:visible');
   await tapPad(13);await tapPad(13);await tapPad(0);
   await alt.waitForSelector('#guide nav button[aria-pressed=true]:has-text("Supplies")');
-  await tapPad(13);await tapPad(0);
+  await tapPad(13);await tapPad(13);await tapPad(13);await tapPad(0);
   await alt.waitForSelector('#guide button:has-text("Disable")');
   await tapPad(1);
   await alt.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('Warmth'));

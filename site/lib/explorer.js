@@ -1,3 +1,4 @@
+import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
 import {fieldGuide} from './field-guide.js';
 import {activeLine} from './patrol.js';
@@ -242,7 +243,7 @@ export function explorer({exit,save}){
     else if(key==='aim'){s.aim=!s.aim;if(s.aim)sprint=false;}
     else{
       action(s,key);
-      if(key==='interact')saveTrail();
+      if(key==='interact'||key==='howl')saveTrail();
       if(s.room){sprint=false;fire.clear();s.aim=false;}
     }
   }
@@ -445,7 +446,8 @@ export function explorer({exit,save}){
     const target=s.room?null:destination(s),promptText=prompt(s);
     $('roamHud').classList.toggle('indoors',!!s.room);
     const thin=onThinIce(s);
-    text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':regionAt(s));
+    const condition=s.outfit.bruise?'Bruised · Rest or use heat':s.outfit.heatLeft?'Heat pack · '+Math.ceil(s.outfit.heatLeft)+' s':'';
+    text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':condition||regionAt(s));
     const weather=s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
     text($('roamWeather'),s.pack.survival?'Food '+Math.ceil(100*s.pack.food)+'% · Warmth '+Math.ceil(100*s.pack.warmth)+'%':thin||s.room?'':clockText(s.minutes)+' · '+weather);
     $('roamRegion').classList.toggle('danger',thin);
@@ -460,11 +462,15 @@ export function explorer({exit,save}){
       s.vision?'Scent trail active':s.waypoint?.buck||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
     const town=townFor(chapter||s.book.track);
     const combat=warning(s);
-    const hint=combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
+    const event=activeEvent(s);
+    const vent=event&&current(s).action==='vent';
+    const hint=event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     text($('roamBearing'),s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
+    $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     text($('roamToast'),s.time<s.until?s.message:'');
     text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
@@ -504,10 +510,10 @@ export function explorer({exit,save}){
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
       if(!paused)rotate(axis('ArrowRight','ArrowLeft')*dt*2.4,axis('ArrowDown','ArrowUp')*dt*1.5);
       if(active()){
-        const seals=s.boss?.hp;
+        const seals=s.boss?.hp,stage=s.events.run?.step;
         advanceExplore(s,{right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
           sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:fire.size>0},dt);
-        if(seals!==s.boss?.hp)nextSave=s.time;
+        if(seals!==s.boss?.hp||stage!==s.events.run?.step)nextSave=s.time;
         // Wait until the landing so the final checkpoint is saved before the recap.
         if(s.celebrate&&!s.lift){
           s.celebrate=false;
