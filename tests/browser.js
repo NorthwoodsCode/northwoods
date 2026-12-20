@@ -912,6 +912,30 @@ async function winterLights(){
   await context.close();assert.deepEqual(errors,[]);
   console.log('Winter Lights, postcards, trip order, storage fallback and campaign isolation passed');
 }
+async function winterLoadingRecovery(){
+  for(const persistent of [false,true]){
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    let requests=0;
+    await page.route('**/lib/forest.js',route=>{
+      if(++requests===1||persistent)return route.fulfill({contentType:'text/html',body:'Unavailable'});
+      return route.continue();
+    });
+    await page.goto(url+'#winter-lights/conover');
+    if(persistent){
+      await page.waitForSelector('[data-light=illustrated]');
+      assert.equal(await page.isVisible('#loadRetry'),false);
+      await page.click('[data-light=illustrated]');
+      await page.waitForSelector('[data-page=note]');
+    }else{
+      await page.waitForSelector('[data-light=walk]',{timeout:60000});
+      assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
+    }
+    assert.equal(requests,2);
+    assert.ok(page.url().endsWith('#winter-lights/conover'));
+    await page.close();
+  }
+  console.log('Winter Lights retries a failed module once and keeps the illustrated route accessible');
+}
 async function winterLightsGraphics(){
   const page=await visit({viewport:{width:820,height:560}},pagesURL+'#winter-lights/eagle-river',true);
   const click=action=>page.locator('[data-light="'+action+'"]').first().click();
@@ -933,6 +957,7 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 try {
+  if(!process.argv.includes('--field'))await winterLoadingRecovery();
   if(!process.argv.includes('--field')&&!process.argv.includes('--lights'))await loadingRecovery();
   if(!process.argv.includes('--loading')){
     await winterLights();

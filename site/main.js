@@ -159,12 +159,22 @@ function loadWorld(){
   // A cached copy of the previous page may predate the reload control.
   const retry=$('loadRetry')??{};
   const timer=setTimeout(()=>{retry.hidden=false;},15000);
+  let imported=false;
   worldPromise=import('./lib/world.js').then(async({createWorld})=>{
+    imported=true;
     world=await createWorld($('world'),{onStep:audio.paw,mode});dirty=true;
     retry.hidden=true;
   }).catch(e=>{
-    console.error(e);worldPromise=null;
-    retry.hidden=false;
+    worldPromise=null;
+    // Winter Lights has its own recovery panel with an illustrated route.
+    // A failed dependency stays in the document's module map. Only a fresh
+    // navigation can retry it. Never reload a reload or interrupt play.
+    retry.hidden=scene==='lights';
+    if(!imported&&e instanceof TypeError&&scene==='lights'&&$('lightContent').dataset.page==='loading'&&
+      performance.getEntriesByType('navigation')[0]?.type==='navigate'){
+      location.reload();return;
+    }
+    console.error(e);
     $('runTitle').textContent='Scene unavailable';
     $('runText').textContent='The 3D files could not load. Retry or continue to the cutaway.';
     $('race').textContent='Retry';$('race').disabled=false;
