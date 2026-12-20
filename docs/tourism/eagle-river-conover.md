@@ -59,11 +59,16 @@ Use the [Explore to learn guidelines](../todo.md#make-discovery-the-default-in-f
 - [x] Thank the player at the crest and record the **Hill Helper** badge. Allow an immediate finish and a still view. Keep the optional sled ride, rail comparison and passport stamp available even when someone skips the mission.
 - [x] Identify the lantern walk as fiction. Link to the [Conover Chamber’s description of Fire & Rescue](https://www.conover.org/directory-members/listing/conover-fire-rescue-department/) for the department’s actual work.
 
+### Explore Conover
+
+- [x] Offer a separate [three-stop town tour](conover.md) with Energy Mart, Jensen-Akins Hardware & Appliance and Conover Fire & Rescue. Keep the mission position when returning.
+- [x] Use original rendered stills for all three stops if WebGL is unavailable.
+
 ### At the hill
 
 **What used to run along this trail?** Two lines in the snow lead to a red sled. Two lines in the trail illustration reveal an older route.
 
-- [x] Lead Timber from the fictional depot to a walkable crest overlooking the rink. Stage a winter evening inspired by [Conover’s December 2024 sledding and skating party](https://www.conover.org/events/list/?eventDisplay=past&posts_per_page=19&tribe-bar-date=2025-05-30).
+- [x] Lead Timber from the fire crew to a walkable crest overlooking the rink. Stage a winter evening inspired by [Conover’s December 2024 sledding and skating party](https://www.conover.org/events/list/?eventDisplay=past&posts_per_page=19&tribe-bar-date=2025-05-30).
 - [ ] Have a resident check the hill’s name, sightlines and details before final art.
 - [x] As the lights appear, offer **Ride down** or **Stay for the view**. Give both paths the same red sled stamp and **Meet Me at the Hill** postcard. Make the ride untimed and skippable. Provide the trailhead comparison from either viewpoint.
 - [x] Let the player follow the rails in an illustration, then reveal a summer walking and biking trail along the same grade. Offer a simple toggle alongside the slider. Keep the valley in winter.

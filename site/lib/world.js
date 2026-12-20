@@ -1,6 +1,6 @@
 import {harness} from './highway-art.js';
 import {roamCamera,roamPose,valley} from './valley.js';
-import {winterScene,tourCamera} from './winter-scenes.js';
+import {winterScene,tourCamera,townScene} from './winter-scenes.js';
 import {companion} from './winter-lights.js';
 import {framedAnimal} from './woodland.js';
 import {winterWolf} from './pelt.js';
@@ -201,6 +201,17 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       renderer.dispose();renderer.forceContextLoss();
     },
     leaveTour,
+    landmark(camera,view){
+      resizeBuffer(false,true);
+      if(tour?.id!==view.stop.id){
+        leaveTour();
+        tour=townScene(view.stop,maps,quality.light);
+      }
+      tour.frame(camera,view);
+      renderer.setRenderTarget(null);
+      renderer.render(tour.scene,camera);
+      return true;
+    },
     tour(camera,s,reduce){
       resizeBuffer(s.pace>.1||s.riding,true);
       if(tour?.id!==s.id){
@@ -386,6 +397,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         w=host.clientWidth;h=host.clientHeight;view.resize(w,h);
         camera.aspect=w/h;
       }
+      if(options.landmark)return view.landmark?.(camera,options.landmark)??false;
       if(options.tour){
         const s=options.tour;
         tourCamera(camera,s);

@@ -1,4 +1,4 @@
-import {visits,stops,passport,outing,arrive,lightTrail,lanternRows,downhill,advanceWalk} from './winter-lights.js';
+import {visits,stops,conoverStops,passport,outing,arrive,lightTrail,lanternRows,downhill,advanceWalk} from './winter-lights.js';
 import {printView,fireCrew,blockStory,trailStory,postcard} from './winter-prints.js';
 import {clamp} from './mechanics.js';
 
@@ -15,6 +15,7 @@ export function winterTour({loadWorld,home,reduce}){
   const path=location.pathname+location.search;
   let s,page,ready=false,failed=false,session=false,friend=false,walking=false,hint=false;
   let padState=[],drag,picture=null,capture=false,step=0,split=50,selected,drawn=false,slide=0;
+  let street;
   const v=()=>visits[s.id];
   function write(action,id){session=!update(action,id);}
   function reset(){
@@ -28,7 +29,7 @@ export function winterTour({loadWorld,home,reduce}){
   function show(name,html){
     clearTimeout(slide);capture=false;
     page=name;reset();content.dataset.page=name;content.innerHTML=html;content.scrollTop=0;
-    root.classList.toggle('outdoors',name==='walk');
+    root.classList.toggle('outdoors',name==='walk'||name==='town');
     for(const b of root.querySelectorAll('.wl-bar button'))b.setAttribute('aria-pressed',String(name===b.dataset.light));
     const title=content.querySelector('h2');
     if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
@@ -111,9 +112,41 @@ export function winterTour({loadWorld,home,reduce}){
         (hill?button('note','Field Note'):button('cut','See how it was built'))+button('camera','Photo')+button('restart','Walk again');
       text=town.stamp+' stamp · Virtual discovery';
     }
+    if(hill&&['walk','view'].includes(stage))controls+=button('town','Explore Conover');
     show('walk','<div class="wl-place"><p class="overline">'+tag+'</p><h2>'+title+'</h2></div>'+
       '<div class="wl-hud"><div class="wl-caption" role="status">'+(stage==='walk'||stage==='guide'?'<output></output>':'')+text+'</div>'+
       '<div class="wl-row">'+controls+'</div></div>');
+  }
+  // Pause the mission in place. The three views are independent of walk
+  // position, journal stamps and light switches.
+  function town(index){
+    const stop=conoverStops[index];
+    street={stop,index,angle:stop.angle,zoom:1};
+    show('town','<div class="wl-place"><p class="overline">Conover · '+(index+1)+' / '+conoverStops.length+
+      '</p><h2>'+stop.title+'</h2><p class="wl-address">'+stop.road+'</p></div>'+
+      '<div class="wl-hud"><div class="wl-caption" role="status">'+stop.clue+' '+
+      link(stop.source,'Chamber listing')+'</div><div class="wl-row">'+
+      button('town-back','Back to trail')+button('near','Zoom in')+
+      button('town-prev','Previous')+button('town-next','Next stop',true)+
+      '</div><small class="wl-pan">Drag or use ← → to look around · Illustrated views</small></div>');
+  }
+  function viewStreet(world,dx){
+    if(street.still)return;
+    street.angle=clamp(street.angle+dx,-.49,.49);
+    const key=[street.angle,street.zoom,innerWidth,innerHeight].join('/');
+    if(key===street.last)return;
+    street.last=key;
+    try{
+      if(world?.draw(null,false,0,false,true,null,{landmark:street}))return;
+    }catch(error){console.warn('Using the town illustration.',error);}
+    street.still=true;
+    const img=new Image();
+    img.className='wl-town-still';img.alt=street.stop.title+' · Northwoods illustration';
+    img.src=new URL('../assets/winter-'+street.stop.id+'.webp',import.meta.url);
+    root.classList.remove('outdoors');
+    content.prepend(img);
+    content.querySelector('[data-light=near]').hidden=true;
+    content.querySelector('.wl-pan').textContent='Northwoods illustration';
   }
   function discover(){
     s.lit=true;s.stage='view';write('discover',s.id);comeBack();
@@ -219,6 +252,14 @@ export function winterTour({loadWorld,home,reduce}){
       case 'illustrated':write('discover',s.id);note(s.id);break;
       case 'return':comeBack();break;
       case 'restart':begin(s.id);break;
+      case 'town':town(0);break;
+      case 'town-back':comeBack();break;
+      case 'town-next':town((street.index+1)%conoverStops.length);break;
+      case 'town-prev':town((street.index+conoverStops.length-1)%conoverStops.length);break;
+      case 'near':
+        street.zoom=street.zoom===1?1.55:1;
+        content.querySelector('[data-light=near]').textContent=street.zoom===1?'Zoom in':'Zoom out';
+        break;
       case 'walk':
         if(s.hill){lightTrail(s,reduce);comeBack();break;}
         walking=!walking;content.querySelector('[data-light=walk]').textContent=walking?'Stop walking':'Walk with Timber';break;
@@ -256,7 +297,7 @@ export function winterTour({loadWorld,home,reduce}){
   }
   function key(e){
     if(e.code==='Escape'){e.preventDefault();if(!e.repeat)back();return;}
-    if(page!=='walk')return;
+    if(page!=='walk'&&page!=='town')return;
     if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();held.add(e.code);
       if(walking)act('walk');
@@ -266,16 +307,17 @@ export function winterTour({loadWorld,home,reduce}){
     if(e.code==='KeyE'||e.code==='Enter'&&!e.target.closest('button,a')){
       e.preventDefault();content.querySelector('.primary')?.click();
     }
-    if(e.code==='KeyF'&&s.stage==='view')act('camera');
+    if(page==='walk'&&e.code==='KeyF'&&s.stage==='view')act('camera');
   }
   content.onpointerdown=e=>{
-    if(page!=='walk'||e.target.closest('button'))return;
-    content.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,right:0,forward:0,angle:s.angle};
+    if(!['walk','town'].includes(page)||e.target.closest('button,a'))return;
+    content.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,right:0,forward:0,angle:page==='town'?street.angle:s.angle};
   };
   content.onpointermove=e=>{
     if(!drag)return;
     drag.forward=clamp((drag.y-e.clientY)/42,-1,1);drag.right=clamp((e.clientX-drag.x)/42,-1,1);
-    if(s.stage==='camera')s.angle=clamp(drag.angle+(e.clientX-drag.x)*.003,-.5,.5);
+    if(page==='town')street.angle=clamp(drag.angle+(e.clientX-drag.x)*.003,-.49,.49);
+    else if(s.stage==='camera')s.angle=clamp(drag.angle+(e.clientX-drag.x)*.003,-.5,.5);
   };
   content.onlostpointercapture=content.onpointerup=content.onpointercancel=()=>{drag=null;};
   function controller(){
@@ -297,11 +339,12 @@ export function winterTour({loadWorld,home,reduce}){
   }
   function frame(dt,world){
     const [px,py]=controller();
-    if(!s||!ready||failed||!['walk','loading'].includes(page))return;
-    if(!world){recovery();return;}
-    const was=s.stage;
+    if(!s||!ready||failed||!['walk','loading','town'].includes(page))return;
     const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
     const right=axis('KeyD','KeyA')+axis('ArrowRight','ArrowLeft')+px;
+    if(page==='town')return viewStreet(world,right*dt*.72);
+    if(!world){recovery();return;}
+    const was=s.stage;
     if(s.stage==='camera')s.angle=clamp(s.angle+right*dt,-.5,.5);
     advanceWalk(s,dt,{right:right+(drag?.right||0),
       forward:walking?1:axis('KeyW','KeyS')+axis('ArrowUp','ArrowDown')-py+(drag?.forward||0)},reduce);

@@ -20,7 +20,7 @@ try{
     const {createWorld}=await import('./lib/world.js');
     const {loadTextures}=await import('./lib/wilderness.js');
     const {winterScene}=await import('./lib/winter-scenes.js');
-    const {outing,arrive}=await import('./lib/winter-lights.js');
+    const {outing,arrive,conoverStops}=await import('./lib/winter-lights.js');
     const T=await import('./vendor/three.module.min.js');
     await document.fonts.load('600 84px Barlow');
     const host=document.getElementById('world'),world=await createWorld(host,{offline:true});
@@ -31,6 +31,11 @@ try{
       tour.rows=7;
       world.draw({time:0},false,0,false,true,null,{tour});
       results[id]=host.querySelector('canvas').toDataURL('image/webp',.89);
+    }
+    for(const stop of conoverStops){
+      const landmark={stop,angle:stop.angle,zoom:1};
+      if(!world.draw({time:0},false,0,false,true,null,{landmark}))throw Error('WebGL required');
+      results[stop.id]=host.querySelector('canvas').toDataURL('image/webp',.91);
     }
     world.dispose();
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true});

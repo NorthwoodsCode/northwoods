@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {seedStream} from './seed.js';
 import {trailHeight,walkLength,lanternRows} from './winter-lights.js';
 import {winterLandscape,torchX} from './winter-landscape.js';
+import {conoverScene,fireHall} from './conover.js';
 import {lakeIce} from './winter-ice.js';
 import {fireStation,roundedBlock} from './winter-rescue.js';
 
@@ -37,9 +38,8 @@ function dispose(group){
   });
   for(const obj of unique)obj.dispose();
 }
-export function winterScene(hill,maps,low){
-  const scene=new T.Scene(),rnd=seedStream(hill?782:452);
-  const floor=z=>trailHeight(hill,z);
+function winterKit(){
+  const scene=new T.Scene();
   scene.fog=new T.FogExp2(0x647ca5,.014);
   scene.add(new T.HemisphereLight(0xbfdcff,0x71659c,1.42));
   const sun=new T.DirectionalLight(0xffded7,1.85);sun.position.set(-9,12,-7);scene.add(sun);
@@ -60,7 +60,6 @@ export function winterScene(hill,maps,low){
       color:0x172041,map:disk,opacity,transparent:true,depthWrite:false}));
     m.rotation.x=-Math.PI/2;scene.add(m);return m;
   }
-  const paws=shadow(2.8,4,.94),runners=shadow(2.05,4,.84),pal=shadow(2.5,3.2,.86);
   // Batch rigid parts into a handful of draw calls per town.
   const box=roundedBlock(),cube=new T.BoxGeometry(),ball=new T.SphereGeometry(.5,12,8);
   const solid=new T.MeshLambertMaterial(),lamp=new T.MeshBasicMaterial(),batches=new Map();
@@ -79,6 +78,16 @@ export function winterScene(hill,maps,low){
     }
     batches.clear();
   }
+  return {scene,halo,glow,wood,birch,metal,white,shadow,box,cube,ball,solid,lamp,part,build,texture,dispose:()=>dispose(scene)};
+}
+export function townScene(stop,maps,low){
+  return conoverScene(winterKit(),stop,maps,low);
+}
+export function winterScene(hill,maps,low){
+  const kit=winterKit(),rnd=seedStream(hill?782:452);
+  const {scene,halo,glow,wood,birch,metal,white,shadow,box,cube,ball,solid,lamp,part,build}=kit;
+  const floor=z=>trailHeight(hill,z);
+  const paws=shadow(2.8,4,.94),runners=shadow(2.05,4,.84),pal=shadow(2.5,3.2,.86);
   // Keep this layer separate for the transparent Canvas fallback render.
   const crew=new T.Group();scene.add(crew);
   const wave=hill&&fireStation({scene:crew,part,halo,texture,floor,box,cube,ball,lamp});
@@ -115,7 +124,8 @@ export function winterScene(hill,maps,low){
     for(let j=0;j<7;j++)part(x,y+(3+j*.15)*k,z,(4.8-j*.65)*k,.17*k,4*k,paint);
     part(x+1.55*k,y+3.53*k,z,.62*k,2*k,.7*k,wood);
   }
-  cabin(-8,14,1.33,hill?0xa63837:0x246671);
+  if(hill)fireHall(kit,-12.2,floor(14)+.05,15.63,.582);
+  else cabin(-8,14,1.33,0x246671);
   for(const x of [-24,-13,-4,9,22]){
     if(hill||Math.abs(x)>6)cabin(x,(hill?-46:-24)-rnd()*7,.89+rnd()*.56,rnd()>.43?0x27665f:0x96363b);
   }

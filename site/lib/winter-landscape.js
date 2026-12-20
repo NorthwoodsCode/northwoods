@@ -14,7 +14,7 @@ export function winterGrove(hill){
   for(const side of [-1,1]){
     for(let j=0;j<3;j++)for(let i=0;i<18;i++){
       const z=29-i*2.7+random();
-      if(side<0&&z>9&&z<26)continue;
+      if(side<0&&z>(hill?3:9)&&z<26)continue;
       const bend=Math.max(0,-z)*(hill?.69:1.23);
       const x=side*(5.55+j*3.3+random()*2.1+bend);
       trees.push({x,z,h:3.9+j*2.1+random()*5.5,near:!j&&i%2===1});
@@ -41,7 +41,7 @@ const worldVertex=`
 
 // Only the northern lights portion of the panorama belongs in Wisconsin.
 // The direction is world space so the moon stays put on camera turns.
-function skyDome(scene,uniforms){
+export function skyDome(scene,uniforms){
   const sky=new T.Mesh(new T.SphereGeometry(118,32,16),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,vertexShader:worldVertex,
     fragmentShader:`
@@ -78,7 +78,7 @@ const haze=`
     return mix(color,vec3(.372,.466,.648),1.-exp(-.00032*d*d));
   }`;
 
-function forest(trees,floor,part,uniforms,maps,light){
+export function forest(trees,floor,part,uniforms,maps,light){
   const random=seedStream(273),plane=new T.PlaneGeometry(.62,1).translate(0,.5,0);
   const foliage=new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,vertexShader:`

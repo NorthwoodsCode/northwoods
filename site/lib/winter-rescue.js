@@ -21,7 +21,7 @@ function polished(){
     vertexShader:`
       varying vec3 p,n,tint;
       void main(){
-        vec4 point=instanceMatrix*vec4(position,1.);
+        vec4 point=modelMatrix*instanceMatrix*vec4(position,1.);
         p=point.xyz;
         n=mat3(instanceMatrix)*normal;
         tint=instanceColor;

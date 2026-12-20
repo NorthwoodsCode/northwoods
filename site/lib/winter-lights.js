@@ -17,13 +17,26 @@ export const visits={
     question:'What used to run along this trail?',
     place:'Conover Town Park',stamp:'Red sled',
     fact:'The Conover–Phelps Trail starts here at its western end. A stretch of the path follows the former railroad bed. Today walkers and cyclists travel where trains once ran.',
-    fiction:'Timber’s lantern mission with the fire crew, the depot and this short walk to the hill are invented.',
+    fiction:'Timber’s lantern mission and the short walk from the fire hall to the hill are invented. The buildings are winter illustrations of real places.',
     department:'https://www.conover.org/directory-members/listing/conover-fire-rescue-department/',
     source:'Vilas County',url:'https://vilaswi.com/trail/rail-trail/',
     link:'Explore the rail trail',park:'https://www.conover.org/forests/parks/',
     season:'4697 Park Circle · Look for the sledding hill and skating rink in winter. Come back for a summer walk or bike ride toward Phelps. Check local conditions first.'
   }
 };
+// South to north on US 45, then east on County K. Width and height are
+// framing dimensions for the models, not surveyed building dimensions.
+export const conoverStops=[
+  {id:'mart',title:'Energy Mart',road:'4127 U.S. 45',width:21,height:5.3,angle:.088,
+    clue:'Look for the hanging sign and white canopy on the west side of U.S. 45. There’s a deli inside.',
+    source:'https://www.conover.org/directory-members/listing/energy-mart/'},
+  {id:'hardware',title:'Jensen-Akins',road:'156 U.S. 45',width:30,height:5.8,angle:-.112,
+    clue:'Farther north, on the east side of U.S. 45, those metal frames are a clue. Jensen-Akins also sells docks and boat lifts.',
+    source:'https://www.conover.org/directory-members/listing/jensen-akins-hardware-appliance/'},
+  {id:'hall',title:'Conover Fire & Rescue',road:'4661 County Road K East',width:26,height:6.7,angle:.226,
+    clue:'East of U.S. 45, five bays face the station apron. The department handles medical calls as well as fires.',
+    source:visits.conover.department}
+];
 export const stops=['conover','eagle-river'];
 export const slot='northwoods.winter-lights.v1';
 export function readBook(data){

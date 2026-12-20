@@ -851,6 +851,17 @@ async function winterLights(){
   const stored=k=>page.evaluate(k=>localStorage.getItem(k),k);
   await page.waitForSelector('[data-page=walk]');
   assert.equal(await page.getAttribute('#world','data-renderer'),'software');
+  await tap('town');
+  for(const name of ['Energy Mart','Jensen-Akins','Conover Fire & Rescue']){
+    await page.waitForFunction(name=>{
+      const pic=document.querySelector('.wl-town-still');
+      return pic?.alt.startsWith(name)&&pic.naturalWidth>0;
+    },name);
+    assert.equal(await action('near').isVisible(),false);
+    await tap('town-next');
+  }
+  await tap('town-back');
+  assert.equal(await stored(tour),null);
   await page.keyboard.down('w');
   await page.waitForFunction(()=>parseInt(document.querySelector('#lightContent output')?.textContent)<24);
   await page.keyboard.up('w');
@@ -945,7 +956,17 @@ async function winterLightsGraphics(){
   await click('skip');await click('cut');await click('finish');
   await click('camera');await click('snap');
   await page.waitForSelector('[data-page=post]');
-  await click('choose');await click('conover');await click('walk');
+  await click('choose');await click('conover');await click('town');
+  for(const name of ['Energy Mart','Jensen-Akins','Conover Fire & Rescue']){
+    assert.equal(await page.innerText('#lightContent h2').then(t=>t.toLowerCase()),name.toLowerCase());
+    await click('near');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.locator('.wl-town-still').count(),0);
+    await click('town-next');
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.innerText('#lightContent output'),'24 m');
+  await click('walk');
   await page.waitForSelector('[data-light=ride]',{timeout:90000});
   assert.match(await page.textContent('#lightContent'),/Hill Helper/);
   await click('ride');

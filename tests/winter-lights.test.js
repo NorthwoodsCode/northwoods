@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {outing,advanceWalk,arrive,downhill,stops,walkLength,runout,readBook,passport,lightTrail,lanternRows} from '../site/lib/winter-lights.js';
+import {streetCamera} from '../site/lib/conover.js';
+import {conoverStops,outing,advanceWalk,arrive,downhill,stops,walkLength,runout,readBook,passport,lightTrail,lanternRows} from '../site/lib/winter-lights.js';
 import {winterGrove,torchX} from '../site/lib/winter-landscape.js';
 import {roundedBlock} from '../site/lib/winter-rescue.js';
 import {tourCamera} from '../site/lib/winter-scenes.js';
@@ -111,4 +112,16 @@ test('Bevels stay inside the unit box and have outward unit normals',()=>{
     assert.ok(Math.abs(n.length()-1)<.00001&&n.dot(p)>0);
   }
   geo.dispose();
+});
+
+test('Conover views follow the highway north and turn east to the hall, with room for each facade',()=>{
+  assert.deepEqual(conoverStops.map(s=>s.id),['mart','hardware','hall']);
+  for(const stop of conoverStops)for(const aspect of [390/844,4/3,16/9,21/9]){
+    const camera=new PerspectiveCamera();
+    camera.aspect=aspect;streetCamera(camera,{stop,angle:stop.angle,zoom:1});
+    for(const x of [-stop.width/2,stop.width/2])for(const y of [0,stop.height]){
+      const p=new Vector3(x,y,0).project(camera);
+      assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1&&p.z<1);
+    }
+  }
 });
