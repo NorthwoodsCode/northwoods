@@ -59,21 +59,29 @@ export function fireHall(kit,x,y,z,s=1){
   }
   gable(kit,x,y+5.32*s,z+.18*s,26*s,1.32*s,18.8*s,s,red);
   for(const side of [-1,1])part(x+6.5*s*side,y+5.99*s,z+.383*s,13.21*s,.15*s,.146*s,0x145944,-side*.101);
+  // The town plan shows the closed doors. Each has two small windows
+  // flanking a white placard, with yellow bollards guarding the jambs.
+  const post=new T.CylinderGeometry(.5,.5,1,10);
   for(let j=0;j<5;j++){
     const u=-10.16+j*4.64;
     block(u,1.86,.018,4.29,4.83,.195,0x44181e);
-    block(u,1.87,.092,4.04,4.66,.109,0xb6b9b8);
-    for(let k=0;k<10;k++)block(u,.294+k*.423,.152,4.031,.026,.024,0x737b88);
-    for(let k=-2;k<=2;k++){
-      block(u+k*.755,2.193,.162,.694,.393,.035,ink,box);
-      block(u+k*.755,2.193,.188,.60,.294,.027,j===1?0xffbe69:0x394c61,box,lamp);
+    block(u,1.87,.092,4.04,4.66,.109,0x6d5447);
+    for(let k=1;k<32;k++)block(u,k*.13,.152,4.031,k%5?.016:.038,.022,0x4a352c);
+    block(u,1.78,.181,.34,.489,.04,trim);
+    for(const dy of [-.15,-.06,.066,.135])block(u,1.78+dy,.206,.22,.038,.016,dy>0?red:ink);
+    for(const side of [-1,1]){
+      const pane=u+side*1.26;
+      block(pane,1.78,.172,.79,.384,.073,0x170f10,box);
+      block(pane,1.78,.216,.66,.286,.044,j===1?0xffbe69:0x35445b,box,lamp);
+      block(pane,1.716,.249,.504,.036,.014,0x8098af);
+      block(u+side*2.086,.49,.38,.18,1.68,.18,0xffcc42,post);
+      block(u+side*2.086,1.326,.38,.18,.09,.18,0xffdd7c,kit.ball);
     }
-    for(const side of [-1,1])block(u+side*2.157,.388,.274,.121,1.28,.135,0xffdf91);
-    wallLight(kit,x+u*s,y+4.579*s,z+.209*s,s);
+    if(j%2===0)wallLight(kit,x+u*s,y+4.579*s,z+.209*s,s);
   }
   block(11.329,1.149,.02,1.3,2.57,.179,ink);
   block(11.329,1.151,.135,1.174,2.45,.061,trim);
-  block(11.72,1.043,.187,.095,.11,.074,ink,box);
+  block(10.89,1.043,.187,.095,.192,.074,ink,box);
   lettering(kit,x,y+5.69*s,z+.266*s,4.04*s,1.018*s,['CONOVER','FIRE DEPT.'],'#f2eedc','#6d1c1e');
 }
 

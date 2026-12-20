@@ -70,6 +70,9 @@ export function winterTour({loadWorld,home,reduce}){
     panel('failed','Winter Lights','Trail unavailable','<p>We couldn’t draw the scene. Reload to try again or explore the illustrated Field Note.</p><div class="wl-row">'+
       button('retry','Reload',true)+button('illustrated','See illustrations')+'</div>',false);
   }
+  function progress(){
+    return s.stage==='guide'?s.rows+' / '+lanternRows:Math.ceil(s.z)+' m';
+  }
   function comeBack(){
     if(!s)return chooser();
     url(s.id);
@@ -114,7 +117,7 @@ export function winterTour({loadWorld,home,reduce}){
     }
     if(hill&&['walk','view'].includes(stage))controls+=button('town','Explore Conover');
     show('walk','<div class="wl-place"><p class="overline">'+tag+'</p><h2>'+title+'</h2></div>'+
-      '<div class="wl-hud"><div class="wl-caption" role="status">'+(stage==='walk'||stage==='guide'?'<output></output>':'')+text+'</div>'+
+      '<div class="wl-hud"><div class="wl-caption" role="status">'+(stage==='walk'||stage==='guide'?'<output>'+progress()+'</output>':'')+text+'</div>'+
       '<div class="wl-row">'+controls+'</div></div>');
   }
   // Pause the mission in place. The three views are independent of walk
@@ -355,7 +358,7 @@ export function winterTour({loadWorld,home,reduce}){
     if(!drawn){drawn=true;comeBack();}
     const dist=content.querySelector('output');
     if(dist){
-      const value=s.stage==='guide'?s.rows+' / '+lanternRows:Math.ceil(s.z)+' m';
+      const value=progress();
       if(dist.textContent!==value)dist.textContent=value;
     }
     if(capture){
