@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {fieldWorks,brush} from './works.js';
 import {drawWildlife} from './fauna.js';
+import {forestStands,forestFixtures} from './forest.js';
 import {settlement} from './settlement.js';
 import {northernSites} from './northern-sites.js';
 import {scentDuration} from './journal.js';
@@ -316,7 +317,12 @@ function terrain(maps,low,sun,reflection,focus){
 // shapes, branch geometry and textures are shared for the scene lifetime.
 function streamScene(group,land,material,maps,low,lighting,focus){
   const shake=V(),plant=conifers(maps,low,lighting,focus,shake),stone=stoneAndSnow(maps,lighting.uniforms);
+  const stems=forestStands(lighting.uniforms,low,focus);
   const shapes=[0,1,2].map(i=>rockShape(low,i)),tiles=new Map();
+  // Exposed granite breaks into low shelves. Use the boulder material for
+  // the same snow line and relief on the broad tops and steep joint faces.
+  const ledge=new T.CylinderGeometry(.85,1,1.56,7,1,false,0,2*PI);
+  ledge.translate(0,.21,0);
   const m=new T.Object3D(),normal=V(),up=V(0,1,0);
   const patch=new T.PlaneGeometry(2,2).rotateX(-PI/2);
   const shade=new T.ShaderMaterial({
@@ -328,12 +334,23 @@ function streamScene(group,land,material,maps,low,lighting,focus){
     const {x,z,props}=tile;
     const groundMesh=mesh(land,relief(x,z,cellSize,low?32:56),material);
     const stand=new T.Group();group.add(stand);
-    const rock=[[],[],[]],clusters=new Map(),shadows=[];
+    stems(stand,tile);
+    const rock=[[],[],[]],shelves=[],clusters=new Map(),shadows=[];
     for(const p of props){
       if(p.tree){
-        const u=Math.floor(p.x/16)*16+8,v=Math.floor(p.z/16)*16+8,key=u+v*2048;
-        if(!clusters.has(key))clusters.set(key,{x:u,z:v,trees:[]});
-        clusters.get(key).trees.push({...p,y:p.y-.24,near:true});
+        const trunk=p.kind==='pine'?.46:p.kind==='cedar'?.29:0;
+        if(!p.kind||p.kind==='sapling'||trunk){
+          const u=Math.floor(p.x/16)*16+8,v=Math.floor(p.z/16)*16+8,key=u+v*2048;
+          if(!clusters.has(key))clusters.set(key,{x:u,z:v,trees:[]});
+          clusters.get(key).trees.push({...p,y:p.y+p.h*trunk-.24,h:p.h*(1-trunk),near:true});
+        }
+      }else if(p.ledge){
+        for(let j=0;j<3;j++){
+          m.position.set(p.x+.12*j,p.y+p.h*(j*.34-.04),p.z);
+          m.scale.set(p.r*(1.04-.056*j),p.h*.34,p.r*.94);
+          m.rotation.set(.06,.08*p.angle+.11*j,-.085);
+          m.updateMatrix();shelves.push(m.matrix.clone());
+        }
       }else{
         m.position.set(p.x,p.y,p.z);m.scale.set(p.r,p.h*1.17,p.r*.88);
         m.rotation.set(0,p.angle,.11);m.updateMatrix();rock[p.type%3].push(m.matrix.clone());
@@ -344,6 +361,7 @@ function streamScene(group,land,material,maps,low,lighting,focus){
       m.updateMatrix();shadows.push(m.matrix.clone());
     }
     instances(stand,patch,shade,shadows);
+    instances(stand,ledge,stone,shelves);
     rock.forEach((list,i)=>instances(stand,shapes[i],stone,list));
     for(const c of clusters.values())c.select=plant(stand,c.trees);
     return {
@@ -524,7 +542,7 @@ function trails(group){
   return (s,reduce)=>{
     if(owner!==s){owner=s;stepId=stamps.count=0;lastStep=-1;roost=null;fly(-1,0,0,0,1);}
     if(!reduce&&(!roost||s.time-roost.at>6)){
-      const tree=s.props.find(p=>p.tree&&p.h>7&&distance(s,p)<(s.time-s.howl<.4?16:7)&&
+      const tree=s.props.find(p=>p.tree&&!p.kind&&p.h>7&&distance(s,p)<(s.time-s.howl<.4?16:7)&&
         (p.x-s.x)*sin(s.yaw)-(p.z-s.z)*cos(s.yaw)>1.4);
       if(tree)roost={...tree,at:s.time};
     }
@@ -593,6 +611,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const focus=new T.Vector2();
   const lights=cityAndSlopes(group,maps,lighting.uniforms);
   const works=fieldWorks(group,inside,sun),thicket=brush(group,low);
+  const forest=forestFixtures(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
@@ -644,7 +663,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     if(s.room)return {x:0,y:0,locked:false};
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
-    village.draw(s,t);north.draw(s,t);wildlife(s,reduce);snow(s,reduce);
+    village.draw(s,t);north.draw(s,t);forest(s);wildlife(s,reduce);snow(s,reduce);
     const camp=s.outfit.camp;
     if(camp&&distance(s,camp)<55)lake.camp.value.set(camp.x,camp.z,cos(camp.yaw),-sin(camp.yaw));
     else lake.camp.value.set(0,0,0,0);

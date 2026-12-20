@@ -2,7 +2,7 @@
 // Each cluster is batched once. Only the moving lift and fire need updates.
 import * as T from '../vendor/three.module.min.js';
 import {blocks,city,ground,distance,archZ} from './region.js';
-import {crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache} from './waystations.js';
+import {crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
 import {winterLight} from './winter-light.js';
 import {shade} from './optics.js';
 import {denStyle} from './journal.js';
@@ -196,6 +196,57 @@ function riverwalk(parent,light){
       const p=s.field[2+i];halo(p.x,deckY+2,p.z,p.broken?5:2,p.broken?0x6dfbca:0xffac39,2);
     });
   };
+}
+
+function firewoodRack(parent,light,textures){
+  const b=batch(parent,light,woodStand),{box,rod}=b;
+  const oak=0x93603c,bark=0x4a3026,red=0xb32f20;
+  box(0,.76,-.42,2.19,1.38,.12,dark);
+  for(const x of [-1.08,.54,1.08]){
+    box(x,.79,.34,.114,1.62,.13,oak);
+    box(x,.78,-.34,.114,1.58,.14,oak);
+  }
+  for(const y of [.17,1.44])box(0,y,0,2.27,.136,.89,log);
+  box(0,1.55,0,2.44,.12,1.11,iron,-.12);
+  box(0,1.64,0,2.45,.1,1.12,snow,-.12);
+  // Stagger the rows and let the cut faces stick out by different amounts.
+  for(let row=0;row<6;row++)for(let j=0;j<7-row%2;j++){
+    const x=-.91+.211*(j+.5*(row%2)),y=.34+.181*row;
+    const end=.37+.037*sin(5*j+row*3);
+    rod(x,y,end-.34,.107,.68,bark,PI/2);
+    rod(x,y,end,.091,.012,j%3?0xe4ac69:0xc88a51,PI/2);
+    rod(x+.011,y,end+.009,.043,.009,0xaf7340,PI/2);
+  }
+  // Lockable steel honor box with a rain hood and deposit slot.
+  box(.81,.92,.27,.39,.57,.47,red);
+  box(.81,1.245,.31,.46,.068,.56,iron,.13);
+  box(.81,1.07,.512,.279,.044,.03,0x131923);
+  box(.81,.82,.512,.078,.17,.04,iron);
+  rod(.81,.78,.543,.043,.06,0xe69f42,PI/2);
+  box(.62,1.8,0,.095,.66,.11,iron);
+  function board(x,y,z,w,h,angle,address){
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=address?160:268;
+    const c=canvas.getContext('2d');
+    c.fillStyle=address?'#ad241c':'#edcf98';c.fillRect(0,0,512,canvas.height);
+    c.fillStyle=c.strokeStyle=address?'#fff7e8':'#452417';
+    c.lineWidth=6;c.strokeRect(11,11,490,canvas.height-22);c.textAlign='center';
+    if(address){
+      c.font='900 116px sans-serif';c.fillText(woodStand.number,256,122);
+    }else{
+      c.font='bold 79px sans-serif';c.fillText('FIREWOOD',256,90,444);
+      c.font='italic bold 51px sans-serif';c.fillText('BUNDLE',334,185);
+      // Paint the dollar sign and 5 with a round marker.
+      c.lineWidth=12;c.lineCap='round';c.lineJoin='round';c.strokeStyle='#a12816';
+      c.stroke(new Path2D('M98 132 Q47 103 50 146 C54 174 109 148 101 193 Q94 218 43 202 M76 109 L72 225 M190 122 L134 124 L131 165 Q195 144 185 191 Q178 224 125 209'));
+    }
+    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.push(map);
+    const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
+    face.position.set(x,y,z+.037);face.rotation.z=angle;b.group.add(face);
+    box(x,y,z,w+.025,h+.025,.064,address?iron:oak,0,0,angle);
+  }
+  board(.62,1.965,.095,1.12,.35,0,true);
+  board(-.29,1.09,.494,1.05,.55,-.054,false);
+  return b.finish();
 }
 
 function lodge(parent,light,cabin,index,textures){
@@ -413,6 +464,7 @@ export function settlement(parent,light){
   const textures=[],town=mainStreet(parent,light,textures);
   const trails=riverwalk(parent,light),lift=skiLift(parent,light,textures),scrap=salvage(parent,light);
   const homes=cabins.map((p,i)=>lodge(parent,light,p,i,textures));
+  const firewood=firewoodRack(parent,light,textures);
   const markers=northway(parent,light,textures);
   const den=batch(parent,light,{x:0,z:archZ},ground(0,archZ));
   const cloth=new T.MeshBasicMaterial(),lights=[];
@@ -438,6 +490,7 @@ export function settlement(parent,light){
   garland.finish();den.finish();
   return {draw(s,t){
     town.visible=distance(s,city)<104;
+    firewood.visible=distance(s,woodStand)<82;
     trails(s);lift(s,t);scrap(s);homes.forEach(draw=>draw(s,t));
     markers.forEach(draw=>draw(s,t));
     const theme=denStyle(s);

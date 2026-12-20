@@ -12,7 +12,8 @@ import {restoredCount} from './relay.js';
 import {mapLayer,drawMap} from './atlas.js';
 import {canWait,clockText,forecast,waitUntil} from './winter.js';
 import {dial} from './almanac.js';
-import {jobs,earned,jobHint,species,badges,denStyle,changeDen,subjectName,logPhoto} from './journal.js';
+import {trails,bonusSpecies} from './habitats.js';
+import {jobs,photoCount,earned,jobHint,species,badges,denStyle,changeDen,subjectName,logPhoto} from './journal.js';
 import {northRoute} from './waystations.js';
 import {towns,townFor} from './lakeland.js';
 import {completed,finished,tripHint,canTravel,northernPhoto} from './expeditions.js';
@@ -156,10 +157,33 @@ export function explorer({exit,save}){
   }
   $('northToggle').onclick=()=>{if($('northRoutes').hidden)showNorth();else showPlaces();};
   $('toDen').onclick=()=>visit(den);
-  function showJournal(){
+  function showJournal(wild=false){
     outlook(false,true);
-    const list=$('jobs');
+    const list=$('jobs'),toggle=$('wildlifeToggle');
     list.replaceChildren();
+    text($('journal').querySelector('.overline'),wild?'Choose a wildlife trail':'Choose a side trip');
+    const count=photoCount(s,bonusSpecies)+' / '+bonusSpecies.length;
+    text(toggle,wild?'Side trips':'Wildlife · '+count);
+    toggle.setAttribute('aria-pressed',String(wild));
+    toggle.onclick=()=>showJournal(!wild);
+    $('stamps').hidden=$('journal').querySelector('.journal-footer').hidden=wild;
+    if(wild){
+      text($('portraits'),'Bonus photos · '+count+' · Select a habitat to track it.');
+      for(const p of trails){
+        const button=document.createElement('button'),hint=document.createElement('span');
+        const active=s.waypoint===p;
+        button.setAttribute('aria-pressed',String(active));
+        button.textContent=(active?'◆ ':'')+p.name;
+        hint.textContent=(s.book.photos.includes(p.animal)?'✓ ':'')+p.animal+' · '+Math.round(distance(s,p))+' m';
+        button.append(hint);
+        button.onclick=()=>{
+          s.book.track=s.path=null;s.waypoint=active?null:p;
+          saveTrail();pause(false);
+        };
+        list.append(button);
+      }
+      return;
+    }
     for(const j of jobs){
       const button=document.createElement('button'),hint=document.createElement('span');
       const done=earned(s,j.id),active=s.book.track===j.id;

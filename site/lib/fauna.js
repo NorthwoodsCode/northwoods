@@ -1,5 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {ground,distance} from './region.js';
+import {sightings,visibleAnimal} from './sightings.js';
+import {forestAnimal} from './forest-fauna.js';
 import {wildlife} from './waystations.js';
 
 // Sections run from the base of the tail to the breast. Rounded flanks,
@@ -66,7 +68,7 @@ function winterHair(vertexColors=false){
 const {sin,cos,PI}=Math;
 export function drawWildlife(parent){
   const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),7);
-  const capacity=7+wildlife.length;
+  const capacity=8+wildlife.length+sightings.length;
   const pelts=new T.InstancedMesh(trunk(true),bodies.material,wildlife.length);
   const ears=new T.InstancedMesh(new T.ConeGeometry(1,1,10),fur,wildlife.length*4);
   const shapes=new T.InstancedMesh(new T.SphereGeometry(1,14,10),fur,capacity*80);
@@ -101,7 +103,7 @@ export function drawWildlife(parent){
     part.scale.set(width,length*(tapered?1.1:.64),width);
     place(tapered?bone:shapes,c);
   }
-  function pose({x,z,heading,lift},size){
+  function pose({x,z,heading,lift},size,shadow=size){
     const y=ground(x,z);
     body.position.set(x,y+(lift||0),z);body.scale.setScalar(size);
     const ahead=ground(x+sin(heading)*.55,z-cos(heading)*.55);
@@ -110,7 +112,7 @@ export function drawWildlife(parent){
     body.updateMatrix();frame=body.matrix;
     normal.set(ground(x-.55,z)-ground(x+.55,z),1.1,ground(x,z-.55)-ground(x,z+.55)).normalize();
     part.position.set(x,y+.048,z);part.quaternion.setFromUnitVectors(up,normal);part.rotateY(PI/2-heading);
-    part.scale.setScalar(size);part.updateMatrix();shadows.setMatrixAt(shadows.count++,part.matrix);
+    part.scale.setScalar(shadow);part.updateMatrix();shadows.setMatrixAt(shadows.count++,part.matrix);
   }
   function draw(p,t,still){
     const size=p.buck?1.13:.96;
@@ -259,8 +261,11 @@ export function drawWildlife(parent){
       if(distance(s,p)>54||shadows.count===6)continue;
       draw(p,reduce?0:s.time,reduce);
     }
-    for(const p of s.animals)if(distance(s,p)<54){
-      if(p.species==='Owl')owl(p,reduce);
+    for(const p of s.animals)if(distance(s,p)<54&&visibleAnimal(s,p)){
+      if(p.focus){
+        pose(p,1,p.focus*1.65);
+        forestAnimal(p,reduce?0:s.time,reduce,oval,link);
+      }else if(p.species==='Owl')owl(p,reduce);
       else mammal(p,reduce?0:s.time,reduce);
     }
     if(s.waypoint?.event&&s.waypoint.action==='hare'&&s.stage!==2&&!s.boss){

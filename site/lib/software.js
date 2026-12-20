@@ -1,3 +1,5 @@
+import {visibleAnimal} from './sightings.js';
+import {forestAnimal} from './forest-fauna.js';
 import {patches,available} from './outfit.js';
 import {activeEvent,valveOpen} from './events.js';
 import {opponent,hazard} from './combat.js';
@@ -8,13 +10,15 @@ import {ground as height,shoreDistance,den,destination,distance,aimAt} from './r
 import {scentTrail} from './navigation.js';
 import {onPlate,secondPlate} from './relay.js';
 import {weakIce} from './travel.js';
-import {onDeck,northPath,pathDistance,cache} from './waystations.js';
-import {clues,pawTrail,gates,cracks,trailDistance} from './lakeland.js';
+import {onDeck,northPath,pathDistance,cache,lakeHuts,sledMarks} from './waystations.js';
+import {clues,pawTrail,gates,cracks,shanties,trailDistance} from './lakeland.js';
 import {denStyle,scentDuration} from './journal.js';
 import {mast,posts,runDistance,city} from './region.js';
 import {roamPose} from './valley.js';
 import {orbit} from './head.js';
 import {drawFire} from './weapons.js';
+
+const fishingHuts=[...lakeHuts,...shanties];
 
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
@@ -143,7 +147,96 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     ctx.lineWidth=1;drawWolf(s.time,0);
     return {x:0,y:0,locked:false};
   }
-  function valley(camera,s,photo){
+  function lakeside(o,u,v,scale,storm,time){
+    ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
+    const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+    const disc=(x,y,r,color)=>{
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
+    };
+    if(o.fixture==='firewood'){
+      rect(-1.14,-1.5,2.28,1.5,'#4a2d1c');
+      for(let j=0;j<5;j++)for(let i=0;i<6;i++)disc(-.9+i*.25,-.23-j*.24,.11,'#d69c59');
+      rect(.6,-1.22,.42,.6,'#b73521');rect(.66,-1.1,.3,.055,'#181925');
+      rect(-1.22,-1.66,2.44,.18,'#dfedf4');
+      rect(-.9,-1.34,1.19,.57,'#f8dda9');rect(.04,-2.12,1.16,.42,'#b42e23');
+      ctx.font='bold 1px sans-serif';ctx.textAlign='center';
+      ctx.scale(.3,.3);ctx.fillStyle='#532f1d';ctx.fillText(o.price+' WOOD',-1,-3.14,3.6);
+      ctx.fillStyle='white';ctx.fillText(o.number,2.05,-6.01,3.25);
+    }else{
+      const paint='#'+o.paint.toString(16).padStart(6,'0');
+      if(time)for(let i=0;i<9;i++){
+        const age=(time*.23+i/9)%1;
+        ctx.globalAlpha=.32*(1-age);
+        disc(-1.23+(1.9+6*storm)*age**2,-4.3-4.4*age,.18+age,'#cce0ef');
+      }
+      ctx.globalAlpha=1;
+      rect(-1.34,-4.3,.22,1.8,'#1b2630');
+      rect(-1.9,-2.65,3.8,2.65,paint);
+      ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-2,-2.56);ctx.lineTo(0,-3.54);ctx.lineTo(2,-2.56);ctx.fill();
+      ctx.strokeStyle='#dae9f2';ctx.lineWidth=.26;
+      ctx.beginPath();ctx.moveTo(-2.21,-2.65);ctx.lineTo(0,-3.6);ctx.lineTo(2.21,-2.65);ctx.stroke();
+      rect(.41,-2.14,.97,2.14,'#543122');disc(.6,-1.08,.068,'#efba5b');
+      rect(-1.44,-2.1,1.34,1.08,'#322620');rect(-1.34,-2,1.14,.88,'#ffcf75');
+      rect(-.8,-2,.07,.88,'#774327');rect(-1.34,-1.6,1.14,.07,'#774327');
+      rect(-1.51,-1.08,1.5,.12,'#dae9f2');
+      disc(1.63,-1.82,.52,'#ffb64155');disc(1.63,-1.82,.19,'#fff6b0');
+    }
+    ctx.restore();
+  }
+  function forest(o,u,v,scale,s,reduce){
+    ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
+    function stroke(x,y,a,b,r,color){
+      ctx.lineWidth=r;ctx.strokeStyle=color;
+      ctx.beginPath();ctx.moveTo(x,-y);ctx.lineTo(a,-b);ctx.stroke();
+    }
+    if(o.focus){
+      const color=c=>'#'+c.toString(16).padStart(6,'0');
+      ctx.scale(Math.sin(o.heading-s.yaw)<0?-1:1,1);
+      ctx.lineCap='round';
+      forestAnimal(o,reduce?0:s.time,reduce,(x,y,z,w,h,d,c,angle=0)=>{
+        ctx.fillStyle=color(c);ctx.beginPath();ctx.ellipse(x+.16*z,-y,w,h,-angle,0,Math.PI*2);ctx.fill();
+      },([x,y,z],[a,b,d],r,c)=>stroke(x+.16*z,y,a+.16*d,b,2*r,color(c)));
+    }else if(o.tree){
+      const birch=o.kind==='birch',red=o.kind==='pine',crown=red?.54:o.kind==='cedar'?.71:0;
+      const bark=birch?'#e4dfcc':red?'#95421e':'#4c372c';
+      stroke(0,0,0,o.h,o.r*1.7,bark);
+      if(crown)ctx.drawImage(maps.fir.image,-o.h*.29*crown,-o.h,o.h*.58*crown,o.h*crown);
+      else for(let j=0;j<19;j++){
+        const side=j%2?1:-1,t=j/19,y=o.h*(.25+.7*t),x=side*o.h*(.23-.16*t)*(.85+.18*Math.sin(j+o.angle));
+        const tip=y+Math.abs(x)*(o.kind==='tamarack'?.27:1.25);
+        stroke(0,y,x,tip,o.r*.37,bark);
+        stroke(x*.61,y+(tip-y)*.61,x*.51,tip+.42,.051,'#594838');
+        if(birch)stroke(.14*Math.sin(j),j*.27,.16*Math.cos(j),j*.27,.04,'#3d342f');
+      }
+    }else if(o.kind==='leaves'||o.kind==='cattails'){
+      for(let i=-3;i<=3;i++){
+        const x=i*.117,y=o.h*(.88+.16*Math.sin(o.angle+i));
+        if(o.kind==='leaves')stroke(x,.01,x+.077,y,.088,i%2?'#925526':'#bd722d');
+        else{
+          stroke(x,0,x+.06,y,.023,'#cb9848');
+          stroke(x+.06,y*.84,x+.06,y,.067,'#693b21');
+        }
+      }
+    }else if(o.fixture==='barn'){
+      ctx.fillStyle='#813021';ctx.fillRect(-5,-3.61,10,3.61);
+      ctx.beginPath();ctx.moveTo(-5, -3.6);ctx.lineTo(0,-6);ctx.lineTo(5,-3.6);ctx.fill();
+      ctx.fillStyle='#261d1d';ctx.fillRect(-1.51,-3.21,3,3.21);ctx.fillRect(-.67,-5,1.3,1.1);
+      for(const side of [-1,1]){
+        stroke(0,6,side*5.42,3.51,.34,'#d2dfea');
+        stroke(1.57*side,0,1.57*side,3.34,.17,'#b08861');
+        ctx.fillRect(side*3.62-.56,-2.66,1.11,1.15);
+      }
+      stroke(-5,3.36,5,3.36,.22,'#b08861');
+      stroke(-1.42,.43,-.47,2.77,.31,'#915330');
+    }else if(o.fixture==='windfall'){
+      stroke(-3.25,.27,3.25,.27,.57,'#66412f');stroke(-3.22,.56,3.22,.56,.16,'#dbe4ec');
+    }else if(o.fixture==='feeder'){
+      stroke(0,0,0,1.89,.11,'#643d29');stroke(-.44,1.36,.44,1.36,.11,'#b97e40');
+      for(const side of [-1,1])stroke(0,2,side*.47,1.77,.15,'#b93320');
+    }
+    ctx.restore();
+  }
+  function valley(camera,s,photo,reduce){
     if(s.room)return cutaway(s);
     const x=camera.position.x,z=camera.position.z;
     const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw);
@@ -165,6 +258,14 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    // The huts are visible from the den, beyond the streamed collision tiles.
+    for(const hut of fishingHuts)if(distance(s,hut)<213)pads.push(hut);
+    if(distance(s,lakeHuts[1])<110)for(let i=1;i<sledMarks.length;i++){
+      const p=sledMarks[i],q=sledMarks[i-1];
+      // Sort by the near endpoint so the next ice strip cannot cut the line.
+      const near=depth(p)<depth(q)?p:q;
+      if(depth(near)>1.1&&depth(near)<49)pads.push({...near,track:near===p?q:p});
+    }
     for(const p of patches)if(distance(s,p)<43&&available(s,p))pads.push({...p,h:1.15});
     if(s.outfit.camp)pads.push({...s.outfit.camp,h:2.1});
     if(s.events.signal)pads.push({...s.events.signal,action:'signal',h:1.9});
@@ -182,15 +283,30 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       if(s.trips.hodag<2)pads.push({...clues[s.trips.hodag],h:.75,print:true});
       if(s.trips.tracker<pawTrail.length)pads.push({...pawTrail[s.trips.tracker],h:.75,print:true});
     }
-    const visible=[...s.solids,...s.deer,...s.animals,...pads,{...den,h:2,home:true}]
+    for(const tile of s.tiles.values())for(const p of tile.cover)
+      if(distance(s,p)<(p.kind==='leaves'?15:38))pads.push(p);
+    const visible=[...s.solids.filter(o=>o.fixture!=='shanty'),...s.deer,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>depth(b)-depth(a));
     function silhouette(o){
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
+      if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+.115*o.h)return;
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
-      if(o.patch!=null||o.camp||o.action&&!o.species){
+      if(o.focus||o.tree&&o.kind&&o.kind!=='sapling'||o.kind==='leaves'||o.kind==='cattails'||
+        o.fixture==='barn'||o.fixture==='windfall'||o.fixture==='feeder'){
+        forest(o,u,v,size/(o.h??1.6),s,reduce);
+      }else if(o.track){
+        ctx.strokeStyle='#b0cee568';ctx.lineWidth=Math.max(.5,size*.041);
+        for(const side of [-.54,.54]){
+          ctx.beginPath();ctx.moveTo(...point(o.x+side,.026,o.z));
+          ctx.lineTo(...point(o.track.x+side,.026,o.track.z));ctx.stroke();
+        }
+        ctx.lineWidth=1;
+      }else if(o.fixture==='shanty'||o.fixture==='firewood'){
+        lakeside(o,u,v,size/o.h,storm,reduce?0:s.time);
+      }else if(o.patch!=null||o.camp||o.action&&!o.species){
         ctx.save();ctx.translate(u,v);ctx.scale(size,size);
         const circle=(x,y,r,c)=>{
           ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -349,6 +465,13 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
             }
           }
         }
+      }else if(o.ledge){
+        for(let j=0;j<3;j++){
+          const width=size*(1.68-j*.11),left=u-width*.5+size*.052*j;
+          ctx.fillStyle=['#344557','#464e5a','#4e5863'][j];
+          ctx.fillRect(left,v-size*(j+1)/3,width,size*.35);
+          ctx.fillStyle='#b1cad6';ctx.fillRect(left,v-size*(j+1)/3,width,size*.049);
+        }
       }else if(o.tower||o===mast||posts.includes(o)){
         ctx.fillStyle='#0c1928';ctx.fillRect(u-size*.016,top,Math.max(1,size*.032),size);
         ctx.fillStyle=o===mast?(s.relay.lit?'#5effbc':'#ff463c'):'#ffcf8a';
@@ -435,7 +558,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
   return {
     explore(camera,s,reduce,photo){
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      return valley(camera,s,photo);
+      return valley(camera,s,photo,reduce);
     },
     resize(width,height){
       const factor=Math.min(1,1100/width);

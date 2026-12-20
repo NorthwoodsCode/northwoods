@@ -6,6 +6,25 @@ import {travel} from '../site/lib/travel.js';
 import {city,lake,blocks} from '../site/lib/region.js';
 import {woodsLight} from '../site/lib/moonlight.js';
 import {illuminate,shadowRay} from '../site/lib/winter-light.js';
+import {stoveSmoke} from '../site/lib/powder.js';
+import {Group,Matrix4} from '../site/vendor/three.module.min.js';
+
+test('smoke holds in photo mode, blows east in a storm and hides with motion off',()=>{
+  const group=new Group(),s=startExplore(),matrix=new Matrix4();
+  const draw=stoveSmoke(group,[{x:0,y:4.3,z:0}]);
+  const plume=group.children[0];
+  draw(s,1);
+  const held=plume.instanceMatrix.array.slice();
+  draw(s,1);
+  assert.deepEqual(plume.instanceMatrix.array,held);
+  plume.getMatrixAt(0,matrix);
+  const calm=matrix.elements[12];
+  winterTime(s,570);draw(s,1);
+  plume.getMatrixAt(0,matrix);
+  assert.ok(matrix.elements[12]>calm);
+  assert.ok(plume.visible);
+  draw(s,0);assert.equal(plume.visible,false);
+});
 
 test('the forecast stays chronological and predicts the weather across midnight and the cycle boundary',()=>{
   const s=startExplore();

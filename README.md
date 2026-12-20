@@ -16,6 +16,8 @@ Select **Explore** on the title screen or [start Explore locally](http://127.0.0
 
 ![Timber looking across Lake Wausau toward the lost wolf, with Rib Mountain and downtown on the horizon, on the High graphics preset](art/stills/explore.jpg)
 
+At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
+
 Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose any of eight places or select **Track deer**. The arrow shows a bearing and straight-line distance in metres. **Howl** or **Vision** reveals a local route around obstacles. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
 
 | Action | Keyboard and mouse | Standard controller |
@@ -86,7 +88,7 @@ Start at the [Wausau clock house](art/stills/clock-house.jpg). Try the Tomahawk 
 
 Open **B → Craft** or **Map → Field → Craft**. Choose **Berries**, switch on **Vision** and follow the trail. Use **E** or tap **Gather berries** beside the red shrub. Your first harvest makes one trail mix. Craft it and eat it after a sprint. Gathering and crafting work with Survival off.
 
-* The map has 87 supply sites. Vision marks cedar in green, berries in red and copper in amber. Each site recovers after three minutes of play. Each material stacks to 30.
+* The map has 94 supply sites. Vision marks cedar in green, berries in red and copper in amber. Each site recovers after three minutes of play. Each material stacks to 30.
 * Gathering, crafting, patrols, workshops and campaign checkpoints earn experience. At 12 XP, **Forager** unlocks a [reusable lean-to](art/stills/winter-camp.jpg). Gather three cedar and two copper, then choose **Pitch tent** on open ground. Rest by the fire or use **Track camp** to find it again.
 * **Ranger** increases harvests and unlocks ice cleats. **Guide** unlocks a cooling coil for weapons. **Trail keeper** unlocks a charm that halves dodge recovery.
 * With Survival on, hits can bruise Timber and make sprints more tiring. Rest at camp or the den, or use a heat pack for 90 seconds of warmth and faster stamina recovery.
@@ -141,6 +143,23 @@ You can visit the sites before or after the rescue. Select a trip to follow it, 
 | Wild portraits | Frame a deer, fox, hare, owl and bear in separate photos. | Naturalist badge and Aurora lights |
 
 In photo mode, **Wildlife lens** gives you a view from Timber’s position. Get within 26 m with a clear view of the animal. When its name appears, choose **Save PNG** to download the photo and log the species. On a controller, use **X** to switch views, the bumpers to zoom and **A** to save. The journal stores the species list. Photos stay in your downloads.
+
+### Wildlife trails
+
+Choose **Map → Journal → Wildlife** or press **J** and choose **Wildlife**. Pick a habitat and follow the gold trail with **Vision**. Nearby bonus animals appear on the minimap as white dots. A dot turns mint once you save a portrait of that species. The eight bonus photos have their own count. Naturalist and the Aurora lights still require the five Wild portraits above.
+
+| Trail | What to watch for |
+| --- | --- |
+| [Paper birch grove](art/stills/paper-birch.jpg) | Look for chips of bark under a pileated woodpecker’s red crest. |
+| Spruce feeder | Chickadees take turns landing on the seed tray outside the cabin. |
+| Maple and oak | Walk slowly past the fallen leaves. A ruffed grouse bursts out of the snow when you get close. |
+| Cedar swamp | Watch a porcupine climb the tree beside the fallen log. |
+| Tamarack marsh | Stand beside the cattails and watch a river otter slide down the south bank onto the ice. |
+| Glacial ledges | Howl from the foot of the ridge and watch the coyote raise its muzzle in reply. |
+| [Old dairy farm](art/stills/old-dairy.jpg) | A flock of wild turkeys crosses the yard in front of the boarded barn. |
+| Red pine rows | Choose **Map → Forecast → Night**. A fisher weaves through the clearing from 22:00 to 23:00 each night. |
+
+The cedar swamp and tamarack marsh slow Timber down. Maple and oak leaves give him more grip, exposed granite gives him less, and the open rows of red pines let him run faster.
 
 ### Tracking and terrain
 

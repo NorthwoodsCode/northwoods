@@ -2,6 +2,7 @@ import {ground,shoreDistance,distance,lake} from './region.js';
 import {clamp} from './mechanics.js';
 import {onDeck,riverX} from './waystations.js';
 import {dockDistance} from './frontier.js';
+import {habitatAt} from './habitats.js';
 import {cracks} from './lakeland.js';
 
 const {sin,cos,hypot,exp}=Math;
@@ -33,7 +34,8 @@ export function travel(s,input,dt){
   const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!s.lift;
   const slope=ice||mag<.01?0:(ground(x+dx*2,z+dz*2)-ground(x-dx*2,z-dz*2))*.25;
   const grade=clamp(slope,-.62,1);
-  const speed=(wading?.58:1)*(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
+  const site=ice||wading?null:habitatAt(x,z);
+  const speed=(wading?.58:site?.speed??1)*(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
   // Wind blows east. Change effort without steering the player or
   // interfering with a precision approach to a paw plate.
   const wind=s.sky.sheltered?0:s.sky.storm;
@@ -44,7 +46,7 @@ export function travel(s,input,dt){
 
   const old=hypot(s.vx,s.vz),air=s.lift>0||s.vertical>0;
   const turn=old>1?clamp(1-(dx*s.vx+dz*s.vz)/old,0,1):0;
-  const grip=air?1.35:ice?(s.outfit?.cleats?10:input.walk?7:3.9-turn*.8):mag?11-3*turn:15;
+  const grip=air?1.35:ice?(s.outfit?.cleats?10:input.walk?7:3.9-turn*.8):(mag?11-3*turn:15)*(site?.grip??1);
   const response=1-exp(-dt*grip);
   s.vx+=(dx*speed-s.vx)*response;s.vz+=(dz*speed-s.vz)*response;
   if(s.dash>s.time){

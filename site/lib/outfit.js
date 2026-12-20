@@ -1,6 +1,7 @@
 // Supply coordinates are fixed so a pin, a depleted patch and the two
 // renderers all describe the same plant or salvage pile after a reload.
 import {ground,distance,den,shoreDistance,inBounds} from './region.js';
+import {trails} from './habitats.js';
 import {clearStep} from './navigation.js';
 
 export const materials=['Cedar','Berries','Copper'];
@@ -20,6 +21,11 @@ const stands=[
 export const patches=stands.flatMap((row,i)=>materials.map((name,material)=>({
   x:row[2*material],z:row[2*material+1],name,material,patch:3*i+material
 })));
+// Append new patches so older saved pins and harvest timers retain their IDs.
+for(const {x,z,forage} of trails)if(forage){
+  const [material,dx,dz]=forage;
+  patches.push({x:x+dx,z:z+dz,material,name:materials[material],patch:patches.length});
+}
 export const ranks=['Rookie','Forager','Ranger','Guide','Trail keeper'];
 export const thresholds=[0,12,35,72,125];
 export const rank=s=>thresholds.findLastIndex(n=>s.outfit.xp>=n);

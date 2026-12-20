@@ -11,7 +11,8 @@ import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveIns
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel} from './travel.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
-import {cabinsAndRails} from './waystations.js';
+import {cabinsAndRails,lakesideProps} from './waystations.js';
+import {trails,forestProps} from './habitats.js';
 import {northEdge,towns} from './lakeland.js';
 import {newTrips,tripStep,tripPrompt,tripInteract,tripHowl,travelTo} from './expeditions.js';
 import {woodland,resumeFox,wildlifeStep} from './woodland.js';
@@ -55,7 +56,7 @@ export function startExplore(){
     t.broken=false;
   }
   const locks=fixtures(),field=fieldTargets();
-  const fixtures3d=cabinsAndRails.map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
+  const fixtures3d=[...cabinsAndRails,...forestProps].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
@@ -197,18 +198,18 @@ export function prompt(s){
   return tripPrompt(s)||repairPrompt(s)||fieldPrompt(s)||label||(sighting(s)?'Observe deer':'');
 }
 
+function outsideBox(p,o,margin=0){
+  const dx=p.x-o.x,dz=p.z-o.z;
+  const x=o.w+.63-Math.abs(dx),z=o.d+.63-Math.abs(dz);
+  if(x>0&&z>0){
+    if(x<z){p.x+=Math.sign(dx||1)*(x+margin);if('vx' in p)p.vx=0;}
+    else{p.z+=Math.sign(dz||1)*(z+margin);if('vz' in p)p.vz=0;}
+  }
+}
 function collide(s,p){
   for(const o of nearSolids(s,p.x,p.z)){
     if(!solid(o)||p.lift>o.h+.06)continue;
-    if(o.w){
-      const dx=p.x-o.x,dz=p.z-o.z;
-      const x=o.w+.63-Math.abs(dx),z=o.d+.63-Math.abs(dz);
-      if(x>0&&z>0){
-        if(x<z){p.x+=Math.sign(dx||1)*x;p.vx=0;}
-        else{p.z+=Math.sign(dz||1)*z;p.vz=0;}
-      }
-      continue;
-    }
+    if(o.w){outsideBox(p,o);continue;}
     const dx=p.x-o.x,dz=p.z-o.z,r=.63+o.r;
     if(Math.abs(dx)>=r||Math.abs(dz)>=r)continue;
     const len=hypot(dx,dz);
@@ -504,7 +505,7 @@ function step(s,input,dt){
   if(event)note(s,event,3.6);
 
   if(s.waypoint&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
-    note(s,'Arrived · '+s.waypoint.name);s.waypoint=null;
+    note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
     s.found.add(site.name);
@@ -537,10 +538,14 @@ export function resumeExplore(data){
     !data.trail.every(p=>onMap(p)&&Number.isFinite(p.lift)&&p.lift>=0&&p.lift<40))return s;
   for(const key of ['x','z','yaw','heading','stage','weapon'])s[key]=data[key];
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
+  // Old saves may occupy new buildings or outdoor fixtures. Move each affected
+  // wolf and escort point just clear of the nearest wall before streaming.
+  s.trail=data.trail.map(p=>({...p}));
+  const additions=[...lakesideProps,...forestProps];
+  for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
   streamValley(s);
   winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
-  s.waypoint=worksites.find(p=>p.name===data.waypoint)??places.find(p=>data.waypoint===p.name)??towns.find(p=>p.name===data.waypoint)??null;
-  s.trail=data.trail;
+  s.waypoint=[...worksites,...places,...towns,...trails].find(p=>p.name===data.waypoint)??null;
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);
   restoreRepairs(s,data.relay);

@@ -11,7 +11,8 @@ export const towns=[rhinelander,eagle,boulder,conover,border];
 export const townFor=id=>towns.find(p=>p.id===id);
 export const clues=[{x:166,z:-552},{x:192,z:-566},rhinelander];
 export const gates=[{x:236,z:-675},{x:251,z:-706},{x:218,z:-734},{x:236,z:-762}];
-export const shanties=[{x:263,z:-682},{x:195,z:-728},{x:251,z:-754}];
+export const shanty=(x,z,paint)=>({x,z,w:2,d:1.7,h:3.3,fixture:'shanty',paint});
+export const shanties=[shanty(263,-682,0xaa4224),shanty(195,-728,0x206359),shanty(251,-754,0x365c78)];
 export const cracks=[{x:226,z:-699},{x:249,z:-738}];
 export const pawTrail=[{x:-150,z:-757},{x:-172,z:-775},{x:-188,z:-793}];
 export const forestBear={x:-200,z:-806,species:'Bear',reserve:true};
@@ -65,7 +66,7 @@ export function keepOpen(x,z,r){
 }
 // Half extents, excluding all arch openings, travel arrivals and switches.
 export const northernProps=[
-  ...shanties.map(p=>({...p,w:2,d:1.7,h:3.3,fixture:'shanty'})),
+  ...shanties,
   {x:179,z:-581,w:5.8,d:2.7,h:6,fixture:'foundry'},
   {x:-157,z:-778,w:4,d:2.6,h:4.6,fixture:'hide'},
   {x:206,z:-840,w:7,d:2.1,h:5.5,fixture:'depot'},

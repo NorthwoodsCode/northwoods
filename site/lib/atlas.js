@@ -1,8 +1,10 @@
+import {visibleAnimal} from './sightings.js';
+import {barns} from './habitats.js';
 import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
 import {destination} from './roam.js';
-import {northRoute,crossings,deckHalf,pathX,liftLine,cabins} from './waystations.js';
+import {northRoute,crossings,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
 import {towns,northEdge,tracks,gates,cracks} from './lakeland.js';
 import {finished} from './expeditions.js';
 
@@ -46,6 +48,7 @@ export function mapLayer(){
   for(const p of crossings)c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
   c.fillStyle='#d7ac79';
   for(const p of cabins)c.fillRect(p.x-5,p.z-5,10,10);
+  for(const p of [...lakeHuts,...barns])c.fillRect(p.x-p.w,p.z-p.d,p.w*2,p.d*2);
   for(const b of blocks)c.fillRect(b.x-b.w,b.z-b.d,b.w*2,b.d*2);
   c.fillStyle='#b5efff16';
   for(let i=-radius;i<radius;i+=100)c.fillRect(i,northEdge,2,radius-northEdge);
@@ -93,6 +96,9 @@ export function drawMap(canvas,s,base,full=false,north=false){
   if(s.events?.signal)mark(s.events.signal,full?9:5,'#ff873e');
   if(s.vision&&s.outfit)for(const p of patches){
     if(available(s,p)&&(full||distance(s,p)<65))mark(p,full?4:3,['#78e1b7','#ff8682','#edb178'][p.material]);
+  }
+  if(s.vision&&!full)for(const p of s.animals){
+    if(p.focus&&distance(s,p)<42&&visibleAnimal(s,p))mark(p,3,s.book.photos.includes(p.species)?mint:chalk);
   }
   if(s.vision||full){
     if(!s.relay.lake)for(const p of weakIce)mark(p,16*scale,'#fda85c50');

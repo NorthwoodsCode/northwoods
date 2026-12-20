@@ -1,12 +1,13 @@
 import {clearStep,solid,nearSolids} from './navigation.js';
 import {distance,ground,shoreDistance} from './region.js';
 import {wildlife,foxTrail} from './waystations.js';
+import {sightings,sightingStep,visibleAnimal} from './sightings.js';
 import {subjectName} from './journal.js';
 
 const {sin,cos,atan2,abs,PI}=Math;
 export function woodland(){
-  return wildlife.map((p,i)=>({...p,home:p,heading:1.8+i,pace:0,phase:i,alert:0,
-    lift:p.species==='Owl'?3.6:0}));
+  return [...wildlife,...sightings].map((p,i)=>({...p,home:p,heading:p.heading??1.8+i,pace:0,phase:i,alert:0,
+    lift:p.lift??(p.species==='Owl'?3.6:0)}));
 }
 // Like deer, these animals simulate only near the player. An encountered
 // fox waits at each bend until Timber catches up, including after reload.
@@ -17,7 +18,11 @@ export function wildlifeStep(s,dt){
   let message='';
   for(const [i,p] of s.animals.entries()){
     const d=distance(s,p);
-    if(d>65)continue;
+    if(d>65||!visibleAnimal(s,p))continue;
+    if(p.focus){
+      message=sightingStep(s,p,d,dt)||message;
+      continue;
+    }
     const owl=p.species==='Owl',bear=p.species==='Bear',hare=p.species==='Hare';
     const home=p.home;
     let face,speed=0;
@@ -68,6 +73,7 @@ export function wildlifeStep(s,dt){
 }
 
 export function subjectHeight(p){
+  if(p.focus)return p.lift+p.focus-(p.buried?.14:0);
   return p.species==='Owl'?p.lift:p.species==='Hare'?.29:p.species==='Fox'?.51:.98;
 }
 // The framing callback uses the actual perspective projection, including
@@ -76,7 +82,7 @@ export function framedAnimal(s,eye,project){
   let best=null,score=Infinity;
   for(const animals of [s.animals,s.deer])for(const p of animals){
     const d=distance(eye,p);
-    if(d<1||d>26)continue;
+    if(d<1||d>26||!visibleAnimal(s,p))continue;
     const y=ground(p.x,p.z)+subjectHeight(p),q=project(p.x,y,p.z);
     if(q.z< -1||q.z>1||abs(q.x)>.82||abs(q.y)>.78)continue;
     let blocked=false;

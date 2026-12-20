@@ -1,5 +1,5 @@
 import {yards,openSites,weir,timberStacks} from './frontier.js';
-import {northernWildlife,northernProps} from './lakeland.js';
+import {northernWildlife,northernProps,shanty} from './lakeland.js';
 // Geometry shared by path planning, art, the journal and photo mode.
 // The bridges line up with open streets between downtown blocks.
 export const crossings=[
@@ -19,6 +19,16 @@ export const cabins=[
   {x:-52,z:73,name:'Spruce cabin'},
   {x:-282,z:-34,name:'West cabin'}
 ];
+// West of the ice hollow, clear of the direct routes to all three relays.
+export const lakeHuts=[shanty(-19,-83,0xb33a22),shanty(-31,-99,0x14736b),shanty(-16,-114,0x315b94)];
+export const woodStand={x:cabins[0].x+3.88,z:cabins[0].z+5.6,w:1.22,d:.56,h:2.12,
+  fixture:'firewood',number:'151073',price:'$5'};
+export const lakesideProps=[...lakeHuts,woodStand];
+// The snowmobile turns between the south and west huts and heads north.
+export const sledMarks=Array.from({length:161},(_,i)=>{
+  const z=-58-i*.5;
+  return {x:-15-9*Math.cos((z+102)*.077),z};
+});
 export const bottom={x:-164,z:-160,name:'Granite Peak base'};
 export const summit={x:-206,z:-300,name:'Granite Peak crest'};
 export const liftLine=Array.from({length:6},(_,i)=>({
@@ -64,7 +74,7 @@ export const newClearings=[...openSites,...yards,...cabins,...camps,...liftLine,
 // Solid footprints use half extents. Keep the middle lane of each bridge
 // wide enough for the companion and all the approach streets open.
 export const cabinsAndRails=[
-  ...northernProps,...yards,weir,...timberStacks,
+  ...northernProps,...lakesideProps,...yards,weir,...timberStacks,
   ...northRoute.map(p=>({x:p.x,z:p.z-1.6,w:2.95,d:.34,h:3.5,post:true,name:p.name})),
   ...northRoute.slice(1).map((p,i)=>({x:p.x+4.98,z:p.z-1.6,w:1.92,d:.86,h:[3.7,2.7,7.5][i],display:i+1})),
   ...cabins.map(p=>({...p,w:4.4,d:3.4,h:5.4,cabin:true})),

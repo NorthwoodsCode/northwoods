@@ -173,14 +173,16 @@
 #jobs button:disabled{opacity:1;color:var(--ice);background:#123337}
 #jobs span{display:block;font-size:13px;font-weight:500;color:#c1d8e5;margin-top:3px}
 .journal-footer{margin-top:14px;padding-top:10px;border-top:1px solid #accddd45;display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--gold)}
-#denStyle{min-height:44px;white-space:nowrap;border:1px solid #8ce6e188;border-radius:24px;font-weight:700;color:var(--ice);padding:4px 12px}
+.album{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#wildlifeToggle,#denStyle{min-height:44px;white-space:nowrap;border:1px solid #8ce6e188;border-radius:24px;font-weight:700;color:var(--ice);padding:4px 12px}
 .viewfinder{position:absolute;bottom:calc(100% + 8px);width:max-content;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;border-radius:25px;background:#071a2ce6;padding-right:14px;font-size:12px}
 @media(max-width:730px),(max-height:520px){
   #mapTitle span{display:none}
   #jobs{gap:6px;margin:8px 0 12px}
   #jobs button{font-size:14px;padding:9px;line-height:1.27}
   #jobs span,#journal{font-size:12px}
-  #denStyle{padding-inline:8px}
+  #wildlifeToggle,#denStyle{padding-inline:8px}
+  #wildlifeToggle{min-height:36px}
   .journal-footer{margin-top:6px;padding-top:5px}
 }
 @media(max-width:430px){

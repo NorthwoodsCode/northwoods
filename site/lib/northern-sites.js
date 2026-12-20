@@ -1,9 +1,12 @@
 // Town assemblies are rigid instanced parts. Moving gears, the Hodag's
 // neck and the signal arms pivot around their own local bearings.
+import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
 import {glow} from './weapons.js';
+import {stoveSmoke} from './powder.js';
+import {lakeHuts,sledMarks} from './waystations.js';
 import {distance,ground} from './region.js';
-import {rhinelander,eagle,conover,boulder,border,pawTrail,clues,gates,shanties,levers,pumps} from './lakeland.js';
+import {rhinelander,conover,boulder,border,pawTrail,clues,gates,shanties,levers,pumps} from './lakeland.js';
 
 const {PI,sin,cos}=Math;
 const brass=0xcf8741,iron=0x24333a,black=0x152129,wood=0x704331,rust=0xaa4224,
@@ -158,6 +161,108 @@ function foundry(parent,light,sign){
   };
 }
 
+const chimney={x:-1.23,y:4.3,z:.52};
+function fishingHut(parent,light,p){
+  const b=batch(parent,light,p);
+  b.box(0,1.34,0,3.8,2.58,3.18,p.paint);
+  // Board-and-batten siding with a closed gable under the snow cap.
+  for(const side of [-1,1]){
+    for(let j=0;j<6;j++)b.box(0,2.66+.14*j,side*1.54,3.76-.62*j,.15,.11,p.paint);
+    for(let j=-4;j<=4;j++)b.box(side*1.91,1.36,.36*j,.044,2.54,.056,p.paint);
+    b.box(side*1.84,1.37,1.6,.114,2.57,.098,wood);
+    b.box(0,.26,side*1.59,3.84,.18,.1,wood);
+    b.box(side*1.3,.105,0,.25,.21,4.31,iron);
+  }
+  roof(b,3,2.23,3.8,wood);
+  windowPane(b,-.77,1.56,1.66,1.07,.82);
+  b.box(.5,1.55,-1.62,1.18,.96,.11,iron);
+  b.box(.5,1.55,-1.69,1.04,.82,.06,amber);
+  b.box(.5,1.55,-1.74,.058,.84,.04,wood);
+  b.box(.5,1.55,-1.74,1.06,.058,.04,wood);
+  b.box(.5,1.1,-1.76,1.32,.12,.28,snow);
+  b.box(.89,1.1,1.63,1.09,2.21,.116,black);
+  for(let i=-2;i<=2;i++)b.box(.89+i*.196,1.11,1.71,.19,2.04,.08,wood);
+  for(const y of [.49,1.83])b.box(1.21,y,1.78,.42,.09,.042,iron);
+  b.rod(.56,1.11,1.8,.069,.14,brass,PI/2);
+  b.rod(chimney.x,3.51,chimney.z,.107,1.53,iron);
+  b.rod(chimney.x,4.15,chimney.z,.13,.08,brass);
+  b.cone(chimney.x,chimney.y,chimney.z,.21,.155,iron);
+  // Brass hurricane lantern hanging from the eave beside the door.
+  b.rod(1.63,2.21,1.85,.024,.52,black);
+  b.rod(1.63,1.81,1.85,.119,.32,amber);
+  for(const y of [1.63,2])b.rod(1.63,y,1.85,.158,.066,brass);
+  for(const side of [-1,1])b.rod(1.63+side*.127,1.81,1.85,.017,.35,iron);
+  b.cone(1.63,2.08,1.85,.174,.138,black);
+  b.finish();
+  const pane=glow(b.group),lantern=glow(b.group);
+  return s=>{
+    const d=distance(s,p);
+    b.group.visible=d<213;
+    if(!b.group.visible)return;
+    const strength=(1-.68*s.sky.day+.48*s.sky.storm)*Math.min(1,(213-d)/55);
+    pane(-.77,1.56,1.84,2.2,0xff912d,.94*strength,1.19);
+    lantern(1.63,1.83,2,1.26+Math.min(d,150)*.015,0xffb543,(.56+Math.min(1.14,d*.039))*strength);
+  };
+}
+
+// One ribbon follows the bend. Cross-track metres keep the skis the same
+// distance apart through the turn, with churned powder between them.
+function sledTracks(parent){
+  const last=sledMarks.length-1,strip=new T.PlaneGeometry(2,1,1,last);
+  const {position,uv}=strip.attributes;
+  let length=0;
+  sledMarks.forEach((p,i)=>{
+    const a=sledMarks[Math.max(0,i-1)],b=sledMarks[Math.min(last,i+1)];
+    length+=distance(p,a);
+    const span=distance(a,b);
+    for(let j=0;j<2;j++){
+      const side=1-2*j;
+      position.setXYZ(2*i+j,p.x+side*(a.z-b.z)/span,.016,p.z+side*(b.x-a.x)/span);
+      uv.setXY(2*i+j,side,length);
+    }
+  });
+  const marks=new T.Mesh(strip,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{total:{value:length}},
+    vertexShader:`
+      varying vec2 st;
+      varying float fade;
+      void main(){
+        st=uv;
+        vec4 view=modelViewMatrix*vec4(position,1.);
+        fade=1.-smoothstep(18.,49.,-view.z);
+        gl_Position=projectionMatrix*view;
+      }`,
+    fragmentShader:`
+      uniform float total;
+      varying vec2 st;
+      varying float fade;
+      void main(){
+        float grain=fract(sin(dot(floor(st*34.),vec2(43.6,9.83)))*941.43);
+        float x=abs(st.x+.041*(grain-.5)+.012*sin(st.y*6.));
+        float ski=1.-smoothstep(.035,.101,abs(x-.52));
+        float tread=(1.-smoothstep(.16,.26,x))*(.6+.34*sin(38.*st.y+14.*x));
+        float powder=.29*(1.-smoothstep(.44,.85,x));
+        float alpha=(.54*ski+.36*tread+powder)*(.29+.57*grain);
+        alpha*=fade*smoothstep(0.,9.,min(st.y,total-st.y));
+        gl_FragColor=vec4(.71,.86,.97,alpha);
+      }`
+  }));
+  parent.add(marks);
+  return marks;
+}
+
+function lakeVillage(parent,light){
+  const huts=lakeHuts.map(p=>fishingHut(parent,light,p));
+  const tracks=sledTracks(parent);
+  const smoke=stoveSmoke(parent,lakeHuts.map(p=>({x:p.x+chimney.x,y:chimney.y,z:p.z+chimney.z})));
+  return (s,t)=>{
+    for(const draw of huts)draw(s);
+    const d=distance(s,lakeHuts[1]);
+    tracks.visible=d<110;
+    smoke(s,d<171?t:0);
+  };
+}
+
 function frozenCourse(parent,light,sign){
   const course=gates.map((p,i)=>{
     const b=batch(parent,light,p),lights=[];
@@ -180,19 +285,10 @@ function frozenCourse(parent,light,sign){
         active?0xffb236:s.trips.iceRun>i?green:0x4cbaff,active?1+.14*sin(4*t):.78));
     };
   });
-  const huts=shanties.map((p,i)=>{
-    const b=batch(parent,light,p);
-    b.box(0,1.34,0,3.8,2.58,3.18,[rust,spruce,0x365c78][i]);
-    roof(b,3,2.23,3.8,wood);
-    windowPane(b,-.77,1.56,1.66,1.07,.82);
-    b.box(.89,1.05,1.63,.94,2.16,.116,wood);
-    b.rod(-1.23,3.51,.52,.107,1.53,iron);
-    for(const x of [-1.3,1.3])b.box(x,.105,0,.25,.21,4.31,iron);
-    return b.finish();
-  });
+  const huts=shanties.map(p=>fishingHut(parent,light,p));
   return (s,t)=>{
     course.forEach(draw=>draw(s,t));
-    for(const hut of huts)hut.visible=distance(s,eagle)<213;
+    for(const draw of huts)draw(s);
   };
 }
 
@@ -345,7 +441,7 @@ export function northernSites(parent,light){
   const textures=[];
   const sign=(b,...args)=>textures.push(label(b.group,...args));
   const lodge=shelter(parent,light,sign);
-  const events=[foundry(parent,light,sign),frozenCourse(parent,light,sign),
+  const events=[lakeVillage(parent,light),foundry(parent,light,sign),frozenCourse(parent,light,sign),
     railYard(parent,light,sign),headwaters(parent,light,sign),
     ...clues.slice(0,2).map((p,i)=>marks(parent,light,p,i,false)),
     ...pawTrail.map((p,i)=>marks(parent,light,p,i,true))];

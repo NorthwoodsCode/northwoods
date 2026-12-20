@@ -10,7 +10,7 @@ export function looseSnow(group){
   flakes.frustumCulled=false;group.add(flakes);
   const m=new T.Object3D(),random=seedStream(417);
   const pool=Array.from({length:96},()=>({at:-1}));
-  let owner,lastStep,landed,fracture,shake,index=0;
+  let owner,lastStep,landed,fracture,shake,flush,index=0;
   function emit(s,p,count,force){
     const side=lastStep%2?.24:-.24;
     const x=p.x+(p===s?side*Math.cos(s.heading)-.57*Math.sin(s.heading):0);
@@ -34,6 +34,7 @@ export function looseSnow(group){
     }
     flakes.count=0;
     if(reduce)return;
+    if(s.flush&&s.flush!==flush){flush=s.flush;emit(s,flush,42,1.1);}
     if(s.shake&&s.shake!==shake){shake=s.shake;emit(s,shake,68,.87);}
     if(s.landed!==landed){landed=s.landed;emit(s,s,28,1.15);}
     if(s.fracture&&s.fracture!==fracture){fracture=s.fracture;emit(s,fracture,42,1.55);}
@@ -55,9 +56,9 @@ export function looseSnow(group){
   };
 }
 
-// A small shared billboarding pass for both wolves. Record the muzzle in
-// world space on exhalation so an older puff stays behind during a turn.
-export function winterBreath(group){
+// One instanced draw per mist source. The shader reads radius and opacity
+// from the scale, keeping the billboard facing the reflection camera too.
+function mistBatch(group,count){
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     vertexShader:`
@@ -78,8 +79,34 @@ export function winterBreath(group){
         gl_FragColor=vec4(.78,.891,.965,soft*soft*opacity);
       }`
   });
-  const mist=new T.InstancedMesh(new T.PlaneGeometry(2,2),material,32);
+  const mist=new T.InstancedMesh(new T.PlaneGeometry(2,2),material,count);
   mist.frustumCulled=false;mist.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mist);
+  return mist;
+}
+
+export function stoveSmoke(group,stacks){
+  const count=16,mist=mistBatch(group,count*stacks.length),matrix=new T.Matrix4();
+  return (s,t)=>{
+    mist.visible=t>0;
+    if(!mist.visible)return;
+    // Age is derived from simulation time, so photos and pauses hold the plume.
+    const breeze=1.9+6*s.sky.storm;
+    stacks.forEach(({x,y,z},i)=>{
+      for(let j=0;j<count;j++){
+        const age=(t*.23+i*.37+j/count)%1;
+        const curl=age*Math.sin(12*age-t*1.5+i);
+        matrix.makeScale(.18+age*1.29,.29*(1-age)**2,1);
+        matrix.setPosition(x+breeze*age*age+.42*curl,y+4.4*age+.18*curl,z+.39*curl);
+        mist.setMatrixAt(i*count+j,matrix);
+      }
+    });
+    mist.instanceMatrix.needsUpdate=true;
+  };
+}
+
+// Record the muzzle in world space so a puff stays behind during a turn.
+export function winterBreath(group){
+  const mist=mistBatch(group,32);
   const pool=Array.from({length:mist.count},()=>({at:-2,p:new T.Vector3(),v:new T.Vector3()}));
   const matrix=new T.Matrix4(),last=[-1,-1];
   let owner,index=0;

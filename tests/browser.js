@@ -72,6 +72,34 @@ async function fieldControls(){
   });
   await alt.goto(url+'#explore');
   await alt.waitForSelector('#roamHud:visible');
+  const saveKey='northwoods.valley.v1';
+  await alt.keyboard.press('j');
+  await alt.tap('#wildlifeToggle');
+  await alt.getByRole('button',{name:/Paper birch grove/}).tap();
+  await alt.tap('#roamPause');
+  await alt.evaluate(key=>{
+    const data=JSON.parse(localStorage.getItem(key));
+    if(data.waypoint!=='Paper birch grove')throw new Error('Missing wildlife pin');
+    data.x=99;data.z=63;
+    localStorage.setItem(key,JSON.stringify(data));
+  },saveKey);
+  await alt.reload();
+  await alt.waitForSelector('#roamGoal:has-text("Paper birch grove")');
+  await alt.tap('#roamPhoto');
+  await alt.tap('#photoView');
+  await alt.waitForSelector('#photoSubject:has-text("Pileated woodpecker")');
+  const download=alt.waitForEvent('download');
+  await alt.tap('#roamSave');
+  assert.match((await download).suggestedFilename(),/\.png$/);
+  await alt.waitForSelector('#photoSubject:has-text("Bonus 1 / 8")');
+  await alt.reload();
+  await alt.waitForSelector('#roamHud:visible');
+  await alt.keyboard.press('j');
+  await alt.tap('#wildlifeToggle');
+  assert.match(await alt.textContent('#jobs'),/✓ Pileated woodpecker/);
+  await alt.evaluate(key=>localStorage.removeItem(key),saveKey);
+  await alt.reload();
+  await alt.waitForSelector('#roamHud:visible');
   await alt.tap('#openMap');
   await alt.tap('#fieldToggle');
   await alt.waitForSelector('#guide:visible');
@@ -86,7 +114,6 @@ async function fieldControls(){
   const openGuide=async name=>{
     await alt.tap('#openMap');await alt.tap('#fieldToggle');await guideTab(name);
   };
-  const saveKey='northwoods.valley.v1';
   await guideTab('Craft');
   await alt.getByRole('button',{name:/Berries/}).tap();
   await alt.waitForSelector('#roamGoal:has-text("Gather berries")');
@@ -449,6 +476,15 @@ async function allScenes(){
     await mobile.setViewportSize({width,height});
     await fit(mobile);
   }
+  await mobile.tap('#wildlifeToggle');
+  assert.equal(await mobile.locator('#jobs button').count(),8);
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await mobile.setViewportSize({width,height});
+    await fit(mobile);
+  }
+  await mobile.getByRole('button',{name:/Paper birch grove/}).tap();
+  await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('Paper birch grove'));
+  await mobile.tap('#openMap');
   await mobile.tap('#forecastToggle');
   await mobile.getByRole('button',{name:/Snow front/}).tap();
   await mobile.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('09:3'));

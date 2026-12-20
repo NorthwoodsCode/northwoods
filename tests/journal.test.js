@@ -4,11 +4,12 @@ import {startExplore,advanceExplore,action,fireExplore,aimAt,objective,destinati
   progress,resumeExplore,prompt,streamValley} from '../site/lib/roam.js';
 import {distance,ground,terrainHeight,prison,regionAt} from '../site/lib/region.js';
 import {scentTrail,clearStep} from '../site/lib/navigation.js';
-import {northRoute,crossings,deckY,bottom,summit,cache,wreck} from '../site/lib/waystations.js';
+import {northRoute,crossings,deckY,bottom,summit,cache,wreck,woodStand} from '../site/lib/waystations.js';
 import {jobs,earned,jobGoal,changeDen,denStyle,badges,scentDuration,logPhoto,species} from '../site/lib/journal.js';
 import {framedAnimal} from '../site/lib/woodland.js';
 import {PerspectiveCamera,Vector3} from '../site/vendor/three.module.min.js';
 import {roamCamera} from '../site/lib/valley.js';
+import {roomDoors} from '../site/lib/patrol.js';
 
 const reload=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
 function at(p,dx=0,dz=0){
@@ -106,6 +107,20 @@ test('fireballs ignite the two camps, restore stamina and reduce weapon heat',()
   }
   assert.ok(earned(s,'hearth'));fireExplore(s);
   assert.equal(s.heat,fresh.heat*.7);
+});
+
+test('the Spruce firewood rack leaves the fire, door and stove accessible',()=>{
+  const s=at(woodStand,0,4);
+  assert.ok(!clearStep(s,woodStand.x,woodStand.z));
+  shot(s,s.field[0]);
+  hike(s,roomDoors[0],1.1);
+  interact(s,'Enter cabin');
+  advanceExplore(s,{forward:1},1.5);
+  s.pack.warmth=.25;interact(s,'Rest at stove');
+  assert.equal(s.pack.warmth,1);
+  advanceExplore(s,{forward:-1},2);
+  interact(s,'Go outside');
+  assert.ok(clearStep(s,s.x,s.z));
 });
 
 test('the lift requires a salvaged belt and carries the reunited pack both ways',()=>{

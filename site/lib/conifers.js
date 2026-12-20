@@ -64,19 +64,22 @@ function crown(type){
   return g;
 }
 
-export function conifers(maps,low,light,focus=null,shake=null){
-  // Only in free camera mode, remove a tree whose lower branches sit
-  // directly between the camera and the wolf. Test the whole instance.
-  const avoid=focus?`
+// Keep the chase view clear by removing whole instances in front of Timber.
+// Conifer crowns scale with height. Bare branches scale with trunk width.
+export function clearCamera(radius='.25+.115*length(instanceMatrix[1].xyz)'){
+  return `
     vec2 ray=focus-cameraPosition.xz;
     vec2 delta=instanceMatrix[3].xz-cameraPosition.xz;
     float u=dot(delta,ray)/max(dot(ray,ray),.01);
-    float radius=.25+.115*length(instanceMatrix[1].xyz);
-    if(u>-.12&&u<.97&&length(delta-u*ray)<radius){
+    float radius=${radius};
+    if(u>-.12&&u<.97&&dot(ray,ray)>.01&&length(delta-u*ray)<radius){
       gl_Position=vec4(2.,2.,2.,1.);return;
     }
-  `:'';
+  `;
+}
 
+export function conifers(maps,low,light,focus=null,shake=null){
+  const avoid=focus?clearCamera():'';
   const sway=shake?`
     vec2 offset=instanceMatrix[3].xz-shaken.xy;
     float swing=dot(offset,offset)<.04?sin(shaken.z*21.)*exp(-shaken.z*3.1):0.;

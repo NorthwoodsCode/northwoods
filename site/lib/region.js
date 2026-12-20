@@ -2,6 +2,7 @@
 // wayfinding, scenery and collision all use these same coordinates.
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {seedStream} from './seed.js';
+import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
 import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
 import {crossings,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
 
@@ -50,7 +51,7 @@ function naturalGround(x,z,d){
   const town=smooth((townDistance(x,z)+1)/20);
   return smooth(d/5)*(3.8+(woods-3.8)*town);
 }
-const yards=[...cabins,...northRoute,...additions.filter(p=>p.z>=-500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+const yards=[...cabins,...northRoute,...barns,...additions.filter(p=>p.z>=-500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 export function terrainHeight(x,z,d=shoreDistance(x,z)){
   let y=naturalGround(x,z,d);
@@ -102,6 +103,8 @@ export function regionAt(p){
   const site=places.find(s=>distance(s,p)<(s===ridge?18:9));
   if(site)return site.name;
   if(townDistance(p.x,p.z)<9)return city.name;
+  const habitat=habitatAt(p.x,p.z);
+  if(habitat)return habitat.name;
   if(shoreDistance(p.x,p.z)<=0)return p.z< -283?'Wisconsin River':p.x< -19&&p.z> -38?'Raven creek':lake.name;
   if(distance(p,mountain)<155)return mountain.name;
   return 'Black spruce';
@@ -134,8 +137,10 @@ const clearings=[...places,...newClearings,...crystals.map(([x,z])=>({x,z}))];
 // Each jittered grid belongs to exactly one tile. The border margin keeps
 // trees in adjacent tiles apart without depending on generation order.
 export function createTile(cx,cz){
-  const x=cx*cellSize,z=cz*cellSize,props=[];
+  const x=cx*cellSize,z=cz*cellSize,props=[],cover=[];
   const random=seedStream((((cx+32)*73856093^(cz+32)*19349663)>>>0)%2147483646+1);
+  const sites=habitats.filter(p=>hypot(p.x-x,p.z-z)<p.radius+cellSize*.71);
+  const detail=seedStream(((cx*83492791^cz*297121507^10631)>>>0)%2147483646+1);
   const grove=hypot(x+171,z+778)<108,grid=grove?7:6;
   for(let i=0;i<grid*grid;i++){
     const px=x+((i%grid)+.2+.6*random()-grid/2)*cellSize/grid;
@@ -160,7 +165,45 @@ export function createTile(cx,cz){
     const east=px-mountain.x,south=pz-mountain.z;
     if(east>0&&east<63&&south> -12&&south<east*1.2+7)continue;
     if(clearings.some(p=>(px-p.x)**2+(pz-p.z)**2<(r+5.4)**2))continue;
-    props.push({x:px,z:pz,y:ground(px,pz,edge),tree,h,r,type,angle});
+    const p={x:px,z:pz,y:ground(px,pz,edge),tree,h,r,type,angle};
+    const site=sites.find(o=>distance(p,o)<o.radius);
+    if(site){
+      const gap=distance(p,site),kind=site.habitat;
+      if(kind==='farm'){
+        // Keep the turkey flock in open snow. Saplings encroach on the old yard.
+        if(gap<9||abs(px-site.x)<7&&abs(pz-site.z+10)<6)continue;
+        if(gap<22)Object.assign(p,{tree:true,h:1.2+detail()*3,r:.18,kind:'sapling'});
+      }else if(kind==='pine'){
+        // Each six-by-six tile starts the same distance from its edge.
+        p.x=x+(i%grid+.5-grid/2)*cellSize/grid;
+        p.z=z+(Math.floor(i/grid)+.5-grid/2)*cellSize/grid;
+        if(distance(p,site)<6)continue;
+        Object.assign(p,{tree:true,kind,y:ground(p.x,p.z),h:11+detail()*4,r:.28});
+      }else{
+        if(gap<7+r||kind==='cedar'&&gap<10)continue;
+        if(kind==='granite'&&detail()<.54){
+          const height=.85+detail()*2.8;
+          Object.assign(p,{tree:false,h:height,r:height*.81,kind,ledge:height>2.6});
+        }else if(tree&&kind!=='granite'&&detail()<.89){
+          p.kind=kind==='hardwood'?(detail()<.5?'maple':'oak'):kind;
+        }
+      }
+    }
+    props.push(p);
   }
-  return {x,z,props};
+  for(const p of [drumTree,climbTree])if(Math.round(p.x/cellSize)===cx&&Math.round(p.z/cellSize)===cz)
+    props.push({...p,tree:true,type:1,angle:0,y:ground(p.x,p.z)});
+  // Ground cover has no collision footprint and never consumes a tree draw.
+  if(sites.some(p=>['hardwood','cedar','tamarack'].includes(p.habitat))){
+    for(let i=0;i<160;i++){
+      const px=x+cellSize*(detail()-.5),pz=z+cellSize*(detail()-.5);
+      const site=sites.find(o=>(o.x-px)**2+(o.z-pz)**2<o.radius**2);
+      if(!site)continue;
+      const leaves=site.habitat==='hardwood';
+      if(!leaves&&(!['cedar','tamarack'].includes(site.habitat)||abs(shoreDistance(px,pz))>1.6||abs(px-site.x)<2))continue;
+      cover.push({x:px,z:pz,y:ground(px,pz),kind:leaves?'leaves':'cattails',
+        h:(leaves?.14:1.35)*(.65+detail()*.55),angle:detail()*6.28});
+    }
+  }
+  return {x,z,props,cover};
 }

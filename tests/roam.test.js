@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {lake,mountain,city,blocks,tower} from '../site/lib/region.js';
 import {graphics} from '../site/lib/quality.js';
 import {woodsLight} from '../site/lib/moonlight.js';
-import {roamPose} from '../site/lib/valley.js';
+import {roamPose,roamCamera} from '../site/lib/valley.js';
 import {northEdge} from '../site/lib/lakeland.js';
+import {lakeHuts} from '../site/lib/waystations.js';
+import {PerspectiveCamera,Vector3} from '../site/vendor/three.module.min.js';
 import {createWolf} from '../site/lib/wolf.js';
 import {startExplore,action,advanceExplore,fireExplore,aimAt,ground,distance,den,prison,
   prompt,destination,cameraArm,radius,progress,resumeExplore,streamValley} from '../site/lib/roam.js';
@@ -101,6 +103,31 @@ test('substeps stop Timber, camera and projectiles at solid objects and allow ju
   s.solids=[];advanceExplore(s,{forward:1},18);
   assert.ok(Math.hypot(s.x,s.z)<=radius+.001);
   assert.ok(Number.isFinite(ground(s.x,s.z)));
+});
+
+test('the den frames all three huts left of the ice hollow on desktop and portrait',()=>{
+  for(const aspect of [1280/720,390/844]){
+    const s=startExplore(),camera=new PerspectiveCamera(48,aspect,.023,1640);
+    roamCamera(camera,s,false);
+    const left=new Vector3(prison.x-1.85,1.6,prison.z).project(camera).x;
+    for(const p of lakeHuts)for(const side of [-1,1]){
+      const v=new Vector3(p.x+side*p.w,1.6,p.z+p.d).project(camera);
+      assert.ok(v.x> -1&&v.x<left&&Math.abs(v.y)<1&&v.z<1);
+    }
+  }
+});
+
+test('each shanty stops a projectile, the chase camera and a sprinting wolf',()=>{
+  for(const {x,z,d} of lakeHuts){
+    const s=startExplore();
+    s.x=x;s.z=z+5;streamValley(s);
+    fireExplore(s);
+    assert.ok(Math.abs(s.shots[0].end.z-z-d)<.01);
+    s.yaw=Math.PI;
+    assert.ok(cameraArm(s,5.9).length<5-d);
+    s.yaw=0;advanceExplore(s,{forward:1,sprint:true},1.5);
+    assert.ok(Math.abs(s.z-z-d-.63)<.01);
+  }
 });
 
 test('weapon locks respect cover, projectile travel and weapon type',()=>{

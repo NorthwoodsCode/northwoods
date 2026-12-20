@@ -651,7 +651,7 @@ export function brush(parent,low){
     wood.count=shoots.count=powder.count=0;
     const center={x:s.cx*cellSize,z:s.cz*cellSize};
     for(const p of s.props){
-      if(!p.tree||p.type===1||distance(p,center)>51)continue;
+      if(!p.tree||p.kind||p.type===1||distance(p,center)>51)continue;
       const x=p.x+cos(p.angle)*1.28,z=p.z+sin(p.angle)*1.28;
       const y=ground(x,z),k=p.h*.069;
       if(!y||Math.abs(y-p.y)>1)continue;

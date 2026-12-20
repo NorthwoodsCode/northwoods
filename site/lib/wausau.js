@@ -148,7 +148,7 @@ export function background(group,maps,focus,low,water){
     const trees=[];
     for(let i=cx;i<cx+8;i++)for(let j=cz;j<cz+8;j++){
       const {props}=createTile(i,j);
-      for(let k=0;k<props.length;k+=low?2:1)if(props[k].tree)trees.push(props[k]);
+      for(let k=0;k<props.length;k+=low?2:1)if(props[k].tree&&!['birch','maple','oak','tamarack'].includes(props[k].kind))trees.push(props[k]);
     }
     const stand=new T.InstancedMesh(card,crowns,trees.length);
     trees.forEach((p,i)=>stand.setMatrixAt(i,m.makeScale(1,p.h,1).setPosition(p.x,p.y-1.4,p.z)));

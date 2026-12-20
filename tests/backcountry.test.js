@@ -61,7 +61,7 @@ test('gather via Vision, mark a second patch, craft, eat and regrow across saves
 
 test('all supply coordinates are clear and unique across streamed terrain',()=>{
   const s=startExplore();
-  assert.equal(new Set(patches.map(p=>p.x+','+p.z)).size,87);
+  assert.equal(new Set(patches.map(p=>p.x+','+p.z)).size,94);
   for(const p of patches){
     s.x=p.x;s.z=p.z;streamValley(s);
     assert.ok(clearStep(s,p.x,p.z),p.name+' at '+p.x+','+p.z);

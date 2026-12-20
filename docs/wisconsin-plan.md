@@ -1,0 +1,131 @@
+# Building Wisconsin into Northwoods
+
+Start in **Explore** at 5:30 a.m. From the den, a player sees three warm windows to the left of the trapped wolf. Snowmobile tracks curve between the shacks. In the proposed second milestone, one of those windows guides the pack home through a whiteout.
+
+The [feature checklist](../todo.md) tracks scope and completion. This plan proposes ten milestones. Each ends with something a player can try. Keep the opening, arcade crossing, portfolio and shared howls working independently of Explore.
+
+## 1. Lake Wausau at first light
+
+**Implemented in Explore.** Lake Wausau shares Eagle River's shanty model. The three shacks and Spruce cabin rack are scenery. The mission remains in milestone 2. This milestone leaves audio and the save format unchanged.
+
+| Work | Implementation | How to check it |
+| --- | --- | --- |
+| 1. Capture the current view and walk the route. | [Explore camera](../site/lib/valley.js), [movement tests](../tests/roam.test.js) | Record dawn and squall views at 1280×720 and 390×844. Measure frame times on the same route and preset before and after. |
+| 2. Place three huts and define their solid footprints once. | [Waystations](../site/lib/waystations.js), [streamed obstacles](../site/lib/roam.js), [navigation](../site/lib/navigation.js) | Test wolf, camera, projectile and scent paths. Load an old save inside a new footprint and move the affected wolf to the nearest clear spot without losing progress. |
+| 3. Extract the hut builder from [Eagle River](../site/lib/northern-sites.js). Add warm windows, lanterns, smoke and sled tracks. | [Settlement](../site/lib/settlement.js), [Canvas view](../site/lib/software.js) | Leave Eagle River's course and hut positions intact. Check the lake at a distance and up close. Use simpler silhouettes for Canvas and still smoke or no smoke with reduced motion. |
+| 4. Add a fire-number sign and honor-system firewood stand at Spruce cabin. | [Cabin placement](../site/lib/waystations.js), [settlement scenery](../site/lib/settlement.js) | Timber can still light the fire, reach the door and rest at the stove. |
+
+### Lake Wausau placement
+
+Use the existing Eagle River collision dimensions, 2 m and 1.7 m half-extents and 3.3 m height. Coordinates are in metres, with north toward negative Z.
+
+| Hut | Centre (X, Z) | Clear approach (X, Z) | Future use |
+| --- | --- | --- | --- |
+| South | (−19, −83) | (−19, −78) | First tip-up and vibration |
+| West | (−31, −99) | (−25, −95) | Abandoned gear |
+| North | (−16, −114) | (−14, −109) | Lighted shelter |
+
+The [opening view](../art/stills/fishing-village-mobile.jpg) keeps the ice hollow clear. The nearest hut centre is 32 m from a [weak ice](../site/lib/travel.js) centre, outside its 16 m radius. Follow the [sled tracks](../art/stills/fishing-village.jpg) through the village and look for the lanterns during a squall.
+
+The [movement tests](../tests/roam.test.js) check both screen sizes, camera clearance, wolf collision and projectile stops. The [expedition tests](../tests/expedition.test.js) walk the reunited pack past all three shacks to the core and back, check both relay orders and recover old saves. The [Journal tests](../tests/journal.test.js) check access to the Spruce cabin fire, door and stove.
+
+## 2. Fish On!
+
+Finish the [fishing village](../todo.md#lake-wausau-ice-fishing-village) with parked pickups and trailers, buckets, auger holes, sprung tip-ups and pike and walleye beneath the ice. Open Northwoods Bait & Tackle for supplies and a rumor about an overdue angler.
+
+1. **Discover.** Let anyone visit. Offer the side trip after the pack reunites so the two escorts cannot compete. A flag at the south hut or the Journal can start it.
+2. **Track.** Vision reveals concentric ripples leading to the gear at the west hut. Interact to inspect it. Keep a readable clue available with sound off and reduced motion on.
+3. **Rescue.** A local whiteout obscures the lake. Find the angler near (−9, −94), then escort them to the north hut. Leave the global forecast intact. Clear the local effect when the trip is untracked, completed or left behind.
+4. **Return.** Record the rescue once, light the shelter permanently and release the compass. Let players revisit without repeating the reward.
+
+Use a fixed [Journal side trip](../site/lib/journal.js). [Events](../site/lib/events.js) currently generate nearby routes, which could put clues far from these huts. Add a validated, optional journal stage. Derive the next destination, hint and shelter state from it. Separate den themes from non-theme rewards before adding this job. Wire prompts into [Explore actions](../site/lib/roam.js) and the [Journal menu](../site/lib/explorer.js).
+
+**Ready when** a player can untrack, reload and resume at each step, finish with Survival off and sound muted, then continue a relay or the North Line. Verify invalid data grants no rescue and a completed save never spawns a second angler.
+
+## 3. Forests and wildlife
+
+**Implemented in Explore without new audio.** Open **Journal → Wildlife** to pin a [wildlife trail](../README.md#wildlife-trails). Follow the scent trail into the [birch grove](../art/stills/paper-birch.jpg), watch for bark chips and use the Wildlife lens to photograph the woodpecker. Try **Forecast → Night** in the red pine rows to find the fisher.
+
+- [Habitat details](../site/lib/region.js) use a separate seed stream. The cedar swamp and tamarack marsh follow Raven Creek. The farm clearings contain abandoned barns and young trees. Ground cover, footing and forage vary by site.
+- [Wildlife encounters](../site/lib/sightings.js) add eight species. A burst of powder marks a startled grouse. A coyote raises its muzzle in reply to Timber’s howl. Eagles and working beaver dams stay with the waterways in milestone 9.
+- [Wild portraits](../site/lib/journal.js) checks for deer, fox, hare, owl and bear by name. Bonus photos have their own counter. They cannot unlock or revoke Naturalist or the Aurora den lights.
+
+The [habitat tests](../tests/habitats.test.js) walk all eight routes from the den, reload pins, check animal behavior and framing, and revisit evicted tiles in the 25-tile window. The [browser test](../tests/browser.js) saves a woodpecker PNG and checks the Journal after a reload.
+
+## 4. Downtown and the supper club
+
+Build the 400 Block around the existing plaza. Let the generator bring the rink, holiday lights and warming house to life. Place sculptures and gatherings around the edges, keeping the [fuse and both paw plates](../site/lib/relay.js) accessible.
+
+Open Timberline Motors, The Old Fashioned, Badger Stop and Pine Hollow Trading Post in stages using existing upgrades, stories, travel and crafting. Add storefront details, a plow turnaround, snowbanks, trucks, town sounds and cabin radio reports. Use the escort from Fish On! for **Last Call at the Supper Club**. Follow the poles, repair the transformer and lead the travelers to the Rusty Musky.
+
+**Ready when** the white wolf still takes its plate, the restored supper club remains warm after a reload, and every shop provides its [listed service](../todo.md#small-town-stops) without requiring purchases to finish the campaign.
+
+## 5. Highway 29
+
+Branch from the existing WIS 29 sign without changing the four US 51 stamps. Lay out both routes in the compressed valley before placing scenery. Share the paths between [waystations](../site/lib/waystations.js), [terrain clearings](../site/lib/region.js) and the [atlas](../site/lib/atlas.js).
+
+- **West** — Pass Marathon City, lettered county roads, barns, silos, deer stands and ginseng fields. Follow the compass to the 45×90 marker, uncover the mechanism and fit the medallion to Timber's harness.
+- **East** — Follow the Mountain-Bay corridor toward Weston and Hatley. Stage the six-deer crossing just past the warning sign, independent of the twelve tracked herds.
+
+**Ready when** both routes can be walked from the junction and back. An existing Northbound save keeps its stamps, and the medallion survives reload without affecting other harness upgrades.
+
+## 6. Nine Mile and Rib Mountain
+
+Build a lit loop and chalet at Nine Mile. Run a separate woodland path alongside the ski tracks for the [Cookie Trail](../todo.md#the-cookie-trail). Save six distinct mailbox visits in any order. Award the white wolf's cosmetic once and let players equip it after the rescue. Reuse the loop for a timed endurance run.
+
+At Rib Mountain, take the player down stone steps to the quartzite quarry. Reuse the [mill interior controls](../site/lib/patrol.js) for a machinery chamber. Give the quarry its own door identity so it cannot advance the Merrill chapter.
+
+**Ready when** a reload at five mailboxes preserves the exact missing one, the race can be retried, and entering or leaving the quarry keeps the lift, ski runs and summit howl reachable.
+
+## 7. Logging camp and folklore
+
+Use the [Lost Logging Camp](../todo.md#the-lost-logging-camp) to tell the story of Timber's parts. Let players piece together a journal from the log sleds, frozen machinery and riverworks. Open the Hodag Hideaway in Rhinelander for rumors and collectibles.
+
+Start with the White Buck sanctuary using the existing stag patrol. Then introduce the Hidebehind, Jackalope and Lumberjack's Giant through movement and tracks. Use fog for the Phantom Locomotive, midnight for the Ghost Light and the lake's fish effect for the Iron Sturgeon. Record discoveries after the encounter so a map pin never gives away the surprise.
+
+**Ready when** each [mystery](../todo.md#folklore-and-hidden-encounters) can be reproduced under known test conditions and missed without blocking the North Line. A return visit preserves the sanctuary. The brass Hodag remains the campaign finale.
+
+## 8. The lakeside cabin
+
+Start with a named property, stove and pack beds. Use [materials and crafting](../site/lib/outfit.js) for staged repairs to the dock, boathouse, workshop and sauna. Keep the portable camp and den available. Add wall mounts for the medallion, trophies and collectible license plates.
+
+The current camera downloads PNGs. For a [photo wall](../todo.md#a-lakeside-cabin-of-your-own), offer to save small local copies of selected future shots in IndexedDB. Keep only references in the trail save. If a copy is unavailable, show an empty frame and keep the original download working.
+
+**Ready when** completed repairs survive reload and backup restoration, resources are charged once, and players can enter and exit the cabin even when image storage is unavailable.
+
+## 9. Winter expeditions
+
+Build the [remaining destinations](../todo.md#more-destinations-and-outdoor-activities) one at a time. Test a rough walkable route in the atlas before committing to the art. Keep the current compressed map where space allows. If a site crowds another mission, try a separate area with a return point before changing world bounds or existing save coordinates.
+
+| Visit | Reuse and extend | Playable check |
+| --- | --- | --- |
+| Dells of the Eau Claire and Sylvan Hill | Quarry rock, caves, downhill momentum and timed runs | Cross the frozen gorge, take a tubing shortcut and restart after a missed jump. |
+| Lake DuBay | Village props, ice fishing, snowmobile trails and blizzard shelter | Visit an island, fish and reach shelter during a storm with Survival on or off. |
+| Timm's Hill and the Bearskin Trail | Summit climbing, bridge decks and the Nine Mile race | Reach the lookout and run from Tomahawk to Minocqua without losing a US 51 stamp. |
+| Grandfather Falls and nearby wetlands | Turbines, dam puzzles, circling eagles and beaver dams | Change a side channel and verify the water, map, movement and companion path agree before and after reload. |
+| Eagle River Ice Castle | Ice blocks, town machinery and persistent lighting | Haul blocks and power the castle. Return at night and run all four original ice gates. |
+
+Keep clear winter nights available for aurora watching. Use separate completion records for new destinations so existing **Five towns** and **Steam engineer** awards remain valid.
+
+## 10. Beyond winter
+
+Prototype [season changes](../todo.md#four-seasons) in one inlet first. Today, the rescue, thin ice, fishing village and several routes rely on frozen water. Make the surface state agree across [travel](../site/lib/travel.js), navigation, the atlas, WebGL and Canvas before opening the whole lake.
+
+1. Keep winter as the default for existing saves. Try an optional seasonal outing from shore with a clear return to winter. Preserve the player's winter position and paused mission.
+2. Introduce spring thaw, muddy trails, maple sugaring, flooding and river rescues. Test what happens when a shortcut melts.
+3. Open summer canoeing, fishing and camping. Add storms, green canopies, fireflies and mosquitoes.
+4. Bring fall color to Rib Mountain, then fog, frost, tracking, harvest festivals and deer camp.
+
+**Ready when** returning from each season restores the winter trail, neither wolf can load into open water, and every campaign objective is still attainable. Decide whether to advance seasons automatically only after testing that round trip.
+
+## Checks for each milestone
+
+- **Simulation.** Run `npm test`. Add walking, collision, save and failure cases alongside the [existing tests](../tests/). Exercise each new interaction twice to catch duplicate rewards. Keep original target order, supply indices, names and the eight-target save length stable.
+- **Browser.** Extend [browser coverage](../tests/browser.js) for each new interaction. Run `npm run test:browser -- --field` during development and `npm run test:browser` before release. Check keyboard, touch and controller access, including cancel and resume.
+- **Presentation.** Compare the same camera poses, weather, hardware and preset. Check desktop and portrait, WebGL and Canvas, reduced motion and muted audio. Walk away and back to catch missing scenery or accumulating objects. Record any physical phone or controller checks still outstanding.
+- **Saves.** Try a fresh trail, a pre-change save, a partially complete mission, a completed mission and restart followed by restore. Verify that a missing or invalid optional field cannot erase the pack, unlock rewards or strand the player.
+- **Record progress.** Update the [player guide](../README.md) and [architecture notes](architecture.md) when behavior changes. Check off the corresponding [tasks](../todo.md) only after verification.
+
+## Local playtest
+
+Use the [four experience goals](../todo.md#what-success-looks-like) as playtest questions. Hide the map initially. Ask a Wausau player what they recognize from the den and a Rhinelander player which story the foundry suggests. On a northbound run, ask where the towns began to feel far apart. Ask a first-time Wisconsin visitor which place they would want to see in person and why. Record their words before suggesting answers.

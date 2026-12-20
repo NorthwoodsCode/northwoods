@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startExplore,advanceExplore,action,fireExplore,aimAt,objective,destination,
   progress,resumeExplore,prompt,streamValley} from '../site/lib/roam.js';
-import {city,mountain,lake,tower,distance,blocks} from '../site/lib/region.js';
+import {city,mountain,lake,tower,distance,blocks,den,shoreDistance} from '../site/lib/region.js';
+import {lakeHuts,lakesideProps,sledMarks} from '../site/lib/waystations.js';
 import {nearestHerd} from '../site/lib/deer.js';
 import {scentTrail,route,clearStep} from '../site/lib/navigation.js';
 import {paired,restoredCount} from '../site/lib/relay.js';
@@ -36,6 +37,42 @@ function shoot(s,goal){
   fireExplore(s);advanceExplore(s,{},1.55);
   assert.ok(goal.broken);
 }
+
+test('the reunited pack can follow the fishing village through a squall and return from the core',()=>{
+  const s=rescued();
+  s.minutes=570;
+  assert.equal(lakeHuts.length,3);
+  for(const p of lakeHuts){
+    assert.ok(shoreDistance(p.x,p.z)<-3);
+    assert.ok(weakIce.every(q=>distance(p,q)>19));
+  }
+  assert.ok(sledMarks.every(p=>shoreDistance(p.x,p.z)<0));
+  for(const [x,z] of [[-19,-78],[-25,-95],[-14,-109],[-9,-94]]){
+    hike(s,{x,z},2.2);
+    assert.ok(clearStep(s,x,z,1.1));
+    assert.ok(distance(s,s.companion)<4);
+  }
+  assert.ok(s.sky.storm>.35);
+  hike(s,lake,4);
+  hike(s,den,3);
+  assert.equal(destination(s),tower);
+});
+
+test('old saves inside new scenery retain progress and exit by the nearest face',()=>{
+  const old=progress(rescued());
+  old.journal.stamps=2;
+  for(const {x,z,d} of lakesideProps){
+    const data={...old,x,z:z+.1,companion:{...old.companion,x,z:z-.1},trail:[{x,z,lift:0}]};
+    const s=resumeExplore(data);
+    assert.equal(s.stage,3);assert.equal(s.book.stamps,2);
+    assert.equal(s.x,x);assert.equal(s.companion.x,x);
+    assert.ok(Math.abs(s.z-z-d-.63)<.01);
+    assert.ok(Math.abs(s.companion.z-z+d+.63)<.01);
+    for(const p of [s,s.companion,...s.trail])assert.ok(clearStep(s,p.x,p.z));
+    assert.deepEqual(data.trail,[{x,z,lift:0}]);
+    assert.equal(restore(s).z,s.z);
+  }
+});
 
 for(const first of ['lake','city']){
   test('restore Wausau from a legacy rescue save, starting at the '+first,()=>{

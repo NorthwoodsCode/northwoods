@@ -1,5 +1,6 @@
 // Side trips are independent of the rescue and relay. A single optional
 // tracking choice overrides the compass without resetting either story.
+import {bonusSpecies} from './habitats.js';
 import {worksites,powered} from './steam.js';
 import {distance,ground} from './region.js';
 import {bridgeLamps,camps,bottom,summit,cache,wreck,northRoute} from './waystations.js';
@@ -7,6 +8,8 @@ import {pumps,townFor,towns} from './lakeland.js';
 import {finished,completed,loadTrips,tripGoal,tripHint,tripPhoto} from './expeditions.js';
 
 export const species=['Deer','Fox','Hare','Owl','Bear'];
+const album=[...species,...bonusSpecies];
+export const photoCount=(s,list)=>list.filter(name=>s.book.photos.includes(name)).length;
 export const jobs=[
   {id:'hearth',name:'Hearth keeper',reward:'Copper coil · 30% less weapon heat',theme:'Ember',color:0xff7135},
   {id:'river',name:'River lights',reward:'Prism · 50 m laser range',theme:'Glacier',color:0x70dcff},
@@ -30,7 +33,7 @@ export function earned(s,id){
   if(id==='polar')return completed(s)===towns.length;
   if(townFor(id))return finished(s,id);
   if(id==='north')return s.book.stamps===northRoute.length;
-  if(id==='album')return s.book.photos.length===species.length;
+  if(id==='album')return species.every(name=>s.book.photos.includes(name));
   if(id==='fox')return s.book.cache;
   if(id==='lift')return s.book.lift;
   return (id==='river'||id==='hearth')&&!s.field.some(t=>t.job===id&&!t.broken);
@@ -55,7 +58,7 @@ export function loadJournal(s,data){
   b.fox=[1,2,3].includes(data.fox)?data.fox:0;
   b.cache=b.fox===3&&data.cache===true;
   if(Number.isInteger(data.stamps)&&data.stamps>=0&&data.stamps<=northRoute.length)b.stamps=data.stamps;
-  if(Array.isArray(data.photos))b.photos=species.filter(k=>data.photos.includes(k));
+  if(Array.isArray(data.photos))b.photos=album.filter(k=>data.photos.includes(k));
   if(styles.some(j=>j.id===data.theme)&&earned(s,data.theme))b.theme=data.theme;
   if((jobs.some(j=>j.id===data.track)||townFor(data.track))&&!earned(s,data.track))b.track=data.track;
 }
@@ -63,7 +66,7 @@ export function subjectName(p){return p.species??'Deer';}
 export function photoGoal(s){
   let best=null,range=Infinity;
   for(const group of [s.animals,s.deer])for(const p of group){
-    if(s.book.photos.includes(subjectName(p)))continue;
+    if(!species.includes(subjectName(p))||s.book.photos.includes(subjectName(p)))continue;
     const d=distance(s,p);
     if(d<range){best=p;range=d;}
   }
@@ -110,8 +113,10 @@ export function logPhoto(s,p){
   if(!p)return '';
   const name=subjectName(p),bear=tripPhoto(s,p);
   if(s.book.photos.includes(name))return bear||name+' already logged';
+  if(!album.includes(name))return '';
   s.book.photos.push(name);
-  const result=earned(s,'album')?finish(s,'album'):name+' portrait · '+s.book.photos.length+' / '+species.length;
+  if(bonusSpecies.includes(name))return name+' · Bonus '+photoCount(s,bonusSpecies)+' / '+bonusSpecies.length;
+  const result=earned(s,'album')?finish(s,'album'):name+' portrait · '+photoCount(s,species)+' / '+species.length;
   return bear||result;
 }
 export function fieldPrompt(s){
