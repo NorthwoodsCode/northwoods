@@ -8,7 +8,7 @@
 [data-scene=explore] #world{visibility:visible}
 [data-scene=explore] :is(header,footer){visibility:hidden}
 [data-scene=explore] #set:after{background:linear-gradient(#01060ccb,transparent 26%,transparent 70%,#01060ce6)}
-#roamWait,#roamToast,#roamInteract,#roamCamera,#roamMenu{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#roamWait,#roamToast,#roamDodge,#roamInteract,#roamCamera,#roamMenu{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 #roamWait{width:80%;text-align:center}
 #roamHud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 5px #010912}
 #roamHud button,#stick{pointer-events:auto;touch-action:none}
@@ -25,7 +25,10 @@
 #reticle.locked{width:24px;height:24px;border:2px solid var(--gold);background:transparent;box-shadow:0 0 8px #d79133}
 #roamToast{top:30%;text-align:center;width:max-content;max-width:90%;font-weight:700;font-size:15px;background:#041321cf;padding:8px 16px;border-radius:20px;color:#fff0d9}
 #roamToast:empty{display:none}
-#roamInteract{top:auto;left:auto;right:var(--right);bottom:calc(var(--bottom) + 78px);transform:none;white-space:nowrap}
+#roamDodge,#roamInteract{top:auto;left:auto;right:var(--right);bottom:calc(var(--bottom) + 78px);transform:none;white-space:nowrap}
+#roamDodge{min-height:44px;background:#0d222eed;border:1px solid var(--gold)}
+#roamDodge:disabled{opacity:.65}
+#roamHud.hurt{box-shadow:inset 0 0 6vw #e94b2177}
 #roamMenu{bottom:auto;max-height:min(90%,100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;width:min(442px,92%)}
 #roamMenu p+p{margin-top:12px}
 #roamMenu #found{color:var(--gold)}
@@ -65,7 +68,7 @@
   .roam-tools button:not(#roamFire):hover{color:inherit}
   .roam-tools button:not(#roamFire):is([aria-pressed=true],:active){background-color:#0a424dcf;border-color:var(--ice);color:var(--ice)}
   .roam-nav .round,#roamCamera button,#roamMenu button,#roamInteract{min-height:44px;min-width:44px}
-  #roamInteract{bottom:calc(var(--bottom) + 2 * (var(--key) + var(--gap)))}
+  #roamDodge,#roamInteract{bottom:calc(var(--bottom) + 2 * (var(--key) + var(--gap)))}
   .vitals{bottom:calc(var(--bottom) + var(--stick) + 61px);width:var(--stick);gap:4px;font-size:9px;letter-spacing:.07em}
   #roamMenu .actions{gap:6px}
 }
@@ -102,7 +105,11 @@
   #roamMenu .actions button{width:100%;min-height:44px}
   #roamMenu{min-height:218px}
 }
-#roamRestart{padding:5px 2px;color:var(--dim);font-size:12px;text-decoration:underline}
+#roamMenu:has(#trailConfirm:not([hidden]))>:not(#trailConfirm){display:none}
+#roamMenu:has(#trailConfirm:not([hidden])){padding:20px;min-height:0}
+#trailConfirm .actions{position:static;margin:15px 0 0;width:auto}
+#trailConfirm h2{font-size:28px;margin:6px 0}
+#roamRestore,#roamRestart{padding:5px 2px;color:var(--dim);font-size:12px;text-decoration:underline}
 #roamFire .track{margin:0}
 @media(max-height:410px) and (min-width:811px) and (not (any-pointer:coarse)){.roam-tools{bottom:12px;gap:4px}.roam-tools button{min-height:36px;font-size:12px;padding:7px 12px}}
 
@@ -266,6 +273,10 @@
 }
 
 /* Field guide */
+#guide .workList{padding:6px;display:grid;gap:5px;grid-template-columns:1fr 1fr}
+#guide .workList button:has(small){width:100%;margin:0;line-height:1.2}
+@media(max-width:530px){#guide .workList{grid-template-columns:1fr 1fr;gap:3px;padding:3px}}
+@media(max-height:430px){#guide .workList button:has(small){min-height:54px}}
 #fieldToggle,#guide button{border-radius:20px;border:1px solid #e5ae6f80;padding:8px 14px;font-size:13px;color:#ffdaa4;font-weight:700;min-height:44px;touch-action:pan-y}
 #fieldToggle[aria-pressed=true],#guide button[aria-pressed=true]{color:#a1f0e5;background:#164047;border-color:#62bfb4}
 #guide{grid-column:1/-1;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:16px;color:#c8dbe3;line-height:1.45;font-size:14px}
@@ -302,7 +313,7 @@
   #guide nav{gap:3px}
   #guide nav span{font-size:11px}
   #guide small{font-size:10px}
-  #guide div:nth-child(3) button:has(small){width:48%;margin-right:1%;padding:4px 2px}
+  #guide div:nth-child(3):not(.workList) button:has(small){width:48%;margin-right:1%;padding:4px 2px}
   #northToggle,#journalToggle,#forecastToggle,#fieldToggle{min-width:44px;padding-inline:6px;font-size:11px}
 }
 @media(max-width:375px){
@@ -317,5 +328,5 @@
   #guide>div{padding:5px}
   #guide small{font-size:10px}
   #guide h3{margin:2px 0;font-size:14px}
-  #guide div:nth-child(3) button:has(small){width:48%;margin-right:1%;padding:2px}
+  #guide div:nth-child(3):not(.workList) button:has(small){width:48%;margin-right:1%;padding:2px}
 }

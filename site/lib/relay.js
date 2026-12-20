@@ -41,7 +41,8 @@ export function instructions(s){
     return !onPlate(s,city)?'Stand on the amber plate':paired(s)?'Restart the generator':'Wait for the white wolf';
   }
   if(site===mountain)return distance(s,mountain)>7?'Climb Rib Mountain':
-    atSummit(s)?'Howl to relight the beacon':'Wait for the white wolf';
+    atSummit(s)?'Howl to relight the beacon':s.pack.command==='Stay'?
+      'Recall the wolf · Field → Pack → Follow':'Wait for the white wolf';
   return s.found.size===places.length?'Wausau lit · All places discovered':'Wausau lit · Explore the map';
 }
 export function repairPrompt(s){

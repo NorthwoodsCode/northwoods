@@ -1,3 +1,4 @@
+import {warning,opponent} from './combat.js';
 import {fieldGuide} from './field-guide.js';
 import {activeLine} from './patrol.js';
 import {lineStops} from './frontier.js';
@@ -23,10 +24,14 @@ export function explorer({exit,save}){
   let mapping=false,photoNote='',lastSubject=null;
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
-  let lastWidth,lastHeight;
+  let lastWidth,lastHeight,mapTime=-1,mapState;
   let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch;
   const active=()=>!section.hidden&&ready&&!paused&&!photo;
-  const slot='northwoods.valley.v1';
+  const slot='northwoods.valley.v1',backup=slot+'.previous';
+  let restoring=false;
+  function previous(){
+    try{return localStorage.getItem(backup);}catch{return null;}
+  }
   function saveTrail(){
     if(!s||s.lift)return;
     try{
@@ -50,6 +55,8 @@ export function explorer({exit,save}){
     $('roamPause').parentElement.hidden=photo||mapping;
     $('roamPhoto').hidden=!ready||paused;
     $('roamMenu').hidden=!paused||mapping;
+    $('trailConfirm').hidden=true;
+    $('roamRestore').hidden=!paused||mapping||!previous();
     $('regionMap').hidden=!mapping;
     $('roamHud').hidden=!active();
     $('roamCamera').hidden=!photo;
@@ -235,13 +242,45 @@ export function explorer({exit,save}){
     else if(key==='aim'){s.aim=!s.aim;if(s.aim)sprint=false;}
     else{
       action(s,key);
+      if(key==='interact')saveTrail();
       if(s.room){sprint=false;fire.clear();s.aim=false;}
     }
   }
   $('roamPause').onclick=()=>ready?pause(!paused):exit('wake');
   $('roamResume').onclick=()=>pause(false);
-  $('roamRestart').onclick=()=>{
-    s=startExplore();sprint=false;saveTrail();pause(false);
+  function confirmChange(restore){
+    restoring=restore;
+    $('trailConfirm').hidden=false;
+    text($('confirmTitle'),restore?'Restore the last trail?':'Restart exploration?');
+    text($('confirmDetail'),restore?'Swap your current trail with the previous save. You can swap back anytime.':
+      'Your campaign, gear and discoveries will start over. This trail will replace your previous backup.');
+    text($('replaceTrail'),restore?'Restore trail':'Start over');
+    $('keepTrail').focus();
+  }
+  $('roamRestart').onclick=()=>confirmChange(false);
+  $('roamRestore').onclick=()=>confirmChange(true);
+  $('keepTrail').onclick=()=>{display();$(restoring?'roamRestore':'roamRestart').focus();};
+  $('replaceTrail').onclick=()=>{
+    const old=previous();
+    let wroteBackup=false;
+    try{
+      if(restoring&&!old)throw new Error('Missing backup');
+      const next=restoring?resumeExplore(JSON.parse(old)):startExplore();
+      const data=JSON.stringify(progress(next));
+      // Never replace a trail until its backup is safely stored.
+      localStorage.setItem(backup,s.lift&&lastSave?lastSave:JSON.stringify(progress(s)));
+      wroteBackup=true;
+      localStorage.setItem(slot,data);
+      lastSave=data;s=next;nextSave=s.time+3;sprint=false;pause(false);
+    }catch{
+      if(wroteBackup){
+        try{
+          if(old===null)localStorage.removeItem(backup);
+          else localStorage.setItem(backup,old);
+        }catch{/* The original trail is still active. */}
+      }
+      text($('confirmDetail'),'Could not save a backup. Your current trail is still open. Check browser storage.');
+    }
   };
   $('roamExit').onclick=()=>exit('wake');
   $('toCrossing').onclick=()=>exit('run');
@@ -255,7 +294,7 @@ export function explorer({exit,save}){
     if(!s.lens)s.pitch=Math.max(-.12,s.pitch);
     $('photoView').setAttribute('aria-pressed',String(s.lens));
   };
-  for(const key of ['Jump','Sprint','Vision','Weapon','Howl','Interact','Aim']){
+  for(const key of ['Jump','Sprint','Vision','Weapon','Howl','Interact','Aim','Dodge']){
     const button=$('roam'+key),command=key.toLowerCase();
     // Secondary contacts need to work while the first thumb holds the stick.
     button.onpointerdown=e=>{
@@ -338,7 +377,7 @@ export function explorer({exit,save}){
     drag=pinch;pinch=null;
   };
   window.screen.orientation?.addEventListener('change',resetInput);
-  const actions={Space:'jump',KeyH:'howl',KeyE:'interact',KeyQ:'weapon',KeyV:'vision'};
+  const actions={KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyQ:'weapon',KeyV:'vision'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
     if(e.code==='KeyM'&&!e.repeat)toggleMap();
@@ -386,9 +425,15 @@ export function explorer({exit,save}){
       if(tap(4))zoom(.13);
       if(tap(5))zoom(-.13);
     }
-    else if(paused&&tap(0))pause(false);
+    else if(paused){
+      const buttons=[...$('roamMenu').querySelectorAll('button:enabled')].filter(b=>b.offsetWidth);
+      const i=buttons.indexOf(document.activeElement);
+      if(tap(1))$('trailConfirm').hidden?pause(false):$('keepTrail').click();
+      else if(tap(0))buttons[i]?.click();
+      else if((tap(12)||tap(13))&&buttons.length)buttons[(i+buttons.length+(tap(12)?-1:1))%buttons.length].focus();
+    }
     else if(active()){
-      for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[5,'weapon']])if(tap(i))press(k);
+      for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[5,'weapon'],[11,'dodge']])if(tap(i))press(k);
       if(tap(7)||!down[7])firing('pad',down[7]);
     }
     padButtons=down;
@@ -400,7 +445,7 @@ export function explorer({exit,save}){
     const target=s.room?null:destination(s),promptText=prompt(s);
     $('roamHud').classList.toggle('indoors',!!s.room);
     const thin=onThinIce(s);
-    text($('roamRegion'),s.room?s.room.mill?'Merrill mill':'Cabin':thin?'Thin ice · Slow down':regionAt(s));
+    text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':regionAt(s));
     const weather=s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
     text($('roamWeather'),s.pack.survival?'Food '+Math.ceil(100*s.pack.food)+'% · Warmth '+Math.ceil(100*s.pack.warmth)+'%':thin||s.room?'':clockText(s.minutes)+' · '+weather);
     $('roamRegion').classList.toggle('danger',thin);
@@ -414,8 +459,12 @@ export function explorer({exit,save}){
       target&&(s.book.track==='rail'||chapter==='rail')&&distance(s,target)<25?'Switches flip neighbors':
       s.vision?'Scent trail active':s.waypoint?.buck||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
     const town=townFor(chapter||s.book.track);
-    const hint=s.boss?s.boss.hp?'Jump the ring':distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide;
-    text($('roamBearing'),s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const combat=warning(s);
+    const hint=combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
+    $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
+    $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
+    $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
+    text($('roamBearing'),s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     text($('roamToast'),s.time<s.until?s.message:'');
     text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
@@ -430,7 +479,10 @@ export function explorer({exit,save}){
     const sight=$('reticle');sight.hidden=!!s.room;
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
-    drawMap($('minimap'),s,base);
+    if(mapState!==s||s.time>=mapTime){
+      drawMap($('minimap'),s,base);
+      mapState=s;mapTime=s.time+.066;
+    }
   }
   return {key,pause,active,
     refresh(){lastWidth=0;},
@@ -452,8 +504,10 @@ export function explorer({exit,save}){
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
       if(!paused)rotate(axis('ArrowRight','ArrowLeft')*dt*2.4,axis('ArrowDown','ArrowUp')*dt*1.5);
       if(active()){
+        const seals=s.boss?.hp;
         advanceExplore(s,{right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
           sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:fire.size>0},dt);
+        if(seals!==s.boss?.hp)nextSave=s.time;
         // Wait until the landing so the final checkpoint is saved before the recap.
         if(s.celebrate&&!s.lift){
           s.celebrate=false;

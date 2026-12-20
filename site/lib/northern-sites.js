@@ -104,6 +104,17 @@ function foundry(parent,light,sign){
     animal.round(x-.09,.209,z,.41,.18,.29,iron);
     for(let k=-1;k<=1;k++)animal.round(x-.38,.178,z+k*.15,.19,.078,.071,ivory);
   }
+  // Copper ribs, boiler pipes and backlit steam vents around the brass spine.
+  for(const side of [-1,1]){
+    for(let j=0;j<6;j++){
+      const x=j*.39-.93,r=.68+.083*cos(x*2);
+      animal.beam([x,1.93,.43*side],[x+.21,1.38,r*side],.059,brass);
+      animal.beam([x+.21,1.38,r*side],[x+.06,.97,(r-.06)*side],.053,iron);
+      animal.round(x+.21,1.35,(r+.036)*side,.048,.061,.046,amber);
+    }
+    animal.rod(.47,2.06,side*.45,.14,.85,iron);
+    for(let j=0;j<4;j++)animal.rod(.47,2.13+j*.112,side*.45,.156,.046,j%2?brass:amber);
+  }
   const head=local(animal.group,light,-1.18,1.57,0);
   head.round(-.21,.04,0,.62,.63,.65,spruce);
   head.round(-.64,-.013,0,.57,.285,.562,0x37756a);
@@ -131,6 +142,16 @@ function foundry(parent,light,sign){
     const fight=s.boss?.type==='hodag'?s.boss:null;
     animal.group.position.set(0,awake?.025*sin(t*4):-.165,fight?15:3.62);
     animal.group.rotation.y=fight?-PI/2-fight.heading:0;
+    if(fight){
+      const reel=Math.max(0,(fight.hit-s.time)/.8);
+      head.group.rotation.y=.21*sin(t*1.4);
+      head.group.rotation.z+=.27*reel-(fight.attack?.24:0);
+      jaw.group.rotation.z+=fight.attack?.34:0;
+      animal.group.position.y+=.17*reel;
+      animal.group.position.x=fight.x-rhinelander.x;
+      animal.group.position.y+=fight.y-b.group.position.y;
+      animal.group.position.z=fight.z-rhinelander.z+7;
+    }
     animal.group.scale.setScalar(fight?1.46:1);
     eyes.forEach((fn,j)=>fn(-.59,.245,j?.656:-.656,.81,fight?.hp?0xff4828:0x66ffb4,awake?.88:0));
     pin(0,3.89,3.3,1.78,awake?green:amber,awake?.42:.36);

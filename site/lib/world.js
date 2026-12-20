@@ -176,7 +176,11 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     resize(w,h){screenW=w;screenH=h;budget=0;},
     dispose(){
       lens.dispose();landscape.dispose();area?.dispose();
-      scene.traverse(o=>{o.skeleton?.dispose();o.geometry?.dispose();o.material?.dispose();});
+      scene.traverse(o=>{
+        o.skeleton?.dispose();o.geometry?.dispose();
+        if(Array.isArray(o.material))for(const material of o.material)material.dispose();
+        else o.material?.dispose();
+      });
       for(const tex of Object.values(maps))tex.dispose();
       renderer.dispose();renderer.forceContextLoss();
     },
@@ -192,7 +196,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.snow.value=s.coatSnow;wolf.finish.damage.value=0;
-      pelt.show(s.time,reduce?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet);
+      pelt.show(s.time,reduce||s.room?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet);
       const marker=area.draw(camera,s,reduce,wolf,photo);
       const {x,y,z}=wolf.root.position;
       lens.shadow(area.group,grid,x,y,z,s.minutes);

@@ -1,3 +1,6 @@
+import {worksites,powered} from './steam.js';
+import {canTravel} from './expeditions.js';
+import {travelToTown} from './roam.js';
 import {commands,command,gear,equipped,upgrade,eat,activeLine,onDuty,selectField,
   patrolHint,startPatrol,dismiss,lineHint,hunting} from './patrol.js';
 import {lineStops,finale} from './frontier.js';
@@ -44,7 +47,17 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
   }
   for(const name of ['Trails','Pack','Supplies'])button(nav,name,()=>refresh(name),name===tab);
   nav.append(el('span',b.gears+' gears'));
-  if(tab==='Trails'){
+  if(tab==='Works'){
+    for(const [i,p] of worksites.entries()){
+      const online=powered(s,p),col=i<4?content:side;
+      col.className='workList';
+      button(col,(online?'Travel · ':'')+p.town,()=>{
+        if(online){if(!travelToTown(s,p))return;}
+        else{selectField(s,null);s.waypoint=p;}
+        play();
+      },s.waypoint===p,!!s.room||s.stage===2||online&&!canTravel(s),p.name);
+    }
+  }else if(tab==='Trails'){
     const i=b.chapter,live=activeLine(s),done=i>finale;
     head(content,done?'Guardian badge':'North Line · '+(i+1)+' / '+lineStops.length,
       lineHint(s),s.stage===2?'Lead the white wolf to the den first. Your trail will resume there.':
@@ -53,6 +66,7 @@ export function fieldGuide(s,root,save,close,tab='Trails'){
       if(done)b.chapter=finale;
       selectField(s,live?null:'line');play();
     },live,!!s.room);
+    button(content,'Town works · '+worksites.filter(p=>powered(s,p)).length+' / '+worksites.length,()=>refresh('Works'),false,!!s.room||s.stage===2||!!s.boss);
     head(side,'Patrols · '+b.runs+' complete',patrolHint(s)||'Winter patrol',
       s.stage===2?'Patrols resume when the pack is home.':s.mission?'Follow the compass or use Vision. Leaving the area ends the patrol.':
       'Search nearby for lost cargo, wildlife or a rogue machine. Earn gears for equipment.');

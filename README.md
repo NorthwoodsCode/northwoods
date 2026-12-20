@@ -24,6 +24,7 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 | Look around | Drag or use arrow keys | Right stick |
 | Walk or sprint | Hold C to walk or Shift to sprint | Tilt slightly to walk or press the left stick to sprint |
 | Jump or interact | Space or E | A or B |
+| Dodge during combat | X with an optional direction | Click the right stick |
 | Open map and select a place | M, Tab and Enter | Back, D-pad up/down and A |
 | Open the Field guide | B, Tab and Enter | D-pad right, then up or down and A |
 | Choose a side trip | J, Tab and Enter | Open the map and choose Journal |
@@ -60,7 +61,19 @@ If you befriend the white wolf during a campaign or patrol, the compass guides y
 | Land O’ Lakes | Restore the lake beacon. Tune the receiver at the [border station](art/stills/border-station.jpg) to pick up the guardian’s signal. |
 | Return to the foundry | Face the [Hodag](art/stills/guardian.jpg). Jump over the copper ring. Fire a fireball, tracers and a laser in sequence. Get within twelve metres and howl. |
 
-The final howl earns **Guardian**. The first time you finish, choose **Continue exploring** or **View replays**. You can replay the freight run or the showdown anytime from **Field → Trails**. The game saves your completed steps. Leaving a fight or reloading restarts that fight. Loading an indoor save returns Timber to the door outside.
+The final howl earns **Guardian**. The first time you finish, choose **Continue exploring** or **View replays**. You can replay the freight run or the showdown anytime from **Field → Trails**. Reloading restores the seals you broke, any shattered cover and your position inside a building. Attacks in flight clear on reload. Leaving the arena or untracking the campaign ends the fight.
+
+### Fighting in the snow
+
+Watch the [marks on the snow](art/stills/furnace-blast.jpg). A circle shows where the brass lynx will land or the Hodag’s furnace will erupt. A strip marks a steam jet or a charge. Jump the expanding ring. To sidestep, tap **Dodge**, press **X** or click the right stick. Choose a direction as you dodge, or let Timber dart right. A dodge uses 16% stamina and needs 1.25 seconds to recover.
+
+Sentries hold their distance, lynxes circle before pouncing and elk charge. The rail warden switches from shock waves to steam jets. The Hodag can also scorch a patch of snow and rush forward as its seals break. Line up a brass stack between Timber and the boss to block one jet or charge. Fire the indicated weapon during **Exposed** to cool it and restore stamina.
+
+### Town works
+
+Choose **Map → Field → Trails → Town works** to track a workshop. These eight optional repairs are independent of the North Line and Merrill mill. Find the brass wheel over the doorway, enter and walk to the three floor plates. Move sideways to choose a valve. Each press of **Interact** advances its gauge from 0 through 3, then back to 0. Match the readings to the numbers on the right of the arrow.
+
+Start at the [Wausau clock house](art/stills/clock-house.jpg). Try the Tomahawk winch, Minocqua boathouse, Rhinelander foundry, Eagle River pump, Boulder Junction lookout, Conover signal box and Land O’ Lakes border station. Each repair pays two gears, starts the machinery and unlocks return travel from **Town works**. Restoring all eight earns the **Steam engineer** badge. Walk back to the door to exit.
 
 ### Patrols, pack and supplies
 
@@ -113,7 +126,7 @@ Select **Track deer** on the map to follow the nearest unrecorded pair of [white
 
 Climbing costs extra stamina. Downhill runs build speed, and ice carries a skid through sharp turns. Let go of sprint on fragile ice or jump to relieve the pressure. A full stress meter causes a stumble and stamina loss. Running into snow-laden firs shakes powder off their branches.
 
-Explore saves your grounded position, time of day, waypoint, companion, sightings, journal, den lights, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+Explore saves your grounded position, time of day, waypoint, companion, sightings, journal, den lights, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress. **Restart exploration** asks for confirmation and stores the current trail as a backup before starting over. Choose **Restore backup** in the pause menu to swap the two trails. There is one backup in this browser. Another restart replaces it. If the backup cannot be saved, the current trail stays open.
 
 ### A winter day in Wausau
 
@@ -240,7 +253,7 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-Run `npm run test:browser -- --field` for a short touch, controller and mill walkthrough. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check touch controls, simulated gamepad inputs, restart protection, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

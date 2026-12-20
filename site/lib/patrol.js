@@ -1,5 +1,8 @@
+import {bossAttack,hunt,cover} from './combat.js';
+import {worksites,loadPressure,powered,turnValve,dialAt} from './steam.js';
 import {clamp,weapons} from './mechanics.js';
 import {den,distance,ground,inBounds} from './region.js';
+import {nextRepair} from './relay.js';
 import {clearStep,route} from './navigation.js';
 import {cabins} from './waystations.js';
 import {lineStops,finale,gristDoor,freight,outpost} from './frontier.js';
@@ -21,7 +24,7 @@ const bounded=(n,limit,otherwise=0)=>Number.isInteger(n)&&n>=0&&n<=limit?n:other
 const fraction=n=>Number.isFinite(n)?clamp(n,0,1):1;
 export function supplies(data={}){
   const v=data??{};
-  return {command:commands.includes(v.command)?v.command:'Follow',survival:v.survival===true,
+  return {pressure:loadPressure(v.pressure),command:commands.includes(v.command)?v.command:'Follow',survival:v.survival===true,
     warden:v.warden===true,guardian:v.guardian===true,
     food:fraction(v.food),warmth:fraction(v.warmth),rations:bounded(v.rations,9,2),
     gears:bounded(v.gears,999),kit:bounded(v.kit,15),runs:bounded(v.runs,99999),chapter:bounded(v.chapter,finale+1),
@@ -86,7 +89,11 @@ export function patrolHint(s){
 }
 export function saveField(s){
   const m=s.mission;
-  return {...s.pack,track:activeLine(s)||onDuty(s)?s.book.track:null,
+  return {...s.pack,pressure:{...s.pack.pressure},
+    room:s.room&&{door:s.room.door.name,x:s.room.x,z:s.room.z,heading:s.room.heading},
+    boss:activeLine(s)&&s.boss?{type:s.boss.type,hp:s.boss.hp,
+      broken:s.boss.stacks.reduce((mask,p,i)=>mask|(Number(p.broken)<<i),0)}:null,
+    track:activeLine(s)||onDuty(s)?s.book.track:null,
     mission:m&&{type:m.type,x:m.x,z:m.z,hp:m.hp,left:m.left}};
 }
 function create(type,p){
@@ -106,6 +113,21 @@ export function loadField(s,data){
   }
   if(data?.track==='line'||data?.track==='patrol'&&s.mission)s.book.track=data.track;
   advanceLine(s);
+  const room=data?.room,door=roomDoors.find(p=>p.name===room?.door);
+  if(door&&s.stage!==2&&distance(s,door)<1.95&&[room.x,room.z,room.heading].every(Number.isFinite)){
+    enterRoom(s,door);
+    const a=s.room;
+    a.z=clamp(room.z,a.mill?-11.6:-2,2.6);
+    a.x=clamp(room.x,a.z< -2?-1.1:-3,a.z< -2?1.1:3);
+    a.heading=room.heading;
+  }else if(data?.boss&&activeLine(s)){
+    guardian(s,0,true);
+    const b=s.boss,n=data.boss.hp;
+    if(b&&data.boss.type===b.type&&Number.isInteger(n)&&n>=Number(b.type==='warden')&&n<=b.hp){
+      cover(b,bounded(data.boss.broken,3));
+      b.hp=n;b.weapon=n===3?2:n===2?1:0;
+    }
+  }
 }
 export function selectField(s,id){
   if(id==='line'&&s.pack.chapter>finale||id==='patrol'&&!s.mission)return;
@@ -168,9 +190,14 @@ export function threat(s){
 export function damage(s,t,weapon,helper=false){
   if(t!==threat(s))return '';
   if(weapon!==t.weapon)return 'Switch to '+weapons[t.weapon].name;
+  if(t===s.boss&&(helper||t.hit>s.time))return '';
+  if(!helper&&t.exposed>s.time){
+    t.exposed=0;s.heat=0;s.stamina=Math.min(1,s.stamina+.24);
+  }
+  s.burst={time:s.time,x:t.x,z:t.z,metal:true};
   if(t===s.boss){
-    if(helper||t.hit>s.time)return '';
     t.hit=s.time+.8;
+    t.cool=Math.min(t.cool,.36);t.round=0;
     if(t.type==='warden'){
       if(--t.hp===0){
         s.boss=null;s.pack.warden=true;reward(s,2);
@@ -178,7 +205,7 @@ export function damage(s,t,weapon,helper=false){
       }
       t.weapon=0;
     }else{
-      t.hp--;t.weapon=[0,0,1,2][t.hp];
+      t.hp--;if(!t.hp){t.attack=null;t.wave=0;}t.weapon=[0,0,1,2][t.hp];
     }
     return lineHint(s);
   }
@@ -189,64 +216,49 @@ export function calm(s){
   if(!s.boss||s.boss.hp||distance(s,s.boss)>12)return '';
   s.boss=null;return checkpoint(s);
 }
-function strike(s){
-  if(s.lift>.45)return 'Clean jump';
-  s.impact=1;s.stamina=Math.max(0,s.stamina-.38);s.pack.warmth=Math.max(0,s.pack.warmth-(s.pack.survival?.1:0));
-  s.vx*=.25;s.vz*=.25;
-  if(s.stamina<=0)s.tired=true;
-  return 'Hit · Jump the next attack';
-}
-function guardian(s,dt){
+function guardian(s,dt,resuming=false){
   const rail=s.pack.chapter===9&&!s.pack.warden;
   const p=rail?yardGuard:lineStops[finale][0];
   if(s.stage===2||!activeLine(s)||(!rail&&s.pack.chapter!==finale)||distance(s,p)>38){s.boss=null;return '';}
-  if(!s.boss&&distance(s,p)<16){
+  if(!s.boss&&(resuming||distance(s,p)<16)){
     if(rail){
       s.boss={...p,type:'warden',r:1.4,h:4.4,y:ground(p.x,p.z),hp:2,weapon:1,hit:0,
         wave:0,heading:0,cool:1.8,pulse:false};
+      cover(s.boss);
       return 'Rail warden · Jump the steam blast';
     }
     s.boss={...p,type:'hodag',r:1.64,h:3.1,y:ground(p.x,p.z),hp:3,weapon:2,hit:0,
       wave:0,heading:0,cool:2.6,pulse:false};
+    cover(s.boss);
     return 'Hodag loose · Jump the copper ring';
   }
   const b=s.boss;
-  if(!b?.hp)return '';
-  b.heading=Math.atan2(s.x-b.x,b.z-s.z);
-  b.cool-=dt;
-  if(b.cool<=0){
-    b.cool=rail?2.2:2.5+.55*b.hp;b.wave=.1;b.pulse=true;
-  }
-  if(b.wave>0){
-    b.wave+=dt*(8+(3-b.hp)*1.5);
-    if(b.wave>32)b.wave=0;
-    if(b.pulse&&b.wave>distance(s,b)){
-      b.pulse=false;
-      if(rail&&distance(s,b)>14)return '';
-      return strike(s);
-    }
-  }
-  return '';
+  return b?.hp?bossAttack(s,b,dt):'';
 }
-export const roomDoors=[...cabins.map(p=>({x:p.x,z:p.z+5,name:p.name})),{...gristDoor,name:'Merrill mill'}];
+export const roomDoors=[...cabins.map(p=>({x:p.x,z:p.z+5,name:p.name})),{...gristDoor,name:'Merrill mill'},...worksites];
+function enterRoom(s,door){
+  s.room={door,mill:door===roomDoors[2],shop:door.key?door:null,x:0,z:2.2,heading:0,phase:0,pace:0,turn:0,lift:0};
+  if(s.waypoint===door)s.waypoint=null;
+  s.vx=s.vz=s.pace=0;
+}
 export function fieldPromptFor(s){
   if(s.lift||s.vertical)return '';
   if(s.room){
     const a=s.room;
     if(a.z>1.6)return 'Go outside';
     if(a.mill&&a.z< -10.4)return s.pack.chapter===1?'Start governor':'Inspect governor';
+    if(a.shop&&a.z< -1)return powered(s,a.shop)?'Warm up':['Turn left valve','Turn middle valve','Turn right valve'][dialAt(a.x)];
     if(!a.mill&&a.z< -1)return 'Rest at stove';
     return '';
   }
-  if(s.stage!==2&&!s.shots.some(p=>!p.done)){
-    const door=roomDoors.find(p=>distance(s,p)<1.95);
-    if(door)return door===roomDoors[2]?'Enter mill':'Enter cabin';
-  }
+  const door=!s.boss&&s.stage!==2&&!s.shots.some(p=>!p.done)&&roomDoors.find(p=>distance(s,p)<1.95);
+  if(door&&!door.key)return door===roomDoors[2]?'Enter mill':'Enter cabin';
   if(s.stage!==2&&activeLine(s)&&!s.boss&&(s.pack.chapter!==9||s.pack.warden)){
     const entry=lineStops[s.pack.chapter];
     if(entry&&typeof entry[0]!=='string'&&s.pack.chapter!==1&&s.pack.chapter!==finale&&distance(s,entry[0])<3.8)
       return ['Read gauge','','Open boom','Check raft','Take ledger','','','','','Send freight','','Tune receiver'][s.pack.chapter];
   }
+  if(door)return 'Enter works';
   const m=s.mission;
   if(!m||s.boss)return '';
   const d=distance(s,m);
@@ -259,13 +271,18 @@ export function fieldUse(s){
   const prompt=fieldPromptFor(s);
   if(!prompt)return '';
   if(prompt.startsWith('Enter')){
-    const mill=prompt==='Enter mill';
-    s.room={mill,x:0,z:2.2,heading:0,phase:0,pace:0,turn:0,lift:0};
-    s.vx=s.vz=s.pace=0;
-    return mill?'Follow the tunnel to the governor':'Walk to the stove to recover';
+    enterRoom(s,roomDoors.find(p=>distance(s,p)<1.95));
+    if(s.room.shop)return 'Walk to the valves · Match all three readings';
+    return s.room.mill?'Follow the tunnel to the governor':'Walk to the stove to recover';
   }
   if(prompt==='Go outside'){s.room=null;s.cameraSpring=null;return 'Back outside';}
-  if(prompt==='Rest at stove'){
+  if(prompt.startsWith('Turn ')){
+    const p=s.room.shop;
+    if(!turnValve(s,p))return 'Move left or right to change valves';
+    reward(s,2);s.pack.warmth=1;
+    return p.story+' +2 gears · Travel unlocked';
+  }
+  if(prompt==='Rest at stove'||prompt==='Warm up'){
     s.pack.warmth=s.stamina=1;s.tired=false;
     return 'Warmth and stamina restored';
   }
@@ -292,13 +309,12 @@ function needs(s,dt){
   if(b.warmth<.1||b.food<.1){s.stamina=Math.min(.22,s.stamina);s.tired=true;}
 }
 function chase(s,m,dt,d){
-  const fleeing=!m.enemy;
-  const move=fleeing?d<(m.type==='hunt'?6:10)&&s.pace>2.65:d>2;
+  const move=d<(m.type==='hunt'?6:10)&&s.pace>2.65;
   m.pace=0;
   if(!move)return;
-  const a=Math.atan2(s.x-m.x,m.z-s.z)+(fleeing?Math.PI:0);
+  const a=Math.atan2(s.x-m.x,m.z-s.z)+Math.PI;
   for(const offset of [0,.67,-.67,1.4,-1.4]){
-    const angle=a+offset,speed=fleeing?6:m.type==='lynx'?4.8:m.type==='elk'?3.8:2.55;
+    const angle=a+offset,speed=6;
     const x=m.x+dt*speed*Math.sin(angle),z=m.z-dt*speed*Math.cos(angle);
     if(!clearStep(s,x,z,.76))continue;
     Object.assign(m,{x,z,y:ground(x,z),heading:angle,pace:speed,phase:(m.phase??0)+dt*speed*3.8});break;
@@ -314,7 +330,8 @@ export function patrolStep(s,dt){
   if(!m){
     if(!s.waypoint&&!s.book.track&&s.stage!==2&&s.pace>1){
       s.patrolDistance+=dt*s.pace;
-      if(s.patrolDistance>110){
+      const site=s.stage===3&&s.patrolDistance>110?nextRepair(s):null;
+      if(s.patrolDistance>110&&(!site||distance(s,site)>38)){
         s.patrolDistance=0;
         if(startPatrol(s,undefined,false))return 'Nearby · '+patrolHint(s)+' · Map → Field';
       }
@@ -329,19 +346,15 @@ export function patrolStep(s,dt){
   }
   if(m.type==='shelter'&&d<6)return finish(s);
   if(d>51||s.stage===2)return '';
-  if(m.enemy||m.type==='hunt'||m.type==='stag')chase(s,m,dt,d);
+  if(m.type==='hunt'||m.type==='stag')chase(s,m,dt,d);
   if(m.enemy){
-    m.cool-=dt;
     if(s.stage===3&&s.pack.command==='Assist'&&distance(s.companion,m)<3.5&&!(m.helpAt>s.time)){
       m.helpAt=s.time+2.6;
       const result=damage(s,m,m.weapon,true);
       if(!s.mission)return result;
       return 'Pack attack · '+result;
     }
-    if(m.cool<=0&&d<3.2){
-      m.cool=2.8;m.hit=s.time+.45;
-      return strike(s);
-    }
+    return hunt(s,m,dt,d);
   }
   return '';
 }

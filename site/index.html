@@ -69,6 +69,7 @@
         </div>
         <div id="reticle" aria-hidden="true"></div>
         <div id="roamToast" role="status"></div>
+        <button id="roamDodge" class="secondary" hidden><kbd>X</kbd> Dodge</button>
         <button id="roamInteract" class="primary" hidden><kbd>E</kbd><span></span></button>
         <div class="vitals"><span id="gait"></span><span>Stamina</span><div class="track"><i id="energy"></i></div><div class="track" id="iceStress" aria-label="Ice stress" hidden><i></i></div></div>
         <div id="stick" aria-label="Move Timber" role="group"><i></i></div>
@@ -146,6 +147,16 @@
           <button class="secondary" id="toCrossing">Arcade run</button>
           <button class="secondary" id="roamExit">Home</button>
           <button id="roamRestart">Restart exploration</button>
+          <button id="roamRestore" hidden>Restore backup</button>
+        </div>
+        <div id="trailConfirm" hidden>
+          <p class="overline">Exploration save</p>
+          <h2 id="confirmTitle"></h2>
+          <p id="confirmDetail" role="status"></p>
+          <div class="actions">
+            <button id="keepTrail" class="primary">Cancel</button>
+            <button id="replaceTrail" class="secondary"></button>
+          </div>
         </div>
       </div>
       <div id="roamCamera" hidden>

@@ -1,3 +1,4 @@
+import {worksites,powered} from './steam.js';
 import {den,distance} from './region.js';
 import {towns,townFor,clues,gates,pawTrail,levers,border} from './lakeland.js';
 
@@ -120,15 +121,16 @@ export function canTravel(s){
   return !s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
-  if(!canTravel(s)||p!==den&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
-  const arrive=(o,offset)=>Object.assign(o,{x:p.x+offset,z:p.z+(p===den?-5:7),vx:0,vz:0,
+  const workshop=worksites.includes(p)&&powered(s,p);
+  if(!canTravel(s)||!workshop&&p!==den&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
+  const arrive=(o,offset)=>Object.assign(o,{x:p.x+offset,z:p.z+(p===den?-5:workshop?0:7),vx:0,vz:0,
     pace:0,lift:0,heading:0,detour:null});
   arrive(s,0);
   if(s.stage===3){
-    arrive(s.companion,2);s.trail=[{x:s.x,z:s.z,lift:0}];
+    arrive(s.companion,workshop?0:2);if(workshop)s.companion.z+=2;s.trail=[{x:s.x,z:s.z,lift:0}];
   }
   s.waypoint=s.path=s.cameraSpring=null;
-  s.book.track=p!==den&&!finished(s,p.id)?p.id:null;
+  s.book.track=!workshop&&p!==den&&!finished(s,p.id)?p.id:null;
   s.yaw=s.impact=s.stress=s.skid=0;s.pitch=.096;
   return true;
 }

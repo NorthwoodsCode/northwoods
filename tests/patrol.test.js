@@ -98,7 +98,7 @@ for(const returning of [false,true])test('Walk the North Line and defeat both gu
   hike(s,1.3);use(s,'Enter mill');assert.ok(s.room.mill);
   assert.equal(travelToTown(s,den),false);fireExplore(s);assert.equal(s.shots.length,0);
   advanceExplore(s,{forward:1},4.6);use(s,'Start governor');
-  assert.equal(load(s).pack.chapter,2);assert.ok(!load(s).room);
+  assert.equal(load(s).pack.chapter,2);assert.equal(load(s).room.z,s.room.z);
   advanceExplore(s,{forward:-1},4.6);use(s,'Go outside');
   for(const label of ['Open boom','Check raft','Take ledger']){
     hike(s);use(s,label);s=load(s);

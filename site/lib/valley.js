@@ -62,7 +62,13 @@ export function roamPose(rig,p,t,scale=bodyScale){
   rig.pose(t,ease(0,1.64,pace)*(1-.8*air),0,air,null,0,
     {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift||p.mill!=null?null:floor,
       compression:.078*crouch+.036*skid});
-  rig.body.rotation.x=-.136*p.turn;
+  const duck=Math.max(0,Math.sin(PI*clamp(((p.dash??0)-t)/.31,0,1)));
+  const flinch=clamp(1-(t-(p.hurt??-2))/.43,0,1);
+  const lean=p.dashX*cos(heading)+p.dashZ*sin(heading);
+  rig.body.rotation.x=-.136*p.turn-.19*duck*(lean||0);
+  rig.body.rotation.z-=.065*flinch;
+  rig.neck.rotation.z-=.18*duck+.09*flinch;
+  rig.head.rotation.y+=.14*flinch;
   const drive=p.load??0;
   rig.neck.rotation.z+=.047*drive;
   rig.head.rotation.z-=.03*drive;
@@ -72,9 +78,16 @@ export function roamPose(rig,p,t,scale=bodyScale){
   const focus=p.aim||p.vision;
   for(const {ear,s} of rig.ears){
     ear.rotation.y+=s*(focus?.16:.045*sin(t*1.7+s))-.3*p.turn;
-    ear.rotation.z+=.16*skid+.13*breath;
+    const listen=Math.pow(Math.max(0,sin(t*(s>0?2.03:1.67)+s*2.3)),18);
+    ear.rotation.z+=.16*skid+.13*breath+.26*flinch+.19*duck;
+    ear.rotation.y+=s*listen*(focus?.04:.27);
+    ear.rotation.x+=s*.11*listen;
   }
-  rig.neck.rotation.z-=.09*skid;
+  const rest=1-ease(.2,1.6,pace);
+  const sniff=rest*Math.pow(Math.max(0,sin(t*.89+.8)),6);
+  rig.neck.rotation.z-=.09*skid+sniff*.135;
+  rig.head.rotation.z-=sniff*(.09+.017*sin(16*t));
+  rig.head.rotation.y+=rest*(focus?0:.062*sin(1.53*t));
   rig.head.rotation.y-=.31*p.turn;
   for(const [i,joint] of rig.tail.entries())joint.rotation.y+=.123*p.turn*cos(i*.31)+.022*drive*sin(i*.46-t*3.2);
   if(p.howl!=null){
@@ -142,7 +155,8 @@ function terrain(maps,low,sun,reflection,focus){
         if(terrain.x>0. && distance(position.xz,focus)<10.){
           for(int j=0;j<8;j++){
             vec2 d=position.xz-paws[j].xy;
-            world.y-=.065*paws[j].z*exp(-dot(d,d)*12.);
+            float r2=dot(d,d);
+            world.y+=paws[j].z*(.027*exp(-r2*6.)-.118*exp(-r2*19.));
           }
         }
         world.y-=4.5*smoothstep(51.,63.,distance(focus,position.xz));
@@ -188,6 +202,9 @@ function terrain(maps,low,sun,reflection,focus){
         float rim=edge+slab.g*.82+dust*.56;
         float drift=sin(dot(q,vec2(.61,1.2))-.82*weather.x+dust*2.);
         snow+=vec3(.098,.11,.128)*climate.w*smoothstep(.46,.97,drift)*powder;
+        // Cross-lit wind crust and isolated ice crystals close to the camera.
+        float grainLight=pow(max(0.,dot(reflect(ray,normal),lightRay)),16.);
+        snow+=vec3(.36,.43,.55)*grainLight*smoothstep(.69,.84,pale+.31*bump.x)*(1.-smoothstep(5.,19.,d));
         vec3 color=snow;
         if(rim<.82){
           vec2 scratches=vec2(slab.g-.175,powder-.17)*.71;

@@ -1,3 +1,5 @@
+import {opponent,hazard} from './combat.js';
+import {worksites,powered,gauges} from './steam.js';
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
 import {duration,gateAt,lanes,crossings} from './mechanics.js';
 import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
@@ -127,6 +129,15 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u+r*Math.sin(a),v+r*Math.cos(a));ctx.stroke();
     }
+    if(s.room.shop){
+      gauges(s,s.room.shop).forEach((value,i)=>{
+        const [x,y]=point((i-1)*2.2,1.9,-3.35);
+        ctx.fillStyle='#19302e';ctx.strokeStyle=value===s.room.shop.goal[i]?'#62ffda':'#ffc66e';
+        ctx.beginPath();ctx.arc(x,y,r*.8,0,2*Math.PI);ctx.fill();ctx.stroke();
+        const a=(value-1.5)*.88;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.64*r*Math.sin(a),y-.64*r*Math.cos(a));ctx.stroke();
+      });
+    }
     ctx.lineWidth=1;drawWolf(s.time,0);
     return {x:0,y:0,locked:false};
   }
@@ -153,6 +164,8 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
     const patrol=s.boss??s.mission;
+    for(const p of worksites)if(distance(s,p)<55)pads.push({...p,h:3.1,work:p});
+    for(const p of s.boss?.stacks??[])if(!p.broken)pads.push({...p,stack:true,h:2.5});
     if(patrol)pads.push({...patrol,patrol:true});
     if(s.book.track==='line'&&!s.boss&&destination(s))pads.push({...destination(s),h:1.4,chest:true});
     if(s.book.fox===3)pads.push({...cache,h:1,chest:true});
@@ -168,7 +181,16 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
-      if(o.patrol){
+      if(o.stack){
+        ctx.fillStyle='#337679';ctx.fillRect(u-size*.21,top,size*.42,size);
+        ctx.fillStyle='#d9ae67';
+        for(let i=0;i<5;i++)ctx.fillRect(u-size*.23,top+i*size*.2,size*.46,size*.06);
+      }else if(o.work){
+        ctx.fillStyle=powered(s,o.work)?'#86ffe0':'#ffbe60';
+        ctx.fillRect(u-size*.3,top,size*.6,size*.11);
+        ctx.fillRect(u-size*.28,top,size*.035,size);
+        ctx.fillRect(u+size*.25,top,size*.035,size);
+      }else if(o.patrol){
         ctx.save();ctx.translate(u,v);ctx.scale(size,size);
         ctx.fillStyle=o.type==='stag'||o.type==='hunt'||o.type==='hare'?'#e2e9ed':'#154041';
         ctx.beginPath();ctx.ellipse(0,-.49,.47,.34,0,0,Math.PI*2);ctx.fill();
@@ -323,6 +345,16 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       mist.addColorStop(.43,'rgba(155,178,196,'+storm*.79+')');
       mist.addColorStop(.88,'rgba(155,178,196,0)');
       ctx.fillStyle=mist;ctx.fillRect(0,0,w,h);
+    }
+    const attack=opponent(s)?.attack;
+    if(attack){
+      ctx.lineWidth=4;ctx.strokeStyle='#ff612e';ctx.fillStyle='rgba(255,64,24,.34)';
+      ctx.beginPath();
+      for(const edge of attack.line?[1,-1]:[1])for(let i=0;i<=40;i++){
+        const [x,z]=hazard(attack,edge===1?i:40-i,40,edge);
+        if(depth({x,z})>.6)ctx.lineTo(...project({x,z},.11));
+      }
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.lineWidth=1;
     }
     if(s.boss?.hp&&s.boss.wave){
       ctx.strokeStyle='#ff8d3f';ctx.lineWidth=5;ctx.beginPath();

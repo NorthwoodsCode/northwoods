@@ -7,7 +7,8 @@ const cell=v=>Math.floor(v/8),margin=2,empty=[];
 export function collisions(solids){
   const cells=new Map();
   for(const o of solids){
-    const w=(o.w??o.r)+margin,d=(o.d??o.r)+margin;
+    const radius=o.tree?Math.max(o.r,o.h*.086):o.r;
+    const w=(o.w??radius)+margin,d=(o.d??radius)+margin;
     for(let i=cell(o.x-w);i<=cell(o.x+w);i++){
       for(let j=cell(o.z-d);j<=cell(o.z+d);j++){
         const id=i+j*1024;
@@ -16,7 +17,22 @@ export function collisions(solids){
       }
     }
   }
-  return {cells,solids,count:solids.length};
+  return {cells,solids,count:solids.length,ray:new Set()};
+}
+// Cells already include trunk, canopy and camera clearance. Reuse the
+// candidate set for the synchronous camera and weapon ray tests.
+export function alongRay(s,x,z,endX,endZ){
+  const index=s.collisionIndex;
+  if(index?.solids!==s.solids||index.count!==s.solids.length)return s.solids;
+  const {ray,cells}=index;
+  ray.clear();
+  const left=cell(Math.min(x,endX)),right=cell(Math.max(x,endX));
+  const top=cell(Math.min(z,endZ)),bottom=cell(Math.max(z,endZ));
+  for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
+    const bucket=cells.get(i+j*1024);
+    if(bucket)for(const o of bucket)ray.add(o);
+  }
+  return ray;
 }
 export function nearSolids(s,x,z,r=.63){
   const index=s.collisionIndex;

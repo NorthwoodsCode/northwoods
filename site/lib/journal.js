@@ -1,5 +1,6 @@
 // Side trips are independent of the rescue and relay. A single optional
 // tracking choice overrides the compass without resetting either story.
+import {worksites,powered} from './steam.js';
 import {distance,ground} from './region.js';
 import {bridgeLamps,camps,bottom,summit,cache,wreck,northRoute} from './waystations.js';
 import {pumps,townFor,towns} from './lakeland.js';
@@ -90,7 +91,7 @@ export function jobHint(s,id=s.book.track){
   return (id==='river'?'Laser · ':'Fireball · ')+target.name+(last?' (2/2)':'');
 }
 export function badges(s){
-  return [s.pack?.guardian&&'Guardian',s.stage===3&&'Pack reunited',s.relay.lit&&'Beacon keeper',s.sightings.size===12&&'Tracker',
+  return [s.pack?.guardian&&'Guardian',s.pack?.pressure&&worksites.every(p=>powered(s,p))&&'Steam engineer',s.stage===3&&'Pack reunited',s.relay.lit&&'Beacon keeper',s.sightings.size===12&&'Tracker',
     jobs.slice(0,4).every(j=>earned(s,j.id))&&'Machinist',earned(s,'album')&&'Naturalist',
     earned(s,'north')&&'Northbound',earned(s,'polar')&&'Five towns'].filter(Boolean);
 }

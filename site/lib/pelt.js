@@ -23,7 +23,7 @@ function material(rig,sun,white,face){
       attribute vec3 coat;
       varying vec3 N,P,C,local;
       varying vec2 st;
-      uniform float clock,breeze;
+      uniform float clock,breeze,moisture;
       void main(){
         vec3 transformed=position,objectNormal=normal;
         #include <skinbase_vertex>
@@ -31,7 +31,9 @@ function material(rig,sun,white,face){
         #include <skinning_vertex>
         vec3 p=transformed;local=position;
         float gust=.69*sin(clock*2.+p.x*2.)+sin(clock*6.+p.y*5.+p.z*4.)+sin(clock*9.+p.x*8.);
-        p.z+=.008*gust*breeze*coat.z;
+        float wetTip=moisture*coat.z;
+        p.y-=.023*wetTip;
+        p.z+=.008*gust*breeze*coat.z*(1.-.63*wetTip);
         p.x-=.006*breeze*coat.z*(1.+.37*gust);
         P=(modelMatrix*vec4(p,1.)).xyz;
         N=normalize((vec4(normalMatrix*objectNormal,0.)*viewMatrix).xyz);
@@ -174,9 +176,12 @@ function material(rig,sun,white,face){
           float tips=min(1.,C.z*1.54);
           col+=vec3(.57,.78,1.)*((.087+.34*sky+.18*back)*rim+.092*silk*(.18+tips)+.091*tips)
             *(.47+.82*detail)*sun;
-          col+=damp*vec3(.17,.23,.29)*silk*(rim+.34*detail);
+          float glitter=pow(max(0.,dot(reflect(-v,n),lightRay)),17.);
+          col+=damp*vec3(.24,.32,.42)*(silk*(rim+.34*detail)+glitter*.56);
+          col+=vec3(.39,.41,.44)*back*tips*smoothstep(-.25,.37,-key)*(.16+.32*detail)*sun;
           col+=vec3(.067,.088,.12)*(1.-sky)*(.39+streak)*smoothstep(.14,.64,level);
-          col+=vec3(.72,.85,.99)*snow*(body||kind<.5?.52:.18)*smoothstep(.35,.9,n.y)*smoothstep(.5,.96,dust)*.64;
+          float cap=smoothstep(.27,.93,n.y)*smoothstep(.42,.9,dust+.16*clump);
+          col+=vec3(.72,.85,.99)*snow*(body||kind<.5?.52:.18)*cap*(.54+.51*tips)*(1.-damp);
           col+=vec3(.005,.049,.042)*northernLight(P)*sky;
           if(kind>2.5&&kind<4.5){
             // Contact shade tapers into the cheek. Evaluate the chin in
@@ -196,6 +201,7 @@ function material(rig,sun,white,face){
             // the sky, while the brow occludes most of the upper iris.
             float cycle=mod(clock+2.4+.241*sin(clock*.81),4.73);
             float blink=smoothstep(.06,.14,cycle)*(1.-smoothstep(.14,.29,cycle));
+            blink+=smoothstep(.39,.46,cycle)*(1.-smoothstep(.46,.59,cycle))*smoothstep(.61,.87,sin(clock*.77));
             float lift=smoothstep(.05,.44,awake)*(1.-blink)*(1.-.14*climate.w);
             float x=lid.x,y=lid.y,span=max(0.,1.-x*x);
             float slope=-.456*x-.057-.087*x*x;
@@ -220,6 +226,8 @@ function material(rig,sun,white,face){
             col+=vec3(.27,.43,.6)*smoothstep(.17,.72,skyUV.y)*glass*.39;
             col+=vec3(.86,1.14,1.4)*exp(-distance(skyUV,vec2(.07,.174))*21.);
             col+=vec3(.38,.51,.59)*exp(-length((skyUV-vec2(.225,.211))*vec2(13.,31.)));
+            // Moist inner rim and a fine lower tear line.
+            col+=vec3(.22,.32,.4)*exp(-abs(y-bottom-.024)*62.)*span*lift;
             float line=min(top-y,y-bottom);
             float lashes=texture2D(grain,vec2(.53*x-.08*y,.041*y)).r;
             vec3 edge=vec3(.043,.035,.032)*(.68+.6*grain1);

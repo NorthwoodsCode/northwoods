@@ -25,6 +25,11 @@ export function travel(s,input,dt){
   const mag=hypot(right,forward),scale=1/Math.max(1,mag);
   const dx=(right*cos(s.yaw)+forward*sin(s.yaw))*scale;
   const dz=(right*sin(s.yaw)-forward*cos(s.yaw))*scale;
+  if(s.evading){
+    s.evading=false;
+    s.dashX=mag>.15?dx/Math.hypot(dx,dz):cos(s.yaw);
+    s.dashZ=mag>.15?dz/Math.hypot(dx,dz):sin(s.yaw);
+  }
   const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!s.lift;
   const slope=ice||mag<.01?0:(ground(x+dx*2,z+dz*2)-ground(x-dx*2,z-dz*2))*.25;
   const grade=clamp(slope,-.62,1);
@@ -42,6 +47,10 @@ export function travel(s,input,dt){
   const grip=air?1.35:ice?(input.walk?7:3.9-turn*.8):mag?11-3*turn:15;
   const response=1-exp(-dt*grip);
   s.vx+=(dx*speed-s.vx)*response;s.vz+=(dz*speed-s.vz)*response;
+  if(s.dash>s.time){
+    const burst=15*Math.sin(Math.PI*(s.dash-s.time)/.31);
+    s.vx=s.dashX*burst;s.vz=s.dashZ*burst;
+  }
   s.x+=dt*s.vx;s.z+=dt*s.vz;
   s.skid=ice&&!air?turn*Math.min(1,old/6):0;
   s.impact*=exp(-dt*8);

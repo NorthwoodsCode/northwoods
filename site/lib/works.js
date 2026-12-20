@@ -1,3 +1,5 @@
+import {hazard,opponent} from './combat.js';
+import {worksites,powered,gauges,dialAt} from './steam.js';
 import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
 import {glow} from './weapons.js';
@@ -88,7 +90,7 @@ function interior(parent,sun,industrial){
   const light=glow(b.group);
   b.finish();
   return (s,t)=>{
-    b.group.visible=!!s.room&&s.room.mill===industrial;
+    b.group.visible=!!s.room&&!s.room.shop&&s.room.mill===industrial;
     if(!b.group.visible)return;
     if(gear)gear.rotation.z=s.pack.chapter>1?t*.88:0;
     light(0,1.1,industrial?-13:-2.55,3.4,industrial&&s.pack.chapter>1?0x62ffc4:0xff8529,.99+.12*sin(5*t));
@@ -236,6 +238,70 @@ function wisps(parent){
   };
 }
 
+function warningPaint(parent,sun){
+  const n=40,vertices=new T.BufferAttribute(new Float32Array((n+1)*4*3),3);
+  const geom=new T.BufferGeometry(),indices=[];
+  geom.setAttribute('position',vertices.setUsage(T.DynamicDrawUsage));
+  for(let j=0;j<3;j++)for(let i=0;i<n;i++){
+    const k=i*4+j;
+    indices.push(k,k+1,k+4,k+4,k+1,k+5);
+  }
+  geom.setIndex(indices);
+  geom.addGroup(0,n*6,0);geom.addGroup(n*6,n*6,1);geom.addGroup(n*12,n*6,0);
+  const paint=new T.Mesh(geom,[.95,.25].map(opacity=>new T.MeshBasicMaterial({
+    color:0xff5120,transparent:true,depthWrite:false,opacity,side:T.DoubleSide
+  })));
+  paint.frustumCulled=false;parent.add(paint);
+  const stacks=[0,1].map(()=>{
+    const b=local(parent,sun,0,0,0);
+    b.rod(0,.14,0,.67,.28,0x273737);
+    const tower=local(b.group,sun,0,0,0);
+    tower.rod(0,1.19,0,.49,1.91,0x237c79);
+    for(let i=0;i<6;i++)tower.rod(0,.37+i*.336,0,.535,.11,i===3?lamp:brass);
+    tower.cone(0,2.29,0,.58,.51,iron);
+    tower.cone(0,2.35,0,.51,.49,snow);
+    tower.finish();b.finish();
+    return {base:b.group,flue:tower.group};
+  });
+  const shards=new T.InstancedMesh(new T.OctahedronGeometry(.096),new T.MeshBasicMaterial(),32);
+  shards.frustumCulled=false;parent.add(shards);
+  const piece=new T.Object3D();
+  return (s,t)=>{
+    stacks.forEach(({base,flue},i)=>{
+      const p=s.boss?.stacks[i];
+      base.visible=!!p;
+      if(p){
+        base.position.set(p.x,ground(p.x,p.z),p.z);
+        flue.visible=!p.broken;
+      }
+    });
+    const a=opponent(s)?.attack;
+    paint.visible=!!a;
+    if(a){
+      const edge=a.line?[-1,-.92,.92,1]:[1,.932,0,0];
+      for(let i=0;i<=n;i++)for(let j=0;j<4;j++){
+        const [x,z]=hazard(a,i,n,edge[j]);
+        vertices.setXYZ(i*4+j,x,ground(x,z)+.11,z);
+      }
+      vertices.needsUpdate=true;
+      paint.material[1].opacity=.22+.14*sin(t*12)+.2*Math.max(0,1-(a.at-t));
+    }
+    const e=s.burst,age=s.time-e?.time;
+    shards.visible=age>=0&&age<.82;
+    if(!shards.visible)return;
+    shards.material.color.setHex(e.metal?0xffb655:0xc6ebff);
+    for(let i=0;i<32;i++){
+      const angle=i*2.4,r=age*(1.54+i%5),x=e.x+sin(angle)*r,z=e.z+cos(angle)*r;
+      const y=(e.metal?1.47:.19)+age*(2+i%7*.64)-9*age*age;
+      piece.position.set(x,ground(x,z)+Math.max(.036,y),z);
+      piece.rotation.set(angle,age*i,angle+age*13);
+      piece.scale.setScalar((1-age/.82)*(e.metal?.85:1.58));
+      piece.scale.x*=2.26;piece.updateMatrix();shards.setMatrixAt(i,piece.matrix);
+    }
+    shards.instanceMatrix.needsUpdate=true;
+  };
+}
+
 function machines(parent,sun){
   const robot=local(parent,sun,0,0,0),cat=local(parent,sun,0,0,0),box=local(parent,sun,0,0,0);
   for(const side of [-1,1]){
@@ -312,6 +378,10 @@ function machines(parent,sun){
       if(mesh.visible){
         mesh.position.set(m.x,m.y+(key==='cache'||key==='hare'?0:.033*sin(t*8)),m.z);
         mesh.rotation.y=key==='cache'?0:-m.heading;
+        const reaction=Math.max(0,(m.hit-s.time)/.8);
+        mesh.rotation.z=.13*reaction+(m.pace?.034*sin(m.phase):0);
+        mesh.rotation.x=m.attack?.14*sin((m.attack.at-s.time)*PI):-.09*reaction;
+        if(m.type==='lynx'&&m.attack)mesh.position.y+=.37*Math.max(0,1-(m.attack.at-s.time)*3);
       }
     }
     const p=s.boss??m;
@@ -319,7 +389,7 @@ function machines(parent,sun){
     const color=p?.enemy?0xff4423:s.boss?[0x78f8ff,0xffc36a,0xff6128][p.weapon]:0xffce79;
     if(lit)light(p.x,p.y+p.h+.38,p.z,p.hit>s.time?4:1.6,color,1.15);
     else light(0,0,0,0,0,0);
-    const marker=activeLine(s)&&lineGoal(s);
+    const marker=s.stage!==2&&activeLine(s)&&lineGoal(s);
     if(marker&&!s.boss&&distance(s,marker)<52)pin(marker.x,ground(marker.x,marker.z)+2,marker.z,1.6,0xffb437,1.42);
     else pin(0,0,0,0,0,0);
     ring.visible=!!s.boss?.wave&&!!s.boss.hp&&(!warden||s.boss.wave<=14);
@@ -329,12 +399,161 @@ function machines(parent,sun){
     }
   };
 }
+// Site-specific tooling along the chamber wall. Its motion is driven by
+// restored pressure, and stops when reduced motion freezes the scene clock.
+function accessory(parent,sun,site){
+  const b=local(parent,sun,3.32,0,-1.53);
+  const hub=local(b.group,sun,0,2.64,0),k=site.key;
+  b.box(0,.24,0,.79,.48,.76,iron);
+  b.rod(0,1.32,0,.084,1.98,brass);
+  if(k==='clock'){
+    for(let i=0;i<12;i++){
+      const a=i*PI/6;
+      b.box(.44*sin(a),2.86+.44*cos(a),.19,.046,.105,.046,lamp,0,0,-a);
+    }
+    b.rod(0,2.86,0,.56,.28,iron,PI/2);
+    b.box(.081,2.99,.21,.047,.32,.07,brass,0,0,-.54);
+    b.box(-.146,2.91,.21,.29,.048,.07,brass,0,0,-.31);
+    hub.rod(0,-.91,.15,.042,1.82,brass);
+    hub.rod(0,-1.73,.16,.24,.117,brass,PI/2);
+  }else if(k==='rail'){
+    b.box(0,2.63,0,.65,1.54,.36,iron);
+    for(let j=-1;j<=1;j++)b.round(0,2.64+j*.49,.23,.187,.187,.1,[green,lamp,brick][j+1]);
+    hub.box(-.45,.81,0,.98,.154,.16,brick);
+    hub.box(-.76,.81,.02,.17,.16,.18,snow);
+  }else if(k==='radio'||k==='scope'){
+    b.rod(0,2.3,0,.18,.65,iron);
+    if(k==='radio'){
+      for(let j=0;j<5;j++)hub.rod(0,.18*j,0,.032,1.24-j*.14,brass,0,PI/2);
+      hub.rod(0,.44,0,.043,1.2,brass);hub.round(0,1,0,.1,.1,.1,lamp);
+    }else{
+      hub.rod(0,0,0,.21,1.79,brass,PI/2);
+      for(let j=-2;j<=2;j++)hub.rod(0,0,.42*j,.24,.1,iron,PI/2);
+      hub.rod(0,0,.91,.19,.08,0x6eabbb,PI/2);
+    }
+  }else if(k==='pump'||k==='forge'){
+    for(let j=0;j<12;j++){
+      b.rod(0,.55+.18*j,0,j%2?.4:.36,.18,j%2?brass:k==='forge'?0xff862a:0x6fc2ce);
+    }
+    hub.rod(0,.24,0,.13,.88,iron);
+    hub.rod(0,.56,0,.24,.19,brass);
+    hub.rod(0,.68,0,.07,.91,brass,0,PI/2);
+  }else{
+    for(let j=0;j<12;j++){
+      const a=j*PI/6;
+      hub.box(.48*cos(a),.48*sin(a),.04,.35,.107,.23,k==='ferry'?oak:brass,0,0,a);
+      hub.rod(.24*cos(a),.24*sin(a),.08,.032,.53,brass,0,PI/2+a);
+    }
+    hub.rod(0,0,0,.17,.44,iron,PI/2);
+    if(k==='winch')for(let i=0;i<6;i++)hub.rod(0,0,i*.053,.31,.04,oak,PI/2);
+  }
+  hub.finish();b.finish();
+  return (p,t)=>{
+    b.group.visible=p===site;
+    if(!b.group.visible)return;
+    if(k==='clock')hub.group.rotation.z=.16*sin(t*2.78);
+    else if(k==='rail')hub.group.rotation.z=t?-.35:0;
+    else if(k==='scope'||k==='radio')hub.group.rotation.y=.81*sin(.77*t);
+    else if(k==='pump'||k==='forge')hub.group.position.y=2.68+.2*sin(t*3);
+    else hub.group.rotation.z=t*.91;
+  };
+}
+
+// One shared chamber. Furniture, nameplates and goal needles change with
+// the station, so only the visible set of controls incurs draw calls.
+function regulator(parent,sun,textures){
+  const b=local(parent,sun,0,0,0),wood=0x5d3b2a;
+  for(let i=-10;i<=10;i++){
+    b.box(i*.4,-.11,0,.393,.22,8,i%4?wood:oak);
+    b.box(i*.4,2,-4,.398,4,.18,i%3?0x183233:0x274b48);
+  }
+  for(const side of [-1,1]){
+    b.box(side*4,2,0,.25,4,8,brick);
+    for(let j=0;j<6;j++){
+      const z=j*1.32-3;
+      b.box(side*3.79,1.87,z,.22,3.9,.2,iron);
+      b.rod(side*3.66,2.35,z,.108,.64,lamp);
+      b.rod(side*3.66,2.7,z,.2,.072,brass);
+      b.rod(side*3.66,2.01,z,.2,.072,brass);
+    }
+    b.rod(side*3.48,1.27,-3,.39,2.54,green);
+    for(let j=0;j<5;j++)b.rod(side*3.48,.23+j*.52,-3,.42,.08,brass);
+    b.rod(0,1.62+side*1.39,-3.62,.108,7.4,brass,0,PI/2);
+  }
+  for(let i=-1;i<=1;i++){
+    const x=2.18*i;
+    b.box(x,1.55,-3.55,1.94,2.72,.58,iron);
+    b.rod(x,2.05,-3.22,.746,.21,brass,PI/2);
+    b.rod(x,2.05,-3.08,.66,.12,0xf6deb0,PI/2);
+    for(let k=0;k<13;k++){
+      const a=(k-6)*.208;
+      b.box(x+.536*sin(a),2.05+.536*cos(a),-2.99,k%4?.022:.06,k%4?.08:.16,.02,charcoal,0,0,-a);
+    }
+    for(const side of [-1,1])for(let j=0;j<8;j++)
+      b.round(x+side*.88,.38+.34*j,-3.235,.037,.037,.02,brass);
+    b.box(x,.011,-1.54,1.62,.022,1.14,iron);
+    b.box(x,.028,-1.54,1.52,.018,1.04,0x296964);
+    for(let j=0;j<5;j++)b.box(x,.042,-1.9+.18*j,1.34,.015,.045,brass);
+  }
+  const dials=[-1,0,1].map(i=>{
+    const x=i*2.18,needle=local(b.group,sun,x,2.05,-2.94);
+    needle.box(0,.235,0,.05,.56,.044,0x991e15);
+    needle.rod(0,0,0,.096,.064,iron,PI/2);
+    return {needle:needle.finish(),wheel:flywheel(b.group,sun,x,.86,-3,.45),light:glow(b.group)};
+  });
+  const devices=worksites.map(p=>accessory(b.group,sun,p));
+  const signs=worksites.map(p=>{
+    const sign=new T.Group();b.group.add(sign);
+    textures.push(label(sign,p.name.toUpperCase()+'    •    '+p.goal.join('   '),.36,3.5,-3.66,4.92));
+    return sign;
+  });
+  const drive=flywheel(b.group,sun,-3.4,3.16,-2.82,.61);
+  const pinion=flywheel(b.group,sun,-2.53,3.42,-2.81,.31);
+  b.finish();
+  return (s,t)=>{
+    const p=s.room?.shop;
+    b.group.visible=!!p;
+    if(!p)return;
+    signs.forEach((g,i)=>g.visible=p===worksites[i]);
+    const live=powered(s,p);
+    for(const device of devices)device(p,live?t:0);
+    drive.rotation.z=live?t*.88:0;pinion.rotation.z=-drive.rotation.z*2;
+    gauges(s,p).forEach((n,i)=>{
+      const {needle,wheel,light}=dials[i];
+      needle.rotation.z=(1.5-n)*.833;
+      wheel.rotation.z=-n*.73;
+      const active=s.room.z< -1&&i===dialAt(s.room.x);
+      light((i-1)*2.18,1.38,-2.72,active?1.39:.71,n===p.goal[i]?0x53ffcb:0xff722b,.87);
+    });
+  };
+}
+
+// Movable station signal, brass pipework and a piston at each entrance.
+function steamPort(parent,sun,p,textures){
+  const b=batch(parent,sun,p);
+  for(const side of [-1,1]){
+    b.rod(side*.98,1.56,-.81,.079,3.1,brass);
+    for(const y of [.23,1.11,2.72,3.03])b.rod(side*.98,y,-.81,.126,.13,iron);
+  }
+  b.box(0,2.82,-.81,2.34,.58,.17,iron);
+  textures.push(label(b.group,p.name.toUpperCase(),0,2.81,-.69,2.26));
+  const wheel=flywheel(b.group,sun,0,3.55,-.82,.45),lamp=glow(b.group);
+  b.finish();
+  return (s,t)=>{
+    b.group.visible=distance(s,p)<78;
+    if(!b.group.visible)return;
+    const live=powered(s,p);
+    wheel.rotation.z=live?t*1.28:0;
+    lamp(0,3.55,-.64,1.66,live?0x68ffe2:0xffae4a,1.05+.22*sin(t*3));
+  };
+}
+
 export function fieldWorks(parent,inside,sun){
   const textures=[];
-  const rooms=[interior(inside,sun,false),interior(inside,sun,true)];
-  const draw=[...yards.map(p=>station(parent,sun,p,textures)),district(parent,sun,textures),
+  const rooms=[interior(inside,sun,false),interior(inside,sun,true),regulator(inside,sun,textures)];
+  const draw=[...worksites.map(p=>steamPort(parent,sun,p,textures)),...yards.map(p=>station(parent,sun,p,textures)),district(parent,sun,textures),
     ...timberStacks.map(p=>timberYard(parent,sun,{x:p.x,z:p.z-1})),
-    lakefront(parent,sun),cascade(parent,sun),sledRoute(parent,sun,textures),wisps(parent),machines(parent,sun)];
+    lakefront(parent,sun),cascade(parent,sun),sledRoute(parent,sun,textures),wisps(parent),machines(parent,sun),warningPaint(parent,sun)];
   return {
     update(s,t){for(const f of s.room?rooms:draw)f(s,t);},
     dispose(){for(const texture of textures)texture.dispose();}
@@ -403,7 +622,15 @@ export function brush(parent,low){
   const bark=new T.MeshStandardMaterial({color:0x594231,roughness:1});
   const pine=new T.MeshStandardMaterial({color:0x1d4038,roughness:1});
   const cap=new T.MeshStandardMaterial({color:0xb4c7d4,roughness:.93});
-  const twig=new T.CylinderGeometry(.42,1,1,5),sprig=new T.ConeGeometry(1,1,6);
+  const twig=new T.CylinderGeometry(.42,1,1,5),sprig=new T.ConeGeometry(1,1,low?8:18,2);
+  // Scallop the branch tips and let the outer whorls sag under their cap.
+  const tips=sprig.attributes.position;
+  for(let i=0;i<tips.count;i++){
+    const x=tips.getX(i),z=tips.getZ(i),r=Math.hypot(x,z),a=Math.atan2(z,x);
+    const tuft=.78+.18*cos(a*7)+.076*sin(3*a);
+    tips.setXYZ(i,x*tuft,tips.getY(i)+r*(.69-tuft)*.56,z*tuft);
+  }
+  sprig.computeVertexNormals();
   const mesh=(geometry,material,n)=>{
     const obj=new T.InstancedMesh(geometry,material,n);parent.add(obj);
     obj.instanceMatrix.setUsage(T.DynamicDrawUsage);return obj;
@@ -435,8 +662,8 @@ export function brush(parent,low){
       }else{
         for(let i=0;i<3;i++){
           const height=y+k*(.37+i*.33),width=k*(.59-.12*i);
-          part(shoots,x,height,z,width,k*.96,.071,p.angle);
-          part(powder,x,height+.095,z,width*.94,k*.87,.071,p.angle);
+          part(shoots,x,height,z,width,k*.96,.071,p.angle+1.39*i);
+          part(powder,x,height+.095,z,width*.94,k*.87,.071,p.angle+1.39*i);
         }
       }
     }

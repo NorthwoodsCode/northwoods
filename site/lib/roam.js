@@ -1,7 +1,9 @@
 // The valley uses fixed world coordinates in metres. North is -Z.
+import {evade} from './combat.js';
+import {worksites,workshopHint} from './steam.js';
 import {clamp,weapons} from './mechanics.js';
 import {createHerds,updateDeer,sighting,ranges} from './deer.js';
-import {clearStep,route,scentTrail,solid,collisions,nearSolids} from './navigation.js';
+import {clearStep,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel} from './travel.js';
@@ -81,12 +83,14 @@ export function travelToTown(s,p){
   return true;
 }
 export function objective(s){
+  if(s.room?.shop)return workshopHint(s,s.room.shop);
   if(s.room)return s.room.mill?s.pack.chapter>1?'Return to the mill entrance':'Find the governor in the tunnel':'Rest by the stove';
   if(leadingHome(s))return 'Lead the wolf back to the den';
   if(activeLine(s))return lineHint(s);
   if(onDuty(s))return patrolHint(s);
   if(s.book.track)return jobHint(s);
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
+  if(s.waypoint?.key)return s.waypoint.town+' · '+s.waypoint.name;
   if(s.waypoint)return 'Explore '+s.waypoint.name;
   if(s.stage===3)return instructions(s);
   if(s.stage===1)return 'Approach the white wolf';
@@ -95,7 +99,11 @@ export function objective(s){
 function note(s,text,duration=2.6){s.message=text;s.until=s.time+duration;}
 export function action(s,key){
   if(s.room&&key!=='interact')return;
-  if(key==='jump'&&s.lift===0&&s.vertical===0){
+  if(key==='dodge'){
+    const result=evade(s);
+    if(result)note(s,result,.72);
+  }
+  if(key==='jump'&&!(s.dash>s.time)&&s.lift===0&&s.vertical===0){
     s.vertical=6.45;
   }
   if(key==='weapon'){
@@ -179,6 +187,13 @@ function collide(s,p){
     p.vx-=into*nx;p.vz-=into*nz;
   }
   if(s.boss){
+    for(const stack of s.boss.stacks){
+      if(stack.broken)continue;
+      const a=p.x-stack.x,b=p.z-stack.z,d=hypot(a,b);
+      if(d<1.08){
+        p.x=stack.x+(d?a/d:1)*1.08;p.z=stack.z+(d?b/d:0)*1.08;
+      }
+    }
     const dx=p.x-s.boss.x,dz=p.z-s.boss.z,r=s.boss.r+.9;
     const d=hypot(dx,dz);
     if(d<r){
@@ -194,7 +209,7 @@ function collide(s,p){
 // Sweep the camera arm and weapon rays against the same solid objects.
 // Project each centre onto the horizontal ray, then test vertical clearance.
 function obstruction(s,x,y,z,dx,dy,dz,limit,width){
-  for(const o of s.solids){
+  for(const o of alongRay(s,x,z,x+dx*limit,z+dz*limit)){
     if(!solid(o))continue;
     const rx=o.x-x,rz=o.z-z,along=rx*dx+rz*dz;
     if(o.w){
@@ -241,7 +256,10 @@ export function aimAt(s){
     lock=t;length=d;
   }
   const enemy=threat(s);
-  if(enemy){
+  // A passing patrol must not steal a matching shot at a relay or a
+  // story target. Explicitly tracking an enemy restores combat priority.
+  const story=lock&&lock.weapon===s.weapon&&(lock.kind||lock.job||lock===s.targets[0]||lock===s.targets[1]);
+  if(enemy&&(!story||s.boss||onDuty(s))){
     const x=enemy.x-s.x,z=enemy.z-s.z,d=x*dx+z*dz;
     if(d>.01&&d<length&&Math.abs(x*dz-z*dx)<enemy.r+.085*d){lock=enemy;length=d;}
   }
@@ -422,7 +440,7 @@ function step(s,input,dt){
   const {x,z}=s,alert=travel(s,input,dt);
   if(alert)note(s,alert,1.65);
   streamValley(s);collide(s,s);
-  track(s,x,z,dt,s.aim||input.fire?s.yaw:null);
+  track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
   if(s.stage>=1)follow(s,dt);
   if(input.fire)fireExplore(s);
   impacts(s);updateDeer(s,dt);
@@ -436,7 +454,7 @@ function step(s,input,dt){
   const event=activity||trip;
   if(event)note(s,event,3.6);
 
-  if(s.waypoint&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
+  if(s.waypoint&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<5){
     note(s,'Arrived · '+s.waypoint.name);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -471,7 +489,7 @@ export function resumeExplore(data){
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
   streamValley(s);
   winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
-  s.waypoint=places.find(p=>data.waypoint===p.name)??towns.find(p=>p.name===data.waypoint)??null;
+  s.waypoint=worksites.find(p=>p.name===data.waypoint)??places.find(p=>data.waypoint===p.name)??towns.find(p=>p.name===data.waypoint)??null;
   s.trail=data.trail;
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);

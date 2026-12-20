@@ -82,7 +82,46 @@ async function fieldControls(){
       await fit(alt);
     }
   }
-  await alt.tap('#closeMap');
+  await alt.getByRole('button',{name:/Town works/}).tap();
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await alt.setViewportSize({width,height});await fit(alt);
+  }
+  await alt.getByRole('button',{name:/Clock house/}).tap();
+  await alt.waitForSelector('#roamGoal:has-text("Clock house")');
+  await alt.tap('#roamPause');await alt.tap('#roamRestart');
+  await alt.waitForSelector('#trailConfirm:visible');
+  // Storage failures must not discard the active campaign.
+  await alt.evaluate(()=>{
+    window.storeItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k.endsWith('.previous'))throw new Error('No space');
+      window.storeItem.call(this,k,v);
+    };
+  });
+  await alt.tap('#replaceTrail');await alt.waitForSelector('#confirmDetail:has-text("still open")');
+  await alt.evaluate(()=>{Storage.prototype.setItem=window.storeItem;delete window.storeItem;});
+  await alt.tap('#keepTrail');await alt.tap('#roamResume');
+  await alt.waitForSelector('#roamGoal:has-text("Clock house")');
+  await alt.tap('#roamPause');await alt.tap('#roamRestart');await alt.tap('#replaceTrail');
+  await alt.waitForSelector('#roamGoal:has-text("lost wolf")');
+  await alt.tap('#roamPause');await alt.tap('#roamRestore');await alt.tap('#replaceTrail');
+  await alt.waitForSelector('#roamGoal:has-text("Clock house")');
+  await alt.tap('#roamPause');
+  await alt.evaluate(()=>{
+    const key='northwoods.valley.v1',data=JSON.parse(localStorage.getItem(key));
+    data.x=102;data.z=-362.7;localStorage.setItem(key,JSON.stringify(data));
+  });
+  await alt.reload();await alt.tap('#roamInteract');
+  await alt.waitForSelector('#roamGoal:has-text("Pressure")');
+  await alt.keyboard.down('w');
+  await alt.waitForSelector('#roamInteract:has-text("Turn middle valve")');
+  await alt.keyboard.up('w');await alt.tap('#roamInteract');
+  await alt.waitForSelector('#roamGoal:has-text("0 1 0")');
+  await alt.reload();await alt.waitForSelector('#roamGoal:has-text("0 1 0")');
+  await alt.keyboard.down('s');
+  await alt.waitForSelector('#roamInteract:has-text("Go outside")');
+  await alt.keyboard.up('s');await alt.tap('#roamInteract');
+  await alt.waitForSelector('#roamFire:visible');
   // Standard gamepad edge handling, including opening the field guide
   // and saving a choice from the D-pad without keyboard or mouse input.
   await alt.evaluate(()=>{
@@ -141,6 +180,7 @@ async function fieldControls(){
   });
   await alt.reload();
   await alt.waitForSelector('#roamGoal:has-text("Fireball")');
+  await alt.waitForSelector('#roamDodge:visible');
   for(const next of ['Tracers','Laser','Howl']){
     const fire=await alt.locator('#roamFire').boundingBox();
     await alt.mouse.move(fire.x+fire.width/2,fire.y+fire.height/2);
@@ -167,6 +207,8 @@ async function fieldControls(){
   await alt.keyboard.press('b');
   await alt.getByRole('button',{name:'Replay showdown'}).tap();
   await alt.waitForSelector('#roamGoal:has-text("Fireball")');
+  await alt.tap('#roamDodge');
+  await alt.waitForSelector('#roamDodge:disabled');
   await alt.close();
   assert.deepEqual(errors,[]);
   console.log('Touch layouts, patrols, mill, guardian victory, save and replay passed');
