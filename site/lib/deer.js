@@ -31,7 +31,9 @@ function move(s,p,dt){
   const running=s.pace>6,slow=s.pace<=2.65;
   const startled=(s.time-s.howl<.4||s.time-s.fired<.35)&&d<40;
   const nearWolf=s.stage>=2&&distance(s.companion,p)<3;
-  if(startled||nearWolf||d<(slow?3.5:running?16:10)){
+  // Snow muffles footfalls. A shot or howl still alarms both animals.
+  const radius=slow?3.5:running?16:10-3.6*s.sky.snow;
+  if(startled||nearWolf||d<radius){
     p.alarm=s.time+2.45;
     for(const o of s.deer)if(o.id===p.id)o.alarm=p.alarm;
   }

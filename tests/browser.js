@@ -241,6 +241,21 @@ try {
   await mobile.tap('#openMap');
   await mobile.waitForSelector('#regionMap:visible');
   await fit(mobile);
+  await mobile.tap('#forecastToggle');
+  await mobile.waitForSelector('#watch:visible');
+  const frozenTime=await mobile.textContent('#localTime');
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await mobile.setViewportSize({width,height});
+    await fit(mobile);
+  }
+  assert.equal(await mobile.textContent('#localTime'),frozenTime);
+  await mobile.getByRole('button',{name:/Snow front/}).tap();
+  await mobile.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('09:3'));
+  await mobile.tap('#openMap');
+  await mobile.tap('#forecastToggle');
+  await mobile.getByRole('button',{name:/Noon/}).tap();
+  await mobile.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('12:0'));
+  await mobile.tap('#openMap');
   await mobile.tap('#survey');
   await mobile.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('deer'));
   await mobile.tap('#openMap');
@@ -314,6 +329,10 @@ try {
   await alt.keyboard.press('m');
   await alt.getByRole('button',{name:/Downtown Wausau/}).click();
   await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent==='Explore Downtown Wausau');
+  await alt.keyboard.press('m');await alt.click('#forecastToggle');
+  await alt.getByRole('button',{name:/Night/}).click();
+  await alt.waitForFunction(()=>document.getElementById('roamWeather').textContent.includes('Aurora'));
+  assert.equal(await alt.textContent('#roamGoal'),'Explore Downtown Wausau');
   await alt.keyboard.press('m');await alt.click('#clearPin');
   await alt.keyboard.down('w');
   await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Lake Wausau');

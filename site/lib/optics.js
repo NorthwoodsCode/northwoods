@@ -1,4 +1,5 @@
 import {woodsLight,mistVolume} from './moonlight.js';
+import {shadowRay} from './winter-light.js';
 import * as T from '../vendor/three.module.min.js';
 
 export const shade=`
@@ -120,12 +121,17 @@ export function optics(renderer,scene,quality){
   pass.frustumCulled=false;
   return {
     sun,lighting,
-    shadow(route,grid,x,y=0,z=0){
+    shadow(route,grid,x,y=0,z=0,minutes){
       const size=[0,0,512,768,1024,1536][quality.tier];
       sun.texel.value=size?1/size:0;
       if(!size)return;
       shadow.setSize(size,size);
-      light.position.set(x+3.9,y+6.3,z-4.1);light.lookAt(x,y+1,z);light.updateMatrixWorld();
+      if(minutes!=null){
+        const ray=shadowRay(minutes);
+        light.position.set(ray.x,1,ray.z).setLength(8);
+        light.position.x+=x;light.position.y+=y+1;light.position.z+=z;
+      }else light.position.set(x+3.9,y+6.3,z-4.1);
+      light.lookAt(x,y+1,z);light.updateMatrixWorld();
       sun.sunMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
       const visible=route.visible,lines=grid.visible;
       route.visible=grid.visible=false;scene.overrideMaterial=depth;

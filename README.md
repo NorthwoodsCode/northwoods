@@ -48,7 +48,21 @@ Select **Track deer** on the map to follow the nearest unrecorded pair of [white
 
 Climbing costs extra stamina. Downhill runs build speed, and ice carries a skid through sharp turns. Let go of sprint on fragile ice or jump to relieve the pressure. A full stress meter causes a stumble and stamina loss. Running into snow-laden firs shakes powder off their branches.
 
-Explore saves your grounded position, waypoint, companion, sightings, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+Explore saves your grounded position, time of day, waypoint, companion, sightings, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress, choose **Restart exploration** to reset the save or select **Arcade run** to try the crossing.
+
+### A winter day in Wausau
+
+Open the map and select **Forecast** to see the [brass watch](art/stills/forecast.jpg) and the next few changes in light and weather. Choose a time under **Wait until** to stay in place and resume there. Finish a jump or let a shot land first. Waiting keeps your waypoint and mission progress. You can also let time pass naturally. A full day takes 12 minutes of active play. Pausing, opening the map and framing a photo stop the clock.
+
+On the first morning, try **Snow front** and look toward downtown. Visibility falls as the squall comes in. Sprinting west against the wind costs extra stamina, while heading east saves it. Look for shelter at the den or on the east side of trees and buildings. Snow also lets you trot closer to deer before they flee. Slow to a walk for an observation.
+
+The first evening brings an aurora. On later nights, check the forecast before heading to the summit. The snow fronts follow a different schedule from the sun. All weather is simulated locally.
+
+| [Dawn](art/stills/dawn.jpg) | [Snow squall](art/stills/squall.jpg) |
+| --- | --- |
+| ![Pink light over Lake Wausau at dawn](art/stills/dawn.jpg) | ![The skyline disappears behind blowing snow](art/stills/squall.jpg) |
+| [Clear noon](art/stills/noon.jpg) | [Aurora](art/stills/aurora.jpg) |
+| ![Timber facing the lake in winter daylight](art/stills/noon.jpg) | ![Northern lights above the ski slopes and reflected in the ice](art/stills/aurora.jpg) |
 
 ### Phones and tablets
 

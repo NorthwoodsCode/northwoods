@@ -190,11 +190,11 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       route.visible=grid.visible=false;wolf.root.visible=true;
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
-      wolf.finish.snow.value=.21;wolf.finish.damage.value=0;
-      pelt.show(s.time,reduce?0:.58,0,moving&&!s.aim&&quality.tier<3);
+      wolf.finish.snow.value=.21+s.sky.snow*.52;wolf.finish.damage.value=0;
+      pelt.show(s.time,reduce?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3);
       const marker=area.draw(camera,s,reduce,wolf);
       const {x,y,z}=wolf.root.position;
-      lens.shadow(area.group,grid,x,y,z);
+      lens.shadow(area.group,grid,x,y,z,s.minutes);
       area.reflect(camera,s);
       lens.draw(camera,s.vision?(s.time*11)%38:0,s.vision);
       return marker;

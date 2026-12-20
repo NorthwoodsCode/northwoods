@@ -108,6 +108,9 @@ export function winterSky(maps,low,lighting,focus={value:0},skyField=environment
       void main(){
         vec3 ray=normalize(point-cameraPosition);
         vec3 sky=mountains(ray,focus);
+        #ifdef WAUSAU_SKY
+        sky=winterClouds(ray,sky,clouds,wind.x);
+        #else
         float a=atan(ray.x,-ray.z)*4.;
         float curtain=.34+.066*sin(a+wind.x*.27)+.021*cos(a*3.-wind.x*.31);
         float band=ray.y-curtain;
@@ -121,6 +124,7 @@ export function winterSky(maps,low,lighting,focus={value:0},skyField=environment
         float phase=exp(-5.*angle)+.86*exp(-22.*angle);
         sky=mix(sky,vec3(.12,.217,.32)+vec3(.174,.241,.29)*phase,veil*.62);
         sky+=vec3(.62,.81,1.)*(phase*.41+1.-smoothstep(.023,.028+focus*.005,angle))*(1.-veil*.68);
+        #endif
         gl_FragColor=vec4(sky*(1.-.067*focus),1.);
       }`
   }));

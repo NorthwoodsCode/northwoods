@@ -2,10 +2,14 @@ import * as T from '../vendor/three.module.min.js';
 import {blocks,city,ground,shoreDistance,runDistance,townDistance,cellSize,createTile,mast,posts} from './region.js';
 import {instances} from './banks.js';
 import {glow} from './weapons.js';
+import {winterLight,winterSkyLight} from './winter-light.js';
 
 // Keep the stars from the sky plate above a low, wooded horizon. The
 // amber skyglow follows the town when crossing the lake or climbing west.
 export const wausauSky=`
+  #define WAUSAU_SKY
+  ${winterLight}
+  ${winterSkyLight}
   uniform sampler2D horizon;
   vec3 mountains(vec3 ray,float blur){
     float a=atan(ray.x,-ray.z);
@@ -16,26 +20,32 @@ export const wausauSky=`
     sky+=stars*.63*smoothstep(.07,.32,h);
     vec2 delta=vec2(${city.x}.,${city.z}.)-cameraPosition.xz;
     float glow=exp(-2.9*length(ray.xz-delta/max(length(delta),1.))-6.5*h);
-    sky+=vec3(.64,.247,.068)*glow;
+    sky+=vec3(.64,.247,.068)*glow*lamplight();
+    vec3 clearDay=mix(vec3(.83,.902,.965),vec3(.087,.348,.69),smoothstep(-.105,.57,h));
+    float toward=pow(max(dot(ray.xz,sunRay.xz),0.),3.);
+    sky=mix(sky,clearDay,climate.x);
+    sky=mix(sky,mix(vec3(.939,.466,.326),vec3(1.,.699,.274),toward),
+      climate.y*(.43+.55*toward)*exp(-h*4.6)*(1.-climate.z));
     float hills=.014+.014*sin(a*9.)+.009*cos(a*19.)+.006*sin(a*27.+sin(a*7.));
     hills+=.004*sin(a*61.+sin(a*17.))+.003*cos(a*127.)*sin(a*77.);
     hills+=.002*fract(sin(floor(a*760.))*365.85)-cameraPosition.y*.0006;
-    vec3 haze=vec3(.093,.184,.249)+glow*vec3(.22,.091,.049);
+    vec3 haze=winterColor(vec3(.093,.184,.249),510.)+glow*vec3(.22,.091,.049)*lamplight();
     sky=mix(haze,sky,smoothstep(hills-.004,hills+.004,ray.y));
-    sky=mix(sky,vec3(.146,.259,.318),.58*exp(-abs(ray.y-hills)*17.));
+    sky=mix(sky,winterHaze(),.58*exp(-abs(ray.y-hills)*17.));
     return sky;
   }`;
 
 // Both terrain scales use this colour at their transition. Lamp pools and
 // the carved pistes follow the same coordinates as the trees and posts.
 export const landscapeColor=`
+  ${winterLight}
   uniform vec2 resolution;
   uniform float mirrorWeight;
   uniform sampler2D mirror,lake;
   vec3 foothills(vec3 p,vec3 n,float edge,float ski,float lamp,float d){
-    float key=max(0.,dot(normalize(n),vec3(.45,.45,-.77)));
+    float key=max(0.,dot(normalize(n),winterKey()));
     vec3 snow=vec3(.153,.254,.315)*(.68+.69*key);
-    snow+=vec3(.32,.243,.138)*ski+vec3(.89,.4,.1)*lamp;
+    snow+=(vec3(.32,.243,.138)*ski+vec3(.89,.4,.1)*lamp)*lamplight();
     float frost=texture2D(lake,p.xz*.021).g;
     snow*=.8+frost*.72;
     vec3 ice=vec3(.048,.164,.236)+vec3(.16,.27,.32)*frost;
@@ -43,10 +53,12 @@ export const landscapeColor=`
       vec2 uv=gl_FragCoord.xy/resolution;
       uv.x=1.-uv.x;
       uv.y+=(frost-.17)*.17;
-      ice=mix(ice,texture2D(mirror,uv).rgb,mirrorWeight*.63);
+      vec3 reflected=texture2D(mirror,uv).rgb;
+      reflected/=1.+climate.x*vec3(.99,.59,.29)+climate.y*vec3(.45,.11,.025);
+      ice=mix(ice,reflected,mirrorWeight*.63);
     }
     vec3 color=mix(ice,snow,smoothstep(-1.,1.,edge));
-    return mix(color,vec3(.144,.25,.32),.74*smoothstep(112.,720.,d));
+    return winterColor(mix(color,vec3(.144,.25,.32),.74*smoothstep(112.,720.,d)),d);
   }`;
 
 // Bake lighting into the height field instead of a draw or light per pole.
@@ -75,8 +87,9 @@ export function relief(x,z,span,n,distant=false){
 }
 
 export function background(group,maps,focus,low,water){
+  const sky={climate:water.climate,sunRay:water.sunRay};
   const distant=new T.Mesh(relief(0,0,1152,low?192:288,true),new T.ShaderMaterial({
-    uniforms:{focus:{value:focus},lake:water.lake,mirror:water.mirror,mirrorWeight:water.mirrorWeight,resolution:water.resolution},
+    uniforms:{...sky,focus:{value:focus},lake:water.lake,mirror:water.mirror,mirrorWeight:water.mirrorWeight,resolution:water.resolution},
     vertexShader:`
       attribute vec3 terrain;
       varying vec3 p,n,detail;
@@ -98,14 +111,15 @@ export function background(group,maps,focus,low,water){
   // Lightweight distant crowns, one billboard per tree. Only the streamed
   // tiles carry the detailed branches, contact shadows and collision state.
   const crowns=new T.ShaderMaterial({
-    uniforms:{fir:{value:maps.fir},focus:{value:focus}},
+    uniforms:{...sky,fir:{value:maps.fir},focus:{value:focus}},
     vertexShader:`
       varying vec2 st;
-      varying float haze;
+      varying float haze,range;
       uniform vec2 focus;
       void main(){
         vec3 p=instanceMatrix[3].xyz;
         float d=distance(p.xz,focus);
+        range=d;
         float h=instanceMatrix[1].y*smoothstep(60.,83.,d);
         haze=smoothstep(78.,660.,d);
         vec4 center=viewMatrix*vec4(p,1.);
@@ -115,13 +129,14 @@ export function background(group,maps,focus,low,water){
       }`,
     fragmentShader:`
       uniform sampler2D fir;
+      ${winterLight}
       varying vec2 st;
-      varying float haze;
+      varying float haze,range;
       void main(){
         vec4 c=texture2D(fir,st);
         if(c.a<.28)discard;
         vec3 leaf=vec3(.021,.066,.096)+vec3(.153,.22,.268)*c.g;
-        gl_FragColor=vec4(mix(leaf,vec3(.136,.234,.298),haze*.85),1.);
+        gl_FragColor=vec4(winterColor(mix(leaf,vec3(.136,.234,.298),haze*.85),range),1.);
       }`
   });
   const card=new T.PlaneGeometry(1,1),m=new T.Matrix4();
@@ -138,7 +153,26 @@ export function background(group,maps,focus,low,water){
   }
 }
 
-function downtown(group,maps){
+// Roof caps, poles and lamp glass have to disappear into the same
+// snow as the walls behind them, even on the direct rendering path.
+function trim(climate,color){
+  return new T.ShaderMaterial({
+    uniforms:{climate,paint:{value:new T.Color(color)}},
+    vertexShader:`
+      varying float range;
+      void main(){
+        vec4 p=viewMatrix*instanceMatrix*vec4(position,1.);
+        range=length(p.xyz);
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      ${winterLight}
+      varying float range;
+      uniform vec3 paint;
+      void main(){gl_FragColor=vec4(winterColor(paint,range),1.);}`
+  });
+}
+function downtown(group,maps,{climate,sunRay}){
   const buildings=[],caps=[],m=new T.Object3D();
   function add(batch,x,y,z,w,h,d){
     m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrix();batch.push(m.matrix.clone());
@@ -157,7 +191,7 @@ function downtown(group,maps){
   }
   const box=new T.BoxGeometry();
   const facade=new T.ShaderMaterial({
-    uniforms:{stone:{value:maps.granite},restored:{value:0}},
+    uniforms:{stone:{value:maps.granite},restored:{value:0},climate,sunRay},
     vertexShader:`
       varying vec3 n,p,size;
       varying vec2 st;
@@ -169,6 +203,7 @@ function downtown(group,maps){
       }`,
     fragmentShader:`
       uniform sampler2D stone;
+      ${winterLight}
       uniform float restored;
       varying vec3 n,p,size;
       varying vec2 st;
@@ -196,23 +231,26 @@ function downtown(group,maps){
         float glassArea=mix(pane*bar,.36+.21*glass,smoothstep(115.,460.,d));
         windowColor*=.56+.44*cell.y;
         windowColor+=vec3(.03,.06,.09)*step(room,.53)*(.52+.28*sin(9.*cell.y+room));
+        vec3 daylight=vec3(.09,.199,.28)+vec3(.19,.253,.312)*st.y+.059*room;
+        windowColor=mix(daylight,windowColor,.12+.88*lamplight());
+        wall+=vec3(.169,.148,.119)*climate.x*max(dot(n,sunRay),0.);
         vec3 color=mix(wall,windowColor,glassArea*step(3.,size.y));
         color+=vec3(.095,.109,.116)*step(cell.y,.04);
         color*=.39+.61*smoothstep(.5,2.,st.y*face.y);
         color=mix(color,vec3(.033,.044,.057),1.-smoothstep(1.93,2.,st.y*face.y));
         color+=vec3(.11,.14,.16)*step(abs(cell.y-.19),.022)*step(opening.x,.38);
         if(n.y>.5)color=vec3(.25,.39,.51);
-        gl_FragColor=vec4(mix(color,vec3(.15,.214,.299),.54*smoothstep(56.,685.,d)),1.);
+        gl_FragColor=vec4(winterColor(mix(color,vec3(.15,.214,.299),.54*smoothstep(56.,685.,d)),d),1.);
       }`
   });
   instances(group,box,facade,buildings);
-  instances(group,box,new T.MeshBasicMaterial({color:0x789ab1,fog:false}),caps);
+  instances(group,box,trim(climate,0x789ab1),caps);
   return facade.uniforms.restored;
 }
 
-export function cityAndSlopes(group,maps){
-  const restored=downtown(group,maps);
-  const metal=new T.MeshBasicMaterial({color:0x182e3c,fog:false});
+export function cityAndSlopes(group,maps,light){
+  const restored=downtown(group,maps,light);
+  const metal=trim(light.climate,0x182e3c);
   const rods=[],lamps=[],m=new T.Object3D();
   const up=new T.Vector3(0,1,0);
   function beam(a,b,width){
@@ -238,21 +276,27 @@ export function cityAndSlopes(group,maps){
   }
   const beamShape=new T.BoxGeometry();
   instances(group,beamShape,metal,rods);
-  instances(group,beamShape,new T.MeshBasicMaterial({color:0xffdb98,fog:false}),lamps);
+  instances(group,beamShape,trim(light.climate,0xffdb98),lamps);
   instances(group,new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:{climate:light.climate},
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
       varying vec2 st;
+      varying float range;
       void main(){
         vec4 p=viewMatrix*instanceMatrix[3];
+        range=length(p.xyz);
         p.xy+=position.xy*(2.6+.009*abs(p.z));
         st=position.xy;gl_Position=projectionMatrix*p;
       }`,
     fragmentShader:`
       varying vec2 st;
+      varying float range;
+      ${winterLight}
       void main(){
         float r=length(st);
-        gl_FragColor=vec4(1.,.62,.24,exp(-6.*r)+.75*exp(-88.*r*r));
+        float power=lamplight()*exp(-.019*range*climate.w);
+        gl_FragColor=vec4(1.,.62,.24,power*(exp(-6.*r)+.75*exp(-88.*r*r)));
       }`
   }),lamps);
   const beacon=glow(group),half=glow(group),summit=glow(group),square=glow(group);

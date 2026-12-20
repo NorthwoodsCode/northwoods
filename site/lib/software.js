@@ -105,9 +105,21 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw);
     const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
     const project=(p,offset)=>point(p.x,height(p.x,p.z)+offset,p.z);
+    const {day,gold,storm,aurora,sunX,sunY,sunZ}=s.sky;
+    const rgb=(r,g,b)=>'rgb('+Math.round(r)+' '+Math.round(g)+' '+Math.round(b)+')';
     const sky=ctx.createLinearGradient(0,0,0,h*.55);
-    sky.addColorStop(0,'#0a1b30');sky.addColorStop(.56,'#1a435a');sky.addColorStop(1,'#638296');
+    sky.addColorStop(0,rgb(10+49*day+56*storm,27+92*day,48+142*day-43*storm));
+    sky.addColorStop(.48,rgb(26+89*day+83*gold,67+114*day+105*aurora,90+132*day+54*aurora));
+    sky.addColorStop(1,rgb(99+121*day+108*gold,130+97*day,150+90*day-52*gold));
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const [sx,sy,sz]=day>.5?[sunX,sunY,sunZ]:[.47,.314,-.87];
+    if(sx*dx+sz*dz>0){
+      const [u,v]=point(x+sx*640,camera.position.y+sy*640,z+sz*640);
+      ctx.fillStyle=day>.5?'#fff1ca':'#d9ecff';
+      ctx.beginPath();ctx.arc(u,v,h*.024,0,Math.PI*2);ctx.fill();
+    }
+    const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
+    const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
     const visible=[...s.solids,...s.deer,...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
@@ -147,7 +159,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         const scale=size/o.h,span=scale*(Math.abs(dx)*o.d+Math.abs(dz)*o.w);
         ctx.fillStyle='#182c41';ctx.fillRect(u-span,top,span*2,size);
         ctx.fillStyle='#8ba9be';ctx.fillRect(u-span,top,span*2,Math.max(1,.32*scale));
-        ctx.fillStyle='#edb975';
+        ctx.fillStyle=day>.8&&storm<.2?'#769bb0':'#edb975';
         for(let j=1;j<o.h;j+=3.4)for(let i=1;i<2*span/scale-1;i+=2.7){
           if(Math.sin(o.x+i*51+j*16)>.15)ctx.fillRect(u-span+i*scale,top+j*scale,scale*1.5,scale*1.5);
         }
@@ -173,7 +185,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         if(previous&&i>-25){
           const ice=shoreDistance(u,v)<=0;
           const fragile=ice&&!s.relay.lake&&weakIce.some(p=>(p.x-u)**2+(p.z-v)**2<256);
-          ctx.fillStyle=ctx.strokeStyle=fragile?'#197680':ice?'#1d526e':runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':'#547891';
+          ctx.fillStyle=ctx.strokeStyle=fragile?'#197680':ice?iceColor:runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':snowColor;
           ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);
           ctx.lineTo(...previous[i+25]);ctx.lineTo(...previous[i+24]);
           ctx.closePath();ctx.fill();ctx.stroke();
@@ -182,6 +194,13 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       }
       previous=row;
       while(next<visible.length&&depth(visible[next])>=d)silhouette(visible[next++]);
+    }
+    if(storm>0){
+      const mist=ctx.createLinearGradient(0,0,0,h);
+      mist.addColorStop(0,'rgba(155,178,196,'+storm*.45+')');
+      mist.addColorStop(.43,'rgba(155,178,196,'+storm*.79+')');
+      mist.addColorStop(.88,'rgba(155,178,196,0)');
+      ctx.fillStyle=mist;ctx.fillRect(0,0,w,h);
     }
     const goal=destination(s);
     if(goal&&(s.vision||s.time-s.howl<5)){

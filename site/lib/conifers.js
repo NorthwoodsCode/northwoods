@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {moonlight,seedStream} from './moonlight.js';
+import {winterLight} from './winter-light.js';
 
 // UV rectangles in the Poly Haven fir twig atlas, bottom of the stem first.
 // Each sprig sits on its own bent pair of triangles along a radial bough.
@@ -133,7 +134,7 @@ export function conifers(maps,low,light,focus=null,shake=null){
         shade*=.49+.62*nearLight;
         shade+=vec3(.001,.062,.052)*northernLight(point)*part.x;
         shade*=.52+.48*smoothstep(.06,3.3,point.y);
-        gl_FragColor=vec4(mix(shade,vec3(.091,.18,.261),1.-exp(-.00045*range*range)),1.);
+        gl_FragColor=vec4(winterColor(mix(shade,vec3(.091,.18,.261),1.-exp(-.00045*range*range)),range),1.);
       }`
   });
   // Middle and distant stands use the original snow-covered tree cutout.
@@ -155,12 +156,13 @@ export function conifers(maps,low,light,focus=null,shake=null){
       varying vec2 st;
       varying vec3 point;
       uniform sampler2D fir;
+      ${winterLight}
       void main(){
         vec4 leaf=texture2D(fir,st);
         if(leaf.a<.37)discard;
         float range=distance(point,cameraPosition);
         vec3 color=leaf.rgb*vec3(.38,.54,.66)*(.65+.35*st.y);
-        gl_FragColor=vec4(mix(color,vec3(.108,.203,.289),1.-exp(-.00038*range*range)),1.);
+        gl_FragColor=vec4(winterColor(mix(color,vec3(.108,.203,.289),1.-exp(-.00038*range*range)),range),1.);
       }`
   });
   const billboard=new T.PlaneGeometry(.59,1).translate(0,.5,0);

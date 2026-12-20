@@ -19,7 +19,10 @@ export function travel(s,input,dt){
   const slope=ice||mag<.01?0:(ground(x+dx*2,z+dz*2)-ground(x-dx*2,z-dz*2))*.25;
   const grade=clamp(slope,-.62,1);
   const speed=(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
-  const drain=.128*(1+Math.max(0,grade)*.8)*(s.relay.lit?.65:1);
+  // Wind blows east. Change effort without steering the player or
+  // interfering with a precision approach to a paw plate.
+  const wind=s.sky.sheltered?0:s.sky.storm;
+  const drain=.128*(1+Math.max(0,grade)*.8)*(s.relay.lit?.65:1)*(1-wind*dx*(dx<0?.45:.18));
   s.stamina=clamp(s.stamina+dt*(sprint?-drain:.098),0,1);
   if(s.stamina===0)s.tired=true;
   if(s.stamina>.28)s.tired=false;

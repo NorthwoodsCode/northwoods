@@ -11,6 +11,8 @@ import {wausauSky,landscapeColor,relief,background,cityAndSlopes} from './wausau
 import {shade} from './optics.js';
 import {strata,reflectCamera} from './ice.js';
 import {moonlight} from './moonlight.js';
+import {illuminate} from './winter-light.js';
+import {snowfall} from './snowfall.js';
 import {conifers} from './conifers.js';
 import {instances,rockShape,stoneAndSnow} from './banks.js';
 import {winterWolf} from './pelt.js';
@@ -135,7 +137,8 @@ function terrain(maps,low,sun,reflection,focus){
         float open=clearing(world);
         vec2 bump=texture2D(grains,q*.63).rg-.5;
         vec3 normal=normalize(n+vec3(bump.x,0.,bump.y)*.22);
-        float key=max(0.,dot(normal,moonRay));
+        vec3 lightRay=winterKey();
+        float key=max(0.,dot(normal,lightRay));
         float ripple=sin(q.x*1.9+q.y*.52+dust*4.);
         float light=.36+.17*open+.55*open*key;
         vec3 snow=vec3(.57,.75,.94)*light*(.55+dust*.39+.59*pale+.46*slab.g+ripple*.032);
@@ -169,7 +172,7 @@ function terrain(maps,low,sun,reflection,focus){
           ice+=vec3(.42,.62,.76)*frost*.57;
           ice*=.7+.33*open;
           ice+=vec3(.015,.082,.074)*northernLight(world);
-          ice+=vec3(.18,.24,.29)*open*pow(max(0.,dot(reflectedRay,moonRay)),83.)*(.56+slab.r+frost*.6);
+          ice+=vec3(.18,.24,.29)*open*pow(max(0.,dot(reflectedRay,lightRay)),83.)*(.56+slab.r+frost*.6);
           if(!stabilized){
             float radius=min(distance(q,weak[0]),min(distance(q,weak[1]),distance(q,weak[2])));
             float thin=1.-smoothstep(13.,17.,radius+powder*3.);
@@ -206,11 +209,12 @@ function terrain(maps,low,sun,reflection,focus){
         }
         vec2 cave=q-denArch;
         contact*=1.-.67*exp(-dot(cave*cave,vec2(.043,.21)));
-        color*=contact*sunlight(world+vec3(0.,.035,0.));
+        color*=contact*mix(sunlight(world+vec3(0.,.035,0.)),1.,.69*climate.z);
         vec2 lamp=cave-vec2(2.3,-2.);
         color+=vec3(.52,.21,.035)*exp(-dot(lamp,lamp)*.42);
         float d=distance(world,cameraPosition);
-        color+=vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z;
+        color+=(vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z)*lamplight();
+        color=winterColor(color,d);
         vec3 farColor=foothills(world,n,edge,detail.y,detail.z,d);
         gl_FragColor=vec4(mix(color,farColor,smoothstep(14.,53.,d)),1.);
       }`
@@ -493,7 +497,8 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const sky=winterSky(maps,low,lighting,undefined,wausauSky);
   sky.scale.setScalar(12.8);group.add(sky);
   const focus=new T.Vector2();
-  const lights=cityAndSlopes(group,maps);
+  const lights=cityAndSlopes(group,maps,lighting.uniforms);
+  const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
   const land=new T.Group();group.add(land);
@@ -526,31 +531,34 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     const scale=quality.reflection;
     reflection.setSize(Math.ceil(x*scale),Math.ceil(y*scale));
     reflectCamera(mirror,camera,toward);
-    land.visible=false;sky.position.copy(mirror.position);trees(s,0);
+    const falling=flakes.mesh.visible;
+    flakes.mesh.visible=false;land.visible=false;sky.position.copy(mirror.position);trees(s,0);
     // The distant ice shares this target. Unbind it during the mirror pass.
     lake.mirror.value=null;
     renderer.setRenderTarget(reflection);renderer.render(scene,mirror);
     lake.mirror.value=reflection.texture;
     renderer.setRenderTarget(null);
-    land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
+    flakes.mesh.visible=falling;land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
   return {group,reflect,dispose:()=>reflection.dispose(),draw(camera,s,reduce,wolf){
     const t=reduce?0:s.time;
+    illuminate(lighting.uniforms,s,reduce);
+    flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     deer(s,reduce);snow(s,reduce);
     lake.stress.value=s.stress;lake.stabilized.value=s.relay.lake;
     const f=s.fracture;
     if(f)lake.fracture.value.set(f.x,f.z,s.time-f.time);
     else lake.fracture.value.z=100;
-    lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize);
+    lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize,s.minutes);
     lighting.uniforms.course.value=0;
-    lighting.uniforms.weather.value.set(t,.78+.2*sin(t*.14));
     sky.position.copy(camera.position);
     trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce);tracks(s,reduce);
     const p=s.companion;
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){
-      roamPose(friend,p,s.time,.61);coat.show(t,.4,0,distance(s,p)>12);
+      friend.finish.snow.value=.21+s.sky.snow*.52;
+      roamPose(friend,p,s.time,.61);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12);
     }
     contacts(0,s,wolf);
     if(friend.root.visible)contacts(1,p,friend);

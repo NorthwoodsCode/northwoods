@@ -1,26 +1,32 @@
 import {seedStream} from './seed.js';
+import {winterLight,shadowRay} from './winter-light.js';
 export {seedStream};
 import * as T from '../vendor/three.module.min.js';
 
 // The same course-space light field is sampled on the forest floor, in the
 // fog volume, across the ice and on Timber. Light comes from the right bank.
 export const moonlight=`
+  ${winterLight}
   uniform vec2 weather;
   uniform float course;
   uniform bool exploring;
-  uniform sampler2D canopy;
+  uniform sampler2D canopy,canopyNext;
+  uniform float shadowMix;
   uniform vec4 canopyBounds;
   const vec3 moonRay=normalize(vec3(.47,.314,-.87));
   vec2 coursePoint(vec3 p){return vec2(p.x,p.z-course);}
   float clearing(vec3 p){
     if(course<0.)return 1.;
     vec2 land=coursePoint(p)-(exploring?0.:p.y)*moonRay.xz/moonRay.y;
-    float open=texture2D(canopy,(land+canopyBounds.xy)/canopyBounds.zw).r;
+    vec2 uv=(land+canopyBounds.xy)/canopyBounds.zw;
+    float open=texture2D(canopy,uv).r;
+    if(shadowMix>0.)open=mix(open,texture2D(canopyNext,uv).r,shadowMix);
+    if(exploring)open=mix(open,.79,.7*climate.z);
     return exploring?open:mix(open,1.,smoothstep(6.,16.,p.y));
   }
   float northernLight(vec3 p){
     vec2 q=coursePoint(p);
-    return weather.y*(.63+.28*sin(.087*q.y+.16*q.x+weather.x*.47)+.09*sin(.31*q.x+weather.x));
+    return (exploring?aurora:weather.y)*(.63+.28*sin(.087*q.y+.16*q.x+weather.x*.47)+.09*sin(.31*q.x+weather.x));
   }
 `;
 
@@ -56,10 +62,10 @@ function billows(){
 function canopyMap(left,back,span,length){
   const width=span*3,height=length*3;
   const data=new Uint8Array(width*height).fill(255);
-  function crown(x,y,z,h,span){
+  function crown(x,y,z,h,span,sx=.47/.314,sz=-.87/.314){
     for(let j=0;j<26;j++){
       const k=.1+.9*j/26,alt=y+h*k;
-      const cx=(x-alt*.47/.314+left)*3,cy=(z+alt*.87/.314+back)*3;
+      const cx=(x-alt*sx+left)*3,cy=(z-alt*sz+back)*3;
       const r=1+3*span*(1-k)*(.81+.23*Math.cos(j*2.4+z));
       for(let v=Math.max(0,Math.floor(cy-r));v<=Math.min(height-1,cy+r);v++)
         for(let u=Math.max(0,Math.floor(cx-r));u<=Math.min(width-1,cx+r);u++){
@@ -73,32 +79,46 @@ function canopyMap(left,back,span,length){
 
 export function woodsLight(){
   const route=canopyMap(32,576,64,640),clouds=billows();
-  let valley,lastProps;
+  let valley,next;
   const uniforms={canopy:{value:route.texture},canopyBounds:{value:route.bounds},clouds:{value:clouds},
+    climate:{value:new T.Vector4(0,0,0,0)},sunRay:{value:new T.Vector3()},aurora:{value:0},
+    canopyNext:{value:route.texture},shadowMix:{value:0},
     exploring:{value:false},course:{value:-1},weather:{value:new T.Vector2(0,.5)}};
   // The rig, terrain and mist all sample the active landscape's light map.
   // Reuse the texture and recenter its projected bounds as tiles change.
-  function landscape(props,x=0,z=0){
-    if(props&&(props!==lastProps||valley.bounds.x!==112-x||valley.bounds.y!==112-z)){
-      lastProps=props;
-      valley??=canopyMap(112,112,224,224);
-      valley.texture.image.data.fill(255);
-      valley.bounds.set(112-x,112-z,224,224);
-      for(const p of props){
-        if(!p.tree)continue;
-        const u=p.x-x,v=p.z-z;
-        // At this scale only the inner 53 metres of terrain use canopy
-        // shading. Include up-moon trees whose long shadows reach it.
-        if(u> -64&&v<64)valley.crown(u,0,v,p.h,p.h*.205);
-      }
-      valley.texture.needsUpdate=true;
+  function project(map,props,x,z,at){
+    if(map.props===props&&map.at===at&&map.bounds.x===112-x&&map.bounds.y===112-z)return;
+    const ray=shadowRay(at);
+    map.props=props;map.at=at;
+    map.texture.image.data.fill(255);
+    map.bounds.set(112-x,112-z,224,224);
+    for(const p of props){
+      if(p.tree)map.crown(p.x-x,0,p.z-z,p.h,p.h*.205,ray.x,ray.z);
     }
+    map.texture.needsUpdate=true;
+  }
+  function landscape(props,x=0,z=0,minutes=0){
+    // Blend two half-hour projections. At night the moon is stationary.
+    const t=minutes%1440,moving=props&&t>=360&&t<1080;
+    const at=moving?Math.floor(t/30)*30:0;
+    if(props){
+      valley??=canopyMap(112,112,224,224);
+      if(next?.at===at&&valley.at!==at)[valley,next]=[next,valley];
+      project(valley,props,x,z,at);
+      if(moving){
+        next??=canopyMap(112,112,224,224);
+        project(next,props,x,z,at+30);
+      }
+    }
+    uniforms.shadowMix.value=moving?(t-at)/30:0;
+    uniforms.canopyNext.value=moving?next.texture:route.texture;
     uniforms.exploring.value=!!props;
+    if(!props)uniforms.climate.value.set(0,0,0,0);
     const map=props?valley:route;
     uniforms.canopy.value=map.texture;uniforms.canopyBounds.value=map.bounds;
   }
   return {uniforms,landscape,crown:route.crown,dispose(){
-    route.texture.dispose();valley?.texture.dispose();clouds.dispose();
+    route.texture.dispose();valley?.texture.dispose();next?.texture.dispose();clouds.dispose();
   }};
 }
 
@@ -130,7 +150,7 @@ export function mistVolume(renderer,screen,frame,lighting,quality){
         float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
         float transmit=1.;
         vec3 scatter=vec3(0.);
-        float forward=pow(max(0.,dot(moonRay,ray)),9.);
+        float forward=pow(max(0.,dot(winterKey(),ray)),9.);
         for(int i=0;i<24;i++){
           if(float(i)>=steps)break;
           vec3 p=eye+ray*((float(i)+offset)*lengthStep);
@@ -141,6 +161,7 @@ export function mistVolume(renderer,screen,frame,lighting,quality){
           float absorb=1.-exp(-density*lengthStep);
           float shaft=clearing(p);
           vec3 source=vec3(.092,.168,.236)+vec3(.41,.61,.8)*shaft*(.65+1.68*forward);
+          source+=vec3(.45,.31,.17)*climate.x+vec3(.49,.136,.04)*climate.y*shaft;
           source+=vec3(.012,.176,.149)*northernLight(p);
           scatter+=transmit*absorb*source;
           transmit*=1.-absorb;

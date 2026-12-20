@@ -5,6 +5,8 @@ import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
 import {mapLayer,drawMap} from './atlas.js';
+import {canWait,clockText,forecast,waitUntil} from './winter.js';
+import {dial} from './almanac.js';
 
 const {sin,PI,hypot}=Math;
 const $=id=>document.getElementById(id);
@@ -51,7 +53,37 @@ export function explorer({exit,save}){
       $('roamResume').focus({preventScroll:true});
     }else document.activeElement?.blur();
   }
+  function outlook(show){
+    $('atlas').hidden=$('mapRoutes').hidden=show;
+    $('watch').hidden=$('outlook').hidden=!show;
+    $('forecastToggle').setAttribute('aria-pressed',String(show));
+    text($('forecastToggle').lastElementChild,show?'Map':'Forecast');
+    if(!show)return;
+    dial($('watch'),s);
+    const {wind,storm,label,sheltered}=s.sky;
+    text($('localTime'),clockText(s.minutes)+' · '+label);
+    const tip=storm>.35?sheltered?'Sheltered from gusts':'Sprint east to save stamina':
+      s.sky.snow>.13?'Snow muffles your steps':'Squalls make westward sprints harder';
+    text($('wind'),'West wind '+wind+' km/h · '+tip);
+    const enabled=canWait(s);
+    text($('waitTitle'),enabled?'Wait until':'Land and let shots finish to wait');
+    const times=$('later');
+    times.replaceChildren();
+    for(const t of forecast(s.minutes)){
+      const button=document.createElement('button'),at=document.createElement('b'),weather=document.createElement('span');
+      at.textContent=clockText(t.at);weather.textContent=t.label;
+      button.append(at,t.name,weather);
+      button.disabled=!enabled;
+      button.onclick=()=>{
+        if(!waitUntil(s,t.at))return;
+        sprint=false;saveTrail();pause(false);
+      };
+      times.append(button);
+    }
+  }
+  $('forecastToggle').onclick=()=>outlook($('outlook').hidden);
   function showPlaces(){
+    outlook(false);
     drawMap($('atlas'),s,base,true);
     const list=$('destinations');
     text($('mapProgress'),s.stage===3?'Wausau relay · '+restoredCount(s)+' / 4':'Choose a waypoint');
@@ -215,7 +247,7 @@ export function explorer({exit,save}){
     const down=pad.buttons.map(b=>b.pressed),tap=i=>down[i]&&!padButtons[i];
     if(tap(8))toggleMap();
     else if(mapping){
-      const options=[...$('regionMap').querySelectorAll('button:not([hidden])')];
+      const options=[...$('regionMap').querySelectorAll('button:enabled')].filter(b=>!b.closest('[hidden]'));
       const selected=options.indexOf(document.activeElement);
       if(tap(0))options[selected]?.click();
       if(tap(1)||tap(9))toggleMap();
@@ -237,6 +269,8 @@ export function explorer({exit,save}){
     const target=destination(s),promptText=prompt(s);
     const thin=onThinIce(s);
     text($('roamRegion'),thin?'Thin ice · Slow down':regionAt(s));
+    const weather=s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
+    text($('roamWeather'),thin?'':clockText(s.minutes)+' · '+weather);
     $('roamRegion').classList.toggle('danger',thin);
     $('iceStress').hidden=!thin;
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
@@ -286,7 +320,8 @@ export function explorer({exit,save}){
       }
       if(s.time>=nextSave)saveTrail();
       const marker=world.draw(null,false,s.time,false,reduce,null,{explore:s,photo});
-      air.frame(s.time*1000,'explore',0,reduce,false,.47+.36*sin(s.time*.13),world.quality.light);
+      const canvas=$('world').dataset.renderer==='software';
+      air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow,world.quality.light,s);
       if(active())hud(marker);
       if(capture){save();capture=false;}
     }

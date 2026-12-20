@@ -56,6 +56,7 @@ function material(rig,sun,white,face){
         if(boundary<0.)discard;
         vec3 n=normalize(N),v=normalize(cameraPosition-P);
         float key=dot(n,normalize(vec3(-.24,.81,-.53)));
+        if(exploring)key=mix(key,dot(n,sunRay),climate.x*(1.-.72*climate.z));
         float sky=smoothstep(-.84,.72,n.y);
         float rim=pow(1.-min(1.,abs(dot(n,v))),3.8);
         float sun=sunlight(P+n*.007)*(.62+.38*clearing(P));
@@ -164,9 +165,10 @@ function material(rig,sun,white,face){
           // sheen on fibers grazing the view, with cooler light off the ice.
           vec3 flow=mix(vec3(.16,-.33,.87),vec3(.04,-1.,.19),body?smoothstep(.04,.87,-local.y):0.);
           vec3 axis=normalize(flow-n*dot(n,flow)+.046*n);
-          float glint=dot(axis,normalize(v+moonRay));
+          vec3 lightRay=winterKey();
+          float glint=dot(axis,normalize(v+lightRay));
           float silk=pow(max(0.,1.-glint*glint),12.);
-          float back=pow(max(0.,-dot(v,moonRay)),3.);
+          float back=pow(max(0.,-dot(v,lightRay)),3.);
           float tips=min(1.,C.z*1.54);
           col+=vec3(.57,.78,1.)*((.087+.34*sky+.18*back)*rim+.092*silk*(.18+tips)+.091*tips)
             *(.47+.82*detail)*sun;
@@ -252,6 +254,7 @@ function material(rig,sun,white,face){
           col=mix(vec3(.006,.005,.008),leather,smoothstep(.67,1.06,opening));
         }
         col+=vec3(.32,.91,1.)*exp(-boundary*68.);
+        if(exploring)col=mix(col,winterColor(col,distance(P,cameraPosition)),.39);
         gl_FragColor=vec4(col,1.);
       }`
   });

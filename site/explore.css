@@ -149,3 +149,48 @@
 @media(max-height:370px) and (orientation:landscape){
   .map-actions button{min-height:36px}
 }
+
+/* The forecast shares the map's footprint and input controls. */
+#roamWeather{color:#d2ebf9;white-space:nowrap;letter-spacing:.07em;font-variant-numeric:tabular-nums}
+.map-heading{gap:10px}
+#closeMap{min-width:44px;min-height:44px}
+#forecastToggle{margin-left:auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:100px;padding:0 13px;border-radius:24px;border:1px solid #ffc17582;color:#ffce8c;background:#34231b78;font-size:13px;font-weight:700}
+#forecastToggle[aria-pressed=true]{border-color:#8ce6e199;color:var(--ice);background:#123343}
+#watch{display:block;width:100%;filter:drop-shadow(0 8px 9px #0008)}
+#outlook{width:100%;font-variant-numeric:tabular-nums}
+#localTime{font-size:clamp(24px,2.4vw,34px);margin:5px 0}
+#wind{font-size:13px;line-height:1.5;color:#cee2e9}
+#waitTitle{margin:22px 0 6px;text-transform:uppercase;color:var(--gold);letter-spacing:.15em;font-size:12px;font-weight:700}
+#later button{display:flex;align-items:center;text-align:left;width:100%;min-height:48px;font-size:14px;font-weight:600;gap:12px;touch-action:pan-y;border-bottom:1px solid #cce0ed26}
+#later button b{color:var(--ice)}
+#later button span{margin-left:auto;font-size:12px;color:#c7dee8}
+@media(max-width:620px){
+  .quest .overline{flex-wrap:wrap;gap:1px 8px;letter-spacing:.08em}
+  #forecastToggle{min-width:76px;padding-inline:8px;gap:4px;font-size:12px}
+  #forecastToggle svg{width:17px}
+  #mapTitle span{display:none}
+}
+@media(max-width:620px) and (orientation:portrait){
+  #watch{width:min(100%,35vh);flex:none}
+  #waitTitle{margin-top:12px}
+  #later button{min-height:44px}
+  #outlook .overline{display:none}
+}
+@media(max-height:650px) and (orientation:portrait){
+  #regionMap{gap:6px;padding:10px 12px}
+  #watch{width:min(100%,21vh)}
+  #localTime{font-size:21px;margin:0}
+  #waitTitle{margin-top:8px}
+  #wind{font-size:12px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #outlook .overline{display:none}
+  #watch{max-width:62vh}
+  #localTime{font-size:19px;margin:0}
+  #wind{font-size:11px;line-height:1.3}
+  #waitTitle{margin:5px 0 1px;font-size:10px}
+  #later{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+  #later button{display:block;min-height:44px;font-size:12px}
+  #later button b{margin-right:6px}
+  #later button span{display:block;font-size:11px}
+}

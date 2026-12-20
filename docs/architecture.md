@@ -24,6 +24,16 @@ The four paw positions determine Timber’s resting pitch and roll. The terrain 
 
 `lib/explorer.js` handles keyboard, pointer, touch and gamepad input, the minimap and the camera. `lib/atlas.js` samples the same terrain for the full map and moving compass. Choosing a destination overrides the bearing and scent trail until arrival or cancellation, preserving the rescue stage. Opening the map, pausing or entering photo mode clears held input and freezes simulation time. Every three seconds and on pause, exit or page hide, the game saves grounded progress to `northwoods.valley.v1` in local storage when available. Loading validates the position, mission stage and companion route. Existing saves keep their coordinates, original discovery names and target order. Optional tracking resolves against known places or an unobserved herd. Sightings, lock states, repairs and the summit reward persist. Wildlife positions, ice stress and planned routes are transient. Movement velocity, held controls and projectiles are transient.
 
+### Valley time and weather
+
+`lib/winter.js` advances a clock by two in-game minutes per second of active play. The daylight curve repeats every 24 game hours. A separate nine-hour snow front shifts its arrival each day. Together they repeat after three days. The save stores a single minute offset in that cycle, with a default of 05:30 for older saves. The forecast uses the same function as the simulation, including for times after midnight.
+
+`lib/almanac.js` draws the watch when the player opens Forecast. Waiting changes the lighting and local conditions without advancing the physics clock, moving the wolves or completing mission objectives. Airborne players and projectiles in flight must land before a time change. The simulation samples windbreaks every 200 ms, with shelter near the den and downwind of trees and buildings. Sprint effort responds to the eastward component of movement. Snow also reduces the distance at which a trotting wolf startles deer.
+
+`lib/winter-light.js` shares sky and terrain lighting between the two terrain scales, the ice reflections, city, trees and coat. The moving shadow camera follows the active light. The canopy blends two projected light maps half an in-game hour apart and reuses the second when the next interval starts. Night needs one projection. Returning to the arcade restores its own canopy and lighting.
+
+`lib/snowfall.js` draws a bounded, depth-tested volume around the camera in a single draw. Integrating wind displacement avoids jumps when wind speed changes. Reflections exclude the flakes. Reduced motion suppresses the snowfall and branch sway. Canvas uses a simpler sky, haze and snow overlay with the same clock and gameplay rules.
+
 ## The arcade crossing
 
 The camera travels from a close view of the near eye to a three-quarter view behind the wolf. Starting the race blends into the chase view. The wolf remains near the origin. The forest, shoreline and amber beacons move past it at 15 metres per second at the default speed. The ice surface uses the same offset to keep scratches fixed relative to trees and beacons. The ending opens a jagged seam across the lake. Fragments, jump pose and camera angle depend on the same clock, so pausing freezes them together.

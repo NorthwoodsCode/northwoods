@@ -23,7 +23,7 @@ export function createAir(canvas,random=Math.random) {
     ping(t,length){pulses.push({t,length});},
     spark(t,x){spark={t,x};},
     clear(){pulses.length=0;spark=null;},
-    frame(now,scene,charge,reduce,still,wind=.5,lightweight=false) {
+    frame(now,scene,charge,reduce,still,wind=.5,lightweight=false,valley=null) {
       const d=lightweight?.65:Math.min(devicePixelRatio,1.6);
       if(w!==innerWidth||h!==innerHeight||scale!==d){
         w=innerWidth;h=innerHeight;
@@ -89,12 +89,13 @@ export function createAir(canvas,random=Math.random) {
         while(pulses.length && now-pulses[0].t>2000)pulses.shift();
       }
       if(!reduce){
-        const count=scene==='pack'?44:Math.min(lightweight?86:270,w*.19*(scene==='run'?.55+wind:1));
+        const count=valley?Math.min(270,18+wind*240):scene==='pack'?44:Math.min(lightweight?86:270,w*.19*(scene==='run'?.55+wind:1));
         const time=still?0:t;
+        const drift=valley?valley.drift*37*Math.cos(valley.yaw):time*(12+wind*44);
         for(let i=0;i<count;i++){
           const p=snow[i],z=.14+p.r;
           const y=(p.y*h+time*(12+42*z))%h;
-          const x=(p.x*w+time*(12+wind*44)*z+Math.sin(time+p.phase)*9+w*2)%w;
+          const x=(p.x*w+(drift*z)%w+Math.sin(time+p.phase)*9+w*2)%w;
           c.strokeStyle='rgba(213,235,255,'+(.11+.36*z)+')';
           c.lineWidth=.6+z*1.6;c.lineCap='round';c.beginPath();
           c.moveTo(x,y);c.lineTo(x+z*(.49+wind),y+z*1.16);c.stroke();

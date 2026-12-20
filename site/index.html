@@ -65,7 +65,7 @@
       <div id="roamHud" hidden>
         <div class="quest">
           <button id="openMap" aria-label="Open Wausau map (M)" title="Wausau map (M)"><canvas id="minimap" width="220" height="220"></canvas><span>Map</span></button>
-          <div><p class="overline" id="roamRegion"></p><h2 id="roamGoal"></h2><p id="roamBearing"></p></div>
+          <div><p class="overline"><span id="roamRegion"></span><span id="roamWeather"></span></p><h2 id="roamGoal"></h2><p id="roamBearing"></p></div>
         </div>
         <div id="reticle" aria-hidden="true"></div>
         <div id="roamToast" role="status"></div>
@@ -88,7 +88,14 @@
         <button class="round" id="roamPause" aria-label="Pause exploration (P)" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
       </div>
       <div id="regionMap" role="dialog" aria-labelledby="mapTitle" hidden>
-        <div class="map-heading"><h2 id="mapTitle">Wausau, Wisconsin</h2><button class="round" id="closeMap" aria-label="Close map">×</button></div>
+        <div class="map-heading">
+          <h2 id="mapTitle">Wausau<span>, Wisconsin</span></h2>
+          <button id="forecastToggle" aria-controls="outlook" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9"/><path d="M10 2h4m-2 0v2m0 3v6l4 2"/></svg>
+            <span>Forecast</span>
+          </button>
+          <button class="round" id="closeMap" aria-label="Close map">×</button>
+        </div>
         <canvas id="atlas" width="1000" height="1000" aria-label="One square kilometre of fictional terrain. North is up."></canvas>
         <div id="mapRoutes">
           <p id="mapProgress" class="overline">Choose a waypoint</p>
@@ -98,6 +105,14 @@
             <button id="clearPin">Clear waypoint</button>
           </div>
         </div>
+        <canvas id="watch" width="1000" height="1000" aria-hidden="true" hidden></canvas>
+        <div id="outlook" hidden>
+          <p class="overline">Valley forecast</p>
+          <h3 id="localTime"></h3>
+          <p id="wind"></p>
+          <p id="waitTitle">Wait until</p>
+          <div id="later"></div>
+        </div>
       </div>
       <div id="roamMenu" class="plate" hidden>
         <p class="overline">Wausau, Wisconsin</p>
@@ -106,7 +121,7 @@
         <label class="roam-quality">Graphics <select id="roamGraphics"></select></label>
         <p class="key-guide">Press M for the map. Move with WASD. Drag to look or use the arrow keys. Hold Shift to sprint or C to walk.</p>
         <p class="touch-guide">Tap the map to set a waypoint. Steer with the left stick. Swipe to look around. Tap Aim for a closer view, or drag on Fire to steer your shots while moving. Pinch to zoom in photo mode.</p>
-        <p>Howl to reveal a route. Use Vision to track deer quietly. After the rescue, power the signal station with a laser to start the Wausau relay.</p>
+        <p>Howl to reveal a route. Use Vision to track deer quietly. Open Forecast on the map to wait for different light or weather. After the rescue, power the signal station with a laser to start the Wausau relay.</p>
         <div class="actions">
           <button class="primary" id="roamResume">Resume</button>
           <button class="secondary" id="toCrossing">Arcade run</button>

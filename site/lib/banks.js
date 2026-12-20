@@ -77,7 +77,7 @@ export function stoneAndSnow(maps,light,kind='rock'){
         #endif
         vec3 normalFine=normalize(N+vec3(bump.x,bump.y,bump.x*.64)*mix(.74,.23,snow));
         float open=clearing(vPoint);
-        float d=max(0.,dot(normalFine,moonRay));
+        float d=max(0.,dot(normalFine,winterKey()));
         float wrap=clamp(normalFine.y*.45+.55,0.,1.);
         vec3 shade=albedo*vec3(.24,.34,.47)*(.41+.69*wrap+1.53*d*open);
         vec3 cap=vec3(.67,.84,.97)*(.21+.25*wrap+.72*d*open)*(.74+.77*grain+.69*dust);
@@ -89,7 +89,7 @@ export function stoneAndSnow(maps,light,kind='rock'){
           color+=rim*vec3(.21,.34,.43)*(.4+grain+open*.35);
         #endif
         float range=distance(vPoint,cameraPosition);
-        gl_FragColor=vec4(mix(color,vec3(.102,.213,.302),1.-exp(-.00052*range*range)),1.);
+        gl_FragColor=vec4(winterColor(mix(color,vec3(.102,.213,.302),1.-exp(-.00052*range*range)),range),1.);
       }`
   });
 }

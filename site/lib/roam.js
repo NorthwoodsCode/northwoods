@@ -3,6 +3,7 @@ import {clamp,weapons} from './mechanics.js';
 import {createHerds,updateDeer,sighting,ranges} from './deer.js';
 import {clearStep,route,scentTrail} from './navigation.js';
 import {travel} from './travel.js';
+import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {assist,secondPlate,fixtures,online,repairTarget,repairPrompt,repair,lightBeacon,
   restoreRepairs,instructions} from './relay.js';
 import {ground,shoreDistance,places,den,archZ,prison,tower,crystals,radius,distance,
@@ -39,10 +40,10 @@ export function startExplore(){
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
     message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks],waypoint:null,
-    deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,
+    deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
-  streamValley(s);return s;
+  streamValley(s);winterTime(s,firstLight);return s;
 }
 export function destination(s){
   if(s.waypoint)return s.waypoint;
@@ -330,6 +331,7 @@ function follow(s,dt){
 }
 function step(s,input,dt){
   s.time+=dt;
+  advanceWinter(s,dt);
   const {x,z}=s,alert=travel(s,input,dt);
   if(alert)note(s,alert,1.65);
   streamValley(s);collide(s,s);
@@ -357,7 +359,7 @@ export function advanceExplore(s,input,seconds){
 export function progress(s){
   const {x,z,yaw,heading,stage,weapon}=s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
-  return {x,z,yaw,heading,stage,weapon,companion,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
+  return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
 }
@@ -373,6 +375,7 @@ export function resumeExplore(data){
   for(const key of ['x','z','yaw','heading','stage','weapon'])s[key]=data[key];
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
   streamValley(s);
+  winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
   s.waypoint=places.find(p=>data.waypoint===p.name)??null;
   s.trail=data.trail;
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
