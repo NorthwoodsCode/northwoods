@@ -4,6 +4,8 @@ import {advanceMotor,canBoost,parkRide,rechargeDuration} from './snowmobile.js';
 import {clamp} from './mechanics.js';
 import {distance,ground,shoreDistance,runDistance,inBounds} from './region.js';
 import {clearStep} from './navigation.js';
+import {trafficClear} from './traffic.js';
+import {ram} from './roadside.js';
 import {trailDistance} from './lakeland.js';
 import {onDeck,northPath,pathDistance,riverX} from './waystations.js';
 import {roadClearance} from './roads.js';
@@ -45,12 +47,12 @@ export function parkedSolids(s){
     return {x,z,y:ground(x,z),r:vehicles[p.type].radius,h:p.type==='pickup'?2.02:1.05,sled:p};
   }));
 }
-function fits(s,x,z,heading,p=s.sled){
+function fits(s,x,z,heading,p=s.sled,ramming=false){
   const f=sin(heading),g=cos(heading);
   const {offsets,radius}=vehicles[p.type];
   for(const d of offsets){
     const u=x+f*d,v=z-g*d;
-    if(!clearStep(s,u,v,radius+.14,p))return false;
+    if(!clearStep(s,u,v,radius+.14,p,ramming)||!trafficClear(s,u,v,radius))return false;
   }
   return true;
 }
@@ -79,7 +81,7 @@ function exitSpot(s,p){
   const sideGap=vehicles[p.type].radius+1.07,endGap=p.type==='pickup'?3.38:2.92;
   for(const [side,along] of [[sideGap,0],[-sideGap,0],[sideGap,-1],[-sideGap,-1],[0,-endGap],[0,endGap]]){
     const x=p.x+side*g+along*f,z=p.z+side*f-along*g;
-    if(clearStep(s,x,z,.66)&&clearStep(s,(x+p.x)*.5,(z+p.z)*.5,.55)&&!current(x,z)&&
+    if(clearStep(s,x,z,.66)&&trafficClear(s,x,z,.66)&&clearStep(s,(x+p.x)*.5,(z+p.z)*.5,.55)&&!current(x,z)&&
       Math.abs(ground(x,z)-ground(p.x,p.z))<1.6)return {x,z};
   }
 }
@@ -207,7 +209,8 @@ export function rideStep(s,input,dt){
   // Velocity catches up with the skis more slowly on ice.
   p.slip=clamp((p.slip-yaw*dt)*exp(-dt*(p.drifting?1.2:grip)),-.83,.83);
   const dx=sin(heading+p.slip)*p.speed*dt,dz=-cos(heading+p.slip)*p.speed*dt;
-  const open=(x,z,h)=>!current(x,z)&&fits(s,x,z,h);
+  const ramming=p.pace>=(p.type==='pickup'?5:7);
+  const open=(x,z,h)=>!current(x,z)&&fits(s,x,z,h,p,ramming);
   if(open(s.x+dx,s.z+dz,heading)){
     p.x+=dx;p.z+=dz;p.heading=heading;
   }else if(open(s.x+dx,s.z+dz,p.heading)){
@@ -219,6 +222,12 @@ export function rideStep(s,input,dt){
   }else if(p.pace){
     parkRide(p);p.compression=.12;
     if(s.time>s.until){s.message='Blocked · Reverse or recover';s.until=s.time+1.6;}
+  }
+  // Only damage objects crossed by the accepted move, never a failed
+  // steering probe or an anchor search during recovery.
+  if(ramming&&(p.x!==s.x||p.z!==s.z)){
+    const {radius,offsets}=vehicles[p.type];
+    for(const d of offsets)ram(s,p.x+sin(p.heading)*d,p.z-cos(p.heading)*d,radius+.14,p.heading+(p.speed<0?PI:0));
   }
   const rise=ground(p.x,p.z)-h;
   p.compression=clamp(p.compression*exp(-dt*8)+rise-grade*p.speed*dt,-.09,.15);

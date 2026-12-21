@@ -104,6 +104,22 @@ The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
+### Traffic and roadside help
+
+Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake and eight trucks travel parts of WIS 29. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing. Only parked vehicles marked with diamonds are available to drive.
+
+Walk up to a resident near the fishing shacks, the Rusty Musky or the 400 Block and choose **Talk** for a local tip. Anglers head out before sunrise. Supper club guests and downtown shoppers follow their own hours. Residents head inside during squalls and leave affected businesses during outages.
+
+An **amber !** above a stopped vehicle marks an optional call. Choose the call on the Wausau map or tap its marker to get directions. You can also help as you pass without changing your current destination. Each rescue earns **6 XP**.
+
+| Call | How to help |
+| --- | --- |
+| Dead battery | Get out, walk up to the stranded rider or pickup and choose **Jump-start engine**. |
+| Spilled freight | Shoot both crates or ram them at speed. Look for loaded trucks on the western roads. |
+| Frozen plow | During snowfall, use a fireball on the blue ice ahead of the blade. |
+
+Try driving the red pickup straight ahead from the den to smash the wooden crates and striped barricade. Keep accelerating or use **Boost**. At low speed they stop you. You can also shoot them on foot. Your save remembers broken scenery and unfinished calls. Untracked calls clear on their own after you leave the area.
+
 ### Reunite the pack and relight Wausau
 
 Howl to reveal the golden trail to the white wolf. When the reticle locks, fire a fireball at the ice. Approach and choose **Befriend wolf**, then lead the wolf to the den and choose **Reunite pack**. Use **E**, controller **B** or the on-screen interaction button.

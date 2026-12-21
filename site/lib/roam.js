@@ -10,6 +10,8 @@ import {clearStep,route,scentTrail,solid,collisions,nearSolids,alongRay} from '.
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel} from './travel.js';
+import {traffic,residents,driveTraffic,walkTown,walkAroundTraffic,settleTraffic,neighbor,localTip} from './traffic.js';
+import {roadside,roadsideStep,saveRoadside,loadRoadside,callObjective,stalled,restartEngine,smash} from './roadside.js';
 import {vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,parkedSolids} from './free-ride.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
@@ -68,9 +70,11 @@ export function startExplore(){
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
     sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
+    traffic:traffic(),residents:residents(),trafficClock:0,
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks,...field],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
+  roadside(s);
   s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);loadOutfit(s);loadEvents(s);loadCall(s);streamValley(s);winterTime(s,firstLight);return s;
 }
 // Keep the selected field assignment in the save while the wolf needs an escort.
@@ -102,6 +106,7 @@ export function objective(s){
   if(calling(s))return callHint(s);
   if(s.book.track)return jobHint(s);
   if(tracking(s))return eventHint(s);
+  if(s.waypoint?.roadside)return callObjective(s.waypoint);
   if(s.waypoint?.patch!=null)return 'Gather '+s.waypoint.name.toLowerCase();
   if(s.waypoint?.camp)return 'Return to your lean-to';
   if(s.waypoint&&s.sleds.includes(s.waypoint))return 'Find the parked '+(s.waypoint.type==='atv'?'ATV':vehicles[s.waypoint.type].label.toLowerCase());
@@ -143,8 +148,11 @@ export function action(s,key){
     if(hint)note(s,hint,1.8);
     return;
   }
+  const command=key==='interact'&&prompt(s);
+  if(command==='Jump-start engine'){restartEngine(s);return;}
+  if(command==='Talk'){note(s,localTip(s,neighbor(s)),4);return;}
   const mount=key==='interact'&&nearbySled(s);
-  if(mount&&prompt(s)===vehicles[mount.type].action){
+  if(mount&&command===vehicles[mount.type].action){
     mountSled(s,mount);s.cx=null;streamValley(s);s.until=0;return;
   }
   if(s.room&&key!=='interact')return;
@@ -228,6 +236,7 @@ export function prompt(s){
   if(s.sled)return s.sled.type==='pickup'?'Exit pickup':'Hop off';
   const machine=nearbySled(s);
   if(machine&&s.waypoint===machine)return vehicles[machine.type].action;
+  if(s.waypoint?.roadside&&stalled(s)===s.waypoint)return 'Jump-start engine';
   const label=outdoorAction(s);
   if(label&&(s.waypoint?.event||s.waypoint?.patch!=null||s.waypoint?.camp))return label;
   const call=callPrompt(s);
@@ -239,7 +248,9 @@ export function prompt(s){
   const stop=stopAt(s);
   const service=!stop?'':closed(s,stop)?'Check hours':
     stop===musky||stop.store==='warming'?'Warm up':'Visit '+stop.name;
-  return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||(machine?vehicles[machine.type].action:'')||(sighting(s)?'Observe deer':'');
+  return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||
+    (stalled(s)?'Jump-start engine':'')||(machine?vehicles[machine.type].action:'')||
+    (sighting(s)?'Observe deer':'')||(neighbor(s)?'Talk':'');
 }
 
 function outsideBox(p,o,margin=0){
@@ -351,6 +362,13 @@ export function aimAt(s){
     const x=enemy.x-s.x,z=enemy.z-s.z,d=x*dx+z*dz;
     if(d>.01&&d<length&&Math.abs(x*dz-z*dx)<enemy.r+.085*d){lock=enemy;length=d;}
   }
+  // Give scenery a narrower assist cone and preserve mission locks.
+  if(!lock)for(const t of s.scenery){
+    if(t.broken)continue;
+    const x=t.x-s.x,z=t.z-s.z,d=x*dx+z*dz;
+    if(d<=0||d>length||Math.abs(x*dz-z*dx)>t.r+.03*d)continue;
+    lock=t;length=d;
+  }
   const slope=lock?(lock.y+lock.h*.5-y)/length:restingPitch-s.pitch;
   const limit=obstruction(s,s.x,y,s.z,dx,slope,dz,length,0);
   let d=limit;
@@ -377,6 +395,11 @@ function impacts(s){
     shot.done=true;
     const target=shot.end.lock;
     if(!target||target.broken)continue;
+    if(target.smash){
+      if(target.smash==='ice'&&shot.weapon!==2)note(s,'Switch to Fireball');
+      else smash(s,target,atan2(target.x-shot.x,shot.z-target.z));
+      continue;
+    }
     if(target.event){
       if(s.waypoint===target){
         const result=target.weapon===shot.weapon?eventAction(s,'shot',target):'Switch to '+weapons[target.weapon].name;
@@ -540,7 +563,7 @@ function step(s,input,dt){
   }else{
     const {x,z}=s,alert=travel(s,input,dt);
     if(alert)note(s,alert,1.65);
-    streamValley(s);collide(s,s);
+    streamValley(s);collide(s,s);walkAroundTraffic(s);
     track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
   }
   if(s.stage>=1)follow(s,dt);
@@ -555,10 +578,15 @@ function step(s,input,dt){
   callStep(s,dt);
   const trip=tripStep(s),activity=patrolStep(s,dt);
   const road=roadStep(s);
+  s.trafficClock+=dt;
+  if(s.trafficClock>=1/30){
+    driveTraffic(s,s.trafficClock);walkTown(s,s.trafficClock);roadsideStep(s,s.trafficClock);
+    s.trafficClock=0;
+  }
   const event=activity||trip||road;
   if(event)note(s,event,3.6);
 
-  if(s.waypoint&&!s.sleds.includes(s.waypoint)&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
+  if(s.waypoint&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
     note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -578,7 +606,7 @@ export function progress(s){
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
-    sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),
+    sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
@@ -614,6 +642,8 @@ export function resumeExplore(data){
   if(data.sleds?.length){
     loadSleds(s,data.sleds);s.cx=null;
   }
+  loadRoadside(s,data.roadside);
+  if(!data.roadside)settleTraffic(s);
   reconcileBays(s,streamValley);streamValley(s);
   winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
   if(s.book.track)s.waypoint=null;

@@ -1,3 +1,4 @@
+import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
 import {drawCockpit} from './snowmobile.js';
 import {harness} from './highway-art.js';
@@ -274,8 +275,9 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
       pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
     }
-    for(const p of s.sleds){
-      if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.type==='pickup'?2.04:1.62});
+    if(!reduce)fragments(s,(x,z,lift,angle,paint)=>pads.push({x,z,lift,h:.35,angle,paint,chip:true}));
+    for(const p of [...s.sleds,...s.traffic]){
+      if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.role?2.24:p.type==='pickup'?2.04:1.62});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
@@ -317,6 +319,10 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
+      if(o.chip){
+        ctx.save();ctx.translate(u,v);ctx.rotate(o.angle);ctx.fillStyle='#'+o.paint.toString(16);
+        ctx.fillRect(-size*.5,-size*.16,size,size*.32);ctx.restore();return;
+      }
       if(o.beam){
         // Project a soft pool onto the snow between depth-sorted rows.
         const y=height(o.x,o.z);
@@ -365,7 +371,23 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
             panel('#112338',[-.43,.82,-1.5],[.43,.82,-1.5],[.43,.96,.4],[-.43,.96,.4]);
             stroke([-.35,.65,-1.61],[.35,.65,-1.61],.13,lit);
           }
+          if(o.role==='rider'){
+            ctx.lineCap='round';
+            stroke([0,1,-.41],[0,1.54,-.21],.54,'#188d9f');
+            for(const side of [-1,1]){
+              stroke([side*.23,1.45,-.21],[side*.41,1.33,.34],.19,'#188d9f');
+              stroke([side*.42,.68,-.1],[side*.39,1,-.27],.26,dark);
+            }
+            stroke([0,1.7,-.16],[0,1.86,-.13],.41,dark);
+            stroke([-.14,1.81,-.04],[.14,1.81,-.04],.1,orange);
+          }
           if(o.boost)stroke([0,.29,-1.62],[0,.22,-2.42],.42,'#35dfffaa');
+        }
+        if(o.call?.active&&!photo){
+          const [cx,cy]=local(0,3.32,0),r=Math.max(10,unit*.42);
+          ctx.translate(cx,cy);ctx.fillStyle='#ffba4b';ctx.strokeStyle='#152335';ctx.lineWidth=2;
+          ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);ctx.fill();ctx.stroke();
+          ctx.fillStyle='#152335';ctx.fillRect(-r*.16,-r*.66,r*.32,r*.84);ctx.fillRect(-r*.16,r*.34,r*.32,r*.32);
         }
         ctx.restore();return;
       }

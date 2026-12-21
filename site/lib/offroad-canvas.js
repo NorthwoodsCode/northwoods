@@ -3,7 +3,7 @@ import {paintDial} from './snowmobile.js';
 // Draw projected faces back to front. Heading, wheelbase and dimensions
 // follow the same vehicles used by the WebGL renderer.
 export function drawOffroad(c,p,local,yaw,unit){
-  const truck=p.type==='pickup',paint=truck?'#db492d':'#98c636';
+  const truck=p.type==='pickup',paint=p.role==='plow'?'#ec7a24':p.role==='logs'?'#267657':p.role==='local'?'#2575a4':truck?'#db492d':'#98c636';
   const steel='#93a8b7',dark='#162332',glass='#254558',rubber='#0a1522';
   const cos=Math.cos(p.heading-yaw),sin=Math.sin(yaw-p.heading),faces=[];
   function face(color,...points){
@@ -39,8 +39,17 @@ export function drawOffroad(c,p,local,yaw,unit){
     block(i*(truck?.86:.42),truck?1.06:.754,truck?-2.43:-1.155,.099,truck?.165:.059,.04,p.braking?'#ff6536':'#a82921');
   }
   if(truck){
+    if(p.role==='plow'){
+      block(0,.54,2.97,1.26,.52,.11,paint,'#ffa344');
+      block(0,.12,3.09,1.27,.08,.06,dark);
+      block(0,2.16,.17,.71,.1,.15,'#ffbd4d');
+    }else if(p.role==='logs'){
+      for(let i=0;i<3;i++)for(let j=0;j<4-i;j++)
+        block((j-1.5+i*.5)*.41,1.28+i*.36,-1.49,.188,.18,.82,'#e6af6f','#854529','#67371b');
+      for(const z of [-2,-1])block(0,2.18,z,.46,.05,.06,'#ff9523');
+    }
     block(0,.708,0,.93,.252,2.31,dark);
-    block(0,1.077,.84,.968,.215,1.503,paint,'#ee6243','#bc3727');
+    block(0,1.077,.84,.968,.215,1.503,paint,p.role?paint:'#ee6243',p.role?paint:'#bc3727');
     block(0,1.61,.242,.9,.312,.821,glass);
     block(0,1.954,.205,.983,.077,.854,'#dcc9a9','#fff2d1');
     block(0,1.051,-2.345,.945,.258,.056,paint,dark);

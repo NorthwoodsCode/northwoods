@@ -140,10 +140,10 @@ export function explorer({exit,save}){
     $('townView').setAttribute('aria-pressed',String(geographic));
     $('vehiclePins').hidden=geographic||!!s.room||s.stage===2||!!s.boss;
     canvas.classList.toggle('pinnable',!geographic);
-    canvas.title=geographic?'':'Tap the game map to drop a GPS pin';
+    canvas.title=geographic?'':'Tap an amber ! to help or drop a GPS pin';
     if(geographic)drawTowns(canvas);
     else{
-      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Cyan diamonds mark sleds, red pickups and green ATVs.');
+      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Cyan diamonds mark sleds, red pickups and green ATVs. Amber exclamation marks show roadside calls.');
       drawMap(canvas,s,base,true,north);
     }
   }
@@ -156,7 +156,9 @@ export function explorer({exit,save}){
   $('atlas').onclick=e=>{
     if($('trailView').getAttribute('aria-pressed')!=='true'||s.room)return;
     const r=e.currentTarget.getBoundingClientRect();
-    pin(mapPin((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,!$('northRoutes').hidden));
+    const point=mapPin((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,!$('northRoutes').hidden);
+    const call=s.calls.find(c=>c.active&&distance(c,point)<18);
+    pin(call??point);
   };
   for(const [id,type] of [['findSled','sled'],['findPickup','pickup'],['findAtv','atv']]){
     $(id).onclick=()=>pin(nearestVehicle(s,type));
@@ -265,9 +267,10 @@ export function explorer({exit,save}){
     text($('herdCount'),s.sightings.size+' / '+ranges.length);
     $('survey').onclick=()=>{s.book.track=null;s.waypoint=herd;saveTrail();pause(false);};
     list.replaceChildren();
-    for(const p of places){
+    for(const p of [...s.calls.filter(c=>c.active),...places]){
       const button=document.createElement('button'),range=document.createElement('span');
-      button.textContent=p.name;
+      button.textContent=p.roadside?'!  '+p.name:p.name;
+      if(p.roadside)button.className='roadside';
       button.setAttribute('aria-pressed',String(s.waypoint===p));
       range.textContent=(s.found.has(p.name)?'✓  ':'')+Math.round(distance(s,p))+' m';
       button.append(range);
@@ -625,7 +628,7 @@ export function explorer({exit,save}){
     const combat=warning(s);
     const event=activeEvent(s);
     const vent=event&&current(s).action==='vent';
-    const drivingHint=event?eventClock(s):target&&distance(s,target)<6?
+    const drivingHint=event?eventClock(s):target?.issue==='spill'?'Ram or shoot the crates':target&&distance(s,target)<6?
       s.sleds.includes(target)?'Stop to switch':'Exit to interact':'Follow GPS';
     const hint=s.sled?drivingHint:event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);

@@ -1,0 +1,177 @@
+// Circuits use metres along the right lane, a half-circle at either end
+// and a return down the opposite lane. Northbound or eastbound first.
+import {clamp} from './mechanics.js';
+import {distance} from './region.js';
+import {blackout} from './town-sites.js';
+import {street} from './district.js';
+import {clearStep} from './navigation.js';
+
+const {PI,sin,cos,abs,min,max,hypot}=Math;
+function circuit(x,z,length,r,north=false){
+  const half=length+PI*r;
+  return {x,z,length,r,half,lap:2*half,north};
+}
+const lake=circuit(-15.9,1,70,2.2,true),bridge=circuit(-42,-395,148,1.42);
+const farm=circuit(-323,-454,227,2.45),east=circuit(246,-223,192,2.4);
+const south=circuit(232,-237,143,2.4,true),marathon=circuit(-79,-299,141,2.4,true);
+const runs=[
+  ['angler',lake,lake.half+44,10,'rider','stall',lake.half+30],
+  ['ice',circuit(24,-78,136,4,true),165,13,'rider'],
+  ['county',bridge,82,12,'plow','frost',125],
+  ['commuter',bridge,222,14,'local'],
+  ['timber',farm,105,14,'logs','spill',156],
+  ['dairy',farm,349,12,'local'],
+  ['trailhead',east,16,13,'local','stall',85],
+  ['mill',east,248,11,'logs'],
+  ['weston',south,39,11,'plow','frost',94],
+  ['marathon',marathon,115,13,'logs','spill',55]
+];
+export function trafficPose(p,d){
+  const {length,r,half,north,x,z}=p.route,back=d>=half;
+  const u=back?d-half:d,angle=max(0,u-length)/r;
+  const along=min(length,u)+r*sin(angle),side=(back?-1:1)*r*cos(angle);
+  const a=back?length-along:along;
+  p.x=x+(north?side:a);p.z=z+(north?-a:side);
+  p.heading=(north?0:PI/2)-(back?PI:0)-angle;
+  p.turn=angle?-.88:0;
+}
+export function traffic(){
+  return runs.map(([id,route,travel,cruise,role,issue,stop])=>{
+    const type=role==='rider'?'sled':'pickup';
+    const p={id,route,travel,cruise,role,issue,stop,type,speed:cruise,pace:cruise,
+      mount:1,compression:0,slip:0,braking:false};
+    trafficPose(p,travel);
+    return p;
+  });
+}
+// Closest point on a moving chassis. Keep these out of the static GPS
+// index, which can live for many seconds between tile crossings.
+function contact(s,x,z,r){
+  for(const p of s.traffic){
+    const dx=x-p.x,dz=z-p.z;
+    if(abs(dx)>5||abs(dz)>5)continue;
+    const f=sin(p.heading),g=cos(p.heading),sled=p.type==='sled';
+    const along=clamp(dx*f-dz*g,sled?-1:-1.55,sled?1.35:p.role==='plow'?2.12:1.55);
+    const u=dx-along*f,v=dz+along*g,d=hypot(u,v),width=r+(sled?.73:1.08);
+    if(d<width)return {x:x+(d>1e-6?u/d:g)*(width-d),z:z+(d>1e-6?v/d:f)*(width-d)};
+  }
+}
+export function trafficClear(s,x,z,r){
+  return !contact(s,x,z,r);
+}
+export function walkAroundTraffic(s){
+  const point=contact(s,s.x,s.z,.63);
+  if(point&&clearStep(s,point.x,point.z)){
+    s.x=point.x;s.z=point.z;
+  }
+}
+// Older saves can have the player parked in the middle of a new lane.
+// Move the new driver back along that lane, leaving the player in place.
+export function settleTraffic(s){
+  for(const p of s.traffic){
+    const blocked=()=>distance(s,p)<5||s.sleds.some(o=>o.ridden&&distance(o,p)<6)||
+      s.traffic.some(o=>o!==p&&o.route===p.route&&distance(o,p)<7);
+    for(let n=0;n<20&&blocked();n++){
+      p.travel=(p.travel+p.route.lap-9)%p.route.lap;
+      trafficPose(p,p.travel);
+    }
+  }
+}
+function speedLimit(s,p){
+  const {length,half,lap}=p.route,leg=p.travel%half;
+  let speed=p.cruise*(1-s.sky.storm*(p.role==='plow'?.14:.34));
+  speed=min(speed,Math.sqrt(6+9*max(0,length-leg)));
+  const f=sin(p.heading),g=cos(p.heading),sled=p.type==='sled';
+  function yieldTo(o,r){
+    const dx=o.x-p.x,dz=o.z-p.z;
+    if(abs(dx)>24||abs(dz)>24)return;
+    const ahead=dx*f-dz*g;
+    if(ahead<0||abs(dx*g+dz*f)>r+(sled?1:1.38))return;
+    const gap=ahead-r-(sled?2.6:p.role==='plow'?4:3.3);
+    speed=min(speed,max(0,gap*1.65),Math.sqrt(13*max(0,gap)));
+  }
+  yieldTo(s,s.sled?.type==='pickup'?2.65:s.sled?2.1:.87);
+  if(s.stage>=1)yieldTo(s.companion,.8);
+  for(const o of s.crossing)yieldTo(o,1.24);
+  for(const o of s.sleds)if(o!==s.sled)yieldTo(o,o.type==='pickup'?2.6:2);
+  for(const other of s.traffic)if(other!==p&&other.route===p.route){
+    const gap=(other.travel-p.travel+lap)%lap;
+    speed=min(speed,max(0,gap-8));
+  }
+  if(p.call?.pending)speed=min(speed,Math.sqrt(11*max(0,p.stop-p.travel)));
+  return speed;
+}
+export function driveTraffic(s,dt){
+  for(const p of s.traffic){
+    const limit=p.call?.active?0:speedLimit(s,p);
+    p.braking=limit+.2<p.speed||limit<.5;
+    p.speed=p.pace=min(limit,p.speed+dt*3.8);
+    if(!p.speed)continue;
+    const next=p.travel+p.speed*dt;
+    p.travel=p.call?.pending?min(p.stop,next):next%p.route.lap;
+    trafficPose(p,p.travel);
+  }
+}
+
+// Open-air routines use work shifts, local power and weather. Walk to
+// the end of the route before going inside, even when the clock jumps.
+const walks=[
+  [0xda4829,5,17,[[-21,-79],[-26,-84],[-27,-94],[-30,-96]]],
+  [0x148796,4,14,[[-18,-87],[-20,-96],[-22,-105],[-17,-110]]],
+  [0xe19726,6,23,[[182,-110],[188,-108],[203,-108],[216,-108]],'club'],
+  [0x34649b,11,23,[[184,-110],[181,-107],[177,-106],[179,-101]],'club'],
+  [0x109b99,5,22,[[street[2].x,-330],[156,-338],[165,-341],[street[0].x,street[0].z]]],
+  [0xc53c36,8,19,[[123,-341.6],[132,-341.6],[132,-331],[131,-329]],'trade'],
+  [0xe59a25,6,20,[[144,-342],[156,-341],[156,-331],[156,-321],[142,-320]]],
+  [0x6676ab,7,17,[[155,-344],[155,-361],[167,-361],[177,-361]]]
+];
+export function residents(){
+  return walks.map(([coat,open,close,path,shop],i)=>({
+    coat,open,close,path,shop,x:path[0][0],z:path[0][1],yaw:0,stride:0,
+    speed:1.19+.14*(i%3),index:1,dir:1,wait:i%3,hidden:true
+  }));
+}
+export function neighbor(s){
+  if(s.room||s.sled||s.lift||s.vertical||s.stage===2||s.boss||s.time-s.fired<2.5)return;
+  return s.residents.find(p=>!p.hidden&&distance(p,s)<2.2);
+}
+export function localTip(s,p){
+  const call=s.calls.find(c=>c.active&&distance(c,s)<90);
+  if(call)return call.name+' nearby · '+call.hint;
+  if(p.shop==='club')return 'I saw a truck east of here. Follow the power poles.';
+  if(p.z> -150)return 'Watch for the rider on the ice. Amber ! means someone needs help.';
+  return s.sky.snow>.13?'The plow is out on 29. A fireball will thaw a frozen blade.':
+    'Keep an eye out for loose freight on the road to Marathon City.';
+}
+export function walkTown(s,dt){
+  const hour=s.minutes%1440/60;
+  for(const p of s.residents){
+    const open=hour>=p.open&&hour<p.close&&s.sky.storm<.8&&
+      !(p.shop==='club'&&blackout(s)||p.shop==='trade'&&!s.relay.city);
+    const d=distance(p,s),alarmed=d<14&&s.time-s.fired<2.5;
+    if(p.hidden&&(!open||alarmed))continue;
+    p.hidden=false;p.moving=false;
+    if(!open||alarmed){
+      if(p.dir>0){p.dir=-1;p.index--;}
+      p.wait=0;
+    }else if(d<(s.sled?4:1.9)){
+      p.yaw=Math.atan2(s.x-p.x,s.z-p.z);continue;
+    }
+    if(p.wait>0){p.wait-=dt;continue;}
+    const [x,z]=p.path[p.index],gap=hypot(x-p.x,z-p.z);
+    if(gap<.04){
+      if(!p.index&&(!open||alarmed)){p.hidden=true;continue;}
+      if(!p.index||p.index===p.path.length-1){
+        p.dir=p.index?-1:1;p.wait=open?3.8:0;
+      }
+      p.index+=p.dir;continue;
+    }
+    const step=min(gap,(alarmed?3.6:p.speed)*dt);
+    p.yaw=Math.atan2(x-p.x,z-p.z);p.moving=true;
+    p.x+=(x-p.x)*step/gap;p.z+=(z-p.z)*step/gap;p.stride+=step*5.1;
+  }
+}
+export function drawResidents(s,t,person){
+  for(const p of s.residents)if(!p.hidden&&distance(s,p)<65)
+    person(p.x,p.z,p.yaw,p.coat,t&&p.moving?sin(p.stride):0);
+}

@@ -219,6 +219,18 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.fillStyle=vehicles[p.type].color;ctx.fillRect(-r,-r,2*r,2*r);
     ctx.restore();
   }
+  if(!full)for(const p of s.traffic){
+    ctx.save();ctx.translate(x(p),z(p));ctx.rotate(p.heading);
+    ctx.fillStyle='#092436';ctx.fillRect(-3,-5,6,10);
+    ctx.fillStyle=p.role==='plow'?'#ffcb71':chalk;ctx.fillRect(-2,-4,4,6);
+    ctx.restore();
+  }
+  for(const c of s.calls)if(c.active){
+    const r=full?13:7;
+    mark(c,r+2,'#092436');mark(c,r,'#ffb648');
+    ctx.fillStyle='#122b39';ctx.fillRect(x(c)-r*.16,z(c)-r*.7,r*.32,r*.84);
+    ctx.fillRect(x(c)-r*.16,z(c)+r*.31,r*.32,r*.32);
+  }
   if(s.stage>=2)mark(s.companion,full?7:5,mint);
   ctx.save();ctx.translate(x(s),z(s));ctx.rotate(s.yaw);
   if(full)ctx.scale(1.8,1.8);

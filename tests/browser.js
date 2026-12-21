@@ -3,7 +3,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
-import {startExplore,progress} from '../site/lib/roam.js';
+import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
 
 const server=northwoodsServer();
@@ -256,6 +256,45 @@ async function drivingControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Weapon wheel, GPS, pickup, ATV, rear view, drift and vehicle switching passed');
 }
+async function roadsideControls(page){
+  const s=startExplore(),key='northwoods.valley.v1';
+  advanceExplore(s,{},29);
+  const c=s.calls.find(c=>c.active);
+  assert.equal(c.issue,'stall');
+  await page.tap('#roamPause');
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),
+    [key,{...progress(s),x:c.x+2.8,z:c.z}]);
+  await page.reload();
+  await page.waitForSelector('#roamInteract:has-text("Jump-start")');
+  await page.tap('#openMap');
+  await page.tap('#destinations .roadside');
+  await page.waitForSelector('#roamGoal:has-text("Jump-start")');
+  await page.reload();
+  await page.waitForSelector('#roamGoal:has-text("Jump-start")');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#roamToast:has-text("Engine restarted")');
+  await page.tap('#openMap');
+  assert.equal(await page.locator('#destinations .roadside').count(),0);
+  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).outfit.xp,key),6);
+  await page.tap('#closeMap');
+  await page.tap('#roamPause');
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),
+    [key,{...progress(startExplore()),x:-20.4,z:-78.4}]);
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Talk")');
+  await page.tap('#roamInteract');await page.waitForSelector('#roamToast:has-text("rider")');
+  await page.tap('#roamPause');
+  const truck=startExplore().sleds.find(p=>p.type==='pickup');
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),
+    [key,{...progress(startExplore()),x:truck.x,z:truck.z,sleds:[{...truck,riding:true}]}]);
+  await page.reload();await page.waitForSelector('#vehicleName:has-text("Pickup")');
+  await page.keyboard.down('w');
+  await page.waitForSelector('#roamToast:has-text("Crate smashed")');
+  await page.keyboard.up('w');await page.tap('#roamPause');
+  assert.ok(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).roadside.broken.length>=2,key));
+  await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamHud:visible');
+  console.log('Roadside map, tracking, reload, touch interaction, XP, residents and ramming passed');
+}
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -269,6 +308,7 @@ async function fieldControls(){
   await alt.waitForSelector('#roamHud:visible');
   await rideControls(alt);
   await drivingControls(alt);
+  await roadsideControls(alt);
   await alt.tap('#openMap');
   for(const toggle of ['#townView','#trailView','#northToggle','#townView','#trailView']){
     await alt.tap(toggle);

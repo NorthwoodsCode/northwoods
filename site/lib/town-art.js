@@ -1,5 +1,6 @@
 // Walk-up storefronts on the 400 Block and the supper club on the east shore.
 // Collision, lighting and the two rendering paths share the same site data.
+import {drawResidents} from './traffic.js';
 import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
 import {ground,city,distance} from './region.js';
@@ -268,7 +269,7 @@ function people(parent){
   }
   return (s,t)=>{
     wool.count=legs.count=0;
-    visitors(s,t,person);
+    visitors(s,t,person);drawResidents(s,t,person);
     for(const mesh of [wool,legs]){
       mesh.visible=mesh.count>0;
       if(mesh.visible){mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;}

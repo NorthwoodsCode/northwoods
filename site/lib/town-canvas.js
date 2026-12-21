@@ -1,4 +1,5 @@
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
+import {drawResidents} from './traffic.js';
 import {lanes,roadBridge,mountainBay} from './roads.js';
 import {highwayRails,deckWidth,deckHalf} from './waystations.js';
 import {street,visitors} from './district.js';
@@ -7,9 +8,10 @@ import {city,distance} from './region.js';
 
 const fixtures=new Set(townProps.map(o=>o.fixture));
 export function townPads(s,t,pads){
-  visitors(s,t,(x,z,yaw,coat,step,skate,size=1)=>{
+  const person=(x,z,yaw,coat,step,skate,size=1)=>{
     pads.push({x,z,h:1.93*size,coat,step,skate});
-  });
+  };
+  visitors(s,t,person);drawResidents(s,t,person);
   if(distance(s,city)>78)return;
   for(const p of street)pads.push({...p,h:3.5});
   if(s.relay.city)for(let j=0;j<=32;j++)
@@ -116,7 +118,7 @@ export function townSurface(ctx,s,depth,project){
   };
 }
 export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
-  if(!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
+  if(!o.smash&&!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
   ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
   function box(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x-w/2,-y-h/2,w,h);
@@ -131,7 +133,26 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
     ctx.fillText(title,0,-y*50,w*46);ctx.restore();
   }
   const w=Math.abs(dx)*o.d+Math.abs(dz)*o.w;
-  if(o.road==='sign'){
+  if(o.smash==='ice'){
+    for(let i=-2;i<=2;i++){
+      ctx.fillStyle=i%2?'#63cbeb':'#b2edff';ctx.strokeStyle='#348daf';ctx.lineWidth=.035;
+      ctx.beginPath();ctx.moveTo(i*.32-.36,0);ctx.lineTo(i*.42,.3*Math.abs(i)-1.82);
+      ctx.lineTo(i*.32+.36,0);ctx.closePath();ctx.fill();ctx.stroke();
+    }
+  }else if(o.smash==='barrier'){
+    for(const i of [-1,1])box(i*.72,.44,.14,.88,ink);
+    box(0,.94,2.16,.46,snow);
+    for(let i=-2;i<=2;i++){
+      ctx.save();ctx.translate(i*.41,-.91);ctx.rotate(.42);box(0,0,.23,.45,'#ff7421');ctx.restore();
+    }
+  }else if(o.smash==='crate'){
+    box(0,.63,1.27,1.26,'#a25d30');
+    for(const i of [-1,1]){
+      box(i*.56,.61,.13,1.22,'#e6a565');box(0,.62+i*.52,1.27,.13,'#e6a565');
+    }
+    ctx.save();ctx.translate(0,-.62);ctx.rotate(.81);box(0,0,.16,1.27,'#e6a565');ctx.restore();
+    box(0,1.28,1.33,.12,snow);
+  }else if(o.road==='sign'){
     box(0,o.h/2,.14,o.h,ink);
     const warning=o.kind==='warning';
     sign(o.text,o.h-.51,2*Math.max(o.w,o.d),warning?'#ffc228':o.kind==='fire'?red:o.kind==='trail'?timber:'#075039',warning?ink:snow);

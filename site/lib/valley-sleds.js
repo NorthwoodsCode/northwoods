@@ -1,3 +1,4 @@
+import {roadsideArt,trafficKit} from './roadside-art.js';
 import * as T from '../vendor/three.module.min.js';
 import {ground,distance} from './region.js';
 import {winterKit} from './winter-scenes.js';
@@ -83,7 +84,7 @@ function impressions(group){
 }
 
 export function valleySleds(group,low){
-  const kit=winterKit(),pools={sled:[],pickup:[],atv:[]},marks=impressions(group);
+  const kit=winterKit(),pools={},marks=impressions(group),roads=roadsideArt(group,kit);
   // Only build machines in the visible neighbourhood. Reuse them when
   // crossing tiles or visiting another town.
   const spray=Array.from({length:low?10:28},()=>kit.halo(0,0,0,.6,0xe6f5ff));
@@ -91,15 +92,17 @@ export function valleySleds(group,low){
   group.add(...spray,...glow);
   return (s,reduce,beam,photo)=>{
     for(const pool of Object.values(pools))for(const model of pool)model.sled.visible=false;
-    for(const p of s.sleds){
+    roads(s,reduce,photo);
+    for(const p of [...s.sleds,...s.traffic]){
       if(distance(s,p)>68)continue;
-      const pool=pools[p.type];
+      const pool=pools[p.role??p.type]??=[];
       let model=pool.find(m=>!m.sled.visible);
       if(!model){
-        model=p.type==='sled'?snowmobileModel(kit):offroadModel(kit,p.type);
+        model=p.type==='sled'?snowmobileModel(kit):offroadModel(kit,p.type,p.role);
+        if(p.role)model.service=trafficKit(kit,model.sled,p.role);
         group.add(model.sled);pool.push(model);
       }
-      model.sled.visible=true;
+      model.sled.visible=true;model.service?.(p,reduce,s.time);
       fit(model.sled,p,reduce);model.update(p,reduce,p.firstPerson&&!p.rear&&!photo);
     }
     marks(s);

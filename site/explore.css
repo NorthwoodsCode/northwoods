@@ -509,3 +509,4 @@
   #roamHud.riding .quest>div{position:static;transform:none;text-align:left;width:auto}
   #roamHud.riding .quest .overline{justify-content:flex-start}
 }
+#destinations .roadside{color:#ffba4b}

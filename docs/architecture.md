@@ -56,6 +56,14 @@ The four paw positions determine Timber’s resting pitch and roll. The terrain 
 
 `lib/weapon-wheel.js` distinguishes a tap from a 220 ms hold using wall time. While the wheel is visible, Explore advances at 15% speed. Pause, blur, photo mode, scene changes and opening the map cancel selection. `lib/valley-sleds.js` fits chassis and cameras to the ground, and `lib/offroad.js` batches the body and articulated wheels. The Canvas renderer uses `lib/offroad-canvas.js` with the same simulation and camera.
 
+### Traffic, residents and roadside calls
+
+`lib/traffic.js` moves ten drivers along seven circuits using distance along the lane, a turn radius and a speed limit. Each driver checks headway, nearby obstacles, weather and upcoming bends. Vehicle and player contact uses a moving capsule outside the streamed collision index. Eight walkers follow paths between local stops, reacting to shifts, power, squalls and nearby players. Both renderers use the same positions and strides. The outdoor simulation updates these actors at up to 30 Hz.
+
+`lib/roadside.js` arms a call when a driver approaches a stop near Timber. A plow needs snow to trigger a call. Hazard positions are derived from the lane and checked before activation. A tracked call waits indefinitely. Untracked calls expire after 75 seconds spent more than 32 metres away. A completed call awards 6 XP and puts that driver on a three-minute cooldown. The optional `roadside` save stores circuit distances, call state, cleared hazards, a tracked driver ID and permanent damage by location.
+
+Crates, barricades and ice use shared solid references. A pickup can break wood at 5 m/s and a sled or ATV at 7 m/s. Only an accepted move can damage a prop. The same broken flag clears collision, aiming and rendering immediately. The two renderers share a bounded fragment animation and suppress it in reduced motion. `lib/roadside-art.js` pools the WebGL props and call badges and adds plows, timber loads and riders to the vehicle models.
+
 ### Northern lake country
 
 `lib/lakeland.js` defines five towns, marked trails, lakes, clearings, gate posts and collision footprints. The atlas samples the full rectangle once, then draws overlapping Wausau and Northwoods views. The same 25 simulation tiles stream from the den to the northern border. `lib/northern-sites.js` batches the WebGL assemblies by site. Canvas renders simplified landmarks from the same positions.
