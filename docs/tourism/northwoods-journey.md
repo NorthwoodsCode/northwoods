@@ -16,19 +16,24 @@ The Journey passport keeps the same 16 discoveries and storage key. An older tow
 
 ## Ride the snowmobile
 
-![Timber aboard the orange snowmobile at the start of the winter loop](snowmobile.jpg)
+| Third person | First person |
+| --- | --- |
+| ![Timber aboard the orange snowmobile at the start of the winter loop](snowmobile.jpg) | ![The same trail seen over the handlebars, with the speedometer and windshield in view](snowmobile-first-person.jpg) |
 
 Choose **Ride snowmobile** from [the Conover hill](http://127.0.0.1:4327/#winter-lights/journey/hill), any other Conover stop or [St. Germain](http://127.0.0.1:4327/#winter-lights/journey/st-germain) in winter. Timber hops onto an orange snowmobile at the start of a fictional forest loop. The skis follow the bends while you choose a line between the markers. There's no timer or required lap count.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Hop on or return to the walk | R | Ride snowmobile or Hop off |
+| Switch camera | C | First person, then Third person or Overhead |
 | Drive | Hold W or ↑ | Drag up, or tap Cruise for a steady 20 mph |
 | Steer | A/D or ←/→ | Press the arrow buttons or drag sideways |
 | Brake, then reverse | Hold S or ↓ | Drag down |
 | Stop | Space | Brake |
 
-Tap **Coast** to release cruise control. A standard gamepad's left stick steers and controls speed. Reduced motion skips the hop and snow spray. Without WebGL, an overhead view uses the same controls. **Hop off** returns you to your previous viewpoint. The ride is separate from the Mission 1 sled descent and has no effect on stamps, discoveries or trip choices.
+Choose **First person** to see the trail over the windshield. The handlebars turn with you and the dashboard shows your speed. Choose **Third person** to see Timber again. Without WebGL, the same button switches between an illustrated first-person view and **Overhead**. Switching cameras keeps your speed, position and cruise setting. Each ride starts in the outside view.
+
+Tap **Coast** to release cruise control. On a standard gamepad, use the left stick to steer and control speed, and the top face button (Y or △) to switch views. Reduced motion skips the hop and snow spray. **Hop off** returns you to your previous viewpoint. The ride is separate from the Mission 1 sled descent and has no effect on stamps, discoveries or trip choices.
 
 ## Seven milestones in this build
 

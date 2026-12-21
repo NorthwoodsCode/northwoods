@@ -7,7 +7,7 @@ import {seedStream} from './seed.js';
 import {towns} from './journey.js';
 import {roads,sites,highwayX,countyZ,rink,pavilion,slope} from './conover-layout.js';
 import {drawWildlife} from './fauna.js';
-import {snowPoint,snowFloor,loopLength} from './snowmobile.js';
+import {snowPoint,snowFloor,loopLength,paintDial} from './snowmobile.js';
 
 const {PI,sin,cos}=Math,wood=0x8e572d,iron=0x293447,pine=0x20483c,cream=0xffebc6,red=0xc72e1e;
 function group(kit,x,z,angle,draw,y=0){
@@ -455,6 +455,57 @@ function regional(k,tick,id,winter){
   }
 }
 
+// The windshield, instruments and steering column move with the actual sled.
+function cockpit(kit,sled){
+  const {part,box,ball}=kit;
+  const rubber=0x12202a,aluminum=0x9eabb3;
+  const windshield=new T.PlaneGeometry(1.05,.55,20,1);
+  const glass=windshield.attributes.position;
+  for(let i=0;i<glass.count;i++){
+    const x=glass.getX(i),y=glass.getY(i);
+    glass.setXYZ(i,x,y-x*x*.28,-x*x*.62);
+  }
+  const shield=new T.Mesh(windshield,new T.MeshBasicMaterial({
+    color:0x284958,transparent:true,opacity:.38,side:T.DoubleSide,depthWrite:false
+  }));
+  shield.position.set(0,1.34,1.1);shield.rotation.x=-.48;sled.add(shield);
+  const rim=new T.CatmullRomCurve3(Array.from({length:21},(_,i)=>new T.Vector3().fromBufferAttribute(glass,i)));
+  shield.add(new T.Mesh(new T.TubeGeometry(rim,20,.012,6),new T.MeshLambertMaterial({color:rubber})));
+
+  const gauge=kit.texture(384,160,()=>{});
+  const display=new T.Mesh(new T.PlaneGeometry(.42,.175),new T.MeshBasicMaterial({map:gauge}));
+  display.rotation.set(.51,PI,0,'XYZ');display.position.set(0,1.44,.694);sled.add(display);
+  part(0,1.414,.744,.5,.244,.103,rubber,0,box,undefined,.51);
+  for(const side of [-1,1]){
+    part(.23*side,1.447,.7,.02,.02,.02,aluminum,0,ball);
+    part(.365*side,1.27,.79,.218,.127,.36,0x2f3942,0,box,undefined,.25);
+    for(let j=0;j<4;j++)part(side*.365,1.312+j*.017,.68+j*.066,.158,.014,.026,rubber,0,box,undefined,.25);
+  }
+  kit.build(sled);
+  const bars=group(kit,0,.33,0,()=>{
+    part(0,0,0,1.1,.065,.065,aluminum,0,box);
+    part(0,.01,0,.285,.099,.104,rubber,0,box);
+    for(const side of [-1,1]){
+      part(side*.494,0,0,.29,.092,.102,rubber,0,box);
+      for(let j=0;j<9;j++)part(side*(.414+j*.024),0,0,.012,.098,.108,0x384750,0,box);
+      part(side*.356,.012,0,.072,.114,.12,iron,0,box);
+      part(side*.356,.063,-.02,.045,.027,.044,side>0?0xcc3320:0xffac28,0,box);
+      part(side*.496,.039,.105,.26,.023,.031,aluminum,0,box,undefined,0,-.18*side);
+      part(side*.553,.042,.205,.312,.158,.087,0xff741c,.11*side,box,undefined,.3,.28*side);
+    }
+  },1.35);
+  sled.add(bars);
+  let last;
+  return p=>{
+    bars.rotation.y=-.23*p.turn;
+    const mph=Math.round(p.speed*2.23694);
+    if(mph===last)return;
+    last=mph;
+    paintDial(gauge.image.getContext('2d'),mph);
+    gauge.needsUpdate=true;
+  };
+}
+
 function snowRide(kit,s,maps,low){
   const {scene,part,box,ball,lamp}=kit;
   const weather=landscape(kit,maps,s,true,low);
@@ -500,12 +551,11 @@ function snowRide(kit,s,maps,low){
     part(0,.876,1.09,1.19,.68,1.43,amber,0,box,undefined,.24);
     part(0,.683,1.726,.81,.25,.12,rubber,0,box);
     part(0,1.039,1.595,.785,.16,.146,cream,0,box,lamp);
-    part(0,1.31,1.05,.964,.527,.084,0x214454,0,box,undefined,.56);
     part(0,1.146,.444,.096,.46,.103,iron,0,box,undefined,-.4);
-    part(0,1.35,.33,1.16,.074,.091,rubber,0,box);
-    for(const side of [-1,1])part(side*.536,1.355,.324,.268,.106,.138,amber,0,box);
     q.shadow(2.72,5.13,.94).position.set(0,.068,0);
   });
+  const instruments=cockpit(kit,sled);
+  const direction=new T.Euler(0,0,0,'YXZ');
   const spray=Array.from({length:low?14:36},()=>kit.halo(0,0,0,.6,0xe3f5ff));
   const beam=kit.halo(0,0,0,5.2,0xffe2a3);
   kit.build(scene);
@@ -523,16 +573,26 @@ function snowRide(kit,s,maps,low){
       const roll=Math.atan((snowFloor(p.x+z,p.z-x)-snowFloor(p.x-z,p.z+x))/2);
       sled.position.set(p.x,y+.018,p.z);
       sled.rotation.set(-grade,PI-p.heading,roll+(still?0:p.slip*.26),'YXZ');
-      const cx=sin(p.yaw),cz=-cos(p.yaw),narrow=camera.aspect<.86;
-      // Use a rear quarter view to show the skis when stopped. Tuck in
-      // at speed and beside the markers, and follow the local pitch.
-      const sideView=still?.85:1.35+2.2*Math.max(0,1-p.pace/9);
-      const offset=(narrow?.51:1)*sideView*(1-Math.max(0,-p.side)/4.5);
-      const dist=(narrow?7.9:7.3)-offset*.26;
-      camera.position.set(p.x-cx*dist+cz*offset,y+(narrow?4:3.45)-grade*dist,p.z-cz*dist-cx*offset);
-      const at=snowPoint(p.distance+6,p.side);
-      camera.lookAt(at.x-cz*offset*.64,y+(narrow?.1:-.68)+6*grade,at.z+cx*offset*.64);
-      camera.fov=narrow?75:57;camera.far=157;camera.near=.065;
+      instruments(p);
+      const narrow=camera.aspect<.86;
+      if(p.firstPerson){
+        // Match the grade but keep the horizon level as the chassis banks.
+        sled.localToWorld(camera.position.set(0,2,-.37));
+        camera.quaternion.setFromEuler(direction.set(grade-.28,-p.heading,0));
+        camera.fov=narrow?93:74;
+      }else{
+        const cx=sin(p.yaw),cz=-cos(p.yaw);
+        // Use a rear quarter view to show the skis when stopped. Tuck in
+        // at speed and beside the markers, and follow the local pitch.
+        const sideView=still?.85:1.35+2.2*Math.max(0,1-p.pace/9);
+        const offset=(narrow?.51:1)*sideView*(1-Math.max(0,-p.side)/4.5);
+        const dist=(narrow?7.9:7.3)-offset*.26;
+        camera.position.set(p.x-cx*dist+cz*offset,y+(narrow?4:3.45)-grade*dist,p.z-cz*dist-cx*offset);
+        const at=snowPoint(p.distance+6,p.side);
+        camera.lookAt(at.x-cz*offset*.64,y+(narrow?.1:-.68)+6*grade,at.z+cx*offset*.64);
+        camera.fov=narrow?75:57;
+      }
+      camera.far=157;camera.near=.065;
       camera.updateProjectionMatrix();camera.updateMatrixWorld();
       beam.position.set(p.x+5*x,snowFloor(p.x+5*x,p.z+5*z)+.18,p.z+5*z);
       beam.material.opacity=p.light===2?.43:.09;

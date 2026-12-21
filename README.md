@@ -14,7 +14,7 @@ From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0
 
 Start **Mission 1** and choose **Continue at the hill** after lighting the trail, skipping or riding down. In **Field note**, choose **Save Conover Town Park**. **My trip** keeps the view you chose and includes the park guide and a return link in the download.
 
-In winter, choose **Ride snowmobile** at a Conover or St. Germain stop. Tap **Cruise** and steer with the arrows, or use W/S and A/D. **Brake** stops the sled. **Hop off** returns Timber to the same stop. See the [snowmobile controls](docs/tourism/northwoods-journey.md#ride-the-snowmobile).
+In winter, choose **Ride snowmobile** at a Conover or St. Germain stop. Choose **First person** or press **C** to see the trail over the handlebars. Tap **Cruise** and steer with the arrows, or use W/S and A/D. **Brake** stops the sled. **Hop off** returns Timber to the same stop. See the [snowmobile controls](docs/tourism/northwoods-journey.md#ride-the-snowmobile).
 
 Select **Winter Lights → Northwoods Journey** or [open the local journey](http://127.0.0.1:4327/#winter-lights/journey/mart). Walk through Conover with W/S and A/D, drag, or use **Walk on**. Choose **Map** for all nine communities. Collect 16 field notes, change seasons, save photos and download a trip. See the [seven milestones and visitor demo](docs/tourism/northwoods-journey.md) for sources, guest mode and the limits of the illustrated geography.
 

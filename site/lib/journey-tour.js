@@ -108,15 +108,26 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     const index=places.indexOf(current());
     return places[(index+delta+places.length)%places.length];
   }
+  function rideView(firstPerson){
+    s.firstPerson=firstPerson;
+    const view=content.querySelector('[data-j=ride-view]');
+    view.textContent=firstPerson?(still?'Overhead':'Third person'):'First person';
+    view.title='Switch to '+view.textContent.toLowerCase()+' (C)';
+    view.setAttribute('aria-keyshortcuts','C');
+    content.querySelector('.j-ride').classList.toggle('j-first-person',firstPerson);
+    if(still)content.querySelector('canvas').setAttribute('aria-label',firstPerson?
+      'Forest loop from Timber’s snowmobile':'Timber riding the forest loop from above');
+  }
   function field(){
     previous=null;sceneKey='';
     if(s.ride){
-      display('field','<div class="j-scenery j-ride">'+(still?'<canvas width="720" height="520" aria-label="Timber riding the forest loop from above"></canvas>':'')+
+      display('field','<div class="j-scenery j-ride">'+(still?'<canvas width="720" height="520"></canvas>':'')+
         '<div class="j-title"><p class="overline">Snowmobile · Scenic loop</p><h2><span id="rideSpeed">0</span> mph</h2></div>'+
-        '<div class="j-tools">'+button('off','Hop off')+'</div>'+
+        '<div class="j-tools">'+button('ride-view','First person')+button('off','Hop off')+'</div>'+
         '<div class="j-bottom"><div class="j-caption">Follow the orange markers · Fictional trail</div>'+
         '<div class="j-actions">'+button('left','←')+button('cruise','Cruise','primary')+button('brake','Brake')+button('right','→')+'</div>'+
-        '<small class="j-help">W / S to drive or reverse · A / D to steer · Space to brake · R to hop off</small></div></div>');
+        '<small class="j-help">W / S drive · A / D steer · Space brake · C switch view · R hop off</small></div></div>');
+      rideView(s.firstPerson);
       content.querySelector('[data-j=left]').setAttribute('aria-label','Steer left');
       content.querySelector('[data-j=right]').setAttribute('aria-label','Steer right');
       return;
@@ -209,7 +220,8 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
   function act(id){
     if(!s)return;
     if(s.ride){
-      if(id==='off'){parkRide(s);s.leaving=true;return;}
+      if(id==='ride-view'){if(!s.leaving)rideView(!s.firstPerson);return;}
+      if(id==='off'){parkRide(s);rideView(false);s.leaving=true;return;}
       if(id==='cruise'){s.cruise=!s.cruise;return;}
       if(id==='brake'){parkRide(s);return;}
       if(id==='left'||id==='right'){s.nudge=id==='left'?-1:1;s.nudgeTime=.22;return;}
@@ -266,6 +278,7 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     if(e.code==='Escape'){e.preventDefault();act(mode==='field'?'leave':'field');return;}
     if(e.code==='KeyM'){e.preventDefault();act(mode==='map'?'field':'map');return;}
     if(mode!=='field')return;
+    if(s.ride&&e.code==='KeyC'){e.preventDefault();if(!e.repeat)act('ride-view');return;}
     if(s.ride&&e.code==='Space'){e.preventDefault();held.add(e.code);return;}
     if(e.code==='KeyE'&&!e.repeat)content.querySelector('.j-actions .primary')?.click();
     if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){

@@ -33,7 +33,7 @@ function place(s){
   s.yaw=heading+s.slip*.38;
 }
 export function startRide(stop,reduce){
-  const s={place:stop.place,ride:true,season:0,light:stop.light,time:0,floor:snowFloor,
+  const s={place:stop.place,ride:true,firstPerson:false,season:0,light:stop.light,time:0,floor:snowFloor,
     speed:0,pace:0,distance:0,side:0,slip:0,turn:0,cruise:false,mount:reduce?1:0,leaving:false};
   place(s);return s;
 }
@@ -63,10 +63,102 @@ export function driveRide(s,dt,drive,steer,brake,reduce){
   place(s);
 }
 
-// A live overhead version for browsers without WebGL. The rider and
-// controls use the same turn, reverse and braking state as the 3D view.
+// Shared by the 3D console texture and the illustrated cockpit.
+export function paintDial(c,mph){
+  c.fillStyle='#08171d';c.fillRect(0,0,384,160);
+  for(let i=0;i<18;i++){
+    c.fillStyle=i*2<Math.abs(mph)?(i<14?'#8aefde':'#ffc26a'):'#26424b';
+    c.fillRect(18+i*19.5,17,15,13);
+  }
+  c.fillStyle='#eefbff';c.textAlign='right';c.font='bold 96px monospace';
+  c.fillText(String(Math.abs(mph)),238,130);
+  c.font='bold 30px monospace';c.fillStyle='#9ab9be';c.fillText('MPH',320,126);
+  c.fillStyle='#ffb457';c.fillText(mph<0?'R':'D',62,126);
+}
+
+// Project the next stretch of the same loop for browsers without WebGL.
+function drawForward(c,s,w,h){
+  const night=s.light===2,sky=c.createLinearGradient(0,0,0,h*.42);
+  sky.addColorStop(0,night?'#071538':s.light===1?'#885e76':'#5391bd');
+  sky.addColorStop(1,night?'#8097c3':s.light===1?'#ffcca3':'#e4f6ff');
+  c.fillStyle=sky;c.fillRect(0,0,w,h);
+  const horizon=h*.32,lens=Math.min(w*.83,h*.78),snow=night?'#647cad':'#e5eff9';
+  c.fillStyle=night?'#344269':'#a6bfd3';c.fillRect(0,horizon,w,h);
+  const right=cos(s.yaw),forward=sin(s.yaw),base=snowFloor(s.x,s.z);
+  function project(d,side){
+    const p=snowPoint(d,side),dx=p.x-s.x,dz=p.z-s.z;
+    const depth=dx*forward-dz*right,k=lens/Math.max(.12,depth);
+    const rise=snowFloor(p.x,p.z)-base;
+    return {x:w/2+(dx*right+dz*forward)*k,y:horizon+(2-.31*rise)*k,k,depth};
+  }
+  function pine(x,y,size,paint){
+    c.fillStyle=paint;c.fillRect(x-size*.025,y-size*.25,size*.05,size*.25);
+    for(let i=0;i<3;i++){
+      const r=size*(.14+i*.04),top=y-size+i*.19*size;
+      c.fillStyle=paint;
+      c.beginPath();c.moveTo(x,top);c.lineTo(x+r,top+.46*size);
+      c.lineTo(x-r,top+.46*size);c.fill();
+      if(size>60){
+        c.fillStyle=night?'#6b859f':'#bed5e0';
+        c.beginPath();c.moveTo(x,top);c.lineTo(x+r*.43,top+.2*size);
+        c.lineTo(x,top+.16*size);c.lineTo(x-r*.52,top+.24*size);c.fill();
+      }
+    }
+  }
+  for(let i=0;i<60;i++)pine(w*i/59,horizon+6,h*(.05+.06*Math.abs(sin(i*33))),night?'#35466a':'#7195aa');
+  for(let i=72;i>=0;i--){
+    const d=s.distance+i,p=project(d,0),q=project(d+1,0);
+    function band(side,r,color){
+      c.fillStyle=color;c.beginPath();
+      for(const [pt,u] of [[p,-r],[p,r],[q,r],[q,-r]])c.lineTo(pt.x+(side+u)*pt.k,pt.y+(pt===p?.75:0));
+      c.fill();
+    }
+    band(0,6.8,snow);
+    for(const side of [-1,1]){
+      for(const shift of [-.6,.6])band(3*side+shift,.067,night?'#536994':'#c6d8e6');
+      // Fixed trail distances keep the trees and markers still in reverse.
+      const post=Math.floor(d/(loopLength/36))*(loopLength/36);
+      if(d-post<1){
+        const {x,y,k,depth}=project(post,side*6.95);
+        if(depth>0){
+          c.fillStyle='#483529';c.fillRect(x,y-k,.14*k,k);
+          c.fillStyle='#ff8827';c.fillRect(x-.03*k,y-1.3*k,.2*k,.32*k);
+        }
+      }
+      const n=Math.floor(d/3);
+      if(d-3*n<1){
+        const {x,y,k,depth}=project(n*3,side*(12+2*sin(n)));
+        if(depth>0)pine(x,y,k*(11+4*sin(n*5+side)),night?'#10263a':n%2?'#275054':'#3a6161');
+      }
+    }
+  }
+  c.translate(w/2,h*.65);
+  const scale=Math.min(w/480,h/640);
+  c.scale(scale,scale);
+  c.fillStyle='#25486080';c.strokeStyle='#122633';c.lineWidth=6;
+  c.beginPath();c.moveTo(-186,0);c.quadraticCurveTo(0,-162,186,0);c.fill();c.stroke();
+  const hood=c.createLinearGradient(0,0,0,222);
+  hood.addColorStop(0,'#ff9144');hood.addColorStop(.4,'#dc4f10');hood.addColorStop(1,'#553424');
+  c.fillStyle=hood;c.beginPath();c.roundRect(-203,0,406,h/scale,35);c.fill();
+  c.fillStyle='#233444';c.beginPath();c.roundRect(-123,92,246,h/scale,34);c.fill();
+  c.fillStyle='#142937';c.beginPath();c.roundRect(-96,-39,192,85,12);c.fill();
+  c.save();c.translate(-86,-32);c.scale(.45,.45);paintDial(c,Math.round(s.speed*2.23694));c.restore();
+  c.translate(0,80);c.rotate(s.turn*.12);
+  c.fillStyle='#4e6574';c.fillRect(-275,-9,550,18);
+  for(const side of [-1,1]){
+    c.fillStyle='#14212d';c.beginPath();c.roundRect(side*203-76,-21,152,42,10);c.fill();
+    c.fillStyle='#ec7222';c.fillRect(side*166,-23,13,46);
+    c.fillStyle='#34485b';for(let j=0;j<9;j++)c.fillRect(side*(189+9*j),-20,4,40);
+  }
+}
+
 export function drawRide(canvas,s){
   const ctx=canvas.getContext('2d');
+  const width=s.firstPerson?canvas.clientWidth:720,height=s.firstPerson?canvas.clientHeight:520;
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  if(s.firstPerson){
+    ctx.save();drawForward(ctx,s,width,height);ctx.restore();return;
+  }
   ctx.save();ctx.fillStyle='#163d42';ctx.fillRect(0,0,720,520);
   ctx.translate(360,260);ctx.scale(3.65,3.65);ctx.translate(-78,41);
   for(let i=0;i<140;i++){

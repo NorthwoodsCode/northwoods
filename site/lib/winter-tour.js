@@ -351,6 +351,8 @@ export function winterTour({loadWorld,home,reduce}){
     else if(tap(1)){
       if(exploring)journey.key({code:'Escape',preventDefault(){}});
       else back();
+    }else if(exploring&&tap(3)){
+      content.querySelector('[data-j=ride-view]')?.click();
     }else if(tap(9)){
       if(exploring)content.querySelector('[data-j=book]')?.click();
       else journal();

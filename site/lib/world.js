@@ -210,7 +210,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
         tour=journeyScene(s,maps,quality.light);tour.id=id;
       }
       tour.update(s,camera,reduce);
-      belt.visible=false;wolf.root.visible=!s.close;
+      belt.visible=false;wolf.root.visible=!s.close&&!s.firstPerson;
       wolf.finish.snow.value=s.season===0?.32:0;
       wolf.finish.damage.value=0;wolf.finish.signal.value.set(1000,1000);
       if(s.ride){

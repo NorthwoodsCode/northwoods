@@ -220,6 +220,9 @@
 .j-ride [data-j=brake]{background:#862f20;color:white}
 .j-ride .j-actions button:active{border-color:white;filter:brightness(1.35)}
 .j-ride h2{font-variant-numeric:tabular-nums}
+.j-ride [data-j=ride-view]{min-width:8.5em}
+.j-ride.j-first-person canvas{width:100%;height:100%;top:50%}
+.j-ride.j-first-person:has(canvas) .j-title{text-shadow:0 1px 5px #061928}
 @media(max-width:430px){
   .j-tools [data-j=ride]{padding-inline:6px;font-size:11px}
   .j-ride .j-help{display:none}
