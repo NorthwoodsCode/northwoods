@@ -894,8 +894,17 @@ async function winterLights(){
   assert.equal(await page.innerText('[data-j=cruise]'),'Coast');
   await page.keyboard.press('c');
   assert.equal(await view.textContent(),'Overhead');
+  await journeyPad(2);
+  await page.waitForFunction(()=>document.querySelector('#rideSpeed').textContent==='60');
+  assert.equal(await page.innerText('[data-j=cruise]'),'Coast');
   await explore('right');await explore('brake');
   await page.waitForFunction(()=>document.querySelector('#rideSpeed').textContent==='0');
+  assert.match(await page.textContent('.j-nos span'),/Refill/);
+  // Tap during cooldown without Playwright waiting for the button to re-enable.
+  await page.locator('[data-j=boost]').tap({force:true});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
+  assert.equal(await page.getAttribute('[data-j=boost]','aria-disabled'),'true');
+  assert.equal(await page.textContent('#rideSpeed'),'0');
   await page.keyboard.down('s');
   await page.waitForFunction(()=>document.querySelector('#rideSpeed').textContent.startsWith('R'));
   await page.keyboard.up('s');
@@ -1134,6 +1143,12 @@ async function winterLightsGraphics(){
   assert.equal(await page.textContent('#rideSpeed'),'20');
   await act('ride-view');
   assert.equal(await page.locator('.j-ride canvas').count(),0);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.querySelector('#rideSpeed')?.textContent==='60');
+  assert.equal(await page.textContent('[data-j=ride-view]'),'Third person');
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(()=>document.querySelector('#rideSpeed')?.textContent==='0');
+  assert.equal(await page.getAttribute('[data-j=boost]','aria-disabled'),'true');
   await page.keyboard.press('r');
   await page.waitForSelector('button[data-j=find]');
   assert.match(page.url(),/journey\/hill$/);

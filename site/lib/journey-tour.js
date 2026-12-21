@@ -3,7 +3,7 @@ import {towns,places,local,byId,first,seasons,times,journey,arriveAt,walkTo,gap,
 import {clamp} from './mechanics.js';
 import {roads,paths} from './conover-layout.js';
 import {project} from './geography.js';
-import {startRide,driveRide,parkRide,drawRide,loopLength} from './snowmobile.js';
+import {startRide,driveRide,parkRide,drawRide,loopLength,canBoost,boostDuration,rechargeDuration} from './snowmobile.js';
 
 const button=(id,label,style='secondary')=>'<button class="'+style+'" data-j="'+id+'">'+label+'</button>';
 const link=(href,text)=>'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+text+' ↗</a>';
@@ -68,10 +68,10 @@ function mapPanel(s,book){
 export function journeyTour({root,content,show,loadWorld,leave,reduce}){
   let s,log,personal,mode,waiting,still=false,drag,previous,sceneKey,photo,held=new Set();
   const base=location.pathname+location.search;
-  let onFoot;
+  let onFoot,boostPressed=false;
   const presses=new Map();
   function reset(){
-    drag=null;held.clear();presses.clear();
+    drag=null;held.clear();presses.clear();boostPressed=false;
     if(s?.ride)parkRide(s);
   }
   const canRide=()=>!s.ride&&!s.target&&s.season===0&&['conover','st-germain'].includes(s.place.town.id);
@@ -122,12 +122,15 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     previous=null;sceneKey='';
     if(s.ride){
       display('field','<div class="j-scenery j-ride">'+(still?'<canvas width="720" height="520"></canvas>':'')+
-        '<div class="j-title"><p class="overline">Snowmobile · Scenic loop</p><h2><span id="rideSpeed">0</span> mph</h2></div>'+
+        '<div class="j-title"><p class="overline">Snowmobile · Scenic loop</p><h2><span id="rideSpeed">0</span> mph</h2>'+
+        '<div class="j-nos"><b>NOS</b><span></span><progress aria-label="Boost charge" value="1" max="1"></progress></div></div>'+
         '<div class="j-tools">'+button('ride-view','First person')+button('off','Hop off')+'</div>'+
         '<div class="j-bottom"><div class="j-caption">Follow the orange markers · Fictional trail</div>'+
-        '<div class="j-actions">'+button('left','←')+button('cruise','Cruise','primary')+button('brake','Brake')+button('right','→')+'</div>'+
-        '<small class="j-help">W / S drive · A / D steer · Space brake · C switch view · R hop off</small></div></div>');
+        '<div class="j-actions">'+button('left','←')+button('cruise','Cruise','primary')+button('boost','Boost')+button('brake','Brake')+button('right','→')+'</div>'+
+        '<small class="j-help">W / S drive · A / D steer · Space boost · Shift brake · C switch view · R hop off</small></div></div>');
       rideView(s.firstPerson);
+      content.querySelector('[data-j=boost]').setAttribute('aria-keyshortcuts','Space');
+      content.querySelector('[data-j=brake]').setAttribute('aria-keyshortcuts','Shift');
       content.querySelector('[data-j=left]').setAttribute('aria-label','Steer left');
       content.querySelector('[data-j=right]').setAttribute('aria-label','Steer right');
       return;
@@ -223,7 +226,8 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
       if(id==='ride-view'){if(!s.leaving)rideView(!s.firstPerson);return;}
       if(id==='off'){parkRide(s);rideView(false);s.leaving=true;return;}
       if(id==='cruise'){s.cruise=!s.cruise;return;}
-      if(id==='brake'){parkRide(s);return;}
+      if(id==='boost'){boostPressed=canBoost(s);return;}
+      if(id==='brake'){boostPressed=false;parkRide(s);return;}
       if(id==='left'||id==='right'){s.nudge=id==='left'?-1:1;s.nudgeTime=.22;return;}
       dismount();
     }
@@ -279,7 +283,10 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     if(e.code==='KeyM'){e.preventDefault();act(mode==='map'?'field':'map');return;}
     if(mode!=='field')return;
     if(s.ride&&e.code==='KeyC'){e.preventDefault();if(!e.repeat)act('ride-view');return;}
-    if(s.ride&&e.code==='Space'){e.preventDefault();held.add(e.code);return;}
+    if(s.ride&&e.code==='Space'){e.preventDefault();if(!e.repeat)act('boost');return;}
+    if(s.ride&&(e.code==='ShiftLeft'||e.code==='ShiftRight')){
+      e.preventDefault();held.add(e.code);if(!e.repeat)act('brake');return;
+    }
     if(e.code==='KeyE'&&!e.repeat)content.querySelector('.j-actions .primary')?.click();
     if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();held.add(e.code);
@@ -336,13 +343,23 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
       const touch=Number(down('right'))-Number(down('left'));
       const nudge=s.nudgeTime>0?s.nudge:0;
       if(nudge)s.nudgeTime-=dt;
+      const braking=held.has('ShiftLeft')||held.has('ShiftRight')||down('brake');
       driveRide(s,dt,clamp(drive-py,-1,1),clamp(turn+px+(drag?.steer||0)+(touch||nudge),-1,1),
-        held.has('Space')||down('brake'),reduce);
+        braking,reduce,boostPressed);
+      boostPressed=false;
       if(s.leaving&&!s.mount)return dismount();
       const label=(selector,value)=>{
         const el=content.querySelector(selector);if(el.textContent!==value)el.textContent=value;
       };
       label('#rideSpeed',(s.speed<0?'R ':'')+Math.round(s.pace*2.23694));
+      const ready=canBoost(s)&&!braking;
+      const boost=content.querySelector('[data-j=boost]');
+      if(boost.getAttribute('aria-disabled')!==String(!ready))boost.setAttribute('aria-disabled',String(!ready));
+      content.querySelector('.j-ride').classList.toggle('j-boosting',!!s.boost);
+      const meter=content.querySelector('.j-nos progress');
+      const charge=s.boost?s.boost/boostDuration:1-s.recharge/rechargeDuration;
+      if(meter.value!==charge)meter.value=charge;
+      label('.j-nos span',s.boost?'Boost '+s.boost.toFixed(1)+'s':s.recharge?'Refill '+Math.ceil(s.recharge)+'s':ready?'Ready':'Standby');
       label('[data-j=cruise]',s.cruise?'Coast':'Cruise');
       label('.j-caption',s.leaving?'Hopping off…':s.mount<1?'Hopping on…':
         s.pace<.05&&!s.cruise?'Tap Cruise or hold W to drive · Fictional trail':

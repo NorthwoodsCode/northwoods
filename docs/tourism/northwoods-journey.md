@@ -18,7 +18,7 @@ The Journey passport keeps the same 16 discoveries and storage key. An older tow
 
 | Third person | First person |
 | --- | --- |
-| ![Timber aboard the orange snowmobile at the start of the winter loop](snowmobile.jpg) | ![The same trail seen over the handlebars, with the speedometer and windshield in view](snowmobile-first-person.jpg) |
+| ![Timber speeding along the winter loop with blue light behind the snowmobile](snowmobile.jpg) | ![The trail over the handlebars, with NOS active and the speedometer at 60 mph](snowmobile-first-person.jpg) |
 
 Choose **Ride snowmobile** from [the Conover hill](http://127.0.0.1:4327/#winter-lights/journey/hill), any other Conover stop or [St. Germain](http://127.0.0.1:4327/#winter-lights/journey/st-germain) in winter. Timber hops onto an orange snowmobile at the start of a fictional forest loop. The skis follow the bends while you choose a line between the markers. There's no timer or required lap count.
 
@@ -28,12 +28,15 @@ Choose **Ride snowmobile** from [the Conover hill](http://127.0.0.1:4327/#winter
 | Switch camera | C | First person, then Third person or Overhead |
 | Drive | Hold W or ↑ | Drag up, or tap Cruise for a steady 20 mph |
 | Steer | A/D or ←/→ | Press the arrow buttons or drag sideways |
+| Boost | Tap Space | Boost |
 | Brake, then reverse | Hold S or ↓ | Drag down |
-| Stop | Space | Brake |
+| Stop | Shift | Brake |
+
+When the **NOS** meter reads **Ready**, press **Space** once or tap **Boost**. Timber accelerates to about 60 mph. The burst lasts three seconds, then the meter refills over six seconds. If Cruise was on, the sled settles back to 20 mph. Braking or reversing ends the burst early. Switching views keeps it going.
 
 Choose **First person** to see the trail over the windshield. The handlebars turn with you and the dashboard shows your speed. Choose **Third person** to see Timber again. Without WebGL, the same button switches between an illustrated first-person view and **Overhead**. Switching cameras keeps your speed, position and cruise setting. Each ride starts in the outside view.
 
-Tap **Coast** to release cruise control. On a standard gamepad, use the left stick to steer and control speed, and the top face button (Y or △) to switch views. Reduced motion skips the hop and snow spray. **Hop off** returns you to your previous viewpoint. The ride is separate from the Mission 1 sled descent and has no effect on stamps, discoveries or trip choices.
+Tap **Coast** to release cruise control. On a standard gamepad, use the left stick to steer and control speed, the left face button (X or □) to boost and the top face button (Y or △) to switch views. Reduced motion skips the hop, snow spray and camera widening. **Hop off** returns you to your previous viewpoint. The ride is separate from the Mission 1 sled descent and has no effect on stamps, discoveries or trip choices.
 
 ## Seven milestones in this build
 

@@ -218,6 +218,17 @@
 .j-ride .j-actions button{min-width:48px;min-height:46px;padding-inline:clamp(10px,3vw,25px);touch-action:none}
 .j-ride :is([data-j=left],[data-j=right]){font-size:20px;line-height:1}
 .j-ride [data-j=brake]{background:#862f20;color:white}
+.j-ride [data-j=boost]{background:#8becff;color:#06323f;border:1px solid #bff6ff;font-weight:800;text-shadow:none}
+.j-ride [data-j=boost][aria-disabled=true]{background:#183447;color:#b4cddc;border-color:#789aa6}
+.j-ride.j-boosting [data-j=boost]{background:#056787;border-color:#83edff;color:white;box-shadow:0 0 16px #3edaff88}
+.j-nos{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;width:136px;padding:7px 10px;margin-top:7px;border-radius:9px;background:#081e31de;font:700 12px/1.2 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.j-nos b{color:#8becff;letter-spacing:.09em}
+.j-nos span{text-align:right}
+.j-nos progress{grid-column:1/-1;width:100%;height:6px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#415567}
+.j-nos progress::-webkit-progress-bar{background:#415567}
+.j-nos progress::-webkit-progress-value{background:#6fe4ff}
+.j-nos progress::-moz-progress-bar{background:#6fe4ff}
+.j-boosting .j-title h2{color:#8becff}
 .j-ride .j-actions button:active{border-color:white;filter:brightness(1.35)}
 .j-ride h2{font-variant-numeric:tabular-nums}
 .j-ride [data-j=ride-view]{min-width:8.5em}
@@ -225,10 +236,13 @@
 .j-ride.j-first-person:has(canvas) .j-title{text-shadow:0 1px 5px #061928}
 @media(max-width:430px){
   .j-tools [data-j=ride]{padding-inline:6px;font-size:11px}
+  .j-ride .j-actions button{padding-inline:6px;flex:1;min-width:0}
+  .j-ride .j-actions :is([data-j=left],[data-j=right]){flex:0 0 44px}
   .j-ride .j-help{display:none}
 }
 @media(max-height:520px){
   .j-ride .j-actions button{min-height:34px}
+  .j-nos{width:115px;font-size:10px;margin-top:3px;padding:4px 8px;gap:3px}
   .j-ride canvas{width:68%;height:76%;top:36%}
   .j-scenery:not(.j-ride) .j-title{max-width:39%}
   .j-tools [data-j=ride]{font-size:11px}

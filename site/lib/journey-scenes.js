@@ -7,7 +7,7 @@ import {seedStream} from './seed.js';
 import {towns} from './journey.js';
 import {roads,sites,highwayX,countyZ,rink,pavilion,slope} from './conover-layout.js';
 import {drawWildlife} from './fauna.js';
-import {snowPoint,snowFloor,loopLength,paintDial} from './snowmobile.js';
+import {snowPoint,snowFloor,loopLength,paintDial,maxSpeed,boostSpeed} from './snowmobile.js';
 
 const {PI,sin,cos}=Math,wood=0x8e572d,iron=0x293447,pine=0x20483c,cream=0xffebc6,red=0xc72e1e;
 function group(kit,x,z,angle,draw,y=0){
@@ -495,13 +495,13 @@ function cockpit(kit,sled){
     }
   },1.35);
   sled.add(bars);
-  let last;
+  let lastMph,lastBoost;
   return p=>{
     bars.rotation.y=-.23*p.turn;
-    const mph=Math.round(p.speed*2.23694);
-    if(mph===last)return;
-    last=mph;
-    paintDial(gauge.image.getContext('2d'),mph);
+    const mph=Math.round(p.speed*2.23694),boosting=!!p.boost;
+    if(mph===lastMph&&boosting===lastBoost)return;
+    lastMph=mph;lastBoost=boosting;
+    paintDial(gauge.image.getContext('2d'),mph,boosting);
     gauge.needsUpdate=true;
   };
 }
@@ -557,6 +557,8 @@ function snowRide(kit,s,maps,low){
   const instruments=cockpit(kit,sled);
   const direction=new T.Euler(0,0,0,'YXZ');
   const spray=Array.from({length:low?14:36},()=>kit.halo(0,0,0,.6,0xe3f5ff));
+  const boostLights=[-1,1].map(side=>kit.halo(side*.39,.36,-1.69,1.7,0x2aceff));
+  sled.add(...boostLights);
   const beam=kit.halo(0,0,0,5.2,0xffe2a3);
   kit.build(scene);
   return {scene,dispose:kit.dispose,
@@ -592,16 +594,20 @@ function snowRide(kit,s,maps,low){
         camera.lookAt(at.x-cz*offset*.64,y+(narrow?.1:-.68)+6*grade,at.z+cx*offset*.64);
         camera.fov=narrow?75:57;
       }
+      const surge=still?0:T.MathUtils.smoothstep(p.pace,maxSpeed,boostSpeed);
+      camera.fov+=surge*7;
       camera.far=157;camera.near=.065;
       camera.updateProjectionMatrix();camera.updateMatrixWorld();
       beam.position.set(p.x+5*x,snowFloor(p.x+5*x,p.z+5*z)+.18,p.z+5*z);
       beam.material.opacity=p.light===2?.43:.09;
+      for(const light of boostLights)light.material.opacity=p.boost?.92*surge:0;
       for(let i=0;i<spray.length;i++){
         const particle=spray[i],u=(p.time*2.37+i/spray.length)%1;
         const side=(i%2?1:-1)*(.39+.6*u*(1+sin(i*11)));
         const back=1.2+u*p.speed*.22;
         particle.position.set(p.x-x*back+z*side,y+.19+u*(1-u)*(1+sin(i*3)),p.z-z*back-x*side);
-        particle.material.opacity=still?0:(1-u)*Math.min(.54,p.pace*.044);
+        particle.scale.setScalar(.6+surge*.57);
+        particle.material.opacity=still?0:(1-u)*Math.min(.54+surge*.2,p.pace*.044);
       }
       weather(p,camera);
     }};

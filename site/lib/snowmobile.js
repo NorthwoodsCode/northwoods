@@ -11,6 +11,8 @@ for(let i=0;i<=360;i++){
   points.push({x,z,d:length});
 }
 export const loopLength=length;
+export const boostDuration=3,rechargeDuration=6;
+export const maxSpeed=15,boostSpeed=27;
 export const snowFloor=(x,z)=>1.3*sin(z*.077)+1.1*cos(x*.083)+.6*sin(x*.09+z*.11);
 export function snowPoint(distance,side=0){
   const d=(distance%length+length)%length;
@@ -34,27 +36,42 @@ function place(s){
 }
 export function startRide(stop,reduce){
   const s={place:stop.place,ride:true,firstPerson:false,season:0,light:stop.light,time:0,floor:snowFloor,
-    speed:0,pace:0,distance:0,side:0,slip:0,turn:0,cruise:false,mount:reduce?1:0,leaving:false};
+    speed:0,pace:0,distance:0,side:0,slip:0,turn:0,cruise:false,mount:reduce?1:0,leaving:false,
+    boost:0,recharge:0};
   place(s);return s;
 }
+export const canBoost=s=>s.mount===1&&!s.leaving&&s.speed>=0&&!s.boost&&!s.recharge;
+function endBoost(s){
+  if(!s.boost)return;
+  s.boost=0;s.recharge=rechargeDuration;
+}
 export function parkRide(s){
+  endBoost(s);
   s.speed=s.pace=s.slip=s.turn=0;s.cruise=false;
 }
-export function driveRide(s,dt,drive,steer,brake,reduce){
+export function driveRide(s,dt,drive,steer,brake,reduce,boostPressed=false){
   if(!reduce)s.time+=dt;
   if(s.leaving||s.mount<1){
     s.mount=clamp(s.mount+(s.leaving?-1:1)*(reduce?1:dt/.58),0,1);
     return;
   }
-  if(brake||drive<0)s.cruise=false;
+  // A single press spends one charge. Use ride time even with reduced motion.
+  if(brake||drive<0){
+    s.cruise=false;endBoost(s);
+  }else if(boostPressed&&canBoost(s))s.boost=boostDuration;
   // W holds the throttle. S brakes first, then backs up slowly. The
   // ski tracks guide the nose through bends while Timber steers across them.
-  const goal=brake?0:drive<0?drive*4:drive>0?drive*15:s.cruise?9:0;
-  const rate=brake?24:s.speed*goal<0?14:!goal?4.8:7;
+  const goal=brake?0:s.boost?boostSpeed:drive<0?drive*4:drive>0?drive*maxSpeed:s.cruise?9:0;
+  const rate=brake?24:s.boost?30:s.speed*goal<0?14:s.speed>maxSpeed?12:!goal?4.8:7;
   s.speed+=clamp(goal-s.speed,-dt*rate,dt*rate);
+  if(s.boost){
+    if(s.boost<=dt+1e-8)endBoost(s);
+    else s.boost-=dt;
+  }else if(s.recharge)s.recharge=s.recharge<=dt+1e-8?0:s.recharge-dt;
   s.pace=Math.abs(s.speed);
   s.turn+=(steer-s.turn)*(1-Math.exp(-dt*7));
-  const swivel=s.turn*.44*Math.min(1,s.pace*.6);
+  // Keep lateral steering predictable even at double the usual speed.
+  const swivel=s.turn*.44*Math.min(1,s.pace*.6)*maxSpeed/Math.max(maxSpeed,s.pace);
   const before=s.side;
   s.side=clamp(s.side+sin(swivel)*s.speed*dt,-4.2,4.2);
   const lateral=(s.side-before)/(s.speed*dt||1);
@@ -64,16 +81,16 @@ export function driveRide(s,dt,drive,steer,brake,reduce){
 }
 
 // Shared by the 3D console texture and the illustrated cockpit.
-export function paintDial(c,mph){
+export function paintDial(c,mph,boosting){
   c.fillStyle='#08171d';c.fillRect(0,0,384,160);
   for(let i=0;i<18;i++){
-    c.fillStyle=i*2<Math.abs(mph)?(i<14?'#8aefde':'#ffc26a'):'#26424b';
+    c.fillStyle=i*2<Math.abs(mph)?(boosting?'#47cfff':i<14?'#8aefde':'#ffc26a'):'#26424b';
     c.fillRect(18+i*19.5,17,15,13);
   }
   c.fillStyle='#eefbff';c.textAlign='right';c.font='bold 96px monospace';
   c.fillText(String(Math.abs(mph)),238,130);
   c.font='bold 30px monospace';c.fillStyle='#9ab9be';c.fillText('MPH',320,126);
-  c.fillStyle='#ffb457';c.fillText(mph<0?'R':'D',62,126);
+  c.fillStyle=boosting?'#69e8ff':'#ffb457';c.fillText(boosting?'NOS':mph<0?'R':'D',boosting?88:62,126);
 }
 
 // Project the next stretch of the same loop for browsers without WebGL.
@@ -142,7 +159,7 @@ function drawForward(c,s,w,h){
   c.fillStyle=hood;c.beginPath();c.roundRect(-203,0,406,h/scale,35);c.fill();
   c.fillStyle='#233444';c.beginPath();c.roundRect(-123,92,246,h/scale,34);c.fill();
   c.fillStyle='#142937';c.beginPath();c.roundRect(-96,-39,192,85,12);c.fill();
-  c.save();c.translate(-86,-32);c.scale(.45,.45);paintDial(c,Math.round(s.speed*2.23694));c.restore();
+  c.save();c.translate(-86,-32);c.scale(.45,.45);paintDial(c,Math.round(s.speed*2.23694),s.boost);c.restore();
   c.translate(0,80);c.rotate(s.turn*.12);
   c.fillStyle='#4e6574';c.fillRect(-275,-9,550,18);
   for(const side of [-1,1]){
@@ -171,6 +188,12 @@ export function drawRide(canvas,s){
   ctx.lineWidth=14;ctx.strokeStyle='#dcecf1';ctx.stroke();
   ctx.lineWidth=.5;ctx.strokeStyle='#91afc3';ctx.setLineDash([2,2]);ctx.stroke();
   ctx.translate(s.x,s.z);ctx.rotate(s.heading);
+  if(s.boost){
+    const wake=ctx.createLinearGradient(0,3,0,17);
+    wake.addColorStop(0,'#35dcff');wake.addColorStop(1,'#35dcff00');
+    ctx.fillStyle=wake;ctx.beginPath();ctx.moveTo(-2,3);ctx.lineTo(2,3);
+    ctx.lineTo(4,17);ctx.lineTo(-4,17);ctx.fill();
+  }
   ctx.fillStyle='#133147';
   for(const side of [-1,1])ctx.fillRect(side*2.5-.5,-4,1,6);
   ctx.fillStyle='#b63919';ctx.beginPath();ctx.roundRect(-2,-5,4,10,1.6);ctx.fill();
