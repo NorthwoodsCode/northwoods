@@ -515,7 +515,7 @@
 /* Vehicle finder shares the atlas dialog and its controller navigation. */
 #vehiclePins #allVehicles{color:var(--gold);border:1px solid #ffc17566}
 #fleet{grid-column:1/-1;width:100%;min-width:0}
-.fleet-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.fleet-heading{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin-bottom:10px}
 #fleetBack{min-height:40px;font-size:13px;font-weight:700;color:var(--ice)}
 #fleetList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 #fleetList button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;padding:13px 14px;border:1px solid #a6dce62e;border-radius:10px;background:#082334;text-align:left;touch-action:pan-y}
@@ -528,7 +528,6 @@
   #fleetList{grid-template-columns:1fr;gap:6px}
   #fleetList button{padding:9px 12px}
   #fleetList b{font-size:14px}
-  .fleet-heading .overline{font-size:10px;letter-spacing:.09em}
   #fleetBack{white-space:nowrap}
 }
 @media(max-height:520px),(max-height:740px) and (max-width:560px){
@@ -539,4 +538,37 @@
   .fleet-heading{margin-bottom:3px}
   #fleetBack{min-height:32px}
   #vehiclePins button{font-size:10px}
+}
+/* The fleet, snow contracts and dispatch share the map's navigation. */
+.fleet-heading button{white-space:nowrap;transition:none;text-transform:none;border:1px solid #9dceda4a;border-radius:18px;min-height:40px;padding:4px 14px;font-size:13px;font-weight:700}
+.fleet-heading button[aria-pressed=true]{background:#94f6ff;color:#062535}
+#fleetBack{margin-left:auto}
+#track-plow{grid-column:1/-1}
+#fleetDesk{max-height:calc(92vh - 186px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:4px}
+#fleetDesk p{font-size:13px;line-height:1.45;color:#c6dfe5;padding:6px 0}
+.desk-head,.desk-row,.supply-bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.desk-head{margin:12px 0 6px;color:var(--gold);font-size:16px}
+.desk-head:first-child{margin-top:0}
+.desk-head strong{font-size:13px;font-weight:600}
+.desk-row{display:grid;width:100%;text-align:left;grid-template-columns:1fr auto;padding:9px 10px;border-bottom:1px solid #80c5ed2e;font-size:14px;touch-action:pan-y}
+.desk-row strong{grid-area:1/2/3/3;color:var(--ice);font-size:13px}
+.desk-row small{color:#b8d4e9;font-size:12px}
+button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:1px solid #93cdda46;margin-top:4px}
+.desk-row:is(:hover,:focus-visible,[aria-pressed=true]),.supply-bar button:hover{border-color:var(--ice);background:#133e54}
+.supply-bar button{flex:1;min-height:44px;font-size:13px;color:var(--ice);font-weight:700}
+#fleetDesk button:disabled{opacity:.56}
+@media(max-width:560px),(max-height:520px){
+  .fleet-heading button,#fleetBack{font-size:12px;padding:4px 8px;min-height:36px}
+  .fleet-heading{gap:3px}
+  #fleetDesk{max-height:calc(94vh - 138px)}
+  .desk-head{font-size:14px}
+  .desk-head strong,.desk-row strong,.supply-bar button{font-size:11px}
+  .desk-row{font-size:13px}
+}
+@media(max-height:380px) and (orientation:landscape){
+  #fleetList button{min-height:34px}
+  #fleetList span{display:none}
+}
+@media(max-height:600px) and (orientation:portrait){
+  #fleetList button{min-height:40px}
 }

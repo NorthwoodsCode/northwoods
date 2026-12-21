@@ -50,7 +50,7 @@ export function callObjective(call){
   const count=call.parts.filter(o=>o.broken).length;
   return call.issue==='spill'?'Clear the freight · '+count+' / 2':call.hint;
 }
-function release(s,call,helped){
+export function release(s,call,helped){
   call.active=call.pending=false;call.cooldown=helped?180:90;
   for(const o of call.parts)o.broken=true;
   if(s.waypoint===call)s.waypoint=null;

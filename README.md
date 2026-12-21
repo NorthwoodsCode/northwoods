@@ -88,6 +88,7 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 | Switch to a nearby vehicle | T | Right bumper | Switch to… |
 | Throttle, reverse and steer | W/S and A/D | Left stick or right trigger for throttle | Drag the stick |
 | Drift through a turn | Hold X and steer | Hold A and steer | Hold Drift and steer |
+| Raise or lower a snowplow blade | Tap X | Tap A or × | Lower blade or Raise blade |
 | Look around while driving | Drag or use arrows | Right stick | Swipe |
 | Look behind | Hold R | Hold right stick button | Hold Rear view |
 | Toggle cinematic camera | V | D-pad left | Video camera icon |
@@ -102,6 +103,7 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 | Sedan | Grove road, Downtown | Fastest on packed roads, slows in powder |
 | Semi-truck | Marathon freight, Conover yard | Three-axle tractor without a trailer. Allow room for wide turns |
 | Side-by-side | Left of the pack den, Conover trail | Tight turns and quick starts in deep powder |
+| Snowplow | West of the den, Wausau, Marathon farms, Hatley | Lower the blade to clear snow. Speed drops and the blade control replaces drift |
 | Airboat | Wausau inlet, Wisconsin River, Eagle River ice | Propeller-driven hull glides over ice and open water. Stop at shorelines, docks and bridges |
 
 The pickup is faster than the ATV on packed roads. The ATV turns tighter and accelerates faster in powder. Drifting lets the rear slide and cuts boost. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
@@ -110,17 +112,34 @@ Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at
 
 Try the signed trail on the east side of Eagle River. Follow the diamonds around the lake and turn north toward the Conover rail yard. Packed trails grip better than ice. Deep powder slows the sled, and thin ice cuts the boost. **Recover** returns you to a recent clear stretch if you get wedged between trees. The valley, distances and trail conditions are fictional.
 
-The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 29 vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 33 vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
+### Snow removal
+
+Open **Map → Fleet → Snow jobs → Den service trail**. Follow the GPS to the orange truck west of the den. Press **E** to drive, tap **X** to lower the blade, then drive forward between the orange poles. Your GPS points to the next uncleared section. You can take any of the four plows to any job. The blade also leaves a temporary packed trail elsewhere on land.
+
+| Route | Sections | Pay |
+| --- | ---: | ---: |
+| Den service trail | 6 | $35 |
+| Wausau eastbound | 15 | $90 |
+| Marathon farms | 11 | $65 |
+| Hatley trail | 15 | $85 |
+
+The last section pays you automatically. Finished routes reopen at midnight on the valley clock. Partly cleared routes carry over. Spend cash at the **Snow jobs** supply counter on trail mix ($10) or heat packs ($15). Use them from **Field guide → Craft**. Cash, inventory, sections and your active route stay in your local Explore save.
+
 ### Traffic and roadside help
+
+Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 67 named characters include 40 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
 
 Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing. Only parked vehicles marked with diamonds are available to drive.
 
 Walk up to a resident near the fishing shacks, the Rusty Musky or the 400 Block and choose **Talk** for a local tip. Anglers head out before sunrise. Supper club guests and downtown shoppers follow their own hours. Residents head inside during squalls and leave affected businesses during outages.
 
-An **amber !** above a stopped vehicle marks an optional call. Choose the call on the Wausau map or tap its marker to get directions. You can also help as you pass without changing your current destination. Each rescue earns **6 XP**.
+An **amber !** above a stopped vehicle marks an optional call. Choose the call on the Wausau map or tap its marker to get directions. You can also help as you pass without changing your current destination. Helping earns **6 XP**.
+
+EMS responds to dead batteries, fire crews to frozen plows and deputies to spills. A two-person crew parks, walks to the driver and handles an untracked call after 45 seconds on scene. Pin the incident to keep it open until you arrive. Only player rescues earn XP.
 
 | Call | How to help |
 | --- | --- |
@@ -128,7 +147,7 @@ An **amber !** above a stopped vehicle marks an optional call. Choose the call o
 | Spilled freight | Shoot both crates or ram them at speed. Look for loaded trucks on the western roads. |
 | Frozen plow | During snowfall, use a fireball on the blue ice ahead of the blade. |
 
-Try driving the red pickup straight ahead from the den to smash the wooden crates and striped barricade. Keep accelerating or use **Boost**. At low speed they stop you. You can also shoot them on foot. Your save remembers broken scenery and unfinished calls. Untracked calls clear on their own after you leave the area.
+Try driving the red pickup straight ahead from the den to smash the wooden crates and striped barricade. Keep accelerating or use **Boost**. At low speed they stop you. You can also shoot them on foot. Your save remembers broken scenery and unfinished calls. An untracked call also expires after you spend 75 seconds more than 32 metres away.
 
 ### Reunite the pack and relight Wausau
 
@@ -423,7 +442,7 @@ npm run test:browser
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
-Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, snowplow jobs and purchases, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

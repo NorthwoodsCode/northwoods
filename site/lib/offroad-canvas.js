@@ -1,3 +1,5 @@
+import {services} from './town-life.js';
+import {rescueBody} from './service-art.js';
 import {vehicles} from './fleet.js';
 import {fleetShapes} from './fleet-shapes.js';
 import {paintDial} from './snowmobile.js';
@@ -5,7 +7,9 @@ import {paintDial} from './snowmobile.js';
 // Draw projected faces back to front. Heading, wheelbase and dimensions
 // follow the same vehicles used by the WebGL renderer.
 export function drawOffroad(c,p,local,yaw,unit){
-  const truck=p.type==='pickup',paint=p.role==='plow'?'#ec7a24':p.role==='logs'?'#267657':p.role==='local'?'#2575a4':truck?'#db492d':'#98c636';
+  const plow=p.role==='plow'||p.type==='plow',truck=p.type==='pickup'||plow;
+  const service=services[p.role],ink=color=>'#'+color.toString(16).padStart(6,'0');
+  const paint=service?ink(service.paint):plow?'#ec7a24':p.role==='logs'?'#267657':p.role==='local'?'#2575a4':truck?'#db492d':'#98c636';
   const steel='#93a8b7',dark='#162332',glass='#254558',rubber='#0a1522';
   const cos=Math.cos(p.heading-yaw),sin=Math.sin(yaw-p.heading),faces=[];
   function face(color,...points){
@@ -74,9 +78,13 @@ export function drawOffroad(c,p,local,yaw,unit){
       block(i*(truck?.86:.42),truck?1.06:.754,truck?-2.43:-1.155,.099,truck?.165:.059,.04,p.braking?'#ff6536':'#a82921');
     }
     if(truck){
-      if(p.role==='plow'){
-        block(0,.54,2.97,1.26,.52,.11,paint,'#ffa344');
-        block(0,.12,3.09,1.27,.08,.06,dark);
+      if(service){
+        rescueBody(p.role,(x,y,z,w,h,d,color,lit)=>block(x,y,z,w/2,h/2,d/2,lit&&x*p.flash>0?'#fff9ed':ink(color)));
+      }else if(plow){
+        const lift=p.type==='plow'&&!p.blade?.54:0;
+        block(0,.54+lift,2.97,1.26,.52,.11,paint,'#ffa344');
+        block(0,.12+lift,3.09,1.27,.08,.06,dark);
+        for(const i of [-1,1])block(1.17*i,1.24+lift,2.89,.04,.31,.04,'#ffa344');
         block(0,2.16,.17,.71,.1,.15,'#ffbd4d');
       }else if(p.role==='logs'){
         for(let i=0;i<3;i++)for(let j=0;j<4-i;j++)
@@ -84,7 +92,7 @@ export function drawOffroad(c,p,local,yaw,unit){
         for(const z of [-2,-1])block(0,2.18,z,.46,.05,.06,'#ff9523');
       }
       block(0,.708,0,.93,.252,2.31,dark);
-      block(0,1.077,.84,.968,.215,1.503,paint,p.role?paint:'#ee6243',p.role?paint:'#bc3727');
+      block(0,1.077,.84,.968,.215,1.503,paint,p.role||plow?paint:'#ee6243',p.role||plow?paint:'#bc3727');
       block(0,1.61,.242,.9,.312,.821,glass);
       block(0,1.954,.205,.983,.077,.854,'#dcc9a9','#fff2d1');
       block(0,1.051,-2.345,.945,.258,.056,paint,dark);

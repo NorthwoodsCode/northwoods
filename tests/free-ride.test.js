@@ -20,8 +20,8 @@ function mounted(){
 test('all parked machines are reachable, clear of scenery and usable',()=>{
   const s=startExplore();
   assert.equal(s.sleds.filter(p=>p.type==='sled').length,12);
-  assert.equal(s.sleds.length,29);
-  assert.equal(new Set(s.sleds.map(p=>p.home)).size,29);
+  assert.equal(s.sleds.length,33);
+  assert.equal(new Set(s.sleds.map(p=>p.home)).size,33);
   for(const p of s.sleds){
     s.x=p.x+1.9*Math.cos(p.heading);s.z=p.z+1.9*Math.sin(p.heading);streamValley(s);
     assert.ok(clearStep(s,s.x,s.z),p.home);
@@ -124,7 +124,7 @@ test('on-foot and old saves stay playable and malformed parking coordinates are 
   const s=startExplore(),data=save(s);
   delete data.sleds;
   const legacy=resumeExplore(data);
-  assert.equal(legacy.sleds.length,29);
+  assert.equal(legacy.sleds.length,33);
   data.sleds=[{home:'Pack den',x:9999,z:0,heading:0,riding:true}];
   assert.deepEqual(resumeExplore(data).sleds,s.sleds);
   action(s,'jump');

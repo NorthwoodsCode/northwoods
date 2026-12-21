@@ -229,8 +229,8 @@ function roadside(parent,light,textures){
 // Write the moving limbs into the same two instance buffers each frame.
 function people(parent){
   const fabric=new T.MeshStandardMaterial({roughness:.92});
-  const wool=new T.InstancedMesh(new T.SphereGeometry(1,10,7),fabric,190);
-  const legs=new T.InstancedMesh(new T.CylinderGeometry(.82,1,1,7),fabric,130);
+  const wool=new T.InstancedMesh(new T.SphereGeometry(1,10,7),fabric,480);
+  const legs=new T.InstancedMesh(new T.CylinderGeometry(.82,1,1,7),fabric,336);
   for(const mesh of [wool,legs]){mesh.frustumCulled=false;parent.add(mesh);}
   const root=new T.Object3D(),part=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
   const u=new T.Vector3(),v=new T.Vector3(),up=new T.Vector3(0,1,0);

@@ -300,9 +300,10 @@ async function fleetControls(page){
   await page.setViewportSize({width:320,height:568});
   await fit(page);
   await page.tap('#allVehicles');await fit(page);
+  await page.setViewportSize({width:568,height:320});await fit(page);
   await page.setViewportSize({width:390,height:844});
-  assert.equal(await page.locator('#fleetList button').count(),8);
-  for(const name of ['SUV','Sedan','Semi-truck','Side-by-side','Airboat'])
+  assert.equal(await page.locator('#fleetList button').count(),9);
+  for(const name of ['SUV','Sedan','Semi-truck','Side-by-side','Airboat','Snowplow'])
     assert.equal(await page.isVisible('#fleetList b:has-text("'+name+'")'),true);
   await page.tap('#fleetBack');await page.waitForSelector('#northRoutes:visible');
   await page.tap('#allVehicles');await page.tap('#track-utv');
@@ -323,9 +324,34 @@ async function fleetControls(page){
   await page.tap('#sledView');await page.waitForSelector('#sledView:has-text("Third person")');
   await page.reload();await page.waitForSelector('#vehicleName:has-text("Airboat")');
   await page.tap('#roamInteract');await page.waitForSelector('#sledHud',{state:'hidden'});
+  await page.tap('#roamPause');
+  const depot=startExplore(),truck=depot.sleds.find(p=>p.type==='plow');
+  Object.assign(depot,{x:truck.x-1.9,z:truck.z});
+  await page.evaluate(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),progress(depot));
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Drive snowplow")');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetTown');
+  await page.waitForSelector('#fleetDesk:has-text("Rose Novak")');
+  const pad=await controller(page);
+  await pad(15);
+  assert.ok(await page.locator('#fleetDesk').evaluate(el=>el.scrollTop>0));
+  await page.tap('#fleetJobs');await page.tap('#snow-job-0');
+  await page.waitForSelector('#roamGoal:has-text("Pick up a snowplow")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledBlade:has-text("Lower blade")');
+  await pad(0);
+  await page.waitForSelector('#sledBlade:has-text("Raise blade")');
+  await page.keyboard.press('x');await page.waitForSelector('#sledBlade:has-text("Lower blade")');
+  await page.tap('#sledBlade');await page.keyboard.down('w');
+  await page.waitForSelector('#roamToast:has-text("cleared")');
+  await page.keyboard.up('w');await page.waitForSelector('#vehicleName:has-text("$35")');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetJobs');
+  assert.ok(await page.isDisabled('#snow-job-0'));
+  await page.tap('#buy-mix');
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  assert.equal(saved.works.cash,25);assert.equal(saved.outfit.mix,1);
+  await page.tap('#closeMap');
   await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
   await page.waitForSelector('#roamHud:visible');
-  console.log('Fleet finder, vehicle pins, side-by-side switch and river airboat controls passed');
+  console.log('Fleet pins, side-by-side, airboat, town board, plow controls, route pay and supplies passed');
 }
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

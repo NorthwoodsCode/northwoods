@@ -1,3 +1,4 @@
+import {services} from './town-life.js';
 import {stops,closed,calling} from './district.js';
 import {musky,poles,stranded} from './town-sites.js';
 import {visibleAnimal} from './sightings.js';
@@ -219,10 +220,11 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.fillStyle=vehicles[p.type].color;ctx.fillRect(-r,-r,2*r,2*r);
     ctx.restore();
   }
-  if(!full)for(const p of s.traffic){
+  if(!full)for(const p of s.motorists){
+    if(p.hidden)continue;
     ctx.save();ctx.translate(x(p),z(p));ctx.rotate(p.heading);
     ctx.fillStyle='#092436';ctx.fillRect(-3,-5,6,10);
-    ctx.fillStyle=p.role==='plow'?'#ffcb71':chalk;ctx.fillRect(-2,-4,4,6);
+    ctx.fillStyle=services[p.role]?'#ff536d':p.role==='plow'?'#ffcb71':chalk;ctx.fillRect(-2,-4,4,6);
     ctx.restore();
   }
   for(const c of s.calls)if(c.active){

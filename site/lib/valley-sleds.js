@@ -94,13 +94,15 @@ export function valleySleds(group,low){
   return (s,reduce,beam,photo)=>{
     for(const pool of Object.values(pools))for(const model of pool)model.sled.visible=false;
     roads(s,reduce,photo);
-    for(const p of [...s.sleds,...s.traffic]){
+    for(const p of [...s.sleds,...s.motorists]){
+      if(p.hidden)continue;
       if(distance(s,p)>68)continue;
-      const pool=pools[p.role?p.type+'-'+p.role:p.type]??=[];
+      const role=p.type==='plow'?'plow':p.role;
+      const pool=pools[role?p.type+'-'+role:p.type]??=[];
       let model=pool.find(m=>!m.sled.visible);
       if(!model){
-        model=p.type==='sled'?snowmobileModel(kit):vehicles[p.type].paint?fleetModel(kit,p.type):offroadModel(kit,p.type,p.role);
-        if(p.role)model.service=trafficKit(kit,model.sled,p.role);
+        model=p.type==='sled'?snowmobileModel(kit):vehicles[p.type].paint?fleetModel(kit,p.type):offroadModel(kit,p.type,role);
+        if(role)model.service=trafficKit(kit,model.sled,role);
         group.add(model.sled);pool.push(model);
       }
       model.sled.visible=true;model.service?.(p,reduce,s.time);
@@ -119,11 +121,12 @@ export function valleySleds(group,low){
       glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),ground(p.x,p.z)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));
     }
     if(!spray[0].visible)return;
-    const intensity=Math.min(1,p.pace/18);
+    const plowing=p.type==='plow'&&p.blade&&p.speed>0;
+    const intensity=Math.min(1,p.pace/(plowing?8:18));
     for(const [i,o] of spray.entries()){
       const u=(s.time*2.6+i/spray.length)%1;
-      const side=(i%2?1:-1)*((truck?.91:.32)+u*(.6+.6*sin(i*33)))-u*p.slip*3;
-      const back=tail-.4+u*p.speed*.22;
+      const side=(i%2?1:-1)*((plowing?1.22:truck?.91:.32)+u*(.6+.6*sin(i*33)))-u*p.slip*3;
+      const back=(plowing?-3.25:tail-.4)+u*p.speed*.22;
       const x=p.x-back*f+g*side,z=p.z+back*g+f*side;
       o.position.set(x,ground(x,z)+.13+u*(1-u)*(2+sin(i*3))*intensity,z);
       o.scale.setScalar(.34+intensity*.59);

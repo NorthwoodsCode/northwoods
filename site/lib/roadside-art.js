@@ -1,11 +1,15 @@
 import * as T from '../vendor/three.module.min.js';
 import {ground,distance} from './region.js';
+import {snowSections,snowParts} from './snow-jobs.js';
+import {rescueBody} from './service-art.js';
+import {services} from './town-life.js';
 import {fragments} from './roadside.js';
 
 const iron=0x203344,snow=0xe3f4ff,orange=0xff7923;
 export function trafficKit(kit,sled,role){
   const {part,box,ball,lamp}=kit;
-  const jacket=0x178d9c;
+  const jacket=0x178d9c,service=services[role];
+  const blade=role==='plow'?new T.Group():null;
   if(role==='rider'){
     part(0,1.33,-.29,.66,.97,.52,jacket,0,ball,undefined,.23);
     part(0,1.81,-.15,.46,.49,.48,iron,0,ball);
@@ -38,14 +42,22 @@ export function trafficKit(kit,sled,role){
       part(1.17*side,1.16,2.85-side*.1,.06,.67,.07,iron);
       part(1.17*side,1.48,2.85-side*.1,.095,.22,.095,orange,0,box,lamp);
     }
+    for(let i=-2;i<=2;i++)part(i*.426,.636,2.794-i*.037,.096,.849,.121,iron,0,box,undefined,-.22,.09);
+    kit.build(blade);sled.add(blade);
     part(0,2.09,.16,1.44,.1,.32,iron);
     part(0,2.2,.16,1.34,.14,.28,0xffad1f,0,box,lamp);
-  }
+  }else if(service)rescueBody(role,(x,y,z,w,h,d,color,lit)=>part(x,y,z,w,h,d,color,0,box,lit?lamp:kit.solid));
   kit.build(sled);
+  if(service){
+    const bars=[-1,1].map(side=>kit.halo(side*.52,2.24,.22,2.95,side===1?service.light:0xff3020));
+    sled.add(...bars);
+    return (p,reduce,t)=>bars.forEach((light,i)=>{light.material.opacity=reduce?.58:.49+(i?1:-1)*.43*Math.sin(t*9);});
+  }
   const glow=kit.halo(0,role==='plow'?2.22:2.06,.17,2.5,0xff8d20);
   sled.add(glow);
   return (p,reduce,t)=>{
-    glow.visible=role==='plow'||p.call?.active;
+    if(blade)blade.position.y=p.type==='plow'&&!p.blade?.54:0;
+    glow.visible=role==='plow'||!!p.call?.active;
     glow.material.opacity=reduce?.55:.55+.39*Math.sin(t*5);
   };
 }
@@ -84,6 +96,18 @@ function buildProp(kit,target,type){
 }
 export function roadsideArt(group,kit){
   const scenery=[],badges=[];
+  const banks=new T.InstancedMesh(kit.cube,kit.solid,48*8+96*3);
+  banks.frustumCulled=false;group.add(banks);
+  function section(o,kind){
+    const f=Math.sin(o.heading),g=Math.cos(o.heading);
+    snowParts(kind,(side,y,along,w,h,d,paint)=>{
+      const x=o.x+side*g+along*f,z=o.z+side*f-along*g;
+      const a=ground(x+f*d/2,z-g*d/2),b=ground(x-f*d/2,z+g*d/2);
+      pose.position.set(x,(a+b)/2+y,z);pose.scale.set(w,h,d);
+      pose.rotation.set(-Math.atan2(a-b,d),Math.PI-o.heading,0,'YXZ');pose.updateMatrix();
+      banks.setMatrixAt(banks.count,pose.matrix);banks.setColorAt(banks.count++,color.setHex(paint));
+    });
+  }
   const mark=kit.texture(128,128,c=>{
     c.fillStyle='#172838';c.beginPath();c.arc(64,64,61,0,Math.PI*2);c.fill();
     c.fillStyle='#ffba4b';c.beginPath();c.arc(64,64,52,0,Math.PI*2);c.fill();
@@ -99,6 +123,8 @@ export function roadsideArt(group,kit){
     chips.setMatrixAt(chips.count,pose.matrix);chips.setColorAt(chips.count++,color.setHex(paint));
   }
   return (s,reduce,photo)=>{
+    banks.count=0;snowSections(s,section);banks.visible=banks.count>0;
+    if(banks.visible)banks.instanceMatrix.needsUpdate=banks.instanceColor.needsUpdate=true;
     for(const node of scenery)node.visible=false;
     for(const o of s.scenery){
       if(o.broken||distance(s,o)>73)continue;

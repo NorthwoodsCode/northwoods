@@ -2,6 +2,7 @@
 // three-day cycle, independent of frame time, time zones and the network.
 import {musky,stranded} from './town-sites.js';
 import {den,distance} from './region.js';
+import {refreshJobs} from './snow-jobs.js';
 import {clamp} from './mechanics.js';
 
 export const firstLight=330,cycle=3*1440;
@@ -70,13 +71,13 @@ function localSky(s){
   return sky;
 }
 export function winterTime(s,minutes){
-  s.minutes=minutes%cycle;
+  s.minutes=minutes%cycle;refreshJobs(s);
   localSky(s);
   s.sky.sheltered=inShelter(s);
   s.sky.check=s.time+.2;
 }
 export function advanceWinter(s,dt){
-  s.minutes=(s.minutes+dt*2)%cycle;
+  s.minutes=(s.minutes+dt*2)%cycle;refreshJobs(s);
   const sky=localSky(s);
   if(s.time>=sky.check){
     sky.sheltered=inShelter(s);sky.check=s.time+.2;

@@ -1,5 +1,6 @@
 // Circuits use metres along the right lane, a half-circle at either end
 // and a return down the opposite lane. Northbound or eastbound first.
+import {drivers,neighbors,neighborhoodWalks} from './town-life.js';
 import {vehicles} from './fleet.js';
 import {clamp} from './mechanics.js';
 import {distance} from './region.js';
@@ -37,9 +38,10 @@ export function trafficPose(p,d){
   p.turn=angle?-.88:0;
 }
 export function traffic(){
-  return runs.map(([id,route,travel,cruise,role,issue,stop])=>{
+  return runs.map(([id,route,travel,cruise,role,issue,stop],i)=>{
+    const [name,job]=drivers[i];
     const type=role==='rider'?'sled':id==='commuter'?'sedan':id==='dairy'?'suv':'pickup';
-    const p={id,route,travel,cruise,role,issue,stop,type,speed:cruise,pace:cruise,
+    const p={id,name,job,route,travel,cruise,role,issue,stop,type,speed:cruise,pace:cruise,
       mount:1,compression:0,slip:0,braking:false};
     trafficPose(p,travel);
     return p;
@@ -48,7 +50,8 @@ export function traffic(){
 // Closest point on a moving chassis. Keep these out of the static GPS
 // index, which can live for many seconds between tile crossings.
 function contact(s,x,z,r){
-  for(const p of s.traffic){
+  for(const p of s.motorists){
+    if(p.hidden)continue;
     const dx=x-p.x,dz=z-p.z;
     if(abs(dx)>5||abs(dz)>5)continue;
     const f=sin(p.heading),g=cos(p.heading),{radius,offsets}=vehicles[p.type];
@@ -119,26 +122,33 @@ export function driveTraffic(s,dt){
 const walks=[
   [0xda4829,5,17,[[-21,-79],[-26,-84],[-27,-94],[-30,-96]]],
   [0x148796,4,14,[[-18,-87],[-20,-96],[-22,-105],[-17,-110]]],
-  [0xe19726,6,23,[[182,-110],[188,-108],[203,-108],[216,-108]],'club'],
-  [0x34649b,11,23,[[184,-110],[181,-107],[177,-106],[179,-101]],'club'],
-  [0x109b99,5,22,[[street[2].x,-330],[156,-338],[165,-341],[street[0].x,street[0].z]]],
+  [0xe19726,6,23,[[182,-107.4],[188,-107.4],[203,-107.4],[216,-107.4]],'club'],
+  [0x34649b,11,23,[[184,-107.1],[181,-107],[177,-106],[179,-101]],'club'],
+  [0x109b99,5,22,[[street[2].x,-330],[155,-336],[153.45,-337.8],[153.45,-341],[165,-341],[street[0].x,street[0].z]]],
   [0xc53c36,8,19,[[123,-341.6],[132,-341.6],[132,-331],[131,-329]],'trade'],
-  [0xe59a25,6,20,[[144,-342],[156,-341],[156,-331],[156,-321],[142,-320]]],
-  [0x6676ab,7,17,[[155,-344],[155,-361],[167,-361],[177,-361]]]
+  [0xe59a25,6,20,[[144,-342],[152.5,-341],[152.5,-337.6],[155,-337.6],[156,-331],[156,-321],[142,-320]]],
+  [0x6676ab,7,17,[[155,-344],[155,-360.2],[167,-360.2],[177,-360.2]]]
 ];
 export function residents(){
   return walks.map(([coat,open,close,path,shop],i)=>({
-    coat,open,close,path,shop,x:path[0][0],z:path[0][1],yaw:0,stride:0,
+    name:neighbors[i][0],job:neighbors[i][1],coat,open,close,path,shop,x:path[0][0],z:path[0][1],yaw:0,stride:0,
     speed:1.19+.14*(i%3),index:1,dir:1,wait:i%3,hidden:true
-  }));
+  })).concat(neighborhoodWalks());
 }
 export function neighbor(s){
   if(s.room||s.sled||s.lift||s.vertical||s.stage===2||s.boss||s.time-s.fired<2.5)return;
-  return s.residents.find(p=>!p.hidden&&distance(p,s)<2.2);
+  let found,range=2.2;
+  for(const p of s.people)if(!p.hidden){
+    const d=distance(p,s);
+    if(d<range){range=d;found=p;}
+  }
+  return found;
 }
 export function localTip(s,p){
+  if(p.responding)return p.tip;
   const call=s.calls.find(c=>c.active&&distance(c,s)<90);
   if(call)return call.name+' nearby · '+call.hint;
+  if(p.tip)return p.tip;
   if(p.shop==='club')return 'I saw a truck east of here. Follow the power poles.';
   if(p.z> -150)return 'Watch for the rider on the ice. Amber ! means someone needs help.';
   return s.sky.snow>.13?'The plow is out on 29. A fireball will thaw a frozen blade.':
@@ -173,6 +183,6 @@ export function walkTown(s,dt){
   }
 }
 export function drawResidents(s,t,person){
-  for(const p of s.residents)if(!p.hidden&&distance(s,p)<65)
+  for(const p of s.people)if(!p.hidden&&distance(s,p)<65)
     person(p.x,p.z,p.yaw,p.coat,t&&p.moving?sin(p.stride):0);
 }

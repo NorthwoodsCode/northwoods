@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {services} from './town-life.js';
 import {paintDial} from './snowmobile.js';
 
 const paint=0xc83e28,green=0x99c934,dark=0x172330,black=0x0e151f,steel=0x899ba8,
@@ -8,8 +9,8 @@ const {PI,sin,cos}=Math;
 // +Z is forward in the model frame. Rigid parts are instanced together,
 // with separate transforms for the suspension, steering and rolling wheels.
 export function offroadModel(kit,type,role){
-  const red=role==='plow'?0xe77922:role==='local'?0x2575a4:role==='logs'?0x267657:paint;
-  const truck=type==='pickup',r=truck?.46:.354,track=truck?.91:.58,axle=truck?1.49:.73;
+  const red=services[role]?.paint??(role==='plow'?0xe77922:role==='local'?0x2575a4:role==='logs'?0x267657:paint);
+  const truck=type==='pickup'||type==='plow',r=truck?.46:.354,track=truck?.91:.58,axle=truck?1.49:.73;
   const {part,box,lamp}=kit;
   const sled=new T.Group(),body=new T.Group(),wheels=[],lights=[];
   sled.add(body);

@@ -1,3 +1,4 @@
+import {snowSections,snowParts} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
@@ -280,9 +281,11 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
     }
     if(!reduce)fragments(s,(x,z,lift,angle,paint)=>pads.push({x,z,lift,h:.35,angle,paint,chip:true}));
-    for(const p of [...s.sleds,...s.traffic]){
+    snowSections(s,(o,snow)=>pads.push({...o,snow,h:1}));
+    for(const p of [...s.sleds,...s.motorists]){
+      if(p.hidden)continue;
       if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.role?2.24:vehicles[p.type].height,
-        travel:reduce&&p.type==='boat'?0:p.travel});
+        flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
@@ -338,7 +341,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         ctx.globalAlpha=.42-.31*day;ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);
         ctx.restore();return;
       }
-      if(o.machine||o.tread){
+      if(o.machine||o.tread||o.snow){
         const f=Math.sin(o.heading),g=Math.cos(o.heading),unit=size/o.h;
         const local=(side,up,along)=>point(o.x+g*side+f*along,height(o.x,o.z)+up,o.z+f*side-g*along);
         const stroke=(a,b,r,color)=>{
@@ -346,7 +349,18 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
           ctx.beginPath();ctx.moveTo(...local(...a));ctx.lineTo(...local(...b));ctx.stroke();
         };
         ctx.save();ctx.lineCap='round';
-        if(o.tread){
+        if(o.snow){
+          snowParts(o.snow,(side,y,along,w,h,d,paint)=>{
+            if(depth(o)<d*.5+1)return;
+            const ink='#'+paint.toString(16).padStart(6,'0');
+            if(h>w)stroke([side,y-h/2,along],[side,y+h/2,along],w,ink);
+            else{
+              ctx.fillStyle=ink;ctx.beginPath();
+              for(const i of [-1,1])for(const j of [i,-i])ctx.lineTo(...local(side+i*w/2,y+h/2,along+j*d/2));
+              ctx.closePath();ctx.fill();
+            }
+          });
+        }else if(o.tread){
           const width=vehicles[o.type].track;
           for(const side of o.type==='sled'?[-.67,0,.67]:[-width,width])stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264,'#173c523d');
         }else if(o.type!=='sled'){

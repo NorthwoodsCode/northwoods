@@ -16,7 +16,9 @@ export const vehicles={
   utv:{label:'Side-by-side',action:'Drive side-by-side',color:'#ffad6b',paint:0xf26c26,radius:.9,offsets:[-.84,0,.84],turn:2.42,
     height:1.93,track:.72,base:1.04,tail:1.7,eye:[.32,1.55,-.15],cab:true,wheel:.4,axles:[1.04,-1.04]},
   boat:{label:'Airboat',action:'Pilot airboat',color:'#4ef2bf',paint:0x128d82,radius:1.05,offsets:[-1.44,-.72,0,.72,1.44],turn:1.64,
-    height:2.57,track:.85,base:1.5,tail:2.41,eye:[0,1.93,-.05],seat:.86}
+    height:2.57,track:.85,base:1.5,tail:2.41,eye:[0,1.93,-.05],seat:.86},
+  plow:{label:'Snowplow',action:'Drive snowplow',color:'#ffbf43',radius:1.18,offsets:[-1.55,-.78,0,.78,1.55,2.12],turn:1.27,
+    height:2.26,track:.91,base:1.5,tail:2.53,eye:[.39,1.72,.012],cab:true,ramSpeed:4}
 };
 export function vehicleName(p){
   const name=vehicles[p.type].label;

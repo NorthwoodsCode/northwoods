@@ -97,6 +97,7 @@
             <button id="sledView" class="secondary"><kbd>C</kbd><span>First person</span></button>
             <button id="sledRecover" class="secondary" title="Recover vehicle"><kbd>G</kbd>Recover</button>
             <button id="sledRear" class="secondary"><kbd>R</kbd>Rear view</button>
+            <button id="sledBlade" class="secondary" hidden><kbd>X</kbd><span>Lower blade</span></button>
             <button id="sledDrift" class="secondary"><kbd>X</kbd>Drift</button>
             <button id="sledBrake" class="secondary"><kbd>Shift</kbd>Brake</button>
             <button id="sledBoost" class="secondary"><kbd>Space</kbd>Boost</button>
@@ -156,7 +157,13 @@
           </div>
         </div>
         <div id="fleet" hidden>
-          <div class="fleet-heading"><p class="overline">Nearest parked vehicles</p><button id="fleetBack">Back to map</button></div>
+          <nav class="fleet-heading" aria-label="Local services">
+            <button id="fleetVehicles">Vehicles</button>
+            <button id="fleetJobs">Snow jobs</button>
+            <button id="fleetTown">Town</button>
+            <button id="fleetBack">Map</button>
+          </nav>
+          <div id="fleetDesk" role="region" tabindex="0" aria-label="Town services" hidden></div>
           <div id="fleetList" role="group" aria-label="Track a parked vehicle"></div>
         </div>
         <div id="northRoutes" hidden>

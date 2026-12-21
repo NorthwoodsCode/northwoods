@@ -1,3 +1,5 @@
+import {neighbor} from './traffic.js';
+import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
 import {mapPin,gpsPath} from './gps.js';
 import {vehicles,nearestVehicle,nearbySled} from './free-ride.js';
@@ -186,6 +188,7 @@ export function explorer({exit,save}){
       button.onclick=()=>pin(p);
       list.append(button);
     }
+    serviceDesk(s,pin,saveTrail);
     $('fleetBack').onclick=()=>{
       if(north)showNorth();else showPlaces();
       $('allVehicles').focus();
@@ -349,6 +352,7 @@ export function explorer({exit,save}){
     if(s.sled){
       const previous=s.sled;action(s,key);
       if(s.sled!==previous){resetInput();saveTrail();}
+      else if(key==='blade')saveTrail();
       return;
     }
     if(key==='sprint'){sprint=!sprint;if(sprint)s.aim=false;}
@@ -429,7 +433,7 @@ export function explorer({exit,save}){
     };
     button.onclick=e=>{if(!e.detail)press(command);}; // keyboard or assistive tech
   }
-  for(const key of ['Brake','Boost','View','Recover','Rear','Drift','Swap','Cinema']){
+  for(const key of ['Brake','Boost','View','Recover','Rear','Drift','Blade','Swap','Cinema']){
     const button=$('sled'+key);
     button.onpointerdown=e=>{
       if(e.button!==0||!s.sled)return;
@@ -523,6 +527,9 @@ export function explorer({exit,save}){
     if(e.code==='KeyQ'&&active()&&!s.sled&&!s.room){
       e.preventDefault();if(!e.repeat)wheel.begin('keyboard',s.weapon);return;
     }
+    if(s?.sled?.type==='plow'&&e.code==='KeyX'&&active()){
+      e.preventDefault();if(!e.repeat)press('blade');return;
+    }
     if(s?.sled&&['KeyR','KeyX'].includes(e.code)&&active()){
       e.preventDefault();keys.add(e.code);return;
     }
@@ -567,6 +574,10 @@ export function explorer({exit,save}){
     if(tap(8))toggleMap();
     else if(tap(15)&&active()){toggleMap();showGuide();}
     else if(mapping){
+      if(!$('fleet').hidden&&$('fleetTown').getAttribute('aria-pressed')==='true'&&(tap(14)||tap(15))){
+        const desk=$('fleetDesk');
+        desk.scrollTop+=(tap(14)?-1:1)*desk.clientHeight*.82;
+      }
       const options=[...$('regionMap').querySelectorAll('button:enabled')].filter(b=>!b.closest('[hidden]'));
       const selected=options.indexOf(document.activeElement);
       if(tap(0))options[selected]?.click();
@@ -592,7 +603,8 @@ export function explorer({exit,save}){
     }
     else if(active()){
       if(s.sled){
-        if(tap(14))press('cinema');
+        if(tap(0)&&s.sled.type==='plow')press('blade');
+        else if(tap(14))press('cinema');
         else if(tap(5))press('swap');
         else if(tap(1))press('interact');
         else if(tap(2))press('boost');
@@ -618,7 +630,11 @@ export function explorer({exit,save}){
     const next=p.pace<=1&&nearbySled(s,true);
     $('sledSwap').hidden=!next;
     if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicles[next.type].label);
-    text($('vehicleName'),vehicles[p.type].label);
+    const plow=p.type==='plow';
+    $('sledBlade').hidden=!plow;$('sledDrift').hidden=plow;
+    $('sledBlade').setAttribute('aria-pressed',String(!!p.blade));
+    text($('sledBlade').lastElementChild,p.blade?'Raise blade':'Lower blade');
+    text($('vehicleName'),vehicles[p.type].label+(plow?' · $'+s.works.cash:''));
     $('sledCinema').setAttribute('aria-pressed',String(!!p.cinematic));
     $('sledRear').setAttribute('aria-pressed',String(!!p.rear));
     $('sledDrift').setAttribute('aria-pressed',String(!!p.drifting));
@@ -657,13 +673,15 @@ export function explorer({exit,save}){
     const combat=warning(s);
     const event=activeEvent(s);
     const vent=event&&current(s).action==='vent';
-    const drivingHint=event?eventClock(s):target?.issue==='spill'?'Ram or shoot the crates':target&&distance(s,target)<6?
+    const drivingHint=s.waypoint?.snowJob&&s.sled?.type==='plow'?(s.sled.blade?'Clear the markers':'Lower blade'):
+      event?eventClock(s):target?.issue==='spill'?'Ram or shoot the crates':target&&distance(s,target)<6?
       s.sleds.includes(target)?'Stop to switch':'Exit to interact':'Follow GPS';
     const hint=s.sled?drivingHint:event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
-    text($('roamBearing'),touring?'Follow the trails · Map for stops':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const person=promptText==='Talk'&&neighbor(s);
+    text($('roamBearing'),person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     text($('roamToast'),s.time<s.until?s.message:'');
@@ -719,7 +737,7 @@ export function explorer({exit,save}){
           toggleMap();showGuide('Complete');
         }
       }
-      if(s.time>=nextSave)saveTrail();
+      if(s.time>=nextSave||s.works.paid){s.works.paid=false;saveTrail();}
       const marker=world.draw(null,false,s.time,false,reduce,null,{explore:s,photo});
       const canvas=$('world').dataset.renderer==='software';
       air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow,world.quality.light,s);
