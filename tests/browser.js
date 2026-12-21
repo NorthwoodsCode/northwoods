@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
@@ -144,7 +144,7 @@ async function townControls(page,key){
   await tapPad(1);await page.waitForSelector('#roamHud:visible');
   await tapPad(1);await card(/West · Marathon/).waitFor();
   await tapPad(13);await tapPad(0);
-  await page.waitForSelector('#roamGoal:has-text("East · Weston")');
+  await page.waitForSelector('#roamGoal:has-text("East · Southbound turn")');
   await page.tap('#openMap');await page.tap('#townStops');
   await card(/WIS 29 routes/).tap();
   await card(/Stop · East/).tap();
@@ -183,6 +183,13 @@ async function fieldControls(){
   });
   await alt.goto(url+'#explore');
   await alt.waitForSelector('#roamHud:visible');
+  await alt.tap('#openMap');
+  for(const toggle of ['#townView','#trailView','#northToggle','#townView','#trailView']){
+    await alt.tap(toggle);
+    assert.equal(await alt.getAttribute(toggle,'aria-pressed'),'true');
+    assert.equal(await alt.isVisible('#atlas'),true);
+  }
+  await alt.tap('#closeMap');
   const saveKey='northwoods.valley.v1';
   await alt.keyboard.press('j');
   await alt.tap('#wildlifeToggle');
@@ -868,7 +875,34 @@ async function winterLights(){
   await tap('walk');
   assert.match(await page.textContent('#lightContent'),/Thanks, Timber/);
   assert.equal(JSON.parse(await stored(tour)).hillHelper,true);
-  await tap('ride');await tap('rails');
+  const explore=id=>page.locator('button[data-j="'+id+'"]').first().tap();
+  await tap('continue-hill');await page.waitForSelector('.j-still');
+  assert.match(page.url(),/journey\/hill$/);
+  const journeyPad=await controller(page);
+  await journeyPad(9);await page.waitForSelector('[data-journey=book]');
+  await journeyPad(1);await page.waitForSelector('.j-still');
+  await explore('ride');await page.waitForSelector('.j-ride canvas');
+  await explore('cruise');
+  await page.waitForFunction(()=>Number(document.querySelector('#rideSpeed').textContent)>5);
+  await explore('right');await explore('brake');
+  await page.waitForFunction(()=>document.querySelector('#rideSpeed').textContent==='0');
+  await page.keyboard.down('s');
+  await page.waitForFunction(()=>document.querySelector('#rideSpeed').textContent.startsWith('R'));
+  await page.keyboard.up('s');
+  await explore('off');await page.waitForSelector('.j-still');
+  assert.match(page.url(),/journey\/hill$/);
+  assert.equal(await stored('northwoods.journey.v1'),null);
+  await explore('note');
+  assert.equal(await page.innerText('[data-j=save]'),'Save Conover Town Park');
+  await explore('save');await explore('leave');
+  assert.match(await page.textContent('#lightContent'),/Hill Helper/);
+  await tap('ride');await tap('continue-hill');await page.waitForSelector('.j-still');
+  await explore('plan');
+  const [file]=await Promise.all([page.waitForEvent('download'),explore('export')]);
+  const trip=readFileSync(await file.path(),'utf8');
+  assert.ok(trip.includes('https://www.conover.org/forests/parks/'));
+  assert.ok(trip.includes(pagesURL+'#winter-lights/journey/hill'));
+  await explore('leave');await tap('rails');
   await tap('summer');assert.equal(await page.inputValue('.wl-slider input'),'100');
   await tap('track');assert.equal(await page.inputValue('.wl-slider input'),'0');
   await tap('note');await tap('save');await tap('post');
@@ -917,7 +951,12 @@ async function winterLights(){
     }));
   }
   await page.tap('#firstMission');
-  await tap('walk');await tap('stay');await tap('note');await tap('save');
+  await tap('skip');await tap('continue-hill');await page.waitForSelector('.j-still');
+  await explore('note');await explore('save');await explore('leave');
+  assert.doesNotMatch(await page.textContent('#lightContent'),/Hill Helper/);
+  await tap('continue-hill');await page.waitForSelector('.j-still');await explore('plan');
+  assert.equal(await page.textContent('.wl-stop h3'),'Conover Town Park');
+  await explore('leave');await tap('stay');await tap('note');await tap('save');
   assert.match(await page.innerText('#lightContent'),/Storage unavailable/);
   await tap('trip');assert.match(await page.textContent('#lightContent'),/Conover Town Park/);
   await context.close();assert.deepEqual(errors,[]);
@@ -937,6 +976,11 @@ async function winterLoadingRecovery(){
       assert.equal(await page.isVisible('#loadRetry'),false);
       await page.click('[data-light=illustrated]');
       await page.waitForSelector('[data-page=note]');
+      await page.click('[data-light=continue-hill]');
+      await page.waitForSelector('.j-still');
+      await page.click('button[data-j=note]');await page.click('button[data-j=save]');
+      await page.click('button[data-j=leave]');
+      await page.waitForSelector('[data-page=note]');
     }else{
       await page.waitForSelector('[data-light=walk]',{timeout:60000});
       assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
@@ -946,6 +990,32 @@ async function winterLoadingRecovery(){
     await page.close();
   }
   console.log('Winter Lights retries a failed module once and keeps the illustrated route accessible');
+}
+async function conoverReview(){
+  const page=await browser.newPage({viewport:{width:360,height:690}});
+  await page.goto(new URL('../docs/tourism/conover-views/index.html',import.meta.url).href);
+  const images=new Set();
+  for(let i=1;i<=3;i++){
+    assert.equal(await page.isVisible('#answer'),false);
+    await page.fill('#notes','View '+i);
+    for(const season of ['winter','summer']){
+      await page.click('#'+season);
+      for(let frame=0;frame<2;frame++){
+        const src=await page.locator('#view').evaluate(async img=>{await img.decode();return img.currentSrc;});
+        images.add(src);
+        await page.click('#compare');
+      }
+    }
+    await page.click('#reveal');assert.ok(await page.isVisible('#answer'));
+    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+    await page.click('#next');
+  }
+  assert.equal(images.size,12);
+  assert.equal(await page.inputValue('#notes'),'View 1');
+  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#save')]);
+  assert.match(readFileSync(await download.path(),'utf8'),/View 1.*View 2.*View 3/s);
+  await page.close();
+  console.log('Conover review, 12 seasonal views and offline notes passed');
 }
 async function journeyChecks(){
   const key='northwoods.journey.v1';
@@ -968,6 +1038,13 @@ async function journeyChecks(){
   assert.equal((await read()).finds.length,16);
   await tap('map');
   assert.ok(await page.locator('.journey-map').first().evaluate(el=>el.clientHeight>155));
+  const pins=await page.locator('.journey-map').first().locator('g').evaluateAll(groups=>Object.fromEntries(groups.map(g=>{
+    const dot=g.querySelector('circle');
+    return [g.querySelector('text').textContent,{x:+dot.getAttribute('cx'),y:+dot.getAttribute('cy')}];
+  })));
+  assert.ok(pins.Conover.y<pins['Eagle River'].y&&pins.Conover.x<pins['Eagle River'].x);
+  assert.ok(pins.Phelps.x>pins.Conover.x&&pins.Phelps.y<pins.Conover.y);
+  assert.ok(pins['Boulder Junction'].y<pins.Conover.y&&pins['Boulder Junction'].x<pins.Conover.x);
   await tap('go-phelps');await tap('note');await tap('save');
   assert.deepEqual((await read()).trip,['phelps']);
   await tap('plan');
@@ -981,6 +1058,23 @@ async function journeyChecks(){
   assert.equal(await page.textContent('[data-j=book]'),'Passport 0/16');
   await tap('visitor');await tap('personal');await page.waitForSelector('.j-still');
   assert.deepEqual(await read(),before);
+  await tap('map');await tap('go-hill');await tap('note');await tap('save');
+  await page.reload();await page.waitForSelector('.j-still');
+  await tap('map');await tap('go-park');await tap('plan');
+  assert.deepEqual((await read()).trip,['phelps','hill']);
+  const park=page.locator('.wl-stop').filter({hasText:'Conover Town Park'});
+  assert.equal(await park.count(),1);
+  assert.equal(await park.locator('a').getAttribute('href'),'https://www.conover.org/forests/parks/');
+  assert.equal(await page.locator('[data-j=save]').count(),0);
+  await tap('go-hill');assert.match(page.url(),/journey\/hill$/);
+  await tap('visitor');await tap('guest');await page.waitForSelector('.j-still');
+  await tap('map');await tap('go-park');await tap('note');await tap('save');
+  await tap('map');await tap('go-hill');await tap('plan');
+  assert.equal(await park.count(),1);
+  await tap('go-park');assert.match(page.url(),/journey\/guest\/park$/);
+  await tap('visitor');await tap('guest');await page.waitForSelector('.j-still');await tap('plan');
+  assert.equal(await park.count(),0);
+  assert.deepEqual((await read()).trip,['phelps','hill']);
   assert.equal(await page.evaluate(()=>localStorage.getItem('northwoods.valley.v1')),null);
   await context.close();assert.deepEqual(errors,[]);
   console.log('Journey guide, trip export, illustrations and guest isolation passed');
@@ -1017,6 +1111,15 @@ async function winterLightsGraphics(){
   await click('walk');
   await page.waitForSelector('[data-light=ride]',{timeout:90000});
   assert.match(await page.textContent('#lightContent'),/Hill Helper/);
+  await click('continue-hill');await page.waitForSelector('button[data-j=find]');
+  assert.match(page.url(),/journey\/hill$/);
+  await act('ride');await act('cruise');
+  await page.waitForFunction(()=>Number(document.querySelector('#rideSpeed').textContent)>8);
+  assert.equal(await page.locator('.j-ride canvas').count(),0);
+  await page.keyboard.press('r');
+  await page.waitForSelector('button[data-j=find]');
+  assert.match(page.url(),/journey\/hill$/);
+  await act('leave');await page.waitForSelector('[data-light=ride]');
   await click('ride');
   await page.waitForSelector('[data-light=rails]',{timeout:60000});
   await click('rails');await click('note');await click('exit');await at(page,'wake');
@@ -1029,6 +1132,7 @@ try {
   if(!process.argv.includes('--field'))await winterLoadingRecovery();
   if(!process.argv.includes('--field')&&!process.argv.includes('--lights'))await loadingRecovery();
   if(!process.argv.includes('--loading')){
+    await conoverReview();
     await journeyChecks();
     await winterLights();
     if(!process.argv.includes('--field'))await winterLightsGraphics();

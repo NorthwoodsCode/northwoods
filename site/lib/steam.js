@@ -1,3 +1,5 @@
+import {lookout} from './lakeland.js';
+import {outpost} from './frontier.js';
 // Each yard is a walkable door on an existing building. Keep the keys stable
 // across saves. The three pressure gauges each have four detents.
 export const worksites=[
@@ -6,9 +8,9 @@ export const worksites=[
   ['ferry','Minocqua','Boathouse',36,-461.5,[2,2,3],'The ferry boiler holds pressure.'],
   ['forge','Rhinelander','Brass foundry',183,-576.8,[3,2,1],'The crucibles glow again.'],
   ['pump','Eagle River','Ice pump',263,-678.8,[1,1,3],'Water flows under the ice.'],
-  ['scope','Boulder Junction','Lookout',-157,-774,[2,3,1],'The lookout signal is lit.'],
+  ['scope','Boulder Junction','Lookout',lookout.x,lookout.z+4,[2,3,1],'The lookout signal is lit.'],
   ['rail','Conover','Signal box',195,-830.8,[3,1,2],'The siding opens to freight.'],
-  ['radio','Land O’ Lakes','Border station',190,-920.8,[1,2,3],'The northern relay answers.']
+  ['radio','Land O’ Lakes','Border station',outpost.x+2,outpost.z+4.2,[1,2,3],'The northern relay answers.']
 ].map(([key,town,name,x,z,goal,story])=>({key,town,name,x,z,goal,story}));
 export function loadPressure(data){
   return Object.fromEntries(worksites.map(({key})=>{

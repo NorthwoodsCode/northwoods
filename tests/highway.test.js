@@ -85,6 +85,17 @@ test('East through Weston and Hatley, reload mid-route, then return to the same 
   assert.equal(s.book.stamps,1);
 });
 
+test('an existing eastbound save rejoins at the new turn and keeps its journal progress',()=>{
+  const data=previous({x:260,z:-395});
+  data.highway={medallion:2,branch:'east',index:3,back:false};
+  const s=resumeExplore(data);
+  assert.equal(s.book.stamps,4);
+  assert.equal(s.medallion,2);
+  assert.equal(destination(s).name,'Southbound turn');
+  const seen=follow(s,highways.east.at(-1));
+  assert.ok(seen.has('Weston')&&seen.has('Watch for Deer'));
+});
+
 test('Six deer cross an open lane and disperse before the next pass, outside the survey',()=>{
   const s=resumeExplore(previous(warning));
   advanceExplore(s,{},.1);

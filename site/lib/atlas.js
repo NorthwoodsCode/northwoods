@@ -6,12 +6,59 @@ import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
 import {destination} from './roam.js';
-import {highways,marker,mountainBay} from './roads.js';
+import {highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
 import {northRoute,bridges,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
 import {towns,northEdge,tracks,gates,cracks} from './lakeland.js';
 import {finished} from './expeditions.js';
+import {communities,project} from './geography.js';
 
 const gold='#ffc175',mint='#8ce6e1',chalk='#f0faff';
+
+// A separate geographic reference keeps real town positions distinct from
+// quest sites, the player's location and the game's metre scale.
+export function drawTowns(canvas){
+  const ctx=canvas.getContext('2d'),origin={x:500,z:500,lat:45.525,lon:-89.5},scale=660;
+  const pin=p=>project(p,origin,scale);
+  ctx.save();ctx.scale(canvas.width/1000,canvas.height/1000);
+  ctx.fillStyle='#0e303c';ctx.fillRect(0,0,1000,1000);
+  ctx.fillStyle='#17434a';ctx.fillRect(0,0,1000,pin({lat:45,lon:-90}).z);
+  ctx.fillStyle='#a7c6c9';ctx.font='bold 24px Manrope, sans-serif';
+  ctx.strokeStyle='#bcded738';ctx.lineWidth=2;ctx.beginPath();
+  for(const lat of [45,45.5,46]){
+    const {z}=pin({lat,lon:-90});
+    ctx.moveTo(0,z);ctx.lineTo(1000,z);ctx.fillText(lat+'° N',20,z-10);
+  }
+  for(const lon of [-90,-89.5,-89]){
+    const {x}=pin({lat:45,lon});
+    ctx.moveTo(x,0);ctx.lineTo(x,1000);
+  }
+  ctx.stroke();
+  ctx.fillStyle=mint;ctx.font='bold 32px Manrope, sans-serif';
+  ctx.fillText('N ↑',28,52);
+  ctx.fillText('20 mi',778,735);
+  ctx.fillRect(730,750,20*scale/69.1,5);
+  ctx.font='bold 24px Manrope, sans-serif';ctx.fillText('USGS GNIS',778,787);
+  // Offset only the labels for nearby towns, never the pins.
+  const offsets={wausau:-38,weston:39,conover:19,'st-germain':-31,minocqua:28};
+  ctx.font='bold 36px Manrope, sans-serif';ctx.textBaseline='middle';
+  for(const [id,p] of Object.entries(communities)){
+    const {x,z}=pin(p),dy=offsets[id]??0;
+    const side=['wausau','hatley','land-o-lakes','phelps','eagle-river','three-lakes','rhinelander','merrill'].includes(id)?1:-1;
+    const labelX=x+side*(dy?42:22);
+    ctx.textAlign=side===1?'left':'right';
+    ctx.strokeStyle='#a9d7d6';ctx.lineWidth=3;
+    if(dy){
+      ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(labelX-side*7,z+dy);ctx.stroke();
+    }
+    ctx.fillStyle=id==='wausau'?mint:gold;
+    ctx.beginPath();ctx.arc(x,z,10,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle=id==='wausau'?mint:chalk;
+    ctx.strokeStyle='#10343f';ctx.lineWidth=6;
+    ctx.strokeText(p.name,labelX,z+dy);ctx.fillText(p.name,labelX,z+dy);
+  }
+  ctx.restore();
+  canvas.setAttribute('aria-label','Wisconsin town locations, north up. Weston and Hatley are southeast of Wausau. Marathon City is southwest. Source: USGS GNIS.');
+}
 // North is always up. Cache the terrain once and crop a moving window for
 // the compass and the overlapping Wausau and northern chart views.
 export function mapLayer(){
@@ -45,8 +92,7 @@ export function mapLayer(){
   }
   line(liftLine,'#f3dab8',3);
   line([musky,...poles,stranded],'#ad9266',2.6);
-  line(highways.west,'#f4ab68',6);
-  line([highways.east[0],highways.east.at(-1)],'#f4ab68',6);
+  line(roadLine,'#f4ab68',6);
   line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),mint,3);
   line(northRoute,'#c0affc',5);
   for(const path of tracks)line(path.map(([x,z])=>({x,z})),'#d5a56f',3);
@@ -78,20 +124,30 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.font='bold 24px Manrope, sans-serif';ctx.textAlign='center';
     ctx.fillStyle=chalk;ctx.shadowColor='#02141d';ctx.shadowBlur=6;
     if(!north){
-      for(const p of [mountain,lake,city])ctx.fillText(p.name,x(p),z(p)+(p===city?80:-28));
+      for(const p of [mountain,lake])ctx.fillText(p.name,x(p),z(p)-28);
+      ctx.font='bold 33px Manrope, sans-serif';
+      ctx.lineWidth=6;ctx.strokeStyle='#0b2635';
+      ctx.strokeText('Wausau',x(city),z(city)+39);
+      ctx.fillText('Wausau',x(city),z(city)+39);
       ctx.fillStyle='#ffd6a2';
+      for(const p of [marathon,weston,hatley]){
+        const labelX=Math.min(x(p)+(p===weston?32:0),w/2-ctx.measureText(p.name).width/2-10);
+        ctx.strokeText(p.name,labelX,z(p)+45);
+        ctx.fillText(p.name,labelX,z(p)+45);
+      }
+      ctx.font='bold 24px Manrope, sans-serif';
       ctx.fillText('45×90',x(marker)+58,z(marker)+22);
-      ctx.fillText('WIS 29',-68,-363);
-      ctx.fillText('Hatley',380,-354);
-      ctx.fillStyle='#d1c4ff';ctx.fillText('US 51 ↑',192,-443);
+      ctx.fillText('WIS 29',x(roadBridge)-56,z(roadBridge)-20);
+      ctx.fillStyle='#d1c4ff';ctx.fillText('US 51 ↑',x(northRoute[0])+48,z(northRoute[0])-48);
     }else{
       ctx.font='bold 32px Manrope, sans-serif';
       for(const p of towns){
-        ctx.textAlign=p.x<0?'center':'right';ctx.fillStyle=finished(s,p.id)?mint:chalk;
-        ctx.fillText(p.name,x(p)-(p.x<0?0:21),z(p)+(p.x<0?-28:9));
+        ctx.textAlign='right';ctx.fillStyle=finished(s,p.id)?mint:chalk;
+        ctx.fillText(p.name,x(p)-21,z(p)+9);
       }
       ctx.textAlign='center';ctx.font='bold 24px Manrope, sans-serif';
-      ctx.fillStyle='#ddd3ff';ctx.fillText('Minocqua',-62,294);
+      const stamp=northRoute.at(-1);
+      ctx.fillStyle='#ddd3ff';ctx.fillText(stamp.name+' stamp',x(stamp)-123,z(stamp)+9);
       ctx.fillStyle=chalk;ctx.fillText('Wausau ↓',352,413);
     }
     ctx.fillText('N ↑',w/2-52,-w/2+52);
@@ -123,7 +179,7 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.lineTo(x(p),z(p)+r);ctx.lineTo(x(p)-r,z(p));ctx.fill();
   }
   for(const path of Object.values(highways))for(const p of path)
-    mark(p,full?5:4,p===marker&&s.medallion===2?mint:'#ffc175');
+    mark(p,full?([marathon,weston,hatley].includes(p)?9:5):4,p===marker&&s.medallion===2?mint:'#ffc175');
   for(const [i,p] of northRoute.entries())mark(p,full?7:5,i<s.book.stamps?mint:'#c0affc');
   for(const p of towns)mark(p,full?11:6,finished(s,p.id)?mint:gold);
   for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);

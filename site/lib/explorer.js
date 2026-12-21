@@ -10,7 +10,7 @@ import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,di
 import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
-import {mapLayer,drawMap} from './atlas.js';
+import {mapLayer,drawMap,drawTowns} from './atlas.js';
 import {canWait,clockText,forecast,waitUntil} from './winter.js';
 import {dial} from './almanac.js';
 import {trails,bonusSpecies} from './habitats.js';
@@ -81,7 +81,7 @@ export function explorer({exit,save}){
     $('journal').hidden=!journal;
     $('journalToggle').setAttribute('aria-pressed',String(journal));
     text($('journalToggle'),journal?'Map':'Journal');
-    $('atlas').hidden=show||journal;
+    $('atlasPanel').hidden=show||journal;
     $('mapRoutes').hidden=show||journal||north;
     $('watch').hidden=$('outlook').hidden=!show;
     $('forecastToggle').setAttribute('aria-pressed',String(show));
@@ -116,7 +116,7 @@ export function explorer({exit,save}){
   }
   function showGuide(tab){
     outlook(false);
-    $('atlas').hidden=$('mapRoutes').hidden=true;
+    $('atlasPanel').hidden=$('mapRoutes').hidden=true;
     $('guide').hidden=false;
     text($('mapTitle'),'Field guide');
     $('fieldToggle').setAttribute('aria-pressed','true');
@@ -124,9 +124,22 @@ export function explorer({exit,save}){
     $('guide').querySelector('button').focus({preventScroll:true});
   }
   $('fieldToggle').onclick=()=>{if($('guide').hidden)showGuide();else showPlaces();};
+  function atlasView(geographic){
+    const canvas=$('atlas'),north=!$('northRoutes').hidden;
+    text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':'Wausau');
+    $('trailView').setAttribute('aria-pressed',String(!geographic));
+    $('townView').setAttribute('aria-pressed',String(geographic));
+    if(geographic)drawTowns(canvas);
+    else{
+      canvas.setAttribute('aria-label','Game trails. North is up.');
+      drawMap(canvas,s,base,true,north);
+    }
+  }
+  $('trailView').onclick=()=>atlasView(false);
+  $('townView').onclick=()=>atlasView(true);
   function showNorth(){
     outlook(false,false,true);
-    drawMap($('atlas'),s,base,true,true);
+    atlasView(false);
     const list=$('towns'),count=completed(s);
     list.replaceChildren();
     text($('northProgress'),count===towns.length?'Borealis lights unlocked':'Expeditions · '+count+' / '+towns.length);
@@ -160,7 +173,7 @@ export function explorer({exit,save}){
   $('toDen').onclick=()=>visit(den);
   function showTown(shop){
     outlook(false);
-    $('atlas').hidden=$('mapRoutes').hidden=true;
+    $('atlasPanel').hidden=$('mapRoutes').hidden=true;
     $('district').hidden=false;
     text($('mapTitle'),'Town stops');
     townMenu(s,$('district'),shop,{save:saveTrail,close:()=>pause(false),visit,
@@ -220,7 +233,7 @@ export function explorer({exit,save}){
   $('journalToggle').onclick=()=>{if($('journal').hidden)showJournal();else showPlaces();};
   function showPlaces(){
     outlook(false);
-    drawMap($('atlas'),s,base,true);
+    atlasView(false);
     const list=$('destinations');
     text($('mapProgress'),s.stage===3?'Wausau relay · '+restoredCount(s)+' / 4':'Choose a waypoint');
     const herd=nearestHerd(s);

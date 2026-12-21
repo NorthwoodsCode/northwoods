@@ -1,12 +1,12 @@
-import {sledTrail} from './frontier.js';
+import {sledTrail,outpost} from './frontier.js';
 // The northern half kilometre shares the valley coordinate system.
 // Station yards, ice and paths are also sampled by the atlas and collision.
 export const northEdge=-1000;
 export const rhinelander={id:'hodag',name:'Rhinelander',x:179,z:-574};
 export const eagle={id:'iceRun',name:'Eagle River',x:236,z:-675};
-export const boulder={id:'tracker',name:'Boulder Junction',x:-162,z:-772};
+export const boulder={id:'tracker',name:'Boulder Junction',x:116,z:-868};
 export const conover={id:'rail',name:'Conover',x:206,z:-829};
-export const border={id:'lights',name:'Land O’ Lakes',x:173,z:-938};
+export const border={id:'lights',name:'Land O’ Lakes',x:250,z:-938};
 export const towns=[rhinelander,eagle,boulder,conover,border];
 export const townFor=id=>towns.find(p=>p.id===id);
 export const clues=[{x:166,z:-552},{x:192,z:-566},rhinelander];
@@ -14,17 +14,21 @@ export const gates=[{x:236,z:-675},{x:251,z:-706},{x:218,z:-734},{x:236,z:-762}]
 export const shanty=(x,z,paint)=>({x,z,w:2,d:1.7,h:3.3,fixture:'shanty',paint});
 export const shanties=[shanty(263,-682,0xaa4224),shanty(195,-728,0x206359),shanty(251,-754,0x365c78)];
 export const cracks=[{x:226,z:-699},{x:249,z:-738}];
-export const pawTrail=[{x:-150,z:-757},{x:-172,z:-775},{x:-188,z:-793}];
-export const forestBear={x:-200,z:-806,species:'Bear',reserve:true};
+const offset=(p,dx,dz)=>({x:p.x+dx,z:p.z+dz});
+export const pawTrail=[offset(boulder,12,15),offset(boulder,-10,-3),offset(boulder,-26,-21)];
+export const forestBear={...offset(boulder,-38,-34),species:'Bear',reserve:true};
+export const lookout={...offset(boulder,5,-6),w:4,d:2.6,h:4.6,fixture:'hide'};
+export const beacon={...offset(border,0,-7),w:3.2,d:3,h:12,fixture:'beacon'};
 export const levers=[-1,0,1].map(i=>({x:conover.x+7*i,z:conover.z}));
-export const pumps=[{x:135,z:-921},{x:211,z:-948}];
+export const pumps=[offset(border,-38,17),offset(border,38,-10)];
+const point=p=>[p.x,p.z];
 export const tracks=[
   sledTrail,
   [[83,-445],[136,-504],[166,-552],[179,-574],[210,-612],[236,-675]],
-  [[9,-468],[-34,-558],[-74,-635],[-150,-757],[-188,-793],[-200,-806]],
-  [[-162,-772],[-60,-794],[39,-775],[148,-807],[206,-829]],
-  [[236,-762],[206,-797],[206,-829],[205,-873],[173,-938]],
-  [[135,-921],[173,-938],[211,-948]],
+  [[9,-468],[-34,-558],[-74,-635],[-60,-764],[39,-805],point(boulder)],
+  [point(conover),point(pawTrail[0]),point(boulder),point(pawTrail[1]),point(pawTrail[2]),point(forestBear)],
+  [[236,-762],[206,-797],point(conover),[224,-873],point(border)],
+  [point(pumps[0]),point(border),point(pumps[1]),[outpost.x,outpost.z+5]],
   [[-74,-635],[-16,-613],[75,-584],[179,-574]]
 ];
 const segments=tracks.flatMap(path=>path.slice(1).map(([x,z],i)=>{
@@ -56,7 +60,7 @@ export function lakeEdge(x,z){
 export const yards=[
   {...rhinelander,w:16,d:20},{...boulder,w:10,d:10},{...conover,w:24,d:14}
 ];
-export const northernWildlife=[forestBear,{species:'Owl',x:-143,z:-789},{species:'Hare',x:-175,z:-752},
+export const northernWildlife=[forestBear,{species:'Owl',...offset(boulder,19,-17)},{species:'Hare',...offset(boulder,-13,20)},
   {species:'Fox',x:165,z:-547},{species:'Owl',x:210,z:-814},{species:'Hare',x:142,z:-888}];
 const clearings=[...clues,...pawTrail,...pumps,border,...gates,forestBear];
 export function keepOpen(x,z,r){
@@ -68,11 +72,11 @@ export function keepOpen(x,z,r){
 export const northernProps=[
   ...shanties,
   {x:179,z:-581,w:5.8,d:2.7,h:6,fixture:'foundry'},
-  {x:-157,z:-778,w:4,d:2.6,h:4.6,fixture:'hide'},
+  lookout,
   {x:206,z:-840,w:7,d:2.1,h:5.5,fixture:'depot'},
   {x:206,z:-834.4,w:14.65,d:1.84,h:1.54,fixture:'platform'},
   {x:179,z:-577.4,w:2.67,d:.82,h:2.66,fixture:'hodag'},
-  {x:173,z:-945,w:3.2,d:3,h:12,fixture:'beacon'},
+  beacon,
   ...levers.map((p,i)=>({...p,r:.62,h:3.1,fixture:'lever',i})),
   ...gates.flatMap((p,i)=>[-4,4].map(dx=>({...p,x:p.x+dx,r:.27,h:4.5,fixture:'gate',i})))
 ];

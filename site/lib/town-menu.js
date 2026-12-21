@@ -53,7 +53,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
     }else if(p===directory){
       for(const [id,title,tip] of [
         ['west','West · Marathon City',s.medallion===2?'✓ 45×90 Club':'County roads to the 45×90 marker'],
-        ['east','East · Weston & Hatley','Mountain-Bay Trail · Watch for deer'],
+        ['east','East · Weston & Hatley','Southeast of Wausau · Mountain-Bay Trail'],
         ['return','Return to Wausau','Follow WIS 29 to the US 51 sign']
       ]){
         const active=s.waypoint?.branch&&(s.waypoint.back?'return':s.waypoint.branch)===id;

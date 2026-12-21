@@ -6,7 +6,7 @@ import {glow} from './weapons.js';
 import {stoveSmoke} from './powder.js';
 import {lakeHuts,sledMarks} from './waystations.js';
 import {distance,ground} from './region.js';
-import {rhinelander,conover,boulder,border,pawTrail,clues,gates,shanties,levers,pumps} from './lakeland.js';
+import {rhinelander,conover,boulder,border,pawTrail,clues,gates,shanties,levers,pumps,lookout,beacon} from './lakeland.js';
 
 const {PI,sin,cos}=Math;
 const brass=0xcf8741,iron=0x24333a,black=0x152129,wood=0x704331,rust=0xaa4224,
@@ -293,7 +293,7 @@ function frozenCourse(parent,light,sign){
 }
 
 function shelter(parent,light,sign){
-  const b=batch(parent,light,{x:-157,z:-778});
+  const b=batch(parent,light,lookout);
   roof(b,3.93,4.39,5.94,spruce);
   for(let i=0;i<12;i++){
     b.rod(0,.14+i*.26,-2.45,.153,7.9,wood,0,PI/2);
@@ -378,7 +378,7 @@ function railYard(parent,light,sign){
 }
 
 function headwaters(parent,light,sign){
-  const b=batch(parent,light,{x:border.x,z:border.z-7},0);
+  const b=batch(parent,light,beacon,0);
   for(const end of [-1,1])for(const side of [-1,1]){
     const x=side*2.96,z=end*2.66;
     b.beam([x,-.6,z],[x*.56,9,z*.56],.232,iron);

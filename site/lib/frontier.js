@@ -2,7 +2,7 @@
 export const mill={x:116,z:-435,name:'Merrill mill',w:6,d:5,h:8};
 export const gristDoor={x:116,z:-428.5};
 export const boathouse={x:36,z:-466,name:'Minocqua boathouse',w:4,d:3,h:5};
-export const outpost={x:188,z:-925,name:'Border station',w:4,d:3,h:5};
+export const outpost={x:300,z:-925,name:'Border station',w:4,d:3,h:5};
 export const yards=[mill,boathouse,outpost,
   {x:24,z:-473,w:3,d:3,h:4,name:'Pine cottage'},
   {x:34,z:-483,w:3,d:3,h:4,name:'Lake cottage'},
@@ -23,7 +23,7 @@ export const lineStops=[
   ['rail','Restore the steam line','Free the Conover freight train to move the replacement drive.'],
   [freight,'Dispatch the timber train','Break the rail warden’s locks with tracers and a laser. Send the drive north.'],
   ['lights','Relight the headwaters','Bring both pumps online and start the Land O’ Lakes beacon.'],
-  [{x:188,z:-920},'Tune the border receiver','The receiver has picked up a distress signal from the foundry.'],
+  [{x:outpost.x,z:outpost.z+5},'Tune the border receiver','The receiver has picked up a distress signal from the foundry.'],
   [{x:179,z:-566},'Face the brass Hodag','Jump the advancing shock wave. Break three seals, then howl to calm it.']
 ];
 export const finale=lineStops.length-1;

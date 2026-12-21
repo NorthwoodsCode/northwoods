@@ -22,6 +22,37 @@ References checked December 20, 2026. The game uses original geometry, lettering
 
 Choose **Walk through town** in a landmark view to enter the [connected seasonal walk](northwoods-journey.md). The three original views remain available for close inspection.
 
+## Placing the connected walk
+
+The [Conover layout](../../site/lib/conover-layout.js) uses metres east and south of **46.0457731° N, 89.2591111° W**, on U.S. 45 opposite Energy Mart. North is up. These are rounded traces of road centers and roof edges from the county imagery above, checked December 20, 2026. At this latitude, one degree of longitude spans about 77.4 km and a degree of latitude about 111.1 km. Use the north-up crop bounds and image dimensions to reproduce the offsets. They are estimates for scene design.
+
+| Reference point | Approximate metres east, south | Game X, Z | Shape or direction |
+| --- | ---: | ---: | --- |
+| Energy Mart storefront | −40, 0 | −21, 0 | About 18 × 8 m, canopy facing east |
+| Jensen-Akins storefront | 39, −134 | 30, −33 | West-facing. About 41 m across, north and south wings roughly 27 m and 50 m deep |
+| County K West | 7, −205 | 2, −45 | T junction on the west side |
+| County K East | 64, −604 | 14, −133 | T junction after the northward bend |
+| Road by park access | 486, −595 | 107, −131 | Park to the south |
+| Conover Center front | 653, −549 | 143, −101 | North-facing, two offset wings spanning about 41 × 30 m |
+| Fire hall front | 712, −562 | 182, −106 | Five doors facing north, about 25 × 19 m, smaller buildings behind |
+| Possible crest | 451, −259 | 99, −57 | Looking north toward the clearing. Illustrative |
+
+Long gaps use 22% of the traced distance, rounded to whole game metres. The stretch between the two County K junctions shortens from about 400 m to 89 m. The road widths, entrances and forecourts need more space than that scale allows. The layout shifts the four storefront and civic building fronts after scaling, and the models use approximate dimensions. For example, the hardware store is about 30 m wide in the game with 17 m and 32 m wings. The brick Center and fire hall retain nearly full-size fronts. The local map shows the game paths and the points where Timber stands. The tail ends of roads, paths and old rail alignment are illustrative. Never use this map for directions.
+
+The [park aerial](<https://maps.vilascountywi.gov/vilasgis/rest/services/CachedMaps/AirPhoto_2025/MapServer/export?bbox=-89.258,46.045,-89.249,46.0515&bboxSR=4326&imageSR=3857&size=1200,1245&format=jpg&f=image>), [2013 contours](<https://maps.vilascountywi.gov/vilasgis/rest/services/CachedMaps/2013_Topography/MapServer/export?bbox=-89.255,46.047,-89.251,46.0515&bboxSR=4326&imageSR=3857&size=620,1000&format=jpg&f=image>) and [2022 hillshade](<https://maps.vilascountywi.gov/vilasgis/rest/services/CachedMaps/2022_DEM_Hillshade_Colored_MIL1/MapServer/export?bbox=-89.255,46.047,-89.251,46.0515&bboxSR=4326&imageSR=3857&size=620,1000&format=jpg&f=image>) suggest a rise south of the clearing. The [Chamber guide](https://www.conover.org/forests/parks/) and [county visitor story](https://vilaswi.com/winter-fun-at-conover-town-park/) describe recreation at the park. The 7.1 m rise in the game, exact crest, rink position, warming shelter, pavilion and summer field are artistic choices. The lantern mission keeps its separate, simplified course.
+
+## Compare the same viewpoints
+
+Open the [offline review page](conover-views/index.html) in a browser. Names stay hidden until you reveal them. Look at the scene first, write down what you recognize, then switch seasons and compare the earlier build. The form downloads a text file locally. It sends no responses. These are renders of the game with the interface hidden. Signs on the buildings remain visible.
+
+| View | Evidence to check | Still uncertain |
+| --- | --- | --- |
+| [U.S. 45 looking north](conover-views/mart-winter.webp) | County aerial and storefront photos above. Fuel pumps on the left, twin gables farther ahead on the right, separate County K turns | Sign angles, trees, snowbanks and yard equipment |
+| [County K East looking southeast](conover-views/hall-summer.webp) | Department aerial and town plan. Compare the five doors, apron and separation from the brick building | Current paint, vehicles, landscaping and the view from the road |
+| [Hill looking north](conover-views/hill-winter.webp) | Terrain references and park guides above. Look at the fall of the ground toward the park | Actual sightlines, signs, tree line, rink and shelter |
+
+Run `node scripts/render-journey.js --review` to refresh the six current frames. The six `-before.webp` files preserve the earlier build. The camera uses the same offsets from each stop in both seasons and follows the revised hill orientation. Run `node scripts/render-journey.js mart hardware grade pioneer park hill center hall` to refresh the eight Journey illustrations.
+
 ## Next local review
 
 - [ ] Confirm the current shape, color and placement of the Energy Mart sign and canopy with a recent public-facing photo.

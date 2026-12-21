@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {batch} from './settlement.js';
 import {ground,distance} from './region.js';
-import {roadProps,lanes,mountainBay} from './roads.js';
+import {roadProps,lanes,mountainBay,roadBounds} from './roads.js';
 
 const {PI,sin,cos}=Math;
 const iron=0x283338,brass=0xffb73c,cedar=0x884624,snow=0xd3e6ed,cream=0xf1d9af;
@@ -14,7 +14,7 @@ export const roadPaint=`
     float groove=1.-smoothstep(.024,.086,abs(ski-.13));
     color*=1.-(.087+.17*groove)*(1.-smoothstep(1.49,1.98,bed+.16*dust));
   }
-  if(q.y < -390. && q.y > -490.){
+  if(q.y < ${roadBounds.south}. && q.y > ${roadBounds.north}.){
     float lane=8.;
     ${lanes.map(p=>`{
       vec2 edge=abs(q-vec2(${p.x.toFixed(1)},${p.z.toFixed(1)}))-vec2(${p.w.toFixed(1)},${p.d.toFixed(1)});

@@ -9,12 +9,18 @@ export function loadRoad(s,data){
   s.medallion=[1,2].includes(data?.medallion)?data.medallion:0;
   if(!data||s.waypoint||s.book.track)return;
   const {branch,index,back}=data;
-  if((branch==='west'||branch==='east')&&Number.isInteger(index)&&highways[branch][index]&&typeof back==='boolean')
-    s.waypoint=pin(branch,index,back);
+  if((branch!=='west'&&branch!=='east')||!Number.isInteger(index)||!highways[branch][index]||typeof back!=='boolean')return;
+  // Old saves used a straight east road. Rejoin it at the new turn
+  // instead of skipping a waypoint or cutting through downtown.
+  if(!data.version&&branch==='east'&&index>0){
+    s.waypoint=pin(branch,back&&s.x<=highways.east[1].x?0:1,back);
+  }else if(!data.version&&branch==='west'&&index>=2&&index<=4){
+    s.waypoint=pin(branch,back?1:2,back);
+  }else s.waypoint=pin(branch,index,back);
 }
 export function saveRoad(s){
   const {branch,index,back}=s.waypoint??{};
-  return branch?{medallion:s.medallion,branch,index,back}:{medallion:s.medallion};
+  return branch?{medallion:s.medallion,version:2,branch,index,back}:{medallion:s.medallion};
 }
 // Rejoin on the nearest stretch, keeping upcoming turns and both bridge
 // approaches. A distant player starts at the Wausau junction.

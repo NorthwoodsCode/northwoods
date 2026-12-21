@@ -204,7 +204,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     leaveTour,
     journey(camera,s,reduce){
       resizeBuffer(s.pace>.1,!software);
-      const id=['journey',s.place.town.id,s.season,s.light].join('/');
+      const id=['journey',s.ride?'snowmobile':s.place.town.id,s.season,s.light].join('/');
       if(tour?.id!==id){
         leaveTour();
         tour=journeyScene(s,maps,quality.light);tour.id=id;
@@ -213,7 +213,11 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       belt.visible=false;wolf.root.visible=!s.close;
       wolf.finish.snow.value=s.season===0?.32:0;
       wolf.finish.damage.value=0;wolf.finish.signal.value.set(1000,1000);
-      roamPose(wolf,s,s.time);
+      if(s.ride){
+        roamPose(wolf,{x:0,z:0,heading:Math.PI,pace:0,lift:0,phase:0,turn:s.turn,impact:.5,
+          floor:()=>0,vision:true},s.time,.64);
+        tour.seat(wolf.root,s);
+      }else roamPose(wolf,s,s.time);
       pelt.show(s.time,0,0,quality.light,0);
       tour.scene.add(wolf.root);
       try{renderer.setRenderTarget(null);renderer.render(tour.scene,camera);}

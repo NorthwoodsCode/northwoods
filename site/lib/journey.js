@@ -1,34 +1,35 @@
 // Field notes and stops for the all-season trip. Town coordinates place pins
-// on the regional sketch only. Local coordinates are compressed scene metres.
+// on the regional map only. Local coordinates are compressed scene metres.
 import {visits,conoverStops} from './winter-lights.js';
-import {clamp} from './mechanics.js';
+import {communities} from './geography.js';
+import {sites,onPath,slope,directions} from './conover-layout.js';
+export {onPath,slope};
 
 export const seasons=['Winter','Spring','Summer','Autumn'];
 export const times=['Morning','Sunset','Night'];
 const park=visits.conover.park,plan='https://www.ncwrpc.org/wp-content/uploads/Conover_Comp_Plan_021022.pdf';
 export const towns=[
-  ['conover','Conover',-89.26,46.05,park],
-  ['eagle-river','Eagle River',-89.24,45.92,visits['eagle-river'].url],
-  ['land-o-lakes','Land O’ Lakes',-89.22,46.16,'https://vilaswi.com/trail/wilderness-lakes-trail-system/'],
-  ['phelps','Phelps',-89.09,46.06,'https://ghtrails.org/trail-system/conover-phelps-trail/'],
-  ['three-lakes','Three Lakes',-89.16,45.8,'https://www.threelakesmuseum.org/visit.html'],
-  ['st-germain','St. Germain',-89.48,45.91,'https://www.snowmobilehalloffame.com/museum/'],
-  ['boulder-junction','Boulder Junction',-89.64,46.11,'https://boulderjct.org/boulder-junctions-most-instagrammable-spots/'],
-  ['minocqua','Minocqua',-89.71,45.87,'https://minocqua.org/trails/bearskin-trail'],
-  ['rhinelander','Rhinelander',-89.41,45.64,'https://www.rhinelanderchamber.com/about-the-hodag/']
-].map(([id,name,lon,lat,guide])=>({id,name,lon,lat,guide}));
+  ['conover',park],
+  ['eagle-river',visits['eagle-river'].url],
+  ['land-o-lakes','https://vilaswi.com/trail/wilderness-lakes-trail-system/'],
+  ['phelps','https://ghtrails.org/trail-system/conover-phelps-trail/'],
+  ['three-lakes','https://www.threelakesmuseum.org/visit.html'],
+  ['st-germain','https://www.snowmobilehalloffame.com/museum/'],
+  ['boulder-junction','https://boulderjct.org/boulder-junctions-most-instagrammable-spots/'],
+  ['minocqua','https://minocqua.org/trails/bearskin-trail'],
+  ['rhinelander','https://www.rhinelanderchamber.com/about-the-hodag/']
+].map(([id,guide])=>({id,guide,...communities[id]}));
 const [mart,store,hall]=conoverStops;
-const west=-Math.PI/2,east=-west,south=Math.PI;
 export const local=[
-  ['mart','Energy Mart',7,0,west,'Send the plow','Roadside','Find the pumps beneath the white canopy. The store also has a deli. In Timber’s winter, a plow keeps the route open.',mart.source],
-  ['hardware','Jensen-Akins',6.6,-33,east,'Inspect the frames','Community','Those aluminum frames are for the water. Along with lumber and tools, Jensen-Akins sells docks and boat lifts.',store.source],
-  ['grade','The old railroad',7,-73,east,'Reveal the rails','History','Railroad workers used to call this “Conover’s Place” after a frequent passenger, Seth H. Conover. A station and logging camps followed. The rails here are an imagined reconstruction.',plan+'#page=3'],
-  ['pioneer','Pioneer Creek',48,-97,south,'Return the snowshoe','Nature','Look for the painted pines on the wooden sign. Both the Pioneer Creek recreation trail and the cross-country ski trail start in Town Park.',park],
-  ['park','Conover Town Park',78,-97,south,'Light the pavilion','History',visits.conover.fact,visits.conover.url],
-  ['hill','The sledding hill',83,-55,west,'Trace the stars','Community','In winter, the same park brings sledders, skaters and hockey players together. From our imagined crest, follow the seven stars of the Big Dipper.',park],
-  ['center','Conover Center',118,-97,south,'Raise the flag','History','Look for the brick entrance and its low roof. The town built a hall in 1935. The visitor view takes its cues from the town’s 2022 plan.',plan],
-  ['hall','Fire & Rescue',154,-97,south,'Welcome the crew','Community','Count the five bays. The volunteers in Conover respond to medical calls as well as fires. Timber’s lantern run is a fictional thank-you.',hall.source]
-].map(([id,name,x,z,yaw,action,kind,fact,source])=>({id,name,x,z,yaw,action,kind,fact,source,town:towns[0]}));
+  ['mart','Energy Mart','Send the plow','Roadside','Find the pumps beneath the white canopy. The store also has a deli. In Timber’s winter, a plow keeps the route open.',mart.source],
+  ['hardware','Jensen-Akins','Inspect the frames','Community','Those aluminum frames are for the water. Along with lumber and tools, Jensen-Akins sells docks and boat lifts.',store.source],
+  ['grade','The old railroad','Reveal the rails','History','Railroad workers used to call this “Conover’s Place” after a frequent passenger, Seth H. Conover. A station and logging camps followed. The rails here are an imagined reconstruction.',plan+'#page=3'],
+  ['pioneer','Pioneer Creek','Return the snowshoe','Nature','Look for the painted pines on the wooden sign. Both the Pioneer Creek recreation trail and the cross-country ski trail start in Town Park.',park],
+  ['park','Conover Town Park','Light the pavilion','History',visits.conover.fact,visits.conover.url],
+  ['hill','The sledding hill','Trace the stars','Community','In winter, the same park brings sledders, skaters and hockey players together. From this illustrated crest, follow the seven stars of the Big Dipper.',park],
+  ['center','Conover Center','Raise the flag','History','Look for the brick entrance and its low roof. The town built a hall in 1935. The visitor view takes its cues from the town’s 2022 plan.',plan],
+  ['hall','Fire & Rescue','Welcome the crew','Community','Count the five bays. The volunteers in Conover respond to medical calls as well as fires. Timber’s lantern run is a fictional thank-you.',hall.source]
+].map(([id,name,action,kind,fact,source])=>({id,name,...sites[id],action,kind,fact,source,town:towns[0]}));
 
 const outings=[
   ['Silver Lake','Raise the ice arch','History',visits['eagle-river'].fact],
@@ -47,9 +48,40 @@ export const places=[...local,...outings];
 export const byId=id=>places.find(p=>p.id===id)??local[0];
 export const first=town=>places.find(p=>p.town===town);
 export const journeySlot='northwoods.journey.v1';
+
+// A trip stores the scene that inspired each visit. Multiple scenes can
+// point to one public destination. Never persist a URL supplied by a save.
+const townPark={id:'town-park',name:'Conover Town Park',guide:park};
+const localVisits={
+  mart:{id:'energy-mart',name:'Energy Mart',guide:mart.source},
+  hardware:{id:'jensen-akins',name:'Jensen-Akins',guide:store.source},
+  grade:{id:'rail-trail',name:'Conover–Phelps Trail',guide:visits.conover.url},
+  pioneer:townPark,park:townPark,hill:townPark,center:townPark,hall:townPark
+};
+export const destinationFor=p=>p.town===towns[0]?localVisits[p.id]:p.town;
+export function tripEntries(book){
+  const entries=[];
+  for(const id of book.trip){
+    const scene=places.find(p=>p.id===id);
+    // The original town-only Conover entry has no known starting scene.
+    const destination=scene?destinationFor(scene):id==='conover'?towns[0]:null;
+    if(!destination||entries.some(e=>e.destination.id===destination.id))continue;
+    entries.push({id,scene,destination,town:scene?.town??towns[0]});
+  }
+  return entries;
+}
+export function tripText(book,base){
+  const lines=['Northwoods Journey','Virtual trip ideas · Check local conditions before visiting.'];
+  for(const {scene,destination,town} of tripEntries(book)){
+    lines.push('',destination===town?town.name:town.name+' — '+destination.name,destination.guide);
+    if(scene)lines.push('Explore again · '+scene.name,base+'#winter-lights/journey/'+scene.id);
+  }
+  return lines.join('\n');
+}
 export function tripBook(data={}){
   const valid=(items,choices)=>Array.isArray(items)?[...new Set(items.filter(i=>choices.some(p=>p.id===i)))]:[];
-  return {finds:valid(data?.finds,places),trip:valid(data?.trip,towns)};
+  const trip=valid(data?.trip,[...places,towns[0]]);
+  return {finds:valid(data?.finds,places),trip:tripEntries({trip}).map(e=>e.id)};
 }
 export function journal(guest=false){
   let data,temporary=guest;
@@ -58,21 +90,12 @@ export function journal(guest=false){
   return {book,get temporary(){return temporary;},guest,
     record(key,id){
       const list=book[key];
-      if(key==='trip'&&list.includes(id))list.splice(list.indexOf(id),1);
-      else if(!list.includes(id))list.push(id);
+      if(key==='trip'){
+        if(list.includes(id))list.splice(list.indexOf(id),1);
+        else book.trip=tripEntries({trip:[...list,id]}).map(e=>e.id);
+      }else if(!list.includes(id))list.push(id);
       if(!temporary)try{localStorage.setItem(journeySlot,JSON.stringify(book));}catch{temporary=true;}
     }};
-}
-// Keep Timber off traffic lanes and out of the shops. The broad verges
-// connect to a path into the park. Auto-walk uses the same ground as WASD.
-export function onPath(x,z){
-  return x>=5&&x<=11&&z>=-99&&z<=13 ||
-    z>=-99&&z<=-93&&x>=5&&x<=169 ||
-    x>=78&&x<=88&&z>=-97&&z<=-51;
-}
-export function slope(x,z){
-  const a=clamp((x-67)/16,0,1),b=clamp((z+76)/21,0,1);
-  return a*a*(3-2*a)*b*b*(3-2*b)*3.4;
 }
 export function arriveAt(s,p){
   Object.assign(s,{place:p,x:p.x,z:p.z,yaw:p.yaw,heading:p.yaw,pace:0,target:null,route:[],
@@ -84,11 +107,7 @@ export function journey(id){
 }
 export function walkTo(s,p,instant=false){
   if(instant||s.place.town!==p.town||p.town!==towns[0])return arriveAt(s,p);
-  const route=[];
-  if(s.z>-93)route.push([s.x<40?7:83,-97]);
-  if(p.z>-93)route.push([p.x<40?7:83,-97]);
-  if(s.z>-93&&p.z>-93&&(s.x<40)===(p.x<40))route.length=0;
-  s.target=p;s.route=[...route,[p.x,p.z]];s.close=false;s.effect=false;
+  s.target=p;s.route=directions(s,p);s.close=false;s.effect=false;
 }
 export const gap=(s,p)=>Math.hypot(p.x-s.x,p.z-s.z);
 export function closest(s){

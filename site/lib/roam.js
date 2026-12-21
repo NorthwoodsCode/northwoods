@@ -17,7 +17,8 @@ import {loadRoad,saveRoad,roadStep,roadHint,roadPrompt,useRoad} from './highway.
 import {townProps,musky} from './town-sites.js';
 import {stops,stopAt,closed,calling,callGoal,callHint,callStep,callPrompt,callAction,loadCall} from './district.js';
 import {trails,forestProps} from './habitats.js';
-import {northEdge,towns} from './lakeland.js';
+import {northEdge,towns,lookout,beacon} from './lakeland.js';
+import {outpost} from './frontier.js';
 import {newTrips,tripStep,tripPrompt,tripInteract,tripHowl,travelTo} from './expeditions.js';
 import {woodland,resumeFox,wildlifeStep} from './woodland.js';
 import {fieldTargets,newJournal,jobGoal,jobHint,fieldPrompt,fieldAction,fieldHit,
@@ -573,7 +574,7 @@ export function resumeExplore(data){
   // Old saves may occupy new buildings or outdoor fixtures. Move each affected
   // wolf and escort point just clear of the nearest wall before streaming.
   s.trail=data.trail.map(p=>({...p}));
-  const additions=[...lakesideProps,...forestProps,...townProps,...roadProps,...highwayRails];
+  const additions=[...lakesideProps,...forestProps,...townProps,...roadProps,...highwayRails,lookout,beacon,outpost];
   for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
   streamValley(s);
   s.waypoint=[...worksites,...places,...towns,...trails,...stops].find(p=>p.name===data.waypoint)??null;

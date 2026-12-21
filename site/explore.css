@@ -120,19 +120,24 @@
 .map-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
 .map-heading h2{font-size:clamp(27px,4vw,42px)}
 #atlas{display:block;width:100%;border-radius:8px;border:1px solid #abc6d944}
+#atlasPanel{min-width:0;width:min(100%,94vh - 162px);justify-self:center}
+.atlas-views{display:flex;gap:4px;margin-top:6px}
+.atlas-views button{flex:1;min-height:38px;padding:3px;font-size:clamp(11px,1.4vw,14px);font-weight:700;border-radius:7px}
+.atlas-views [aria-pressed=true]{background:#9cdedd24;color:var(--ice)}
 #mapRoutes .overline{margin-bottom:10px}
 #destinations button,#clearPin{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;border-bottom:1px solid #cce0ed22;font-size:14px;font-weight:650;text-align:left;gap:4px;touch-action:pan-y}
 #destinations span{font-size:12px;color:var(--ice);white-space:nowrap}
 #destinations [aria-pressed=true],#clearPin{color:var(--gold)}
 @media(max-width:620px) and (orientation:portrait){
   #regionMap{display:flex;flex-direction:column;padding:14px;gap:12px}
-  #atlas{width:min(100%,35vh);flex:none}
+  #atlasPanel{width:min(100%,35vh);flex:none}
   #mapRoutes,.map-heading{width:100%}
   #destinations{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
   #destinations button{flex-direction:column;align-items:start;justify-content:center;font-size:13px;gap:0;min-height:48px}
 }
 @media(max-height:560px) and (orientation:landscape){
   #regionMap{padding:12px;gap:8px 18px;width:min(96%,100vh + 420px);grid-template-columns:min(36%,72vh) 1fr}
+  #atlasPanel{width:min(100%,max(140px,94vh - 124px))}
   #destinations{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
   #destinations button{display:block;font-size:13px;min-height:40px}
   #destinations span{display:block;font-size:11px}
@@ -153,7 +158,7 @@
 #iceStress i{background:var(--gold)}
 #roamRegion.danger{color:#ffca82}
 @media(max-height:650px) and (orientation:portrait){
-  #atlas{width:min(100%,29vh)}
+  #atlasPanel{width:min(100%,29vh)}
 }
 @media(max-height:370px) and (orientation:landscape){
   .map-actions button{min-height:36px}
@@ -262,9 +267,14 @@
   #forecastToggle,#journalToggle{min-width:0;padding-inline:6px}
 }
 @media(max-height:670px) and (orientation:portrait){
-  #regionMap:has(#northRoutes:not([hidden])) #atlas{width:26vh}
+  #regionMap:has(#northRoutes:not([hidden])) #atlasPanel{width:26vh}
   #northProgress{margin:0;font-size:10px}
   #towns button{min-height:44px}
+}
+/* Give the reference labels the full phone width. The route list below
+   stays scrollable, and switching to Game trails restores the compact map. */
+@media(max-width:620px) and (orientation:portrait){
+  #regionMap #atlasPanel:has(#townView[aria-pressed=true]){width:100%}
 }
 @media(max-height:480px) and (orientation:landscape){
   #regionMap:has(#northRoutes:not([hidden])){gap:4px 12px;padding:7px 10px}

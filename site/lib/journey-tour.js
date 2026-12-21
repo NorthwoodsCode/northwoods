@@ -1,5 +1,9 @@
-import {towns,places,local,byId,first,seasons,times,journey,arriveAt,walkTo,gap,stepJourney,journal} from './journey.js';
+import {towns,places,local,byId,first,seasons,times,journey,arriveAt,walkTo,gap,stepJourney,journal,
+  destinationFor,tripEntries,tripText} from './journey.js';
 import {clamp} from './mechanics.js';
+import {roads,paths} from './conover-layout.js';
+import {project} from './geography.js';
+import {startRide,driveRide,parkRide,drawRide,loopLength} from './snowmobile.js';
 
 const button=(id,label,style='secondary')=>'<button class="'+style+'" data-j="'+id+'">'+label+'</button>';
 const link=(href,text)=>'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+text+' ↗</a>';
@@ -25,47 +29,64 @@ const cues={
 };
 
 function mapPanel(s,book){
-  const pins=towns.map(t=>({x:Math.round(65+(t.lon+89.71)*680),y:Math.round(45+(46.16-t.lat)*535)}));
+  const saved=new Set(tripEntries(book).map(e=>e.town));
+  const pins=towns.map(t=>project(t,{lat:45.9,lon:-89.4,x:270,z:185},560));
   const lines=[[2,0,1,4,8],[3,0],[1,5,7],[5,6,7],[7,8]];
-  const map='<svg viewBox="0 0 560 370" class="journey-map" aria-label="Northwoods illustrated travel map" role="img">'+
+  const map='<svg viewBox="0 0 560 370" class="journey-map" aria-label="Northwoods towns, north up. Dashed lines are game connections." role="img">'+
     '<defs><pattern id="pines" width="54" height="36" patternUnits="userSpaceOnUse"><path fill="#6c9b88" opacity=".24" d="M12 8l-6 13h12zM42 28l-4 8h8z"/></pattern></defs>'+
     '<rect width="560" height="370" fill="url(#pines)"/>'+
-    '<path d="M-5 260Q63 212 35 173T-9 126M253 85q60-36 27 3t16 16q-34 40-43-19M506 217q-67-48-55 10t36 8t19-18M134 291q24-34 5 5t-51 3t46-8" fill="#326b81"/>'+
-    lines.map(ids=>'<polyline points="'+ids.map(i=>pins[i].x+','+pins[i].y).join(' ')+'" fill="none" stroke="#cfb475" stroke-dasharray="5 4" stroke-width="2"/>').join('')+
+    lines.map(ids=>'<polyline points="'+ids.map(i=>pins[i].x+','+pins[i].z).join(' ')+'" fill="none" stroke="#cfb475" stroke-dasharray="5 4" stroke-width="2"/>').join('')+
     '<path d="M27 54l7-23 7 23-7-5z" fill="#ffe1ac"/><text x="28" y="24">N</text>'+
     towns.map((t,i)=>{
-      const {x,y}=pins[i],found=places.some(p=>p.town===t&&book.finds.includes(p.id));
+      const {x,z:y}=pins[i],found=places.some(p=>p.town===t&&book.finds.includes(p.id));
+      const left=['conover','minocqua','st-germain'].includes(t.id);
       return '<g data-j="go-'+first(t).id+'"><circle cx="'+x+'" cy="'+y+'" r="17" fill="transparent"/>'+
         '<circle cx="'+x+'" cy="'+y+'" r="'+(s.place.town===t?10:6)+'" fill="'+(found?'#7ddfc6':'#ffc474')+'" stroke="#143347" stroke-width="3"/>'+
-        '<text x="'+(x+13)+'" y="'+(y+5)+'">'+t.name+'</text></g>';
+        '<text text-anchor="'+(left?'end':'start')+'" x="'+(x+(left?-13:13))+'" y="'+(y+(t.id==='st-germain'?-8:5))+'">'+t.name+'</text></g>';
     }).join('')+'</svg>';
-  const localMap='<svg class="journey-map j-local" viewBox="0 0 550 218" role="img" aria-label="Conover game map. Follow U.S. 45 north and County K east, with a branch to the hill.">'+
-    '<path stroke="#7eaaa0" stroke-width="5" d="M71 0V218M0 112H71M71 40H550"/>'+
-    '<path stroke="#ffc474" stroke-dasharray="5 4" stroke-width="2" d="M89 187V50H472M286 50V112"/>'+
-    '<text x="9" y="84">US 45</text><text x="10" y="132">K West</text><text x="348" y="28">County K East</text>'+
+  const pos=p=>[Math.round(55+2.32*p.x),Math.round(192+1.25*p.z)];
+  const line=(points,style)=>'<polyline points="'+points.map(pos).join(' ')+'" '+style+' fill="none" stroke-linejoin="round"/>';
+  const localMap='<svg class="journey-map j-local" viewBox="0 0 550 218" role="img" aria-label="Conover game trails. North on U.S. 45, east on County K, south to the hill.">'+
+    Object.values(roads).map(points=>line(points,'stroke="#7eaaa0" stroke-width="6"')).join('')+
+    paths.map(points=>line(points,'stroke="#ffc474" stroke-dasharray="5 4" stroke-width="2"')).join('')+
+    '<text x="6" y="102">US 45</text><text x="6" y="159">K West</text><text x="350" y="18">County K East</text>'+
     local.map((p,i)=>{
-      const x=71+2.6*p.x,y=186+1.4*p.z;
+      const [x,y]=pos(p);
       return '<g data-j="go-'+p.id+'"><circle cx="'+x+'" cy="'+y+'" r="13" fill="'+(book.finds.includes(p.id)?'#8ce6e1':'#ffca7e')+
         '"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" style="stroke:none;fill:#112c35">'+(i+1)+'</text></g>';
     }).join('')+
-    (s.place.town===towns[0]?'<circle cx="'+(71+s.x*2.6)+'" cy="'+(186+s.z*1.4)+'" r="18" stroke="#fff" stroke-width="2" fill="none"/>':'')+
-    '<text x="316" y="115">Sledding hill</text><text x="119" y="190">Energy Mart</text>'+
-    '<text x="119" y="146">Jensen-Akins</text><text x="119" y="89">Railroad</text><text x="456" y="88">Fire hall</text></svg>';
+    (s.place.town===towns[0]?'<circle cx="'+pos(s)[0]+'" cy="'+pos(s)[1]+'" r="18" stroke="#fff" stroke-width="2" fill="none"/>':'')+
+    '<text x="315" y="123">Sledding hill</text><text x="100" y="197">Energy Mart</text>'+
+    '<text x="100" y="156">Jensen-Akins</text><text x="110" y="98">Railroad</text><text x="445" y="79">Fire hall</text></svg>';
   return '<div class="journey-atlas">'+map+'<div class="journey-list">'+towns.map((t,i)=>
-    button('go-'+first(t).id,number(i)+' &nbsp; '+t.name+(book.trip.includes(t.id)?' &nbsp; ✓':''),'')).join('')+
-    '</div></div><p>Sketch map · Select a town to travel. Distances and connections are simplified for the game.</p>'+
+    button('go-'+first(t).id,number(i)+' &nbsp; '+t.name+(saved.has(t)?' &nbsp; ✓':''),'')).join('')+
+    '</div></div><p>Select a town to travel. Pins use USGS town locations. Dashed lines show game connections.</p>'+
     '<h3>Walk through Conover</h3>'+localMap+'<div class="journey-grid">'+local.map((p,i)=>button('go-'+p.id,
       '<img src="'+picture(p)+'" alt=""><span>'+number(i)+' &nbsp; '+p.name+'</span>','')).join('')+'</div>';
 }
 
 export function journeyTour({root,content,show,loadWorld,leave,reduce}){
-  let s,log,mode,waiting,still=false,drag,previous,sceneKey,photo,held=new Set();
+  let s,log,personal,mode,waiting,still=false,drag,previous,sceneKey,photo,held=new Set();
   const base=location.pathname+location.search;
-  function reset(){drag=null;held.clear();}
+  let onFoot;
+  const presses=new Map();
+  function reset(){
+    drag=null;held.clear();presses.clear();
+    if(s?.ride)parkRide(s);
+  }
+  const canRide=()=>!s.ride&&!s.target&&s.season===0&&['conover','st-germain'].includes(s.place.town.id);
+  function dismount(){
+    s=onFoot;onFoot=null;field();
+  }
   window.addEventListener('blur',reset);
   window.addEventListener('keyup',e=>held.delete(e.code));
   const current=()=>s.place;
-  const saved=t=>log.book.trip.includes(t.id);
+  function saveButton(){
+    const p=current(),destination=destinationFor(p);
+    const saved=tripEntries(log.book).find(e=>e.destination===destination);
+    if(saved&&saved.id!==p.id)return '<span>✓ '+destination.name+' saved from '+saved.scene.name+'</span>';
+    return button('save',(saved?'Remove ':'Save ')+destination.name,saved?'secondary':'primary');
+  }
   const seen=p=>log.book.finds.includes(p.id);
   const guestText=()=>log.guest?'Guest tour · Nothing saved':log.temporary?'Storage unavailable · This session only':'Saved on this device';
   function top(){
@@ -89,9 +110,21 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
   }
   function field(){
     previous=null;sceneKey='';
+    if(s.ride){
+      display('field','<div class="j-scenery j-ride">'+(still?'<canvas width="720" height="520" aria-label="Timber riding the forest loop from above"></canvas>':'')+
+        '<div class="j-title"><p class="overline">Snowmobile · Scenic loop</p><h2><span id="rideSpeed">0</span> mph</h2></div>'+
+        '<div class="j-tools">'+button('off','Hop off')+'</div>'+
+        '<div class="j-bottom"><div class="j-caption">Follow the orange markers · Fictional trail</div>'+
+        '<div class="j-actions">'+button('left','←')+button('cruise','Cruise','primary')+button('brake','Brake')+button('right','→')+'</div>'+
+        '<small class="j-help">W / S to drive or reverse · A / D to steer · Space to brake · R to hop off</small></div></div>');
+      content.querySelector('[data-j=left]').setAttribute('aria-label','Steer left');
+      content.querySelector('[data-j=right]').setAttribute('aria-label','Steer right');
+      return;
+    }
     display('field','<div class="j-scenery">'+(still?'<img class="j-still" alt="">':'')+
       '<div class="j-title"><p class="overline"></p><h2></h2></div>'+
-      '<div class="j-tools">'+(still?'<small>Illustrated route</small>':button('season',seasons[s.season])+button('time',times[s.light])+button('zoom',s.close?'Wide view':'Look closer'))+'</div>'+
+      '<div class="j-tools">'+(still?'<small>Illustrated route</small>':button('season',seasons[s.season])+button('time',times[s.light])+button('zoom',s.close?'Wide view':'Look closer'))+
+      button('ride','Ride snowmobile')+'</div>'+
       '<div class="j-bottom"><div class="j-caption" role="status"></div><div class="j-actions"></div>'+
       '<small class="j-help">'+(still?'Choose a stop to view its field illustration.':'W / S to walk · A / D or drag to turn · M for map')+'</small></div></div>');
     sync();
@@ -102,6 +135,7 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     if(previous===key)return;
     previous=key;
     const find=q=>content.querySelector(q);
+    find('[data-j=ride]').hidden=!canRide();
     const here=p.town===towns[0];
     if(still){find('.j-still').src=picture(p);find('.j-still').alt=p.name+' · Northwoods illustration';}
     else{
@@ -124,11 +158,12 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     history.replaceState(null,'',base+'#winter-lights/journey/'+(log.guest?'guest/':'')+p.id);
   }
   function note(){
-    const p=current(),t=p.town;
+    const p=current(),t=p.town,destination=destinationFor(p);
     panel('note',p.name,'<img class="j-postcard" src="'+(photo||picture(p))+'" alt="'+p.name+'"><h3>'+p.kind+' · '+t.name+'</h3><p>'+p.fact+'</p>'+
       '<small>'+link(p.source,'Source')+' · Reviewed Dec 2026 · Original illustration</small>'+
-      '<h3>Visit in real life</h3><p>'+link(t.guide,t.name+' visitor information')+' · Check seasonal conditions and hours with the host. The game uses fictional paths and activities.</p>'+
-      '<div class="wl-row">'+button('save',saved(t)?'Remove from trip':'Save '+t.name)+button('photo',photo?'Download photo':'Download illustration')+
+      '<h3>Visit in real life</h3><p>'+link(destination.guide,destination.name+' visitor information')+
+      (p.id==='hall'?' · The lantern walk is fictional. Visit the public park and keep the station apron clear.':' · Check seasonal conditions and hours with the host.')+'</p>'+
+      '<div class="wl-row">'+saveButton()+button('photo',photo?'Download photo':'Download illustration')+
       (!log.guest&&(t===towns[0]||t===towns[1])?button('winter','Play '+(t===towns[0]?'Light the Way':'Light the Castle')):'')+'</div>');
   }
   function passport(){
@@ -136,11 +171,13 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
       button('go-'+p.id,'<img class="'+(seen(p)?'':'unseen')+'" alt="" src="'+picture(p)+'"><span>'+(seen(p)?'✓ ':'')+p.name+'</span>','')).join('')+'</div>');
   }
   function plan(){
-    const chosen=towns.filter(saved);
-    panel('plan','My Northwoods trip','<p>Choose towns for your visit. Use local guides for directions, seasonal openings and access. No affiliation or endorsement is implied.</p>'+
-      '<div class="wl-row">'+button('save',saved(current().town)?'Remove '+current().town.name:'Save '+current().town.name)+button('map','Browse towns')+
+    const chosen=tripEntries(log.book);
+    panel('plan','My Northwoods trip','<p>Save a place, then use its visitor guide for directions, seasonal openings and access. Game paths are fictional.</p>'+
+      '<div class="wl-row">'+saveButton()+button('map','Browse towns')+
       (chosen.length?button('export','Download trip'):'')+'</div>'+
-      chosen.map(t=>'<div class="wl-stop"><h3>'+t.name+'</h3><p>'+first(t).name+' · '+link(t.guide,'Local guide')+'</p><div class="wl-row">'+button('go-'+first(t).id,'Explore')+button('remove-'+t.id,'Remove')+'</div></div>').join(''));
+      chosen.map(({id,scene,destination})=>'<div class="wl-stop"><h3>'+destination.name+'</h3><p>'+
+        (scene?scene.name:'Saved town')+' · '+link(destination.guide,'Visitor guide')+'</p><div class="wl-row">'+
+        (scene?button('go-'+scene.id,'Explore again'):button('map','Choose a stop'))+button('remove-'+id,'Remove')+'</div></div>').join(''));
   }
   function visitor(){
     panel('visitor','Visitor center','<p>Start a clean tour for a guest. Finds and trip choices stay in memory until the tour ends. Your personal passport and campaign remain on this device.</p>'+
@@ -171,9 +208,19 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
   }
   function act(id){
     if(!s)return;
+    if(s.ride){
+      if(id==='off'){parkRide(s);s.leaving=true;return;}
+      if(id==='cruise'){s.cruise=!s.cruise;return;}
+      if(id==='brake'){parkRide(s);return;}
+      if(id==='left'||id==='right'){s.nudge=id==='left'?-1:1;s.nudgeTime=.22;return;}
+      dismount();
+    }
     if(id.startsWith('go-'))return move(byId(id.slice(3)),true);
     if(id.startsWith('remove-')){log.record('trip',id.slice(7));return plan();}
     switch(id){
+      case 'ride':
+        if(canRide()){onFoot=s;s=startRide(s,reduce);field();}
+        break;
       case 'leave':case 'winter':{
         const town=id==='winter'?current().town.id:null;exit();leave(town);break;
       }
@@ -193,12 +240,10 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
         note();break;
       }
       case 'visitor':visitor();break;
-      case 'personal':case 'guest':enter('mart',id==='guest');break;
-      case 'save':log.record('trip',current().town.id);mode==='plan'?plan():note();break;
+      case 'personal':case 'guest':enter('mart',id==='guest',still);break;
+      case 'save':log.record('trip',current().id);mode==='plan'?plan():note();break;
       case 'export':{
-        const lines=['Northwoods Journey','Virtual trip ideas · Check local conditions before visiting.'];
-        for(const t of towns.filter(saved))lines.push('',t.name+' — '+first(t).name,t.guide,location.origin+base+'#winter-lights/journey/'+first(t).id);
-        download('data:text/plain;charset=utf-8,'+encodeURIComponent(lines.join('\n')),'Northwoods-trip.txt');break;
+        download('data:text/plain;charset=utf-8,'+encodeURIComponent(tripText(log.book,location.origin+base)),'Northwoods-trip.txt');break;
       }
       case 'photo':download(photo||picture(current()),'Northwoods-'+current().id+(photo?'.jpg':'.webp'));break;
       case 'field':field();break;
@@ -215,9 +260,13 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
   }
   function key(e){
     if(!s||waiting)return;
+    if(mode==='field'&&(e.code==='KeyR'||(s.ride&&e.code==='Escape'))){
+      e.preventDefault();if(!e.repeat)act(s.ride?'off':'ride');return;
+    }
     if(e.code==='Escape'){e.preventDefault();act(mode==='field'?'leave':'field');return;}
     if(e.code==='KeyM'){e.preventDefault();act(mode==='map'?'field':'map');return;}
     if(mode!=='field')return;
+    if(s.ride&&e.code==='Space'){e.preventDefault();held.add(e.code);return;}
     if(e.code==='KeyE'&&!e.repeat)content.querySelector('.j-actions .primary')?.click();
     if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();held.add(e.code);
@@ -227,35 +276,69 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     const b=e.target.closest('[data-j]');if(s&&b)act(b.dataset.j);
   });
   content.addEventListener('pointerdown',e=>{
-    if(mode!=='field'||still||e.target.closest('button,a,.j-caption'))return;
-    content.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw:s.yaw,drive:0};
+    const action=e.target.closest('[data-j]')?.dataset.j;
+    if(s?.ride&&['left','right','brake'].includes(action)){
+      presses.set(e.pointerId,action);e.target.setPointerCapture(e.pointerId);return;
+    }
+    if(mode!=='field'||(still&&!s.ride)||e.target.closest('button,a,.j-caption'))return;
+    content.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:s.yaw,drive:0,steer:0};
   });
   content.addEventListener('pointermove',e=>{
-    if(!drag)return;
-    s.target=null;s.route=[];
-    s.yaw=drag.yaw+(e.clientX-drag.x)*.009;
+    if(drag?.id!==e.pointerId)return;
+    if(s.ride)drag.steer=clamp((e.clientX-drag.x)/68,-1,1);
+    else{s.target=null;s.route=[];s.yaw=drag.yaw+(e.clientX-drag.x)*.009;}
     drag.drive=clamp((drag.y-e.clientY)/68,-1,1);
   });
-  for(const event of ['lostpointercapture','pointerup','pointercancel'])content.addEventListener(event,()=>{drag=null;});
-  function enter(id,guest=false){
-    photo=null;log=journal(guest);s=journey(id);const origin=s;
+  for(const event of ['lostpointercapture','pointerup','pointercancel'])content.addEventListener(event,e=>{
+    presses.delete(e.pointerId);
+    if(drag?.id===e.pointerId)drag=null;
+  });
+  function enter(id,guest=false,illustrated=false){
+    // Keep session-only choices when returning through Winter Lights. Every
+    // guest starts fresh and never replaces the personal journal.
+    if(!guest&&!personal?.temporary)personal=journal();
+    log=guest?journal(true):personal;
+    onFoot=photo=null;s=journey(id);const origin=s;
     if(['phelps','boulder-junction'].includes(current().id))s.season=2;
-    reset();waiting=true;still=false;mode='loading';
+    reset();waiting=!illustrated;still=illustrated;
+    if(still)return field();
+    mode='loading';
     root.classList.remove('j-active');
     show('loading','<div class="wl-wait"><h2>Northwoods Journey</h2><p>Preparing the trail…</p></div>');
     loadWorld().then(()=>{if(origin===s){waiting=false;field();}});
   }
   function exit(){
     root.classList.remove('j-active');delete content.dataset.journey;
-    s=mode=log=photo=renderer=null;reset();
+    s=onFoot=mode=log=photo=renderer=null;reset();
   }
   let renderer;
-  function frame(dt,world){
-    if(!s||mode!=='field'||still)return;
+  function frame(dt,world,px=0,py=0){
+    if(!s||mode!=='field'||(still&&!s.ride))return;
     renderer=world;
     const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
     const turn=axis('KeyD','KeyA')+axis('ArrowRight','ArrowLeft');
     const drive=axis('KeyW','KeyS')+axis('ArrowUp','ArrowDown')+(drag?.drive||0);
+    if(s.ride){
+      const down=action=>[...presses.values()].includes(action);
+      const touch=Number(down('right'))-Number(down('left'));
+      const nudge=s.nudgeTime>0?s.nudge:0;
+      if(nudge)s.nudgeTime-=dt;
+      driveRide(s,dt,clamp(drive-py,-1,1),clamp(turn+px+(drag?.steer||0)+(touch||nudge),-1,1),
+        held.has('Space')||down('brake'),reduce);
+      if(s.leaving&&!s.mount)return dismount();
+      const label=(selector,value)=>{
+        const el=content.querySelector(selector);if(el.textContent!==value)el.textContent=value;
+      };
+      label('#rideSpeed',(s.speed<0?'R ':'')+Math.round(s.pace*2.23694));
+      label('[data-j=cruise]',s.cruise?'Coast':'Cruise');
+      label('.j-caption',s.leaving?'Hopping off…':s.mount<1?'Hopping on…':
+        s.pace<.05&&!s.cruise?'Tap Cruise or hold W to drive · Fictional trail':
+        'Loop '+(1+Math.max(0,Math.floor(s.distance/loopLength)))+' · '+Math.max(0,Math.round(s.distance))+' m · Steer with ← →');
+      if(still)return drawRide(content.querySelector('canvas'),s);
+      try{if(world?.draw(null,false,s.time,false,reduce,null,{journey:s}))return;}
+      catch(error){console.warn('Using the overhead ride.',error);}
+      still=true;return field();
+    }
     stepJourney(s,dt,clamp(drive,-1,1),clamp(turn,-1,1),reduce);
     sync();
     const key=[s.x,s.z,s.yaw,s.light,s.season,s.effect,s.close,s.place.id,innerWidth,innerHeight].join('/');

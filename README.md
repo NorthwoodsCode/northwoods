@@ -12,6 +12,10 @@ From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0
 
 ## Northwoods Journey · Nine towns
 
+Start **Mission 1** and choose **Continue at the hill** after lighting the trail, skipping or riding down. In **Field note**, choose **Save Conover Town Park**. **My trip** keeps the view you chose and includes the park guide and a return link in the download.
+
+In winter, choose **Ride snowmobile** at a Conover or St. Germain stop. Tap **Cruise** and steer with the arrows, or use W/S and A/D. **Brake** stops the sled. **Hop off** returns Timber to the same stop. See the [snowmobile controls](docs/tourism/northwoods-journey.md#ride-the-snowmobile).
+
 Select **Winter Lights → Northwoods Journey** or [open the local journey](http://127.0.0.1:4327/#winter-lights/journey/mart). Walk through Conover with W/S and A/D, drag, or use **Walk on**. Choose **Map** for all nine communities. Collect 16 field notes, change seasons, save photos and download a trip. See the [seven milestones and visitor demo](docs/tourism/northwoods-journey.md) for sources, guest mode and the limits of the illustrated geography.
 
 ## Winter Lights · Eagle River and Conover
@@ -148,6 +152,12 @@ When exploring without a waypoint, watch for an amber flare. Approach to answer 
 
 The first three events also pay two gears and 16 XP each. Win all three for **First responder**. Win the circuit for **Circuit champion**. Wins, records, camp location, cooldowns and the current run stay with your local save.
 
+### Find the towns on a map
+
+In Explore Wausau, open **Map → Town locations** to compare 15 communities from Marathon City to Land O’ Lakes. North is up. The pins use [USGS Geographic Names Information System](https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data) community points. Northwoods Journey uses the same coordinates for its nine towns.
+
+Switch to **Game trails** to see your position, compass target and walking routes. The valley compresses distances for play. The purple US 51 stamps represent stops along an interpretive trail. Use **Town locations** to see where those communities sit relative to one another.
+
 ### Take US 51 north
 
 Open **Map → Journal → US 51 north**. Follow the bearing through downtown to the [Wausau junction](art/stills/junction.jpg). Use **Vision** for a trail around buildings and trees. Walk up to the amber light and choose **Stamp journal**. Each stamp turns the light green and points you to the next stop.
@@ -161,7 +171,7 @@ The purple line on the map is a short interpretive trail within the valley. Each
 Open **Map → Town stops → WIS 29 routes** or walk up to the Wausau sign. If **Stamp journal** appears there first, stamp once and interact again. Pick a direction, then follow the compass as it changes at each turn. **Vision** lights the way. The orange lines on the Wausau map show the roads.
 
 - **West to the 45×90 Club.** Cross the river, pass Marathon City and look for red barns, silos and rows of rolled shade cloth in the [ginseng fields](art/stills/ginseng.jpg). Take County M north, County U east and Meridian Road north. At the marker, choose **Uncover brass**, then **Fit medallion**. The [medallion](art/stills/45x90.jpg) stays on Timber’s harness and works with every patrol upgrade. The turns follow [Visit Wausau’s route](https://www.visitwausau.com/45x90-club/) in a much smaller valley. The buried mechanism is fictional.
-- **East to Hatley.** Pass Weston and slow down at **Watch for Deer**. Look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
+- **East to Hatley.** Follow the orange line around downtown and turn south to Weston. Hatley is farther east and slightly farther south. Slow down at **Watch for Deer** and look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
 
 Choose **Return to Wausau** at either destination or in the route menu. Selecting an active route again stops guidance. You can switch back to US 51 in the Journal with all your stamps intact.
 

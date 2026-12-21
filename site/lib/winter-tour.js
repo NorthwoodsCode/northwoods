@@ -18,7 +18,10 @@ export function winterTour({loadWorld,home,reduce}){
   let padState=[],drag,picture=null,capture=false,step=0,split=50,selected,drawn=false,slide=0;
   let street;
   const journey=journeyTour({root,content,show,loadWorld,reduce,leave:id=>{
-    if(id)begin(id);else if(s)comeBack();else chooser();
+    if(id)begin(id);
+    else if(s&&failed){url(s.id);note(s.id);}
+    else if(s)comeBack();
+    else chooser();
   }});
   const v=()=>visits[s.id];
   function write(action,id){session=!update(action,id);}
@@ -121,6 +124,7 @@ export function winterTour({loadWorld,home,reduce}){
         (hill?button('note','Field Note'):button('cut','See how it was built'))+button('camera','Photo')+button('restart','Walk again');
       text=town.stamp+' stamp · Virtual discovery';
     }
+    if(hill&&['look','view'].includes(stage))controls+=button('continue-hill','Continue at the hill');
     if(hill&&['walk','view'].includes(stage))controls+=button('town','Explore Conover');
     show('walk','<div class="wl-place"><p class="overline">'+tag+'</p><h2>'+title+'</h2></div>'+
       '<div class="wl-hud"><div class="wl-caption" role="status">'+(stage==='walk'||stage==='guide'?'<output>'+progress()+'</output>':'')+text+'</div>'+
@@ -196,6 +200,7 @@ export function winterTour({loadWorld,home,reduce}){
       '<h3>Visit in Real Life</h3><p><b>'+town.place+'</b> · '+town.season+'</p>'+sources(town)+
       (session?'<p role="status">Storage unavailable. Your selections last for this session.</p>':'')+
       '<div class="wl-row">'+button(saved?'trip':'save',saved?'Saved · View my trip':'Save to My Wisconsin Trip',true)+button('post','Make a postcard')+
+      (hill&&failed?button('continue-hill','Continue at the hill'):'')+
       button(hill?'eagle-river':'conover','Visit '+(hill?'Eagle River':'Conover'))+button('exit','Finish')+'</div>');
     const c=content.querySelector('canvas').getContext('2d');
     if(hill)trailStory(c,50);else printView(c,false);
@@ -263,6 +268,7 @@ export function winterTour({loadWorld,home,reduce}){
       case 'return':comeBack();break;
       case 'restart':begin(s.id);break;
       case 'town':town(0);break;
+      case 'continue-hill':journey.enter('hill',false,failed);break;
       case 'journey':journey.enter(page==='town'?street.stop.id:'mart');break;
       case 'town-back':comeBack();break;
       case 'town-next':town((street.index+1)%conoverStops.length);break;
@@ -337,21 +343,28 @@ export function winterTour({loadWorld,home,reduce}){
     if(!pad){padState=[];return [0,0];}
     const down=pad.buttons.map(b=>b.pressed),tap=i=>down[i]&&!padState[i];
     if(!padState){padState=down;return [0,0];}
-    const buttons=[...root.querySelectorAll('button,a')];
+    const exploring=journey.active();
+    const buttons=[...(exploring?content:root).querySelectorAll('button:not([hidden]),a')];
+    const first=content.querySelector('.j-actions .primary')??content.querySelector('button');
     const index=buttons.indexOf(document.activeElement);
-    if(tap(0))(buttons[index]??content.querySelector('button'))?.click();
-    else if(tap(1))back();
-    else if(tap(9))journal();
+    if(tap(0))(buttons[index]??first)?.click();
+    else if(tap(1)){
+      if(exploring)journey.key({code:'Escape',preventDefault(){}});
+      else back();
+    }else if(tap(9)){
+      if(exploring)content.querySelector('[data-j=book]')?.click();
+      else journal();
+    }
     else if(tap(12)||tap(13)||tap(14)||tap(15)){
       const next=(index+buttons.length+(tap(12)||tap(14)?-1:1))%buttons.length;
-      (index<0?content.querySelector('button'):buttons[next])?.focus();
+      (index<0?first:buttons[next])?.focus();
     }
     padState=down;
     return pad.axes.slice(0,2).map(a=>Math.abs(a)>.18?a:0);
   }
   function frame(dt,world){
-    if(journey.active())return journey.frame(dt,world);
     const [px,py]=controller();
+    if(journey.active())return journey.frame(dt,world,px,py);
     if(!s||!ready||failed||!['walk','loading','town'].includes(page))return;
     const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
     const right=axis('KeyD','KeyA')+axis('ArrowRight','ArrowLeft')+px;

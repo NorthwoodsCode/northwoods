@@ -14,6 +14,8 @@ The first tourism pilot is playable locally through **Winter Lights** on the tit
 
 The [playable regional demo and visitor checklist](northwoods-journey.md) cover a connected Conover walk, seasonal landscapes, wildlife and community life, historical discoveries, nine towns and a resettable guest tour. Resident and chamber reviews are still open.
 
+The [build plan](roadmap.md) tracks the new Mission 1 connection, the saved park visit and the Conover scenery update. Open the [three-view review](conover-views/index.html) locally to compare the approaches in winter and summer before extending the outing to Eagle River.
+
 ## First priority — Eagle River and Conover
 
 - [x] Lead with [Mission 1 · Light the Way](eagle-river-conover.md#mission-1--light-the-way). Help Conover Fire & Rescue light the hill path in one tap.

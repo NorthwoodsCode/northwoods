@@ -113,7 +113,13 @@
           <button class="round" id="closeMap" aria-label="Close map">×</button>
         </div>
         <div id="guide" role="group" aria-label="Field guide" hidden></div>
-        <canvas id="atlas" width="1000" height="1000" aria-label="Wausau and the northern lake country. North is up."></canvas>
+        <div id="atlasPanel">
+          <canvas id="atlas" width="1000" height="1000" aria-label="Game trails. North is up."></canvas>
+          <div class="atlas-views" role="group" aria-label="Map view">
+            <button id="trailView" aria-controls="atlas" aria-pressed="true">Game trails</button>
+            <button id="townView" aria-controls="atlas" aria-pressed="false">Town locations</button>
+          </div>
+        </div>
         <div id="northRoutes" hidden>
           <p id="northProgress" class="overline"></p>
           <div id="towns"></div>

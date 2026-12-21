@@ -3,6 +3,7 @@
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {supper,roadClear,musky,pickup} from './town-sites.js';
 import {seedStream} from './seed.js';
+import {city} from './geography.js';
 import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
 import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
 import {gradeRoad,roadRegion,roadClearance} from './roads.js';
@@ -19,7 +20,7 @@ export const tower={x:38,z:-12,name:'Signal station'};
 export const ridge={x:-39,z:-36,name:'Granite ridge'};
 export const grove={x:-34,z:27,name:'Black spruce'};
 export const mountain={x:-204,z:-308,name:'Rib Mountain'};
-export const city={x:144,z:-330,name:'Downtown Wausau'};
+export {city};
 export const lake={x:9,z:-158,name:'Lake Wausau'};
 export const places=[den,prison,tower,ridge,grove,mountain,lake,city];
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);

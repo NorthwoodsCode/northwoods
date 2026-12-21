@@ -127,7 +127,7 @@
   [data-page=town] .wl-row button{min-height:32px;padding:5px 12px}
   [data-page=town] .wl-caption{line-height:1.25;font-size:11px}
   [data-page=town] .wl-place h2{font-size:20px}
-  [data-page=walk] .wl-row:has([data-light=town]){gap:6px;flex-wrap:nowrap}
+  [data-page=walk] .wl-row:has([data-light=town]){gap:6px;flex-wrap:wrap}
   [data-page=walk] .wl-row:has([data-light=town]) button{padding-inline:8px;font-size:12px}
 }
 
@@ -211,3 +211,22 @@
   .j-help{font-size:10px}
 }
 .journey-map.j-local{aspect-ratio:550/218;margin-bottom:12px}
+.j-tools [data-j=ride]{background:#ffc773;color:#132534;border:1px solid #ffe1a5;text-shadow:none;font-weight:800}
+.j-tools [data-j=ride][hidden]{display:none}
+.j-ride canvas{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:100%;height:72%;object-fit:contain}
+.j-ride .j-actions{display:flex;flex-wrap:nowrap;justify-content:center;width:100%}
+.j-ride .j-actions button{min-width:48px;min-height:46px;padding-inline:clamp(10px,3vw,25px);touch-action:none}
+.j-ride :is([data-j=left],[data-j=right]){font-size:20px;line-height:1}
+.j-ride [data-j=brake]{background:#862f20;color:white}
+.j-ride .j-actions button:active{border-color:white;filter:brightness(1.35)}
+.j-ride h2{font-variant-numeric:tabular-nums}
+@media(max-width:430px){
+  .j-tools [data-j=ride]{padding-inline:6px;font-size:11px}
+  .j-ride .j-help{display:none}
+}
+@media(max-height:520px){
+  .j-ride .j-actions button{min-height:34px}
+  .j-ride canvas{width:68%;height:76%;top:36%}
+  .j-scenery:not(.j-ride) .j-title{max-width:39%}
+  .j-tools [data-j=ride]{font-size:11px}
+}
