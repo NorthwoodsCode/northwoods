@@ -1,3 +1,4 @@
+import {vehicles} from './fleet.js';
 import {valleySleds,riderPose,handlebarCamera} from './valley-sleds.js';
 import {maxSpeed,boostSpeed} from './snowmobile.js';
 import * as T from '../vendor/three.module.min.js';
@@ -132,8 +133,8 @@ export function roamCamera(camera,s,photo,reduce=false){
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     return;
   }
-  const truck=s.sled?.type==='pickup',cinematic=s.sled?.cinematic&&!photo&&!s.sled.rear;
-  const reach=(truck?9.45:s.sled?7.85:s.aim?3.25:camera.aspect<.85?6.7:5.9)*s.zoom;
+  const profile=vehicles[s.sled?.type],truck=profile?.cab,semi=s.sled?.type==='semi',cinematic=s.sled?.cinematic&&!photo&&!s.sled.rear;
+  const reach=(semi?13:truck||s.sled?.type==='boat'?9.45:s.sled?7.85:s.aim?3.25:camera.aspect<.85?6.7:5.9)*s.zoom;
   const a=cameraArm(s,reach);
   // Retract immediately for cover. Ease back out instead of snapping from
   // a trunk or wall straight to the full chase distance.
@@ -144,14 +145,14 @@ export function roamCamera(camera,s,photo,reduce=false){
     a.rise=Math.max(a.rise,last.rise+blend*(a.rise-last.rise));
   }
   s.cameraSpring={at:s.time,length:a.length,rise:a.rise,reach};
-  const lift=cinematic?-.61:truck?1.42:s.sled?.92:s.aim?.15:photo?0:.28;
+  const lift=cinematic?-.61:semi?2.75:truck?1.42:s.sled?.92:s.aim?.15:photo?0:.28;
   const height=Math.max(a.y+a.length*a.slope+lift+a.rise,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length+a.z*a.shoulder,height,s.z+a.z*a.length-a.x*a.shoulder);
   const focus=s.aim?12:1.4;
   if(cinematic){
     const lead=camera.aspect<.85?.35:1.18;
     camera.lookAt(s.x+sin(s.heading)*lead,a.y-.22,s.z-cos(s.heading)*lead);
-  }else camera.lookAt(s.x-a.x*focus,a.y+(s.sled?.4:s.aim?-(s.pitch-.096)*focus:.025),s.z-a.z*focus);
+  }else camera.lookAt(s.x-a.x*focus,a.y+(semi?1.04:s.sled?.4:s.aim?-(s.pitch-.096)*focus:.025),s.z-a.z*focus);
   camera.far=1640;
   camera.fov=cinematic?(camera.aspect<.85?68:45)+surge:s.sled?(camera.aspect<.85?78:63)+surge:s.aim?43:camera.aspect<.85?68:57;
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -167,7 +168,7 @@ function terrain(maps,low,sun,reflection,focus){
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
       headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},
-      stress:{value:0},stabilized:{value:false},rinkOpen:{value:false},
+      stress:{value:0},wake:{value:0},stabilized:{value:false},rinkOpen:{value:false},
       rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
@@ -201,7 +202,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform vec2 denArch,weak[5];
       uniform vec4 camp,headlight;
       uniform vec3 fieldLight;
-      uniform float stress;
+      uniform float stress,wake;
       uniform bool stabilized,rinkOpen;
       uniform vec4 rink;
       uniform vec3 fracture;
@@ -293,6 +294,14 @@ function terrain(maps,low,sun,reflection,focus){
             float lead=1.-smoothstep(3.2,4.65,line+.78*sin(q.y*.65)+foam);
             vec3 current=mix(vec3(.014,.057,.088),reflection,.29+.19*sin(q.x*4.+q.y*6.-flow+5.*foam));
             current+=vec3(.37,.62,.69)*foam*smoothstep(2.5,4.3,line);
+            if(wake>0.){
+              vec2 rel=q-headlight.xy;
+              float back=-dot(rel,headlight.zw);
+              float side=abs(dot(rel,vec2(-headlight.w,headlight.z)));
+              float band=abs(side-.56-.22*back);
+              current+=vec3(.66,.94,1.)*wake*(1.-smoothstep(.03,.39,band))*
+                smoothstep(.2,2.,back)*(1.-smoothstep(2.,8.,back))*(.4+foam);
+            }
             ice=mix(ice,current,lead);
           }
           if(skating){
@@ -716,6 +725,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
     sleds(s,reduce,lake.headlight.value,photo);
+    lake.wake.value=!reduce&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);town.draw(s,t);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);

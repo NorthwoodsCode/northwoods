@@ -1,3 +1,5 @@
+import {vehicles} from './fleet.js';
+import {fleetShapes} from './fleet-shapes.js';
 import {paintDial} from './snowmobile.js';
 
 // Draw projected faces back to front. Heading, wheelbase and dimensions
@@ -17,55 +19,89 @@ export function drawOffroad(c,p,local,yaw,unit){
     face(side,[m,l,u],[m,l,v],[m,t,v],[m,t,u]);
     face(top,[a,t,u],[b,t,u],[b,t,v],[a,t,v]);
   }
-  for(const i of [-1,1]){
-    for(const j of [-1,1]){
-      const x=i*(truck?.91:.58),z=j*(truck?1.49:.73),r=truck?.46:.354;
-      block(x,r,z,.18,r*.85,r*.84,rubber,dark);
-      if(i*sin<0)for(const [factor,color] of [[1,rubber],[.58,steel],[.43,dark],[.19,steel]]){
-        face(color,...Array.from({length:12},(_,k)=>{
-          const a=k*Math.PI/6+p.travel/r;
-          return [x+i*(.21-.01*factor),r+Math.sin(a)*r*factor,z+Math.cos(a)*r*factor];
-        }));
+  const spec=vehicles[p.type];
+  if(spec.paint){
+    for(const o of fleetShapes(p.type)){
+      if(o.layer==='wheel'){
+        const {x,y:r,z,w}=o;
+        block(x,r,z,w/2,r*.86,r*.85,rubber,dark);
+        if(x*sin<0)for(const [size,color] of [[1,rubber],[.61,steel],[.51,dark],[.24,steel]]){
+          face(color,...Array.from({length:14},(_,i)=>{
+            const a=i*Math.PI/7+p.travel/r;
+            return [x+Math.sign(x)*(w*.5+.026-size*.023),r+Math.sin(a)*r*size,z+Math.cos(a)*r*size];
+          }));
+        }
+        continue;
+      }
+      const paint='#'+o.color.toString(16).padStart(6,'0');
+      const {x,y,z,w,h,d,tilt,roll}=o;
+      const ca=Math.cos(tilt),sa=Math.sin(tilt),cb=Math.cos(roll),sb=Math.sin(roll);
+      const corner=(a,b,k)=>{
+        const u=(a*w*cb-b*h*sb)/2,v=(a*w*sb+b*h*cb)/2,t=k*d/2;
+        return [x+u,y+v*ca-t*sa,z+v*sa+t*ca];
+      };
+      const m=sin>0?-1:1,k=cos>0?-1:1;
+      face(paint,corner(-1,-1,k),corner(1,-1,k),corner(1,1,k),corner(-1,1,k));
+      face(paint,corner(m,-1,-1),corner(m,-1,1),corner(m,1,1),corner(m,1,-1));
+      face(paint,corner(-1,1,-1),corner(1,1,-1),corner(1,1,1),corner(-1,1,1));
+    }
+    if(p.type==='boat'){
+      for(let i=0;i<3;i++){
+        const a=p.travel*1.8+i*Math.PI/3,u=.87*Math.sin(a),v=.87*Math.cos(a);
+        face(dark,[u-.05,1.55+v,-1.8],[u+.05,1.55+v,-1.8],[-u+.05,1.55-v,-1.8],[-u-.05,1.55-v,-1.8]);
       }
     }
-    if(truck){
-      block(i*.941,1.08,-1.42,.072,.23,.93,paint,dark);
-      block(i*1.07,1.45,.864,.144,.077,.088,dark);
-      block(i*.804,1.08,2.38,.15,.108,.043,'#fff4c9');
-    }else{
-      block(i*.49,.82,0,.276,.072,1.109,paint);
-      block(i*.42,.76,1.14,.165,.068,.019,'#fff4c9');
-    }
-    block(i*(truck?.86:.42),truck?1.06:.754,truck?-2.43:-1.155,.099,truck?.165:.059,.04,p.braking?'#ff6536':'#a82921');
-  }
-  if(truck){
-    if(p.role==='plow'){
-      block(0,.54,2.97,1.26,.52,.11,paint,'#ffa344');
-      block(0,.12,3.09,1.27,.08,.06,dark);
-      block(0,2.16,.17,.71,.1,.15,'#ffbd4d');
-    }else if(p.role==='logs'){
-      for(let i=0;i<3;i++)for(let j=0;j<4-i;j++)
-        block((j-1.5+i*.5)*.41,1.28+i*.36,-1.49,.188,.18,.82,'#e6af6f','#854529','#67371b');
-      for(const z of [-2,-1])block(0,2.18,z,.46,.05,.06,'#ff9523');
-    }
-    block(0,.708,0,.93,.252,2.31,dark);
-    block(0,1.077,.84,.968,.215,1.503,paint,p.role?paint:'#ee6243',p.role?paint:'#bc3727');
-    block(0,1.61,.242,.9,.312,.821,glass);
-    block(0,1.954,.205,.983,.077,.854,'#dcc9a9','#fff2d1');
-    block(0,1.051,-2.345,.945,.258,.056,paint,dark);
-    block(0,1.159,-2.424,.22,.043,.03,dark);
-    block(0,.666,-2.429,1.018,.103,.087,steel);
-    block(0,.669,-2.52,.204,.065,.016,'#fff2d1');
   }else{
-    block(0,.59,0,.474,.276,1.041,paint);
-    block(0,.924,-.189,.287,.096,.596,dark);
-    block(0,1.103,.44,.055,.228,.052,steel);
-    block(0,1.33,.44,.62,.045,.05,dark);
-    for(const i of [-1,1])block(0,.926,i*.828,.575,.038,.187,dark);
+    for(const i of [-1,1]){
+      for(const j of [-1,1]){
+        const x=i*(truck?.91:.58),z=j*(truck?1.49:.73),r=truck?.46:.354;
+        block(x,r,z,.18,r*.85,r*.84,rubber,dark);
+        if(i*sin<0)for(const [factor,color] of [[1,rubber],[.58,steel],[.43,dark],[.19,steel]]){
+          face(color,...Array.from({length:12},(_,k)=>{
+            const a=k*Math.PI/6+p.travel/r;
+            return [x+i*(.21-.01*factor),r+Math.sin(a)*r*factor,z+Math.cos(a)*r*factor];
+          }));
+        }
+      }
+      if(truck){
+        block(i*.941,1.08,-1.42,.072,.23,.93,paint,dark);
+        block(i*1.07,1.45,.864,.144,.077,.088,dark);
+        block(i*.804,1.08,2.38,.15,.108,.043,'#fff4c9');
+      }else{
+        block(i*.49,.82,0,.276,.072,1.109,paint);
+        block(i*.42,.76,1.14,.165,.068,.019,'#fff4c9');
+      }
+      block(i*(truck?.86:.42),truck?1.06:.754,truck?-2.43:-1.155,.099,truck?.165:.059,.04,p.braking?'#ff6536':'#a82921');
+    }
+    if(truck){
+      if(p.role==='plow'){
+        block(0,.54,2.97,1.26,.52,.11,paint,'#ffa344');
+        block(0,.12,3.09,1.27,.08,.06,dark);
+        block(0,2.16,.17,.71,.1,.15,'#ffbd4d');
+      }else if(p.role==='logs'){
+        for(let i=0;i<3;i++)for(let j=0;j<4-i;j++)
+          block((j-1.5+i*.5)*.41,1.28+i*.36,-1.49,.188,.18,.82,'#e6af6f','#854529','#67371b');
+        for(const z of [-2,-1])block(0,2.18,z,.46,.05,.06,'#ff9523');
+      }
+      block(0,.708,0,.93,.252,2.31,dark);
+      block(0,1.077,.84,.968,.215,1.503,paint,p.role?paint:'#ee6243',p.role?paint:'#bc3727');
+      block(0,1.61,.242,.9,.312,.821,glass);
+      block(0,1.954,.205,.983,.077,.854,'#dcc9a9','#fff2d1');
+      block(0,1.051,-2.345,.945,.258,.056,paint,dark);
+      block(0,1.159,-2.424,.22,.043,.03,dark);
+      block(0,.666,-2.429,1.018,.103,.087,steel);
+      block(0,.669,-2.52,.204,.065,.016,'#fff2d1');
+    }else{
+      block(0,.59,0,.474,.276,1.041,paint);
+      block(0,.924,-.189,.287,.096,.596,dark);
+      block(0,1.103,.44,.055,.228,.052,steel);
+      block(0,1.33,.44,.62,.045,.05,dark);
+      for(const i of [-1,1])block(0,.926,i*.828,.575,.038,.187,dark);
+    }
   }
   c.beginPath();
   for(const side of [-1,1])for(const end of [side,-side]){
-    c.lineTo(...local(side*(truck?1.12:.78),.03,end*(truck?2.33:1.18)));
+    c.lineTo(...local(side*(spec.track+.18),.03,end*(spec.tail-.14)));
   }
   c.closePath();c.fillStyle='#05172c62';c.fill();
   c.strokeStyle='#06121f66';c.lineWidth=Math.max(.5,.013*unit);
@@ -76,13 +112,13 @@ export function drawOffroad(c,p,local,yaw,unit){
   }
 }
 export function offroadCockpit(c,p,w,h){
-  const truck=p.type==='pickup',scale=Math.min(w/520,h/600);
+  const truck=vehicles[p.type].cab,scale=Math.min(w/520,h/600);
   c.translate(w/2,h*.72);c.scale(scale,scale);
   if(truck){
-    c.fillStyle='#cd4024';c.fillRect(-340,-38,850,109);
+    c.fillStyle=vehicles[p.type].color;c.fillRect(-340,-38,850,109);
     c.fillStyle='#233343';c.fillRect(-w/scale,17,2*w/scale,h/scale);
   }else{
-    c.fillStyle='#95be2f';c.beginPath();c.roundRect(-203,0,406,280,28);c.fill();
+    c.fillStyle=vehicles[p.type].color;c.beginPath();c.roundRect(-203,0,406,280,28);c.fill();
   }
   c.fillStyle='#142331';c.beginPath();c.roundRect(-101,-61,202,96,13);c.fill();
   c.save();c.translate(-92,-53);c.scale(.48,.48);

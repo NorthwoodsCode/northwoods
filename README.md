@@ -69,11 +69,13 @@ Hold **Q** to slow the action and open the weapon wheel. Point at a sector, use 
 
 <a id="free-ride-on-a-snowmobile"></a>
 
-### Free ride with snowmobiles, pickups and ATVs
+<a id="free-ride-with-snowmobiles-pickups-and-atvs"></a>
+
+### Free ride in Explore
 
 Open [Explore locally](http://127.0.0.1:4327/#explore). From the den, walk right to the green ATV and press **E**. Press **T** while stopped to switch to the red pickup beside it. Try the orange snowmobile to the left of the starting point. You can park anywhere with space to get out.
 
-Open **Map** and choose **Find sled**, **Pickup** or **ATV** to track the nearest parked vehicle of that type. Cyan, coral and green diamonds mark them on the game map. To change vehicles, stop within 6.5 metres of another one with a clear path between you. Pin a vehicle first to give it priority.
+Open **Map → Fleet** and choose a vehicle type. The list shows the nearest parked one of each type, its location and distance. Pick one to set your GPS. Colored diamonds mark parked vehicles on the game map. **Sled**, **Pickup** and **ATV** also have shortcuts. To change vehicles, stop within 6.5 metres of another one with a clear path between you. Pin a vehicle first to give it priority.
 
 | Third person | First person |
 | --- | --- |
@@ -94,19 +96,27 @@ Open **Map** and choose **Find sled**, **Pickup** or **ATV** to track the neares
 | Switch view | C | Y or △ | First person or Third person |
 | Recover on clear ground | G | Left bumper | Recover |
 
-The pickup is quickest on packed roads. The ATV turns tighter and accelerates faster in powder. Drifting lets the rear slide and cuts boost. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
+| Vehicle | Where to find one | How it handles |
+| --- | --- | --- |
+| SUV | Spruce turnout, East Wausau | Keeps its grip in snow and on ice |
+| Sedan | Grove road, Downtown | Fastest on packed roads, slows in powder |
+| Semi-truck | Marathon freight, Conover yard | Three-axle tractor without a trailer. Allow room for wide turns |
+| Side-by-side | Left of the pack den, Conover trail | Tight turns and quick starts in deep powder |
+| Airboat | Wausau inlet, Wisconsin River, Eagle River ice | Propeller-driven hull glides over ice and open water. Stop at shorelines, docks and bridges |
+
+The pickup is faster than the ATV on packed roads. The ATV turns tighter and accelerates faster in powder. Drifting lets the rear slide and cuts boost. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
 
 Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. The parked vehicles in the Last Call story remain scenery.
 
 Try the signed trail on the east side of Eagle River. Follow the diamonds around the lake and turn north toward the Conover rail yard. Packed trails grip better than ice. Deep powder slows the sled, and thin ice cuts the boost. **Recover** returns you to a recent clear stretch if you get wedged between trees. The valley, distances and trail conditions are fictional.
 
-The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 18 vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 29 vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
 ### Traffic and roadside help
 
-Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake and eight trucks travel parts of WIS 29. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing. Only parked vehicles marked with diamonds are available to drive.
+Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing. Only parked vehicles marked with diamonds are available to drive.
 
 Walk up to a resident near the fishing shacks, the Rusty Musky or the 400 Block and choose **Talk** for a local tip. Anglers head out before sunrise. Supper club guests and downtown shoppers follow their own hours. Residents head inside during squalls and leave affected businesses during outages.
 

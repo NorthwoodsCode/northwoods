@@ -81,7 +81,7 @@ export function explorer({exit,save}){
     }else document.activeElement?.blur();
   }
   function outlook(show,journal=false,north=false){
-    $('guide').hidden=$('district').hidden=true;
+    $('fleet').hidden=$('guide').hidden=$('district').hidden=true;
     $('fieldToggle').setAttribute('aria-pressed','false');
     $('northRoutes').hidden=!north;
     $('northToggle').setAttribute('aria-pressed',String(north));
@@ -143,7 +143,7 @@ export function explorer({exit,save}){
     canvas.title=geographic?'':'Tap an amber ! to help or drop a GPS pin';
     if(geographic)drawTowns(canvas);
     else{
-      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Cyan diamonds mark sleds, red pickups and green ATVs. Amber exclamation marks show roadside calls.');
+      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Colored diamonds mark parked vehicles. Choose Fleet to find a ride. Amber exclamation marks show roadside calls.');
       drawMap(canvas,s,base,true,north);
     }
   }
@@ -163,6 +163,35 @@ export function explorer({exit,save}){
   for(const [id,type] of [['findSled','sled'],['findPickup','pickup'],['findAtv','atv']]){
     $(id).onclick=()=>pin(nearestVehicle(s,type));
   }
+  $('allVehicles').onclick=()=>{
+    const north=!$('northRoutes').hidden;
+    outlook(false);
+    $('atlasPanel').hidden=$('mapRoutes').hidden=true;
+    $('fleet').hidden=false;
+    text($('mapTitle'),'Fleet');
+    const list=$('fleetList');
+    list.replaceChildren();
+    for(const [type,profile] of Object.entries(vehicles)){
+      const p=nearestVehicle(s,type);
+      if(!p)continue;
+      const button=document.createElement('button'),name=document.createElement('b');
+      const detail=document.createElement('span'),range=document.createElement('strong');
+      name.textContent=profile.label;
+      detail.textContent=p.ridden?'Parked · '+regionAt(p):p.home;
+      range.textContent=Math.round(distance(s,p))+' m';
+      button.style.setProperty('--paint',profile.color);
+      button.id='track-'+type;
+      button.setAttribute('aria-pressed',String(s.waypoint===p));
+      button.append(name,detail,range);
+      button.onclick=()=>pin(p);
+      list.append(button);
+    }
+    $('fleetBack').onclick=()=>{
+      if(north)showNorth();else showPlaces();
+      $('allVehicles').focus();
+    };
+    list.querySelector('button').focus({preventScroll:true});
+  };
   function showNorth(){
     outlook(false,false,true);
     atlasView(false);
@@ -606,7 +635,7 @@ export function explorer({exit,save}){
     sledHud(s.sled);
     const target=s.room?null:destination(s),promptText=prompt(s);
     $('roamHud').classList.toggle('indoors',!!s.room);
-    const thin=onThinIce(s);
+    const thin=s.sled?.type!=='boat'&&onThinIce(s);
     const condition=s.outfit.bruise?'Bruised · Rest or use heat':s.outfit.heatLeft?'Heat pack · '+Math.ceil(s.outfit.heatLeft)+' s':'';
     text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':condition||regionAt(s));
     const weather=s.sky.label!=='Blizzard'&&s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;

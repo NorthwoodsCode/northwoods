@@ -1,3 +1,5 @@
+import {vehicles} from './fleet.js';
+import {fleetModel} from './fleet-model.js';
 import {roadsideArt,trafficKit} from './roadside-art.js';
 import * as T from '../vendor/three.module.min.js';
 import {ground,distance} from './region.js';
@@ -12,7 +14,7 @@ const frame=new T.Object3D();
 // handlebar camera and Timber's paws use this exact chassis transform.
 function fit(node,p,reduce){
   const {x,z,heading}=p,f=sin(heading),g=cos(heading);
-  const base=p.type==='atv'?.73:1.5;
+  const {base}=vehicles[p.type];
   const nose=ground(x+base*f,z-base*g),tail=ground(x-base*f,z+base*g);
   const bank=ground(x-g,z-f)-ground(x+g,z+f);
   node.position.set(x,(nose+tail)*.5+.025,z);
@@ -21,8 +23,8 @@ function fit(node,p,reduce){
 export function riderPose(root,p,reduce){
   fit(frame,p,reduce);
   const u=reduce?1:p.mount;
-  const atv=p.type==='atv';
-  root.position.set(0,(atv?1.01:.926)-(reduce?0:p.compression),atv?-.21:-.37);
+  const {seat,eye}=vehicles[p.type];
+  root.position.set(0,(seat??0)-(reduce?0:p.compression),p.type==='atv'?-.21:eye[2]);
   frame.localToWorld(root.position);
   if(u<1){
     root.position.lerp(new T.Vector3(p.from.x,ground(p.from.x,p.from.z),p.from.z),1-u);
@@ -32,10 +34,9 @@ export function riderPose(root,p,reduce){
 }
 export function handlebarCamera(camera,p,reduce){
   fit(frame,p,reduce);
-  const truck=p.type==='pickup',atv=p.type==='atv';
-  const height=truck?1.685:atv?1.947:2;
-  frame.localToWorld(camera.position.set(truck?.39:0,height-(reduce?0:p.compression),truck?.012:atv?-.31:-.37));
-  const tilt=truck?.178:atv?.214:.28;
+  const {eye:[x,y,z],cab}=vehicles[p.type];
+  frame.localToWorld(camera.position.set(x,y-(reduce?0:p.compression),z));
+  const tilt=cab?.178:p.type==='atv'?.214:.28;
   camera.rotation.set(-frame.rotation.x-tilt,-p.heading,0,'YXZ');
   camera.fov=camera.aspect<.86?93:74;
 }
@@ -74,7 +75,7 @@ function impressions(group){
       stamp.position.set(p.x,ground(p.x,p.z)+.029,p.z);
       stamp.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),
         new T.Vector3(ground(p.x-.5,p.z)-ground(p.x+.5,p.z),1,ground(p.x,p.z-.5)-ground(p.x,p.z+.5)).normalize());
-      stamp.scale.x=p.type==='pickup'?1.49:1;
+      stamp.scale.x=p.type==='sled'?1:vehicles[p.type].track/.61;
       tires.setX(index%640,p.type==='sled'?0:1);
       stamp.rotateZ(-p.heading);stamp.updateMatrix();
       tracks.setMatrixAt(index++%640,stamp.matrix);
@@ -95,10 +96,10 @@ export function valleySleds(group,low){
     roads(s,reduce,photo);
     for(const p of [...s.sleds,...s.traffic]){
       if(distance(s,p)>68)continue;
-      const pool=pools[p.role??p.type]??=[];
+      const pool=pools[p.role?p.type+'-'+p.role:p.type]??=[];
       let model=pool.find(m=>!m.sled.visible);
       if(!model){
-        model=p.type==='sled'?snowmobileModel(kit):offroadModel(kit,p.type,p.role);
+        model=p.type==='sled'?snowmobileModel(kit):vehicles[p.type].paint?fleetModel(kit,p.type):offroadModel(kit,p.type,p.role);
         if(p.role)model.service=trafficKit(kit,model.sled,p.role);
         group.add(model.sled);pool.push(model);
       }
@@ -112,7 +113,7 @@ export function valleySleds(group,low){
     for(const o of glow)o.visible=!!p&&!!p.boost;
     if(!p)return;
     const f=sin(p.heading),g=cos(p.heading);
-    const truck=p.type==='pickup',tail=truck?2.53:p.type==='atv'?1.19:1.7;
+    const {cab:truck,tail}=vehicles[p.type];
     beam.set(p.x,p.z,f,-g);
     for(let i=0;i<2;i++){
       glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),ground(p.x,p.z)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));

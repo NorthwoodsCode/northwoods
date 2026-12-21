@@ -1,3 +1,4 @@
+import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
 import {drawCockpit} from './snowmobile.js';
@@ -14,7 +15,7 @@ import {duration,gateAt,lanes,crossings} from './mechanics.js';
 import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
 import {scentTrail} from './navigation.js';
 import {onPlate,secondPlate} from './relay.js';
-import {weakIce} from './travel.js';
+import {weakIce,current} from './travel.js';
 import {onDeck,northPath,pathDistance,cache,lakeHuts,sledMarks} from './waystations.js';
 import {clues,pawTrail,gates,cracks,shanties,trailDistance} from './lakeland.js';
 import {denStyle,scentDuration} from './journal.js';
@@ -251,7 +252,10 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
   function valley(camera,s,photo,reduce){
     if(s.room)return cutaway(s);
     const x=camera.position.x,z=camera.position.z;
-    const dx=Math.sin(s.yaw),dz=-Math.cos(s.yaw);
+    // Cinematic framing looks slightly ahead of the driver. Clip the
+    // terrain and scenery against the camera's actual viewing direction.
+    const axis=camera.matrixWorld.elements,yaw=Math.atan2(-axis[8],axis[10]);
+    const dx=Math.sin(yaw),dz=-Math.cos(yaw);
     const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
     const project=(p,offset)=>point(p.x,height(p.x,p.z)+offset,p.z);
     const {day,gold,storm,aurora,sunX,sunY,sunZ}=s.sky;
@@ -277,7 +281,8 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     }
     if(!reduce)fragments(s,(x,z,lift,angle,paint)=>pads.push({x,z,lift,h:.35,angle,paint,chip:true}));
     for(const p of [...s.sleds,...s.traffic]){
-      if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.role?2.24:p.type==='pickup'?2.04:1.62});
+      if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.role?2.24:vehicles[p.type].height,
+        travel:reduce&&p.type==='boat'?0:p.travel});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
@@ -309,7 +314,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       if(distance(s,p)<(p.kind==='leaves'?15:38))pads.push(p);
     // Sort a long vehicle by its nearest tire, otherwise the next row
     // of snow paints over the bumper and rear axle.
-    const sortDepth=p=>p.machine?Math.max(.5,depth(p)-(p.type==='pickup'?2.61:1.62)):depth(p);
+    const sortDepth=p=>p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
     const visible=[...s.solids.filter(o=>!o.sled&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
@@ -342,10 +347,10 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         };
         ctx.save();ctx.lineCap='round';
         if(o.tread){
-          const width=o.type==='pickup'?.91:.58;
+          const width=vehicles[o.type].track;
           for(const side of o.type==='sled'?[-.67,0,.67]:[-width,width])stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264,'#173c523d');
         }else if(o.type!=='sled'){
-          drawOffroad(ctx,o,local,s.yaw,unit);
+          drawOffroad(ctx,o,local,yaw,unit);
         }else{
           const orange='#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
           const panel=(color,...corners)=>{
@@ -595,7 +600,8 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
           const deck=onDeck(u,v),ice=!deck&&shoreDistance(u,v)<=0;
           const path=deck||northPath(u,v)<2.4||pathDistance(u,v)<2.4||(!ice&&trailDistance(u,v)<2.4);
           const fragile=ice&&(v< -500||!s.relay.lake)&&(v< -500?cracks:weakIce).some(p=>(p.x-u)**2+(p.z-v)**2<256);
-          ctx.fillStyle=ctx.strokeStyle=fragile?'#197680':path?'#92a5af':ice?iceColor:runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':snowColor;
+          const water=ice&&current(u,v);
+          ctx.fillStyle=ctx.strokeStyle=water?'#11465b':fragile?'#197680':path?'#92a5af':ice?iceColor:runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':snowColor;
           ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);
           ctx.lineTo(...previous[i+25]);ctx.lineTo(...previous[i+24]);
           ctx.closePath();ctx.fill();ctx.stroke();
@@ -655,7 +661,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       if(s.sled.type==='sled')drawCockpit(ctx,s.sled,w,h);
       else offroadCockpit(ctx,s.sled,w,h);
       ctx.restore();
-    }else if(s.sled?.type!=='pickup'&&(!photo||!s.lens))drawWolf(s.time,0,s.medallion===2);
+    }else if(!vehicles[s.sled?.type]?.cab&&(!photo||!s.lens))drawWolf(s.time,0,s.medallion===2);
     const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
     return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
   }

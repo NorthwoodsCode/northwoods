@@ -149,10 +149,15 @@
             <button id="townView" aria-controls="atlas" aria-pressed="false">Town locations</button>
           </div>
           <div class="atlas-views" id="vehiclePins" role="group" aria-label="Find nearest vehicle">
-            <button id="findSled" title="Track the nearest parked snowmobile">◆ Find sled</button>
+            <button id="findSled" title="Track the nearest parked snowmobile">◆ Sled</button>
             <button id="findPickup" title="Track the nearest parked pickup">◆ Pickup</button>
             <button id="findAtv" title="Track the nearest parked ATV">◆ ATV</button>
+            <button id="allVehicles" aria-controls="fleet">Fleet ›</button>
           </div>
+        </div>
+        <div id="fleet" hidden>
+          <div class="fleet-heading"><p class="overline">Nearest parked vehicles</p><button id="fleetBack">Back to map</button></div>
+          <div id="fleetList" role="group" aria-label="Track a parked vehicle"></div>
         </div>
         <div id="northRoutes" hidden>
           <p id="northProgress" class="overline"></p>

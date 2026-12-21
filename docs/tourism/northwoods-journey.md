@@ -16,7 +16,7 @@ The Journey passport keeps the same 16 discoveries and storage key. An older tow
 
 ## Ride the snowmobile
 
-For free steering between towns, [start Explore](http://127.0.0.1:4327/#explore) and open **Map → Find sled**. See the [free ride controls](../../README.md#free-ride-on-a-snowmobile). This Journey ride follows a separate scenic loop.
+For free steering between towns, [start Explore](http://127.0.0.1:4327/#explore) and open **Map → Sled**. See the [free ride controls](../../README.md#free-ride-on-a-snowmobile). This Journey ride follows a separate scenic loop.
 
 | Third person | First person |
 | --- | --- |

@@ -231,9 +231,9 @@ async function drivingControls(page){
   await page.reload();await page.waitForSelector('#roamGoal:has-text("GPS pin")');
   await page.tap('#openMap');await page.tap('#findAtv');
   await page.waitForSelector('#roamGoal:has-text("parked ATV")');
-  await page.keyboard.down('d');
+  await page.keyboard.down('c');await page.keyboard.down('d');
   await page.waitForSelector('#roamInteract:has-text("Ride ATV")');
-  await page.keyboard.up('d');
+  await page.keyboard.up('d');await page.keyboard.up('c');
   await page.tap('#roamInteract');await page.waitForSelector('#vehicleName:has-text("ATV")');
   await page.tap('#openMap');await page.tap('#findPickup');
   await page.waitForSelector('#roamGoal:has-text("parked pickup")');
@@ -295,6 +295,34 @@ async function roadsideControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Roadside map, tracking, reload, touch interaction, XP, residents and ramming passed');
 }
+async function fleetControls(page){
+  await page.tap('#openMap');await page.tap('#northToggle');await page.tap('#allVehicles');
+  assert.equal(await page.locator('#fleetList button').count(),8);
+  for(const name of ['SUV','Sedan','Semi-truck','Side-by-side','Airboat'])
+    assert.equal(await page.isVisible('#fleetList b:has-text("'+name+'")'),true);
+  await page.tap('#fleetBack');await page.waitForSelector('#northRoutes:visible');
+  await page.tap('#allVehicles');await page.tap('#track-utv');
+  await page.waitForSelector('#roamGoal:has-text("parked side-by-side")');
+  await page.reload();await page.waitForSelector('#roamGoal:has-text("parked side-by-side")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledSwap:has-text("Side-by-side")');
+  await page.tap('#sledSwap');await page.waitForSelector('#vehicleName:has-text("Side-by-side")');
+  await page.tap('#openMap');await page.tap('#allVehicles');
+  await page.waitForSelector('#track-utv:has-text("Conover trail")');
+  await page.tap('#track-boat');await page.waitForSelector('#roamGoal:has-text("parked airboat")');
+  await page.tap('#roamPause');
+  const s=startExplore(),boat=s.sleds.find(p=>p.home==='Wisconsin River');
+  Object.assign(s,{x:boat.x+1.9,z:boat.z,waypoint:boat});
+  await page.evaluate(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),progress(s));
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Pilot airboat")');
+  await page.tap('#roamInteract');await page.waitForSelector('#vehicleName:has-text("Airboat")');
+  await page.waitForSelector('#sledGround:has-text("River water")');
+  await page.tap('#sledView');await page.waitForSelector('#sledView:has-text("Third person")');
+  await page.reload();await page.waitForSelector('#vehicleName:has-text("Airboat")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledHud',{state:'hidden'});
+  await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamHud:visible');
+  console.log('Fleet finder, vehicle pins, side-by-side switch and river airboat controls passed');
+}
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -309,6 +337,7 @@ async function fieldControls(){
   await rideControls(alt);
   await drivingControls(alt);
   await roadsideControls(alt);
+  await fleetControls(alt);
   await alt.tap('#openMap');
   for(const toggle of ['#townView','#trailView','#northToggle','#townView','#trailView']){
     await alt.tap(toggle);

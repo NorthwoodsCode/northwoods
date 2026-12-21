@@ -12,6 +12,7 @@ import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveIns
 import {travel} from './travel.js';
 import {traffic,residents,driveTraffic,walkTown,walkAroundTraffic,settleTraffic,neighbor,localTip} from './traffic.js';
 import {roadside,roadsideStep,saveRoadside,loadRoadside,callObjective,stalled,restartEngine,smash} from './roadside.js';
+import {vehicleName} from './fleet.js';
 import {vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,parkedSolids} from './free-ride.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
@@ -109,7 +110,7 @@ export function objective(s){
   if(s.waypoint?.roadside)return callObjective(s.waypoint);
   if(s.waypoint?.patch!=null)return 'Gather '+s.waypoint.name.toLowerCase();
   if(s.waypoint?.camp)return 'Return to your lean-to';
-  if(s.waypoint&&s.sleds.includes(s.waypoint))return 'Find the parked '+(s.waypoint.type==='atv'?'ATV':vehicles[s.waypoint.type].label.toLowerCase());
+  if(s.waypoint&&s.sleds.includes(s.waypoint))return 'Find the parked '+vehicleName(s.waypoint);
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
   if(s.waypoint?.branch)return roadHint(s);
   if(s.waypoint?.store)return 'Visit '+s.waypoint.name;
@@ -233,7 +234,7 @@ export function action(s,key){
   }
 }
 export function prompt(s){
-  if(s.sled)return s.sled.type==='pickup'?'Exit pickup':'Hop off';
+  if(s.sled)return vehicles[s.sled.type].cab?'Exit '+vehicleName(s.sled):s.sled.type==='boat'?'Leave boat':'Hop off';
   const machine=nearbySled(s);
   if(machine&&s.waypoint===machine)return vehicles[machine.type].action;
   if(s.waypoint?.roadside&&stalled(s)===s.waypoint)return 'Jump-start engine';

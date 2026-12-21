@@ -1,5 +1,6 @@
 // Circuits use metres along the right lane, a half-circle at either end
 // and a return down the opposite lane. Northbound or eastbound first.
+import {vehicles} from './fleet.js';
 import {clamp} from './mechanics.js';
 import {distance} from './region.js';
 import {blackout} from './town-sites.js';
@@ -37,7 +38,7 @@ export function trafficPose(p,d){
 }
 export function traffic(){
   return runs.map(([id,route,travel,cruise,role,issue,stop])=>{
-    const type=role==='rider'?'sled':'pickup';
+    const type=role==='rider'?'sled':id==='commuter'?'sedan':id==='dairy'?'suv':'pickup';
     const p={id,route,travel,cruise,role,issue,stop,type,speed:cruise,pace:cruise,
       mount:1,compression:0,slip:0,braking:false};
     trafficPose(p,travel);
@@ -50,9 +51,9 @@ function contact(s,x,z,r){
   for(const p of s.traffic){
     const dx=x-p.x,dz=z-p.z;
     if(abs(dx)>5||abs(dz)>5)continue;
-    const f=sin(p.heading),g=cos(p.heading),sled=p.type==='sled';
-    const along=clamp(dx*f-dz*g,sled?-1:-1.55,sled?1.35:p.role==='plow'?2.12:1.55);
-    const u=dx-along*f,v=dz+along*g,d=hypot(u,v),width=r+(sled?.73:1.08);
+    const f=sin(p.heading),g=cos(p.heading),{radius,offsets}=vehicles[p.type];
+    const along=clamp(dx*f-dz*g,offsets[0],p.role==='plow'?2.12:offsets.at(-1));
+    const u=dx-along*f,v=dz+along*g,d=hypot(u,v),width=r+radius;
     if(d<width)return {x:x+(d>1e-6?u/d:g)*(width-d),z:z+(d>1e-6?v/d:f)*(width-d)};
   }
 }
@@ -90,10 +91,10 @@ function speedLimit(s,p){
     const gap=ahead-r-(sled?2.6:p.role==='plow'?4:3.3);
     speed=min(speed,max(0,gap*1.65),Math.sqrt(13*max(0,gap)));
   }
-  yieldTo(s,s.sled?.type==='pickup'?2.65:s.sled?2.1:.87);
+  yieldTo(s,s.sled?vehicles[s.sled.type].tail+.15:.87);
   if(s.stage>=1)yieldTo(s.companion,.8);
   for(const o of s.crossing)yieldTo(o,1.24);
-  for(const o of s.sleds)if(o!==s.sled)yieldTo(o,o.type==='pickup'?2.6:2);
+  for(const o of s.sleds)if(o!==s.sled)yieldTo(o,vehicles[o.type].tail+.15);
   for(const other of s.traffic)if(other!==p&&other.route===p.route){
     const gap=(other.travel-p.travel+lap)%lap;
     speed=min(speed,max(0,gap-8));

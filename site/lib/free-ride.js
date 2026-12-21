@@ -7,17 +7,14 @@ import {clearStep} from './navigation.js';
 import {trafficClear} from './traffic.js';
 import {ram} from './roadside.js';
 import {trailDistance} from './lakeland.js';
-import {onDeck,northPath,pathDistance,riverX} from './waystations.js';
+import {onDeck,northPath,pathDistance} from './waystations.js';
 import {roadClearance} from './roads.js';
-import {onThinIce} from './travel.js';
+import {onThinIce,current} from './travel.js';
 import {dockDistance} from './frontier.js';
+import {vehicles} from './fleet.js';
+export {current,vehicles};
 
 const {sin,cos,atan2,exp,PI}=Math;
-export const vehicles={
-  sled:{label:'Snowmobile',action:'Ride snowmobile',color:'#76eafa',radius:.73,offsets:[-1,-.2,.6,1.4],turn:2.28},
-  pickup:{label:'Pickup',action:'Drive pickup',color:'#ff8b70',radius:1.08,offsets:[-1.55,-.78,0,.78,1.55],turn:1.44},
-  atv:{label:'ATV',action:'Ride ATV',color:'#b6f36a',radius:.77,offsets:[-.56,0,.56],turn:2.85}
-};
 const bays=[
   ['Pack den',-2.6,20.3,-.12],['Spruce cabin',-49,66,0],
   ['Fishing huts',-23,-76,.02],['Wausau riverfront',64,-340,0],
@@ -28,7 +25,13 @@ const bays=[
   ['Den turnout',10.9,17.5,0,'pickup'],['WIS 29',117,-398,-PI/2,'pickup'],
   ['Conover depot',221,-814,0,'pickup'],
   ['Den trail',6.6,20.5,0,'atv'],['Supper club',185,-104,PI,'atv'],
-  ['Eagle River landing',254,-662,0,'atv']
+  ['Eagle River landing',254,-662,0,'atv'],
+  ['Spruce turnout',-53,60,0,'suv'],['East Wausau',176,-391,-PI/2,'suv'],
+  ['Grove road',-30,37,PI/2,'sedan'],['Downtown',195,-322,-PI/2,'sedan'],
+  ['Marathon freight',-125,-462,PI/2,'semi'],['Conover yard',195,-806,-PI/2,'semi'],
+  ['Den overlook',-7,21,.3,'utv'],['Conover trail',194,-825,-PI/2,'utv'],
+  ['Wausau inlet',16,-24,0,'boat'],['Wisconsin River',60,-336,0,'boat'],
+  ['Eagle River ice',204,-713,0,'boat']
 ];
 export function fleet(){
   return bays.map(([home,x,z,heading,type='sled'])=>({home,type,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,
@@ -44,14 +47,21 @@ export function parkedSolids(s){
   // Share parked footprints with collision, sight lines and the scent path.
   return s.sleds.filter(p=>p!==s.sled&&distance(s,p)<150).flatMap(p=>vehicles[p.type].offsets.map(d=>{
     const x=p.x+sin(p.heading)*d,z=p.z-cos(p.heading)*d;
-    return {x,z,y:ground(x,z),r:vehicles[p.type].radius,h:p.type==='pickup'?2.02:1.05,sled:p};
+    return {x,z,y:ground(x,z),r:vehicles[p.type].radius,h:vehicles[p.type].height,sled:p};
   }));
+}
+// Fan propulsion allows the shallow hull to travel on ice and open
+// leads. Keep the bow, keel and stern off dry land, decks and docks.
+export function boatBlocked(x,z){
+  const shore=shoreDistance(x,z);
+  return shore> -1.08||onDeck(x,z)||dockDistance(x,z)<1.1||ground(x,z,shore)>.14;
 }
 function fits(s,x,z,heading,p=s.sled,ramming=false){
   const f=sin(heading),g=cos(heading);
   const {offsets,radius}=vehicles[p.type];
   for(const d of offsets){
     const u=x+f*d,v=z-g*d;
+    if(p.type==='boat'&&boatBlocked(u,v))return false;
     if(!clearStep(s,u,v,radius+.14,p,ramming)||!trafficClear(s,u,v,radius))return false;
   }
   return true;
@@ -59,11 +69,10 @@ function fits(s,x,z,heading,p=s.sled,ramming=false){
 // A parked vehicle can be selected from the driver's seat across a clear gap.
 export function nearbySled(s,switching=false){
   if(s.room||!!s.sled!==switching||s.lift||s.vertical||s.stage===2||s.boss||s.dash>s.time)return null;
-  const reach=switching?6.5:3.5;
-  let nearest=null,range=reach;
+  let nearest=null,range=Infinity;
   for(const p of s.sleds){
     if(p===s.sled)continue;
-    const d=distance(s,p);
+    const d=distance(s,p),reach=switching?6.5:Math.max(3.5,vehicles[p.type].tail+1.1);
     if(d>=reach||d>=range&&p!==s.waypoint)continue;
     let open=true;
     for(let t=.3;t<d;t+=.3){
@@ -78,10 +87,13 @@ export function nearbySled(s,switching=false){
 }
 function exitSpot(s,p){
   const f=sin(p.heading),g=cos(p.heading);
-  const sideGap=vehicles[p.type].radius+1.07,endGap=p.type==='pickup'?3.38:2.92;
-  for(const [side,along] of [[sideGap,0],[-sideGap,0],[sideGap,-1],[-sideGap,-1],[0,-endGap],[0,endGap]]){
+  const sideGap=vehicles[p.type].radius+1.07,endGap=Math.max(2.92,vehicles[p.type].tail+.9);
+  const spots=[[sideGap,0],[-sideGap,0],[sideGap,-1],[-sideGap,-1],[0,-endGap],[0,endGap]];
+  // In open leads the pilot can step down into shallow water and wade.
+  for(const [side,along] of spots){
     const x=p.x+side*g+along*f,z=p.z+side*f-along*g;
-    if(clearStep(s,x,z,.66)&&trafficClear(s,x,z,.66)&&clearStep(s,(x+p.x)*.5,(z+p.z)*.5,.55)&&!current(x,z)&&
+    if(clearStep(s,x,z,.66)&&trafficClear(s,x,z,.66)&&clearStep(s,(x+p.x)*.5,(z+p.z)*.5,.55)&&
+      (p.type==='boat'||!current(x,z))&&
       Math.abs(ground(x,z)-ground(p.x,p.z))<1.6)return {x,z};
   }
 }
@@ -150,17 +162,17 @@ const trail={name:'Packed trail',limit:1,traction:1,grip:10};
 const ice={name:'Lake ice',limit:1,traction:.76,grip:2.65};
 const thin={name:'Thin ice',fragile:true,limit:.22,traction:.42,grip:2};
 const snow={name:'Snow',limit:.95,traction:.9,grip:7};
+const water={name:'River water',limit:1.16,traction:.92,grip:3.1};
+const glide={name:'Lake ice',limit:.96,traction:.84,grip:1.95};
 const powder={name:'Deep powder',powder:true,limit:.7,traction:.64,grip:5};
 export function surface(s){
   const {x,z}=s;
+  if(s.sled?.type==='boat')return current(x,z)?water:glide;
   if(onDeck(x,z)||dockDistance(x,z)<=0)return trail;
   if(shoreDistance(x,z)<0)return onThinIce(s)?thin:ice;
   if(trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
     roadClearance(x,z)<0||runDistance(x,z)<3)return trail;
   return sin(x*.084)+cos(z*.091)>.46?powder:snow;
-}
-export function current(x,z){
-  return z< -297&&z> -495&&!onDeck(x,z)&&Math.abs(x-riverX(z)-2.8*sin(z*.33))<3.8;
 }
 // Pickups have a long wheelbase and a higher road speed. The quad has a
 // tighter lock and keeps its acceleration in powder. Share the boost clock.
@@ -170,14 +182,20 @@ function handling(p){
     const paved=p.surface===trail;
     return {limit:paved?1.38:limit*.91,traction:traction*(paved?.94:.72),grip:grip*.84};
   }
+  if(p.type==='suv')return {limit:p.surface===trail?1.25:limit*1.09,traction:Math.max(.8,traction),grip:grip*1.12};
+  if(p.type==='sedan')return {limit:p.surface===trail?1.58:limit*.8,traction:traction*(p.surface===trail?1.25:.74),grip:grip*(p.surface===trail?1.23:.77)};
+  if(p.type==='semi')return {limit:p.surface===trail?1.14:limit*.67,traction:traction*.6,grip:grip*.79};
+  if(p.type==='utv')return {limit:p.surface===powder?1.04:limit*1.01,traction:Math.max(.93,traction)*1.15,grip:grip*1.33};
   if(p.type==='atv')return {limit:p.surface===powder?.94:limit*.92,traction:Math.max(.88,traction)*1.22,grip:grip*1.2};
   return p.surface;
 }
 function recordTrack(s,p){
   const tracks=s.snowTracks,prev=tracks.at(-1);
   if(prev&&prev.id===p.home&&distance(prev,p)<.41)return;
-  tracks.push({x:p.x,z:p.z,heading:p.heading,id:p.home,type:p.type});
-  if(tracks.length>640)tracks.shift();
+  if(p.type!=='boat'){
+    tracks.push({x:p.x,z:p.z,heading:p.heading,id:p.home,type:p.type});
+    if(tracks.length>640)tracks.shift();
+  }
   if(s.time>=(p.checkAt??0)&&fits(s,p.x+2*sin(p.heading),p.z-2*cos(p.heading),p.heading)&&exitSpot(s,p)){
     p.anchor={x:p.x,z:p.z,heading:p.heading};p.checkAt=s.time+.55;
   }
@@ -209,8 +227,8 @@ export function rideStep(s,input,dt){
   // Velocity catches up with the skis more slowly on ice.
   p.slip=clamp((p.slip-yaw*dt)*exp(-dt*(p.drifting?1.2:grip)),-.83,.83);
   const dx=sin(heading+p.slip)*p.speed*dt,dz=-cos(heading+p.slip)*p.speed*dt;
-  const ramming=p.pace>=(p.type==='pickup'?5:7);
-  const open=(x,z,h)=>!current(x,z)&&fits(s,x,z,h,p,ramming);
+  const ramming=p.pace>=(vehicles[p.type].ramSpeed??7);
+  const open=(x,z,h)=>(p.type==='boat'||!current(x,z))&&fits(s,x,z,h,p,ramming);
   if(open(s.x+dx,s.z+dz,heading)){
     p.x+=dx;p.z+=dz;p.heading=heading;
   }else if(open(s.x+dx,s.z+dz,p.heading)){
@@ -265,6 +283,7 @@ export function loadSleds(s,records){
   for(const p of s.sleds){
     const r=records.find(v=>v?.home===p.home);
     if(!r||![r.x,r.z,r.heading].every(Number.isFinite)||!inBounds(r.x,r.z))continue;
+    if(p.type==='boat'&&vehicles.boat.offsets.some(d=>boatBlocked(r.x+sin(r.heading)*d,r.z-cos(r.heading)*d)))continue;
     p.x=r.x;p.z=r.z;p.heading=r.heading;p.ridden=true;
     p.recharge=Number.isFinite(r.recharge)?clamp(r.recharge,0,rechargeDuration):0;
     if(r.riding===true&&!s.sled&&s.stage!==2&&!s.room&&distance(s,p)<.01){
@@ -296,7 +315,7 @@ export function reconcileBays(s,stream){
     stream(local);
     search:for(let r=3;r<=24;r+=2)for(let i=0;i<16;i++){
       const x=p.x+r*cos(i*PI/8),z=p.z+r*sin(i*PI/8);
-      if(overlaps(x,z)||current(x,z)||!fits(local,x,z,p.heading,p))continue;
+      if(overlaps(x,z)||p.type!=='boat'&&current(x,z)||!fits(local,x,z,p.heading,p))continue;
       Object.assign(p,{x,z,ridden:true});occupied.push(p);s.cx=null;break search;
     }
   }

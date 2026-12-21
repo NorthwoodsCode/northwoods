@@ -510,3 +510,32 @@
   #roamHud.riding .quest .overline{justify-content:flex-start}
 }
 #destinations .roadside{color:#ffba4b}
+
+/* Vehicle finder shares the atlas dialog and its controller navigation. */
+#vehiclePins #allVehicles{color:var(--gold);border:1px solid #ffc17566}
+#fleet{grid-column:1/-1;width:100%;min-width:0}
+.fleet-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#fleetBack{min-height:40px;font-size:13px;font-weight:700;color:var(--ice)}
+#fleetList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#fleetList button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;padding:13px 14px;border:1px solid #a6dce62e;border-radius:10px;background:#082334;text-align:left;touch-action:pan-y}
+#fleetList b{font-size:15px;display:flex;align-items:center;gap:10px}
+#fleetList b:before{content:"";width:9px;height:9px;transform:rotate(45deg);background:var(--paint)}
+#fleetList strong{grid-area:1/2/3/3;font-size:13px;color:var(--paint);white-space:nowrap}
+#fleetList span{font-size:12px;color:#bad5de;margin-left:19px}
+#fleetList button:is(:hover,:focus-visible,[aria-pressed=true]){border-color:var(--paint);background:#153a4e}
+@media(max-width:560px) and (orientation:portrait),(max-width:470px){
+  #fleetList{grid-template-columns:1fr;gap:6px}
+  #fleetList button{padding:9px 12px}
+  #fleetList b{font-size:14px}
+  .fleet-heading .overline{font-size:10px;letter-spacing:.09em}
+  #fleetBack{white-space:nowrap}
+}
+@media(max-height:520px),(max-height:740px) and (max-width:560px){
+  #fleetList{gap:4px}
+  #fleetList button{min-height:42px;padding:4px 8px;gap:1px 4px;line-height:1.12}
+  #fleetList b{font-size:13px}
+  #fleetList span{font-size:11px}
+  .fleet-heading{margin-bottom:3px}
+  #fleetBack{min-height:32px}
+  #vehiclePins button{font-size:10px}
+}
