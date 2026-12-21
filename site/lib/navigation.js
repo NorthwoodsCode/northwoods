@@ -82,17 +82,20 @@ function pop(){
   return top.id;
 }
 const offsets=[1,-1,span,-span,span+1,span-1,-span+1,-span-1];
-export function route(s,from,goal){
+export function route(s,from,goal,{padding=.95,avoid=null,arrival=.8}={}){
   const left=from.x-half,top=from.z-half;
   const X=goal.x-left,Z=goal.z-top;
   blocked.fill(0);cost.fill(Infinity);heap.length=0;
   for(const o of s.solids){
     if(!solid(o))continue;
-    const x=o.x-left,z=o.z-top,w=(o.w??o.r)+.95,d=(o.d??o.r)+.95;
+    const x=o.x-left,z=o.z-top,w=(o.w??o.r)+padding,d=(o.d??o.r)+padding;
     if(x+w<0||x-w>=span||z+d<0||z-d>=span)continue;
     for(let j=Math.max(0,Math.ceil(z-d));j<=Math.min(span-1,z+d);j++)
       for(let i=Math.max(0,Math.ceil(x-w));i<=Math.min(span-1,x+w);i++)
         if(o.w||(i-x)**2+(j-z)**2<=w*w)blocked[j*span+i]=1;
+  }
+  if(avoid)for(let j=0;j<span;j++)for(let i=0;i<span;i++){
+    if(avoid(left+i,top+j))blocked[j*span+i]=1;
   }
   let best=center,remain=distance(from,goal);
   cost[center]=0;push(center,remain);
@@ -102,7 +105,7 @@ export function route(s,from,goal){
     blocked[id]=2;
     const x=id%span,z=Math.floor(id/span),d=Math.hypot(x-X,z-Z);
     if(d<remain){remain=d;best=id;}
-    if(d<.8)break;
+    if(d<arrival)break;
     if(x===0||x===span-1||z===0||z===span-1){
       if(d<=distance(from,goal)-42)break;
       continue;

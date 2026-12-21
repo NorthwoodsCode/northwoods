@@ -1,0 +1,92 @@
+import {paintDial} from './snowmobile.js';
+
+// Draw projected faces back to front. Heading, wheelbase and dimensions
+// follow the same vehicles used by the WebGL renderer.
+export function drawOffroad(c,p,local,yaw,unit){
+  const truck=p.type==='pickup',paint=truck?'#db492d':'#98c636';
+  const steel='#93a8b7',dark='#162332',glass='#254558',rubber='#0a1522';
+  const cos=Math.cos(p.heading-yaw),sin=Math.sin(yaw-p.heading),faces=[];
+  function face(color,...points){
+    const depth=points.reduce((sum,[x,y,z])=>sum+x*sin+z*cos,0)/points.length;
+    faces.push({color,depth,points});
+  }
+  function block(x,y,z,w,h,d,front,top=front,side=front){
+    const a=x-w,b=x+w,l=y-h,t=y+h,u=z-d,v=z+d;
+    const k=cos>0?u:v,m=sin>0?a:b;
+    face(front,[a,l,k],[b,l,k],[b,t,k],[a,t,k]);
+    face(side,[m,l,u],[m,l,v],[m,t,v],[m,t,u]);
+    face(top,[a,t,u],[b,t,u],[b,t,v],[a,t,v]);
+  }
+  for(const i of [-1,1]){
+    for(const j of [-1,1]){
+      const x=i*(truck?.91:.58),z=j*(truck?1.49:.73),r=truck?.46:.354;
+      block(x,r,z,.18,r*.85,r*.84,rubber,dark);
+      if(i*sin<0)for(const [factor,color] of [[1,rubber],[.58,steel],[.43,dark],[.19,steel]]){
+        face(color,...Array.from({length:12},(_,k)=>{
+          const a=k*Math.PI/6+p.travel/r;
+          return [x+i*(.21-.01*factor),r+Math.sin(a)*r*factor,z+Math.cos(a)*r*factor];
+        }));
+      }
+    }
+    if(truck){
+      block(i*.941,1.08,-1.42,.072,.23,.93,paint,dark);
+      block(i*1.07,1.45,.864,.144,.077,.088,dark);
+      block(i*.804,1.08,2.38,.15,.108,.043,'#fff4c9');
+    }else{
+      block(i*.49,.82,0,.276,.072,1.109,paint);
+      block(i*.42,.76,1.14,.165,.068,.019,'#fff4c9');
+    }
+    block(i*(truck?.86:.42),truck?1.06:.754,truck?-2.43:-1.155,.099,truck?.165:.059,.04,p.braking?'#ff6536':'#a82921');
+  }
+  if(truck){
+    block(0,.708,0,.93,.252,2.31,dark);
+    block(0,1.077,.84,.968,.215,1.503,paint,'#ee6243','#bc3727');
+    block(0,1.61,.242,.9,.312,.821,glass);
+    block(0,1.954,.205,.983,.077,.854,'#dcc9a9','#fff2d1');
+    block(0,1.051,-2.345,.945,.258,.056,paint,dark);
+    block(0,1.159,-2.424,.22,.043,.03,dark);
+    block(0,.666,-2.429,1.018,.103,.087,steel);
+    block(0,.669,-2.52,.204,.065,.016,'#fff2d1');
+  }else{
+    block(0,.59,0,.474,.276,1.041,paint);
+    block(0,.924,-.189,.287,.096,.596,dark);
+    block(0,1.103,.44,.055,.228,.052,steel);
+    block(0,1.33,.44,.62,.045,.05,dark);
+    for(const i of [-1,1])block(0,.926,i*.828,.575,.038,.187,dark);
+  }
+  c.beginPath();
+  for(const side of [-1,1])for(const end of [side,-side]){
+    c.lineTo(...local(side*(truck?1.12:.78),.03,end*(truck?2.33:1.18)));
+  }
+  c.closePath();c.fillStyle='#05172c62';c.fill();
+  c.strokeStyle='#06121f66';c.lineWidth=Math.max(.5,.013*unit);
+  for(const {color,points} of faces.sort((a,b)=>b.depth-a.depth)){
+    c.fillStyle=color;c.beginPath();
+    for(const corner of points)c.lineTo(...local(...corner));
+    c.closePath();c.fill();c.stroke();
+  }
+}
+export function offroadCockpit(c,p,w,h){
+  const truck=p.type==='pickup',scale=Math.min(w/520,h/600);
+  c.translate(w/2,h*.72);c.scale(scale,scale);
+  if(truck){
+    c.fillStyle='#cd4024';c.fillRect(-340,-38,850,109);
+    c.fillStyle='#233343';c.fillRect(-w/scale,17,2*w/scale,h/scale);
+  }else{
+    c.fillStyle='#95be2f';c.beginPath();c.roundRect(-203,0,406,280,28);c.fill();
+  }
+  c.fillStyle='#142331';c.beginPath();c.roundRect(-101,-61,202,96,13);c.fill();
+  c.save();c.translate(-92,-53);c.scale(.48,.48);
+  paintDial(c,Math.round(p.speed*2.23694),p.boost);c.restore();
+  c.translate(0,truck?98:68);c.rotate(p.turn*(truck?1.74:.14));
+  c.strokeStyle='#0a1521';c.lineWidth=18;c.fillStyle='#798996';
+  if(truck){
+    c.beginPath();c.arc(0,0,140,0,Math.PI*2);c.stroke();
+    c.fillRect(-138,-10,276,20);c.fillRect(-11,0,22,140);
+    c.fillStyle='#192734';c.fillRect(-53,-33,106,66);
+  }else{
+    c.fillRect(-235,-7,470,14);
+    c.fillStyle='#162533';
+    for(const side of [-1,1])c.fillRect(side*197-46,-18,92,36);
+  }
+}

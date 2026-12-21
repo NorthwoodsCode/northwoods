@@ -87,6 +87,7 @@
         <div id="stick" aria-label="Move Timber" role="group"><i></i></div>
         <div id="sledHud" hidden>
           <div class="sled-dial">
+            <span id="vehicleName"></span>
             <strong><span id="sledSpeed">0</span> mph</strong>
             <span id="sledGround"></span>
             <div>NOS <span id="sledCharge"></span></div>
@@ -94,26 +95,39 @@
           </div>
           <div class="sled-controls">
             <button id="sledView" class="secondary"><kbd>C</kbd><span>First person</span></button>
-            <button id="sledRecover" class="secondary" title="Recover snowmobile"><kbd>G</kbd>Recover</button>
+            <button id="sledRecover" class="secondary" title="Recover vehicle"><kbd>G</kbd>Recover</button>
+            <button id="sledRear" class="secondary"><kbd>R</kbd>Rear view</button>
+            <button id="sledDrift" class="secondary"><kbd>X</kbd>Drift</button>
             <button id="sledBrake" class="secondary"><kbd>Shift</kbd>Brake</button>
             <button id="sledBoost" class="secondary"><kbd>Space</kbd>Boost</button>
           </div>
-          <p class="roam-hint">W / S drive · A / D steer · Drag to look · M map</p>
+          <button id="sledCinema" class="round" title="Cinematic camera (V)" aria-label="Cinematic camera" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-4v12l-7-4"/></svg></button>
+          <button id="sledSwap" class="secondary" hidden><kbd>T</kbd><span></span></button>
+          <p class="roam-hint">W / S drive · A / D steer · V cinematic · Drag to look · M map</p>
         </div>
         <div class="roam-tools">
           <button id="roamJump"><kbd>Space</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C4 3 14 3 20 12m-7 0h7V5M3 22h4m11 0h3"/></svg>Jump</button>
           <button id="roamSprint" aria-pressed="false"><kbd>Shift</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M5 19l7-7 7 7"/></svg>Sprint</button>
           <button id="roamHowl"><kbd>H</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 16A9 9 0 0 1 8 4a9 9 0 1 0 11 12ZM17 3v6m-3-3h6"/></svg>Howl</button>
           <button id="roamVision" aria-pressed="false"><kbd>V</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12Q12-3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vision</button>
-          <button id="roamWeapon" aria-label="Switch weapon"><kbd>Q</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg><span>Fireball</span></button>
+          <button id="roamWeapon" aria-label="Switch weapon. Hold for weapon wheel" aria-controls="weaponWheel" aria-expanded="false" title="Tap to cycle · Hold for weapon wheel"><kbd>Q</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg><span>Fireball</span></button>
           <button id="roamAim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg>Aim</button>
           <button id="roamFire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C5 22 2 15 7 8c0 3 1 4 2 4 3-3 1-7 5-10-1 6 6 8 5 14-1 4-3 6-7 6Z"/></svg>Fire<span class="track"><i id="roamHeat"></i></span></button>
         </div>
-        <p class="roam-hint">WASD move · Drag to look · Right click to aim · Left click to fire</p>
+        <p class="roam-hint">WASD move · Drag to look · Right click to aim · Left click to fire · Hold Q for weapons</p>
       </div>
       <div class="roam-nav">
         <button class="round" id="roamPhoto" aria-label="Photo mode (F)" title="Photo mode (F)" hidden><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
         <button class="round" id="roamPause" aria-label="Pause exploration (P)" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+      <div id="weaponWheel" role="dialog" aria-label="Weapon wheel" hidden>
+        <div class="weapon-ring">
+          <button aria-label="Laser"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27 23 9M6 20l8-8M12 26l8-8M23 2v5m0 4v5m-7-7h5m4 0h5"/></svg>Laser</button>
+          <button aria-label="Tracers"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4 20 10-10 5-2-2 5L7 23m5 3L22 16l5-2-2 5-10 10M2 14l6-6m13 19 8-8"/></svg>Tracers</button>
+          <button aria-label="Fireball"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 29C4 29 3 16 10 10q0 5 4 5c3-5 2-10 0-13 9 4 16 19 8 25q-3 2-7 2Z"/><path d="M14 29q-5-4 3-12 6 9 0 12"/></svg>Fireball</button>
+          <button class="wheel-center" aria-label="Cancel weapon selection"><strong aria-live="polite"></strong><small></small></button>
+        </div>
+        <p>Choose a weapon · Center to cancel</p>
       </div>
       <div id="regionMap" role="dialog" aria-labelledby="mapTitle" hidden>
         <div class="map-heading">
@@ -133,7 +147,11 @@
           <div class="atlas-views" role="group" aria-label="Map view">
             <button id="trailView" aria-controls="atlas" aria-pressed="true">Game trails</button>
             <button id="townView" aria-controls="atlas" aria-pressed="false">Town locations</button>
+          </div>
+          <div class="atlas-views" id="vehiclePins" role="group" aria-label="Find nearest vehicle">
             <button id="findSled" title="Track the nearest parked snowmobile">◆ Find sled</button>
+            <button id="findPickup" title="Track the nearest parked pickup">◆ Pickup</button>
+            <button id="findAtv" title="Track the nearest parked ATV">◆ ATV</button>
           </div>
         </div>
         <div id="northRoutes" hidden>
@@ -175,8 +193,8 @@
         <h2>Trail paused</h2>
         <p id="found"></p>
         <label class="roam-quality">Graphics <select id="roamGraphics"></select></label>
-        <p class="key-guide">B opens the field guide, M the map and N the northern towns. Move with WASD. Drag to look or use the arrow keys. Hold Shift to sprint or C to walk.</p>
-        <p class="touch-guide">Tap the map to set a waypoint. Steer with the left stick. Swipe to look around. Tap Aim for a closer view, or drag on Fire to steer your shots while moving. Pinch to zoom in photo mode.</p>
+        <p class="key-guide">B opens the field guide, M the map and N the northern towns. Move with WASD. Drag to look or use the arrow keys. Hold Shift to sprint or C to walk. Hold Q for weapons. Click Game trails to drop a GPS pin.</p>
+        <p class="touch-guide">Tap the map to set a waypoint. Steer with the left stick. Swipe to look around. Tap Aim for a closer view. Hold your weapon to choose another. Tap Game trails to drop a GPS pin. Pinch to zoom in photo mode.</p>
         <p>Howl for a route or use Vision to track quietly. Open the map for the Journal and Forecast. After the rescue, power the signal station with a laser to start the Wausau relay.</p>
         <div class="actions">
           <button class="primary" id="roamResume">Resume</button>

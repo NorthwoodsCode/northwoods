@@ -1,3 +1,6 @@
+import {weaponWheel} from './weapon-wheel.js';
+import {mapPin,gpsPath} from './gps.js';
+import {vehicles,nearestVehicle,nearbySled} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
 import {townMenu} from './town-menu.js';
@@ -29,8 +32,13 @@ export function explorer({exit,save}){
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight,mapTime=-1,mapState;
-  let brakePointer,stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch;
+  const rideHolds=new Map();
+  let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch;
   const active=()=>!section.hidden&&ready&&!paused&&!photo;
+  const wheel=weaponWheel($('roamWeapon'),$('weaponWheel'),index=>{
+    if(!active()||s.room||s.sled)return;
+    s.weapon=index;s.message=weapons[index].name;s.until=s.time+1;
+  });
   const slot='northwoods.valley.v1',backup=slot+'.previous';
   let restoring=false;
   function previous(){
@@ -50,7 +58,7 @@ export function explorer({exit,save}){
   }
   window.addEventListener('pagehide',()=>{if(ready)saveTrail();});
   function resetInput(){
-    keys.clear();fire.clear();brakePointer=null;drag=fireDrag=pinch=null;stickId=null;axisX=axisZ=0;
+    wheel.cancel();rideHolds.clear();keys.clear();fire.clear();drag=fireDrag=pinch=null;stickId=null;axisX=axisZ=0;
     if(s)s.aim=false;
     stick.firstElementChild.style.transform='';
   }
@@ -130,20 +138,29 @@ export function explorer({exit,save}){
     text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':'Wausau');
     $('trailView').setAttribute('aria-pressed',String(!geographic));
     $('townView').setAttribute('aria-pressed',String(geographic));
-    $('findSled').hidden=geographic||!!s.sled||!!s.room||s.stage===2||!!s.boss;
+    $('vehiclePins').hidden=geographic||!!s.room||s.stage===2||!!s.boss;
+    canvas.classList.toggle('pinnable',!geographic);
+    canvas.title=geographic?'':'Tap the game map to drop a GPS pin';
     if(geographic)drawTowns(canvas);
     else{
-      canvas.setAttribute('aria-label','Game trails. North is up. Cyan diamonds mark parked snowmobiles.');
+      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Cyan diamonds mark sleds, red pickups and green ATVs.');
       drawMap(canvas,s,base,true,north);
     }
   }
   $('trailView').onclick=()=>atlasView(false);
   $('townView').onclick=()=>atlasView(true);
-  $('findSled').onclick=()=>{
-    s.book.track=s.path=null;
-    s.waypoint=s.sleds.reduce((a,b)=>distance(s,a)<distance(s,b)?a:b);
+  function pin(point){
+    s.book.track=s.path=null;s.waypoint=point;
     saveTrail();pause(false);
+  }
+  $('atlas').onclick=e=>{
+    if($('trailView').getAttribute('aria-pressed')!=='true'||s.room)return;
+    const r=e.currentTarget.getBoundingClientRect();
+    pin(mapPin((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,!$('northRoutes').hidden));
   };
+  for(const [id,type] of [['findSled','sled'],['findPickup','pickup'],['findAtv','atv']]){
+    $(id).onclick=()=>pin(nearestVehicle(s,type));
+  }
   function showNorth(){
     outlook(false,false,true);
     atlasView(false);
@@ -282,20 +299,24 @@ export function explorer({exit,save}){
     resetInput();display();
   }
   function rotate(x,y){
-    if(s.room)return;
+    if(s.room||wheel.open||(!x&&!y))return;
+    if(s.sled&&!photo){
+      if(s.sled.rear||s.sled.firstPerson)return;
+      s.sled.cinematic=false;s.sled.lookUntil=s.time+1.25;
+    }
     s.yaw+=x;s.pitch=clamp(s.pitch+y,photo&&s.lens?-.96:-.12,.92);
   }
   function zoom(d){s.zoom=clamp(s.zoom+d,.66,1.62);}
   function firing(source,down){
     if(!down){fire.delete(source);return;}
-    if(!active()||s.room||s.sled)return;
+    if(!active()||wheel.open||s.room||s.sled)return;
     fire.add(source);fireExplore(s);
   }
   function press(key){
     if(!active()||(s.room&&key!=='interact'))return;
     if(s.sled){
-      action(s,key);
-      if(!s.sled){resetInput();saveTrail();}
+      const previous=s.sled;action(s,key);
+      if(s.sled!==previous){resetInput();saveTrail();}
       return;
     }
     if(key==='sprint'){sprint=!sprint;if(sprint)s.aim=false;}
@@ -355,7 +376,17 @@ export function explorer({exit,save}){
     if(!s.lens)s.pitch=Math.max(-.12,s.pitch);
     $('photoView').setAttribute('aria-pressed',String(s.lens));
   };
-  for(const key of ['Jump','Sprint','Vision','Weapon','Howl','Interact','Aim','Dodge']){
+  const weapon=$('roamWeapon');
+  weapon.onpointerdown=e=>{
+    if(e.button!==0)return;
+    weapon.setPointerCapture(e.pointerId);
+    wheel.begin(e.pointerId,s.weapon);
+  };
+  weapon.onpointerup=e=>wheel.release(e.pointerId);
+  weapon.onpointercancel=wheel.cancel;
+  weapon.onclick=e=>{if(!e.detail)press('weapon');};
+  window.addEventListener('blur',resetInput);
+  for(const key of ['Jump','Sprint','Vision','Howl','Interact','Aim','Dodge']){
     const button=$('roam'+key),command=key.toLowerCase();
     // Secondary contacts need to work while the first thumb holds the stick.
     button.onpointerdown=e=>{
@@ -366,15 +397,17 @@ export function explorer({exit,save}){
     };
     button.onclick=e=>{if(!e.detail)press(command);}; // keyboard or assistive tech
   }
-  for(const key of ['Brake','Boost','View','Recover']){
+  for(const key of ['Brake','Boost','View','Recover','Rear','Drift','Swap','Cinema']){
     const button=$('sled'+key);
     button.onpointerdown=e=>{
       if(e.button!==0||!s.sled)return;
-      if(key==='Brake'){brakePointer=e.pointerId;button.setPointerCapture(e.pointerId);}
+      if(['Brake','Rear','Drift'].includes(key)){
+        rideHolds.set(key,e.pointerId);button.setPointerCapture(e.pointerId);
+      }
       press(key.toLowerCase());
     };
     button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
-      if(brakePointer===e.pointerId)brakePointer=null;
+      if(rideHolds.get(key)===e.pointerId)rideHolds.delete(key);
     };
     button.onclick=e=>{if(!e.detail)press(key.toLowerCase());};
   }
@@ -415,7 +448,7 @@ export function explorer({exit,save}){
   section.oncontextmenu=e=>e.preventDefault();
   section.onwheel=e=>{if(ready&&!paused){e.preventDefault();zoom(Math.sign(e.deltaY)*.09);}};
   section.onpointerdown=e=>{
-    if(paused||!ready||e.target.closest('button,#stick'))return;
+    if(paused||!ready||wheel.open||e.target.closest('button,#stick'))return;
     if(drag){
       if(photo&&!pinch&&e.pointerType==='touch'){
         section.setPointerCapture(e.pointerId);pinch=contact(e);
@@ -450,10 +483,17 @@ export function explorer({exit,save}){
     drag=pinch;pinch=null;
   };
   window.screen.orientation?.addEventListener('change',resetInput);
-  const actions={KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyQ:'weapon',KeyV:'vision'};
-  const riding={KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
+  const actions={KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyV:'vision'};
+  const riding={KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
+    if(wheel.key(e)){e.preventDefault();return;}
+    if(e.code==='KeyQ'&&active()&&!s.sled&&!s.room){
+      e.preventDefault();if(!e.repeat)wheel.begin('keyboard',s.weapon);return;
+    }
+    if(s?.sled&&['KeyR','KeyX'].includes(e.code)&&active()){
+      e.preventDefault();keys.add(e.code);return;
+    }
     if(e.code==='KeyM'&&!e.repeat)toggleMap();
     else if(e.code==='KeyB'&&ready&&!photo&&!e.repeat){
       if(mapping&&!$('guide').hidden)toggleMap();
@@ -477,11 +517,21 @@ export function explorer({exit,save}){
       if(command&&!photo){e.preventDefault();if(!e.repeat)press(command);}
     }
   }
-  document.addEventListener('keyup',e=>keys.delete(e.code));
+  document.addEventListener('keyup',e=>{
+    keys.delete(e.code);
+    if(e.code==='KeyQ')wheel.release('keyboard');
+  });
   function gamepad(dt){
     const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
-    if(!pad){padButtons=[];fire.delete('pad');return [0,0,false];}
+    if(!pad){if(wheel.pad)wheel.cancel();padButtons=[];fire.delete('pad');return [0,0,false];}
     const down=pad.buttons.map(b=>b.pressed),tap=i=>down[i]&&!padButtons[i];
+    if(wheel.pad&&!down[5])wheel.release('pad');
+    if(wheel.open){
+      if(tap(1))wheel.cancel();
+      else if(tap(0))wheel.confirm();
+      else wheel.direction(pad.axes[2]||0,pad.axes[3]||0);
+      padButtons=down;return [0,0,false];
+    }
     if(tap(8))toggleMap();
     else if(tap(15)&&active()){toggleMap();showGuide();}
     else if(mapping){
@@ -510,24 +560,38 @@ export function explorer({exit,save}){
     }
     else if(active()){
       if(s.sled){
-        if(tap(1))press('interact');
+        if(tap(14))press('cinema');
+        else if(tap(5))press('swap');
+        else if(tap(1))press('interact');
         else if(tap(2))press('boost');
         else if(tap(4))press('recover');
         else if(tap(6))press('brake');
-      }else for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[5,'weapon'],[11,'dodge']])if(tap(i))press(k);
+      }else{
+        if(tap(5)&&!s.room)wheel.begin('pad',s.weapon);
+        if(!s.room)s.aim=down[6]||s.aim&&!padButtons[6];
+        for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[11,'dodge']])if(tap(i))press(k);
+      }
       if(tap(7)||!down[7])firing('pad',down[7]);
     }
     padButtons=down;
     const axis=i=>Math.abs(pad.axes[i])>.16?pad.axes[i]:0;
     if(!paused)rotate(axis(2)*dt*2.8,axis(3)*dt*1.7);
-    return [axis(0),-axis(1),down[10],down[6]];
+    const throttle=s.sled&&down[7]?(pad.buttons[7].value||1):-axis(1);
+    return [axis(0),throttle,down[10],down[6],down[11],down[0]];
   }
   function sledHud(p){
     $('roamHud').classList.toggle('riding',!!p);
     $('sledHud').hidden=!p;
     if(!p)return;
+    const next=p.pace<=1&&nearbySled(s,true);
+    $('sledSwap').hidden=!next;
+    if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicles[next.type].label);
+    text($('vehicleName'),vehicles[p.type].label);
+    $('sledCinema').setAttribute('aria-pressed',String(!!p.cinematic));
+    $('sledRear').setAttribute('aria-pressed',String(!!p.rear));
+    $('sledDrift').setAttribute('aria-pressed',String(!!p.drifting));
     text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
-    text($('sledGround'),p.surface?.name||'Snow');
+    text($('sledGround'),p.drifting?'Drifting':p.surface?.name||'Snow');
     text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
     const ready=canBoost(p)&&!p.surface?.fragile;
     text($('sledCharge'),p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');
@@ -549,7 +613,9 @@ export function explorer({exit,save}){
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
     const touring=s.sled&&!s.waypoint&&!s.book.track;
     text($('roamGoal'),touring?'Free ride':objective(s));
-    const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
+    const path=touring?[]:gpsPath(s,target);
+    const ahead=path[Math.min(path.length-1,s.sled?11:5)]??target;
+    const bearing=ahead?Math.atan2(ahead.x-s.x,s.z-ahead.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
     const chapter=s.stage!==2&&activeLine(s)&&lineStops[s.pack.chapter]?.[0];
     const guide=target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
@@ -559,7 +625,9 @@ export function explorer({exit,save}){
     const combat=warning(s);
     const event=activeEvent(s);
     const vent=event&&current(s).action==='vent';
-    const hint=s.sled?'Hop off to interact':event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
+    const drivingHint=event?eventClock(s):target&&distance(s,target)<6?
+      s.sleds.includes(target)?'Stop to switch':'Exit to interact':'Follow GPS';
+    const hint=s.sled?drivingHint:event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
@@ -599,7 +667,7 @@ export function explorer({exit,save}){
     exit(){saveTrail();resetInput();ready=false;},
     frame(dt,world,reduce,air){
       if(!ready||!world)return;
-      const [x,z,run,brake]=gamepad(dt);
+      const [x,z,run,brake,rear,drift]=gamepad(dt);
       if(paused&&section.offsetWidth===lastWidth&&section.offsetHeight===lastHeight)return;
       lastWidth=section.offsetWidth;lastHeight=section.offsetHeight;
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
@@ -607,8 +675,11 @@ export function explorer({exit,save}){
       if(active()){
         const seals=s.boss?.hp,stage=s.events.run?.step;
         advanceExplore(s,{reduce,right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
-          brake:brake||brakePointer!=null||keys.has('ShiftLeft')||keys.has('ShiftRight'),
-          sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:fire.size>0},dt);
+          rear:rear||rideHolds.has('Rear')||keys.has('KeyR'),
+          drift:drift||rideHolds.has('Drift')||keys.has('KeyX'),
+          brake:brake||rideHolds.has('Brake')||keys.has('ShiftLeft')||keys.has('ShiftRight'),
+          sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:!wheel.open&&fire.size>0},wheel.open?dt*.15:dt);
+        if(s.room||s.sled||wheel.open)fire.clear();
         if(seals!==s.boss?.hp||stage!==s.events.run?.step)nextSave=s.time;
         // Wait until the landing so the final checkpoint is saved before the recap.
         if(s.celebrate&&!s.lift){

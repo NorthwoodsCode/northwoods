@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {ground,distance} from './region.js';
 import {winterKit} from './winter-scenes.js';
+import {offroadModel} from './offroad.js';
 import {snowmobileModel} from './sled-model.js';
 
 const {sin,cos,PI}=Math;
@@ -10,15 +11,17 @@ const frame=new T.Object3D();
 // handlebar camera and Timber's paws use this exact chassis transform.
 function fit(node,p,reduce){
   const {x,z,heading}=p,f=sin(heading),g=cos(heading);
-  const nose=ground(x+1.5*f,z-1.5*g),tail=ground(x-1.5*f,z+1.5*g);
+  const base=p.type==='atv'?.73:1.5;
+  const nose=ground(x+base*f,z-base*g),tail=ground(x-base*f,z+base*g);
   const bank=ground(x-g,z-f)-ground(x+g,z+f);
   node.position.set(x,(nose+tail)*.5+.025,z);
-  node.rotation.set(-Math.atan((nose-tail)/3),PI-heading,Math.atan(bank/2)+(reduce?0:p.slip*.18),'YXZ');
+  node.rotation.set(-Math.atan((nose-tail)/(2*base)),PI-heading,Math.atan(bank/2)+(reduce?0:p.slip*.18),'YXZ');
 }
 export function riderPose(root,p,reduce){
   fit(frame,p,reduce);
   const u=reduce?1:p.mount;
-  root.position.set(0,.926-(reduce?0:p.compression),-.37);
+  const atv=p.type==='atv';
+  root.position.set(0,(atv?1.01:.926)-(reduce?0:p.compression),atv?-.21:-.37);
   frame.localToWorld(root.position);
   if(u<1){
     root.position.lerp(new T.Vector3(p.from.x,ground(p.from.x,p.from.z),p.from.z),1-u);
@@ -28,27 +31,34 @@ export function riderPose(root,p,reduce){
 }
 export function handlebarCamera(camera,p,reduce){
   fit(frame,p,reduce);
-  frame.localToWorld(camera.position.set(0,2-(reduce?0:p.compression),-.37));
-  camera.rotation.set(-frame.rotation.x-.28,-p.heading,0,'YXZ');
+  const truck=p.type==='pickup',atv=p.type==='atv';
+  const height=truck?1.685:atv?1.947:2;
+  frame.localToWorld(camera.position.set(truck?.39:0,height-(reduce?0:p.compression),truck?.012:atv?-.31:-.37));
+  const tilt=truck?.178:atv?.214:.28;
+  camera.rotation.set(-frame.rotation.x-tilt,-p.heading,0,'YXZ');
   camera.fov=camera.aspect<.86?93:74;
 }
 
 // A ring of persistent impressions. Write only the new stamps, including
 // those crossed between frames on slower devices.
 function impressions(group){
-  const tracks=new T.InstancedMesh(new T.PlaneGeometry(1.55,.74),new T.ShaderMaterial({
+  const geometry=new T.PlaneGeometry(1.55,.74);
+  const tires=new T.InstancedBufferAttribute(new Float32Array(640),1);
+  geometry.setAttribute('tires',tires);
+  const tracks=new T.InstancedMesh(geometry,new T.ShaderMaterial({
     transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
-    vertexShader:`varying vec2 st;
+    vertexShader:`attribute float tires; varying float wheels; varying vec2 st;
       void main(){
-        st=uv-.5;
+        st=uv-.5; wheels=tires;
         gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);
       }`,
-    fragmentShader:`varying vec2 st;
+    fragmentShader:`varying float wheels; varying vec2 st;
       void main(){
         float x=abs(st.x);
         float edge=1.-smoothstep(.022,.05,abs(x-.437));
         float tread=(1.-smoothstep(.21,.26,x))*(.48+.52*step(.34,fract(st.y*6.)));
-        gl_FragColor=vec4(.12,.23,.32,max(edge,tread)*.48);
+        float track=wheels>.5?(1.-smoothstep(.05,.09,abs(x-.39)))*(.7+.3*step(.35,fract(st.y*5.))):max(edge,tread);
+        gl_FragColor=vec4(.12,.23,.32,track*.48);
       }`
   }),640);
   tracks.count=0;tracks.frustumCulled=false;group.add(tracks);
@@ -63,33 +73,35 @@ function impressions(group){
       stamp.position.set(p.x,ground(p.x,p.z)+.029,p.z);
       stamp.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),
         new T.Vector3(ground(p.x-.5,p.z)-ground(p.x+.5,p.z),1,ground(p.x,p.z-.5)-ground(p.x,p.z+.5)).normalize());
+      stamp.scale.x=p.type==='pickup'?1.49:1;
+      tires.setX(index%640,p.type==='sled'?0:1);
       stamp.rotateZ(-p.heading);stamp.updateMatrix();
       tracks.setMatrixAt(index++%640,stamp.matrix);
     }
-    tracks.count=Math.min(index,640);tracks.instanceMatrix.needsUpdate=true;last=a.at(-1);
+    tracks.count=Math.min(index,640);tracks.instanceMatrix.needsUpdate=tires.needsUpdate=true;last=a.at(-1);
   };
 }
 
 export function valleySleds(group,low){
-  const kit=winterKit(),pool=[],marks=impressions(group);
+  const kit=winterKit(),pools={sled:[],pickup:[],atv:[]},marks=impressions(group);
   // Only build machines in the visible neighbourhood. Reuse them when
   // crossing tiles or visiting another town.
   const spray=Array.from({length:low?10:28},()=>kit.halo(0,0,0,.6,0xe6f5ff));
   const glow=[-1,1].map(()=>kit.halo(0,0,0,1.4,0x2aceff));
   group.add(...spray,...glow);
-  return (s,reduce,beam)=>{
-    let count=0;
+  return (s,reduce,beam,photo)=>{
+    for(const pool of Object.values(pools))for(const model of pool)model.sled.visible=false;
     for(const p of s.sleds){
       if(distance(s,p)>68)continue;
-      if(!pool[count]){
-        const model=snowmobileModel(kit);
+      const pool=pools[p.type];
+      let model=pool.find(m=>!m.sled.visible);
+      if(!model){
+        model=p.type==='sled'?snowmobileModel(kit):offroadModel(kit,p.type);
         group.add(model.sled);pool.push(model);
       }
-      const model=pool[count++];
       model.sled.visible=true;
-      fit(model.sled,p,reduce);model.update(p,reduce);
+      fit(model.sled,p,reduce);model.update(p,reduce,p.firstPerson&&!p.rear&&!photo);
     }
-    for(let i=count;i<pool.length;i++)pool[i].sled.visible=false;
     marks(s);
     const p=s.sled;
     beam.set(0,0,0,0);
@@ -97,16 +109,17 @@ export function valleySleds(group,low){
     for(const o of glow)o.visible=!!p&&!!p.boost;
     if(!p)return;
     const f=sin(p.heading),g=cos(p.heading);
+    const truck=p.type==='pickup',tail=truck?2.53:p.type==='atv'?1.19:1.7;
     beam.set(p.x,p.z,f,-g);
     for(let i=0;i<2;i++){
-      glow[i].position.set(p.x-1.7*f+g*(i-.5)*.8,ground(p.x,p.z)+.4,p.z+1.7*g+f*(i-.5)*.8);
+      glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),ground(p.x,p.z)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));
     }
     if(!spray[0].visible)return;
     const intensity=Math.min(1,p.pace/18);
     for(const [i,o] of spray.entries()){
       const u=(s.time*2.6+i/spray.length)%1;
-      const side=(i%2?1:-1)*(.32+u*(.6+.6*sin(i*33)))-u*p.slip*3;
-      const back=1.3+u*p.speed*.22;
+      const side=(i%2?1:-1)*((truck?.91:.32)+u*(.6+.6*sin(i*33)))-u*p.slip*3;
+      const back=tail-.4+u*p.speed*.22;
       const x=p.x-back*f+g*side,z=p.z+back*g+f*side;
       o.position.set(x,ground(x,z)+.13+u*(1-u)*(2+sin(i*3))*intensity,z);
       o.scale.setScalar(.34+intensity*.59);

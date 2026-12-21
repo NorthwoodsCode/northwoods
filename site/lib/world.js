@@ -268,7 +268,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       resizeBuffer(moving,true);
       area??=valley(scene,s,maps,software,lens,quality,renderer);
       area.group.visible=true;belt.visible=s.medallion===2;
-      route.visible=grid.visible=false;wolf.root.visible=photo?!s.lens:!s.sled?.firstPerson;
+      route.visible=grid.visible=false;wolf.root.visible=s.sled?.type!=='pickup'&&(photo?!s.lens:!s.sled?.firstPerson||s.sled.rear);
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.snow.value=s.coatSnow;wolf.finish.damage.value=0;

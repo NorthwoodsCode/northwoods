@@ -1,3 +1,4 @@
+import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
 import {drawCockpit} from './snowmobile.js';
 import {harness} from './highway-art.js';
 import {townPads,townSilhouette,townSurface} from './town-canvas.js';
@@ -274,7 +275,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
     }
     for(const p of s.sleds){
-      if(p!==s.sled||!p.firstPerson||photo)pads.push({...p,machine:true,h:1.62});
+      if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.type==='pickup'?2.04:1.62});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
@@ -304,9 +305,12 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     }
     for(const tile of s.tiles.values())for(const p of tile.cover)
       if(distance(s,p)<(p.kind==='leaves'?15:38))pads.push(p);
+    // Sort a long vehicle by its nearest tire, otherwise the next row
+    // of snow paints over the bumper and rear axle.
+    const sortDepth=p=>p.machine?Math.max(.5,depth(p)-(p.type==='pickup'?2.61:1.62)):depth(p);
     const visible=[...s.solids.filter(o=>!o.sled&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
-      .sort((a,b)=>depth(b)-depth(a));
+      .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
       if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.32:.115)*o.h)return;
@@ -332,7 +336,10 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         };
         ctx.save();ctx.lineCap='round';
         if(o.tread){
-          for(const side of [-.67,0,.67])stroke([side,.035,-.3],[side,.035,.3],side?.084:.48,'#173c523d');
+          const width=o.type==='pickup'?.91:.58;
+          for(const side of o.type==='sled'?[-.67,0,.67]:[-width,width])stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264,'#173c523d');
+        }else if(o.type!=='sled'){
+          drawOffroad(ctx,o,local,s.yaw,unit);
         }else{
           const orange='#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
           const panel=(color,...corners)=>{
@@ -574,7 +581,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         row.push(pos);
       }
       pavement(d,far);far=d;previous=row;
-      while(next<visible.length&&depth(visible[next])>=d)silhouette(visible[next++]);
+      while(next<visible.length&&sortDepth(visible[next])>=d)silhouette(visible[next++]);
     }
     if(storm>0){
       const mist=ctx.createLinearGradient(0,0,0,h);
@@ -621,9 +628,12 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       roamPose(wolf,s.companion,s.time,.61);
       drawWolf(s.time,0);roamPose(wolf,s,s.time,undefined,reduce);
     }
-    if(s.sled?.firstPerson&&!photo){
-      ctx.save();drawCockpit(ctx,s.sled,w,h);ctx.restore();
-    }else if(!photo||!s.lens)drawWolf(s.time,0,s.medallion===2);
+    if(s.sled?.firstPerson&&!s.sled.rear&&!photo){
+      ctx.save();
+      if(s.sled.type==='sled')drawCockpit(ctx,s.sled,w,h);
+      else offroadCockpit(ctx,s.sled,w,h);
+      ctx.restore();
+    }else if(s.sled?.type!=='pickup'&&(!photo||!s.lens))drawWolf(s.time,0,s.medallion===2);
     const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
     return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
   }

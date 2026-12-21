@@ -48,6 +48,14 @@ The four paw positions determine Timber’s resting pitch and roll. The terrain 
 
 `lib/explorer.js` handles keyboard, pointer, touch and gamepad input, the minimap and the camera. `lib/atlas.js` samples the same terrain for the full map and moving compass. Choosing a destination overrides the bearing and scent trail until arrival or cancellation, preserving the rescue stage. Opening the map, pausing or entering photo mode clears held input and freezes simulation time. Every three seconds and on pause, exit or page hide, the game saves grounded progress to `northwoods.valley.v1` in local storage when available. Loading validates the position, mission stage and companion route. Existing saves keep their coordinates, original discovery names and target order. Optional tracking resolves against known places or an unobserved herd. Sightings, lock states, repairs and the summit reward persist. Wildlife positions, ice stress and planned routes are transient. Movement velocity, held controls and projectiles are transient.
 
+### Explore vehicles and navigation
+
+`lib/free-ride.js` keeps the original `sleds` save key and home identifiers for all 18 machines. The vehicle type comes from the fleet definition. Each profile sets the collision footprint and turning rate. Motion uses the snowmobile motor and boost clock, with different grip, acceleration and speed limits by terrain. Switching parks the old vehicle, resets speed and rebuilds the nearby collision index. Older saves take precedence over new parking bays. If a new bay is occupied, the unused machine moves to nearby clear ground.
+
+`lib/gps.js` converts game-map clicks into world coordinates. Its local A* route uses wider clearance for vehicles, excludes the river current and guides crossings toward bridge approaches. It caches the next stretch independently from the companion’s scent trail. The save stores only the optional pin coordinates. The geographic reference view has no interactive pins.
+
+`lib/weapon-wheel.js` distinguishes a tap from a 220 ms hold using wall time. While the wheel is visible, Explore advances at 15% speed. Pause, blur, photo mode, scene changes and opening the map cancel selection. `lib/valley-sleds.js` fits chassis and cameras to the ground, and `lib/offroad.js` batches the body and articulated wheels. The Canvas renderer uses `lib/offroad-canvas.js` with the same simulation and camera.
+
 ### Northern lake country
 
 `lib/lakeland.js` defines five towns, marked trails, lakes, clearings, gate posts and collision footprints. The atlas samples the full rectangle once, then draws overlapping Wausau and Northwoods views. The same 25 simulation tiles stream from the den to the northern border. `lib/northern-sites.js` batches the WebGL assemblies by site. Canvas renders simplified landmarks from the same positions.

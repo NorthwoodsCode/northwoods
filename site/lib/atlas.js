@@ -5,6 +5,8 @@ import {barns} from './habitats.js';
 import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
+import {gpsPath} from './gps.js';
+import {vehicles} from './free-ride.js';
 import {destination} from './roam.js';
 import {highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
 import {northRoute,bridges,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
@@ -111,7 +113,9 @@ export function mapLayer(){
 
 export function drawMap(canvas,s,base,full=false,north=false){
   const ctx=canvas.getContext('2d'),w=canvas.width;
-  const scale=full?w/(north?720:radius*2):1.25;
+  const target=s.sled&&!s.waypoint&&!s.book.track?null:destination(s);
+  const finding=s.sleds.includes(target);
+  const scale=full?w/(north?720:radius*2):finding?Math.max(1.25,Math.min(5,100/distance(s,target))):1.25;
   const centerX=full?0:s.x,centerZ=full?(north?-660:0):s.z;
   const x=p=>(p.x-centerX)*scale,z=p=>(p.z-centerZ)*scale;
   ctx.save();ctx.clearRect(0,0,w,w);ctx.translate(w/2,w/2);
@@ -119,7 +123,15 @@ export function drawMap(canvas,s,base,full=false,north=false){
   function mark(p,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p),z(p),r,0,2*Math.PI);ctx.fill();
   }
-  const target=destination(s);
+  const route=gpsPath(s,target);
+  if(route.length){
+    ctx.save();ctx.lineJoin=ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x(s),z(s));
+    for(const point of route)ctx.lineTo(x(point),z(point));
+    ctx.strokeStyle='#081c2c';ctx.lineWidth=full?9:8;ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=full?5:4;ctx.stroke();
+    ctx.restore();
+  }
   if(full){
     ctx.font='bold 24px Manrope, sans-serif';ctx.textAlign='center';
     ctx.fillStyle=chalk;ctx.shadowColor='#02141d';ctx.shadowBlur=6;
@@ -156,7 +168,8 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.shadowBlur=0;
     if(target){
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.setLineDash([7,8]);
-      ctx.beginPath();ctx.moveTo(x(s),z(s));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
+      const end=route.at(-1)??s;
+      ctx.beginPath();ctx.moveTo(x(end),z(end));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
   }
   if(s.outfit?.camp)mark(s.outfit.camp,full?8:5,'#74ead5');
@@ -203,7 +216,7 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.save();ctx.translate(x(p),z(p));ctx.rotate(Math.PI/4);
     const r=full?9:5;
     ctx.fillStyle='#052d43';ctx.fillRect(-r-2,-r-2,2*r+4,2*r+4);
-    ctx.fillStyle='#76eafa';ctx.fillRect(-r,-r,2*r,2*r);
+    ctx.fillStyle=vehicles[p.type].color;ctx.fillRect(-r,-r,2*r,2*r);
     ctx.restore();
   }
   if(s.stage>=2)mark(s.companion,full?7:5,mint);

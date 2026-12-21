@@ -17,12 +17,13 @@ function mounted(){
   assert.ok(s.sled);
   return s;
 }
-test('all twelve parked machines are reachable, clear of scenery and usable',()=>{
+test('all parked machines are reachable, clear of scenery and usable',()=>{
   const s=startExplore();
-  assert.equal(s.sleds.length,12);
-  assert.equal(new Set(s.sleds.map(p=>p.home)).size,12);
+  assert.equal(s.sleds.filter(p=>p.type==='sled').length,12);
+  assert.equal(s.sleds.length,18);
+  assert.equal(new Set(s.sleds.map(p=>p.home)).size,18);
   for(const p of s.sleds){
-    s.x=p.x+1.9;s.z=p.z;streamValley(s);
+    s.x=p.x+1.9*Math.cos(p.heading);s.z=p.z+1.9*Math.sin(p.heading);streamValley(s);
     assert.ok(clearStep(s,s.x,s.z),p.home);
     assert.equal(nearbySled(s),p,p.home);
     assert.ok(!clearStep(s,p.x,p.z),p.home);
@@ -123,7 +124,7 @@ test('on-foot and old saves stay playable and malformed parking coordinates are 
   const s=startExplore(),data=save(s);
   delete data.sleds;
   const legacy=resumeExplore(data);
-  assert.equal(legacy.sleds.length,12);
+  assert.equal(legacy.sleds.length,18);
   data.sleds=[{home:'Pack den',x:9999,z:0,heading:0,riding:true}];
   assert.deepEqual(resumeExplore(data).sleds,s.sleds);
   action(s,'jump');
@@ -165,4 +166,89 @@ test('Find sled keeps a parked machine accessible beside another interaction',()
   assert.equal(prompt(t),'Ride snowmobile');
   action(t,'interact');
   assert.equal(t.sled,t.sleds[0]);assert.equal(t.waypoint,null);
+});
+
+test('park and switch nearby vehicles without moving a parked machine or losing a route',()=>{
+  let s=startExplore();
+  const atv=s.sleds.find(p=>p.type==='atv'),truck=s.sleds.find(p=>p.type==='pickup');
+  Object.assign(s,{x:4.65,z:20.5,waypoint:atv});streamValley(s);
+  assert.equal(prompt(s),'Ride ATV');
+  action(s,'interact');advanceExplore(s,{},.4);
+  assert.equal(s.sled,atv);assert.equal(s.waypoint,null);
+  assert.equal(nearbySled(s,true),truck);
+  s.waypoint=den;
+  action(s,'swap');advanceExplore(s,{},.4);
+  assert.equal(s.sled,truck);assert.equal(s.waypoint,den);
+  assert.equal(prompt(s),'Exit pickup');
+  assert.ok(!clearStep(s,atv.x,atv.z)&&clearStep(s,truck.x,truck.z));
+  const parked={x:atv.x,z:atv.z};
+  advanceExplore(s,{forward:1},.83);assert.ok(s.pace>1);
+  action(s,'swap');assert.equal(s.sled,truck);
+  action(s,'view');advanceExplore(s,{rear:true,forward:1},.2);
+  assert.ok(s.sled.firstPerson&&s.sled.rear);
+  assert.ok(Math.abs(s.yaw-s.heading-Math.PI)<1e-5);
+  advanceExplore(s,{forward:1},.1);assert.equal(s.yaw,s.heading);
+  s=resumeExplore(save(s));
+  assert.equal(s.sled.type,'pickup');assert.equal(s.pace,0);assert.equal(s.waypoint,den);
+  assert.equal(distance(s.sleds.find(p=>p.home===atv.home),parked),0);
+  action(s,'interact');assert.ok(clearStep(s,s.x,s.z));
+});
+
+test('a wall prevents seat switching and free look holds until the chase camera recenters',()=>{
+  const s=startExplore();
+  Object.assign(s,{x:4.65,z:20.5});streamValley(s);
+  action(s,'interact');advanceExplore(s,{},.4);
+  s.structures.push({x:8.6,z:20,w:.1,d:3,h:4,y:0});s.cx=null;streamValley(s);
+  assert.equal(nearbySled(s,true),null);
+  action(s,'swap');assert.equal(s.sled.type,'atv');
+  s.yaw=1;s.sled.lookUntil=s.time+1;
+  advanceExplore(s,{forward:1},.6);assert.equal(s.yaw,1);
+  advanceExplore(s,{forward:1},1);assert.ok(Math.abs(s.yaw)<.1);
+});
+
+test('a pickup runs faster on packed trails and the ATV turns tighter, with a controllable drift',()=>{
+  function drive(type,drift){
+    const s=startExplore(),v=s.sleds.find(o=>o.type===type);
+    Object.assign(v,{x:170,z:-395,heading:Math.PI/2});
+    Object.assign(s,{x:170,z:-393,waypoint:v});streamValley(s);
+    action(s,'interact');advanceExplore(s,{forward:1},3.8);
+    assert.equal(s.sled,v);
+    const speed=s.pace;
+    advanceExplore(s,{forward:1,right:1,drift},.32);
+    return {speed,yaw:v.heading-Math.PI/2,slip:Math.abs(v.slip),drifting:v.drifting};
+  }
+  const truck=drive('pickup'),quad=drive('atv'),slide=drive('atv',true);
+  assert.ok(truck.speed>quad.speed);
+  assert.ok(quad.yaw>truck.yaw);
+  assert.ok(slide.drifting&&slide.slip>quad.slip&&slide.yaw>quad.yaw);
+});
+
+test('new bays yield to a player or a ridden snowmobile in an older save',()=>{
+  const s=startExplore(),truck=s.sleds.find(p=>p.type==='pickup');
+  const old=save(s);
+  old.x=truck.x;old.z=truck.z;
+  for(const mounted of [false,true]){
+    old.sleds=mounted?[{home:'Pack den',x:old.x,z:old.z,heading:0,riding:true}]:[];
+    const restored=resumeExplore(old);
+    assert.equal(distance(restored,old),0);
+    assert.ok(clearStep(restored,old.x,old.z));
+    assert.equal(!!restored.sled,mounted);
+    const moved=restored.sleds.find(p=>p.home===truck.home);
+    assert.ok(distance(moved,truck)>2);
+    const again=resumeExplore(save(restored));
+    assert.equal(distance(moved,again.sleds.find(p=>p.home===truck.home)),0);
+  }
+});
+
+test('cinematic, cockpit and momentary rear cameras leave vehicle steering unchanged',()=>{
+  const s=mounted(),p=s.sled;
+  const heading=s.heading;
+  action(s,'cinema');advanceExplore(s,{reduce:true},.1);
+  assert.ok(p.cinematic&&!p.firstPerson);
+  assert.ok(Math.abs(s.yaw-heading-.69)<.001);
+  advanceExplore(s,{rear:true},.1);assert.equal(s.yaw,heading+Math.PI);
+  advanceExplore(s,{reduce:true},.1);assert.ok(Math.abs(s.yaw-heading-.69)<.001);
+  action(s,'view');assert.ok(p.firstPerson&&!p.cinematic);
+  assert.equal(s.yaw,heading);assert.equal(p.heading,heading);
+  action(s,'interact');assert.ok(!p.rear&&!p.cinematic&&!p.firstPerson);
 });

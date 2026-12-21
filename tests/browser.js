@@ -206,6 +206,56 @@ async function rideControls(page){
   await page.tap('#roamRestart');await page.tap('#replaceTrail');
   await page.waitForSelector('#roamHud:visible');
 }
+async function drivingControls(page){
+  await controller(page);
+  await page.keyboard.down('q');
+  await page.waitForSelector('#weaponWheel:visible');
+  await page.keyboard.press('1');await page.keyboard.up('q');
+  await page.waitForSelector('#roamWeapon span:has-text("Laser")');
+  await page.keyboard.down('q');await page.waitForSelector('#weaponWheel:visible');
+  await page.keyboard.press('2');await page.keyboard.press('Escape');await page.keyboard.up('q');
+  assert.equal(await page.innerText('#roamWeapon span'),'Laser');
+  const r=await page.locator('#roamWeapon').boundingBox();
+  await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();
+  await page.waitForSelector('#weaponWheel:visible');await page.mouse.up();
+  await page.tap('#weaponWheel [aria-label="Tracers"]');
+  await page.waitForSelector('#roamWeapon span:has-text("Tracers")');
+  await page.evaluate(()=>{window.pad.buttons[5].pressed=true;});
+  await page.waitForSelector('#weaponWheel:visible');
+  await page.evaluate(()=>{window.pad.axes[2]=-1;window.pad.axes[3]=.6;});
+  await page.waitForSelector('#weaponWheel [aria-label="Fireball"][aria-pressed=true]');
+  await page.evaluate(()=>{window.pad.buttons[5].pressed=false;window.pad.axes.fill(0);});
+  await page.waitForSelector('#roamWeapon span:has-text("Fireball")');
+  await page.tap('#openMap');await page.tap('#atlas',{position:{x:36,y:65}});
+  await page.waitForSelector('#roamGoal:has-text("GPS pin")');
+  await page.reload();await page.waitForSelector('#roamGoal:has-text("GPS pin")');
+  await page.tap('#openMap');await page.tap('#findAtv');
+  await page.waitForSelector('#roamGoal:has-text("parked ATV")');
+  await page.keyboard.down('d');
+  await page.waitForSelector('#roamInteract:has-text("Ride ATV")');
+  await page.keyboard.up('d');
+  await page.tap('#roamInteract');await page.waitForSelector('#vehicleName:has-text("ATV")');
+  await page.tap('#openMap');await page.tap('#findPickup');
+  await page.waitForSelector('#roamGoal:has-text("parked pickup")');
+  await page.tap('#sledSwap');await page.waitForSelector('#vehicleName:has-text("Pickup")');
+  await page.waitForSelector('#sledBoost:enabled');
+  await page.tap('#sledCinema');await page.waitForSelector('#sledCinema[aria-pressed=true]');
+  await page.tap('#sledView');await page.waitForSelector('#sledCinema[aria-pressed=false]');
+  await page.keyboard.down('r');await page.waitForSelector('#sledRear[aria-pressed=true]');
+  await page.keyboard.up('r');await page.waitForSelector('#sledRear[aria-pressed=false]');
+  await page.reload();await page.waitForSelector('#vehicleName:has-text("Pickup")');
+  const pad=await controller(page);await pad(5);
+  await page.waitForSelector('#vehicleName:has-text("ATV")');
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>Number(document.querySelector('#sledSpeed').textContent)>9);
+  await page.keyboard.down('x');await page.waitForSelector('#sledDrift[aria-pressed=true]');
+  await page.keyboard.up('x');await page.keyboard.up('w');
+  await page.tap('#sledBrake');await page.tap('#roamInteract');
+  await page.waitForSelector('#sledHud',{state:'hidden'});
+  await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamHud:visible');
+  console.log('Weapon wheel, GPS, pickup, ATV, rear view, drift and vehicle switching passed');
+}
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -218,6 +268,7 @@ async function fieldControls(){
   await alt.goto(url+'#explore');
   await alt.waitForSelector('#roamHud:visible');
   await rideControls(alt);
+  await drivingControls(alt);
   await alt.tap('#openMap');
   for(const toggle of ['#townView','#trailView','#northToggle','#townView','#trailView']){
     await alt.tap(toggle);

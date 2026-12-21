@@ -112,7 +112,7 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
 
 export function roamCamera(camera,s,photo,reduce=false){
   const surge=s.sled&&!reduce?T.MathUtils.smoothstep(s.pace,maxSpeed,boostSpeed)*7:0;
-  if(s.sled?.firstPerson&&!photo){
+  if(s.sled?.firstPerson&&!s.sled.rear&&!photo){
     handlebarCamera(camera,s.sled,reduce);
     camera.fov+=surge;camera.far=1640;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();return;
@@ -132,7 +132,8 @@ export function roamCamera(camera,s,photo,reduce=false){
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     return;
   }
-  const reach=(s.sled?7.85:s.aim?3.85:camera.aspect<.85?6.7:5.9)*s.zoom;
+  const truck=s.sled?.type==='pickup',cinematic=s.sled?.cinematic&&!photo&&!s.sled.rear;
+  const reach=(truck?9.45:s.sled?7.85:s.aim?3.25:camera.aspect<.85?6.7:5.9)*s.zoom;
   const a=cameraArm(s,reach);
   // Retract immediately for cover. Ease back out instead of snapping from
   // a trunk or wall straight to the full chase distance.
@@ -143,12 +144,16 @@ export function roamCamera(camera,s,photo,reduce=false){
     a.rise=Math.max(a.rise,last.rise+blend*(a.rise-last.rise));
   }
   s.cameraSpring={at:s.time,length:a.length,rise:a.rise,reach};
-  const lift=s.sled?.92:s.aim?.15:photo?0:.28;
+  const lift=cinematic?-.61:truck?1.42:s.sled?.92:s.aim?.15:photo?0:.28;
   const height=Math.max(a.y+a.length*a.slope+lift+a.rise,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
-  camera.position.set(s.x+a.x*a.length,height,s.z+a.z*a.length);
-  camera.lookAt(s.x-a.x*1.4,a.y+(s.sled?.4:.025),s.z-a.z*1.4);
+  camera.position.set(s.x+a.x*a.length+a.z*a.shoulder,height,s.z+a.z*a.length-a.x*a.shoulder);
+  const focus=s.aim?12:1.4;
+  if(cinematic){
+    const lead=camera.aspect<.85?.35:1.18;
+    camera.lookAt(s.x+sin(s.heading)*lead,a.y-.22,s.z-cos(s.heading)*lead);
+  }else camera.lookAt(s.x-a.x*focus,a.y+(s.sled?.4:s.aim?-(s.pitch-.096)*focus:.025),s.z-a.z*focus);
   camera.far=1640;
-  camera.fov=s.sled?(camera.aspect<.85?78:63)+surge:s.aim?43:camera.aspect<.85?68:57;
+  camera.fov=cinematic?(camera.aspect<.85?68:45)+surge:s.sled?(camera.aspect<.85?78:63)+surge:s.aim?43:camera.aspect<.85?68:57;
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 
@@ -710,7 +715,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
-    sleds(s,reduce,lake.headlight.value);
+    sleds(s,reduce,lake.headlight.value,photo);
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);town.draw(s,t);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);
