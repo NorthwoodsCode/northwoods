@@ -496,6 +496,7 @@
   #regionMap #atlasPanel:has(#vehiclePins:not([hidden])){display:grid;width:100%;grid-template-columns:min(56%,28vh) 1fr;column-gap:9px;align-items:center}
   #atlasPanel:has(#vehiclePins:not([hidden])) #atlas{grid-row:span 2}
   #atlasPanel:has(#vehiclePins:not([hidden])) .atlas-views{flex-direction:column;margin:1px 0;gap:2px}
+  #vehiclePins:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .atlas-views button{min-height:32px}
 }
 #sledCinema{position:absolute;right:calc(var(--right) + 110px);top:var(--top);min-width:44px;min-height:44px;background:#061827ba}

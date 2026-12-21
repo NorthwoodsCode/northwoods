@@ -296,7 +296,11 @@ async function roadsideControls(page){
   console.log('Roadside map, tracking, reload, touch interaction, XP, residents and ramming passed');
 }
 async function fleetControls(page){
-  await page.tap('#openMap');await page.tap('#northToggle');await page.tap('#allVehicles');
+  await page.tap('#openMap');await page.tap('#northToggle');
+  await page.setViewportSize({width:320,height:568});
+  await fit(page);
+  await page.tap('#allVehicles');await fit(page);
+  await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('#fleetList button').count(),8);
   for(const name of ['SUV','Sedan','Semi-truck','Side-by-side','Airboat'])
     assert.equal(await page.isVisible('#fleetList b:has-text("'+name+'")'),true);
