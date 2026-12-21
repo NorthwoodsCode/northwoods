@@ -1,6 +1,7 @@
 import {visits,stops,conoverStops,passport,outing,arrive,lightTrail,lanternRows,downhill,advanceWalk} from './winter-lights.js';
 import {printView,fireCrew,blockStory,trailStory,postcard} from './winter-prints.js';
 import {clamp} from './mechanics.js';
+import {journeyTour} from './journey-tour.js';
 
 const button=(action,text,primary=false)=>'<button data-light="'+action+'" class="'+(primary?'primary':'secondary')+'">'+text+'</button>';
 const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+' ↗</a>';
@@ -16,12 +17,15 @@ export function winterTour({loadWorld,home,reduce}){
   let s,page,ready=false,failed=false,session=false,friend=false,walking=false,hint=false;
   let padState=[],drag,picture=null,capture=false,step=0,split=50,selected,drawn=false,slide=0;
   let street;
+  const journey=journeyTour({root,content,show,loadWorld,reduce,leave:id=>{
+    if(id)begin(id);else if(s)comeBack();else chooser();
+  }});
   const v=()=>visits[s.id];
   function write(action,id){session=!update(action,id);}
   function reset(){
     held.clear();walking=false;drag=null;
     const walk=content.querySelector('[data-light=walk]');
-    if(walk)walk.textContent='Walk with Timber';
+    if(walk&&!s?.hill)walk.textContent='Walk with Timber';
   }
   window.addEventListener('blur',reset);
   document.addEventListener('keyup',e=>held.delete(e.code));
@@ -40,8 +44,10 @@ export function winterTour({loadWorld,home,reduce}){
   }
   function chooser(){
     url();
-    show('choose','<div class="wl-intro"><p class="overline">Vilas County &nbsp; / &nbsp; Wisconsin</p><h2>Winter Lights</h2>'+
-      '<p>Start in Conover and help the fire crew light the sledding hill.</p><div class="wl-cards">'+stops.map(id=>{
+    show('choose','<div class="wl-intro"><p class="overline">Northern Wisconsin</p><h2>Winter Lights</h2>'+
+      '<p>Start in Conover and help the fire crew light the sledding hill.</p>'+
+      '<button class="j-launch" data-light="journey"><strong>Northwoods Journey</strong><span>Walk Conover · 9 towns · 4 seasons →</span></button>'+
+      '<div class="wl-cards">'+stops.map(id=>{
         const town=visits[id];
         const first=id==='conover';
         return '<button data-light="'+id+'">'+art(town.title)+'<span><small>'+(first?'Mission 1 · ':'')+town.town+'</small><strong>'+(first?'Help Fire & Rescue':town.title)+'</strong></span>'+
@@ -127,6 +133,7 @@ export function winterTour({loadWorld,home,reduce}){
     street={stop,index,angle:stop.angle,zoom:1};
     show('town','<div class="wl-place"><p class="overline">Conover · '+(index+1)+' / '+conoverStops.length+
       '</p><h2>'+stop.title+'</h2><p class="wl-address">'+stop.road+'</p></div>'+
+      '<button class="j-shortcut secondary" data-light="journey">Walk through town →</button>'+
       '<div class="wl-hud"><div class="wl-caption" role="status">'+stop.clue+' '+
       link(stop.source,'Chamber listing')+'</div><div class="wl-row">'+
       button('town-back','Back to trail')+button('near','Zoom in')+
@@ -256,6 +263,7 @@ export function winterTour({loadWorld,home,reduce}){
       case 'return':comeBack();break;
       case 'restart':begin(s.id);break;
       case 'town':town(0);break;
+      case 'journey':journey.enter(page==='town'?street.stop.id:'mart');break;
       case 'town-back':comeBack();break;
       case 'town-next':town((street.index+1)%conoverStops.length);break;
       case 'town-prev':town((street.index+conoverStops.length-1)%conoverStops.length);break;
@@ -299,6 +307,7 @@ export function winterTour({loadWorld,home,reduce}){
     else comeBack();
   }
   function key(e){
+    if(journey.active())return journey.key(e);
     if(e.code==='Escape'){e.preventDefault();if(!e.repeat)back();return;}
     if(page!=='walk'&&page!=='town')return;
     if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
@@ -341,6 +350,7 @@ export function winterTour({loadWorld,home,reduce}){
     return pad.axes.slice(0,2).map(a=>Math.abs(a)>.18?a:0);
   }
   function frame(dt,world){
+    if(journey.active())return journey.frame(dt,world);
     const [px,py]=controller();
     if(!s||!ready||failed||!['walk','loading','town'].includes(page))return;
     const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
@@ -369,8 +379,12 @@ export function winterTour({loadWorld,home,reduce}){
       selected=s.id;s.stage='view';s.angle=0;post(true);
     }
   }
-  return {frame,key,active:()=>page==='walk',
-    enter(id){padState=null;if(stops.includes(id))begin(id);else chooser();},
-    exit(){clearTimeout(slide);reset();s=picture=null;capture=false;content.replaceChildren();root.classList.remove('outdoors');}
+  return {frame,key,active:()=>page==='walk'||content.dataset.journey==='field',
+    enter(id,stop,guest){
+      padState=null;
+      if(id==='journey')journey.enter(stop,guest);
+      else if(stops.includes(id))begin(id);else chooser();
+    },
+    exit(){journey.exit();clearTimeout(slide);reset();s=picture=null;capture=false;content.replaceChildren();root.classList.remove('outdoors');}
   };
 }

@@ -215,7 +215,8 @@ async function go(next,showOpening=false,flight=false) {
   });
   if(scene==='lights'){
     audio.quiet(true);air.clear();
-    lights.enter(location.hash.split('/')[1]);
+    const [,route,stop,guestStop]=location.hash.split('/');
+    lights.enter(route,stop==='guest'?guestStop:stop,stop==='guest');
   }
   if(scene==='explore'){
     air.clear();explore.enter();
@@ -661,7 +662,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 async function followLink(){
-  if(/^#winter-lights(?:\/(?:eagle-river|conover))?$/.test(location.hash)){
+  if(/^#winter-lights(?:\/(?:eagle-river|conover|journey(?:\/guest)?(?:\/[a-z-]+)?))?$/.test(location.hash)){
     if(dialog.open)dialog.close();
     go('lights');return;
   }

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import {ground,distance} from './region.js';
+import {ground as surface,distance} from './region.js';
 import {sightings,visibleAnimal} from './sightings.js';
 import {forestAnimal} from './forest-fauna.js';
 import {wildlife} from './waystations.js';
@@ -66,7 +66,7 @@ function winterHair(vertexColors=false){
 
 // One draw per shared geometry across all visible herds.
 const {sin,cos,PI}=Math;
-export function drawWildlife(parent){
+export function drawWildlife(parent,ground=surface){
   const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),7);
   const capacity=8+wildlife.length+sightings.length;
   const pelts=new T.InstancedMesh(trunk(true),bodies.material,wildlife.length);

@@ -8,7 +8,7 @@ import {fireStation} from './winter-rescue.js';
 // Reference photos and the county aerial are listed in docs/tourism/conover.md.
 const trim=0xd8d8cf,ink=0x20283a,cedar=0x845034,snow=0xe8f2ff;
 
-function lettering({scene,texture},x,y,z,w,h,lines,bg,fg){
+export function lettering({scene,texture},x,y,z,w,h,lines,bg,fg){
   const canvas=texture(1024,Math.max(72,Math.round(1024*h/w)),c=>{
     const height=c.canvas.height;
     if(bg){c.fillStyle=bg;c.fillRect(0,0,1024,height);}
@@ -23,7 +23,7 @@ function lettering({scene,texture},x,y,z,w,h,lines,bg,fg){
   panel.position.set(x,y,z);scene.add(panel);
 }
 
-function gable({part},x,y,z,w,rise,d,s,paint){
+export function gable({part},x,y,z,w,rise,d,s,paint){
   const a=Math.atan2(rise,w/2),length=Math.hypot(w/2,rise);
   const shape=new T.Shape();
   shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(0,rise);shape.closePath();
@@ -93,7 +93,7 @@ function cabinWall({part},x,z,w,h,d){
   }
 }
 
-function windowPane({part,halo,texture,scene},x,y,z,w,h,lit=true){
+export function windowPane({part,halo,texture,scene},x,y,z,w,h,lit=true){
   part(x,y,z,w+.216,h+.214,.109,0x36251f);
   const map=texture(256,128,c=>{
     const g=c.createLinearGradient(0,0,0,128);
@@ -115,7 +115,7 @@ function windowPane({part,halo,texture,scene},x,y,z,w,h,lit=true){
   if(lit)halo(x,y,z+.158,w*1.53,0xff982f).material.opacity=.176;
 }
 
-function energyMart(kit){
+export function energyMart(kit){
   const {scene,part,box,lamp,halo}=kit;
   cabinWall(kit,0,0,17.1,3.19,8.6);
   const random=seedStream(524);
@@ -181,7 +181,7 @@ function energyMart(kit){
   lettering(kit,x,1.419,z+.072,.919,1.456,['UNLEADED','–  –  –','REGULAR','–  –  –','PREMIUM','–  –  –'],'#f2f1e4','#212735');
 }
 
-function homeCenter(kit){
+export function homeCenter(kit){
   const {part,box,ball}=kit,blue=0x0765a0;
   cabinWall(kit,0,-.287,7.52,4.43,8.65);
   part(0,3.332,.443,7.76,1.998,2.09,blue);

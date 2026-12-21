@@ -10,6 +10,10 @@
 
 The first tourism pilot is playable locally through **Winter Lights** on the title screen. All organizations listed below are prospective collaborators. No endorsements, funding or real-world rewards are confirmed. See the [game checklist](../../todo.md) for playable features and [Explore to learn](../todo.md) for the discovery designs.
 
+## Northwoods Journey · Seven milestones
+
+The [playable regional demo and visitor checklist](northwoods-journey.md) cover a connected Conover walk, seasonal landscapes, wildlife and community life, historical discoveries, nine towns and a resettable guest tour. Resident and chamber reviews are still open.
+
 ## First priority — Eagle River and Conover
 
 - [x] Lead with [Mission 1 · Light the Way](eagle-river-conover.md#mission-1--light-the-way). Help Conover Fire & Rescue light the hill path in one tap.

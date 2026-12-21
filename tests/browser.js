@@ -947,6 +947,44 @@ async function winterLoadingRecovery(){
   }
   console.log('Winter Lights retries a failed module once and keeps the illustrated route accessible');
 }
+async function journeyChecks(){
+  const key='northwoods.journey.v1';
+  const context=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
+  await context.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+  });
+  const page=await visit({},pagesURL+'#winter-lights',true,context);
+  const tap=id=>page.locator('button[data-j="'+id+'"]').first().tap();
+  const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  await page.tap('[data-light=journey]');
+  await page.waitForSelector('.j-still');
+  for(let i=0;i<16;i++){
+    await page.waitForFunction(()=>document.querySelector('.j-still')?.naturalWidth>0);
+    await tap('find');await tap('next');
+  }
+  assert.equal((await read()).finds.length,16);
+  await tap('map');
+  assert.ok(await page.locator('.journey-map').first().evaluate(el=>el.clientHeight>155));
+  await tap('go-phelps');await tap('note');await tap('save');
+  assert.deepEqual((await read()).trip,['phelps']);
+  await tap('plan');
+  const [dl]=await Promise.all([page.waitForEvent('download'),tap('export')]);
+  assert.equal(dl.suggestedFilename(),'Northwoods-trip.txt');
+  const before=await read();
+  await tap('visitor');await tap('guest');
+  await page.waitForSelector('.j-still');await tap('find');await tap('plan');await tap('save');
+  assert.match(page.url(),/journey\/guest\/mart$/);
+  await page.reload();await page.waitForSelector('.j-still');
+  assert.equal(await page.textContent('[data-j=book]'),'Passport 0/16');
+  await tap('visitor');await tap('personal');await page.waitForSelector('.j-still');
+  assert.deepEqual(await read(),before);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('northwoods.valley.v1')),null);
+  await context.close();assert.deepEqual(errors,[]);
+  console.log('Journey guide, trip export, illustrations and guest isolation passed');
+}
 async function winterLightsGraphics(){
   const page=await visit({viewport:{width:820,height:560}},pagesURL+'#winter-lights/eagle-river',true);
   const click=action=>page.locator('[data-light="'+action+'"]').first().click();
@@ -966,6 +1004,16 @@ async function winterLightsGraphics(){
   }
   await page.keyboard.press('Escape');
   assert.equal(await page.innerText('#lightContent output'),'24 m');
+  await click('town');await click('journey');
+  const act=id=>page.locator('button[data-j="'+id+'"]').first().click();
+  await act('find');await act('next');
+  await page.waitForFunction(()=>location.hash.endsWith('/hardware')&&document.querySelector('[data-j=find]'),null,{timeout:60000});
+  await act('season');await act('map');await act('go-hill');await act('find');
+  await act('note');
+  const [photo]=await Promise.all([page.waitForEvent('download'),act('photo')]);
+  assert.equal(photo.suggestedFilename(),'Northwoods-hill.jpg');
+  await act('map');await act('go-phelps');await act('find');await act('leave');
+  assert.equal(await page.innerText('#lightContent output'),'24 m');
   await click('walk');
   await page.waitForSelector('[data-light=ride]',{timeout:90000});
   assert.match(await page.textContent('#lightContent'),/Hill Helper/);
@@ -981,6 +1029,7 @@ try {
   if(!process.argv.includes('--field'))await winterLoadingRecovery();
   if(!process.argv.includes('--field')&&!process.argv.includes('--lights'))await loadingRecovery();
   if(!process.argv.includes('--loading')){
+    await journeyChecks();
     await winterLights();
     if(!process.argv.includes('--field'))await winterLightsGraphics();
     if(!process.argv.includes('--lights')){

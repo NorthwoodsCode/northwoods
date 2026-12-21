@@ -38,7 +38,7 @@ function dispose(group){
   });
   for(const obj of unique)obj.dispose();
 }
-function winterKit(){
+export function winterKit(){
   const scene=new T.Scene();
   scene.fog=new T.FogExp2(0x647ca5,.014);
   scene.add(new T.HemisphereLight(0xbfdcff,0x71659c,1.42));

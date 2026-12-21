@@ -10,6 +10,10 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, explore a sn
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
+## Northwoods Journey · Nine towns
+
+Select **Winter Lights → Northwoods Journey** or [open the local journey](http://127.0.0.1:4327/#winter-lights/journey/mart). Walk through Conover with W/S and A/D, drag, or use **Walk on**. Choose **Map** for all nine communities. Collect 16 field notes, change seasons, save photos and download a trip. See the [seven milestones and visitor demo](docs/tourism/northwoods-journey.md) for sources, guest mode and the limits of the illustrated geography.
+
 ## Winter Lights · Eagle River and Conover
 
 Choose **Mission 1 · Help Conover Fire & Rescue** on the title screen. At the fire engine, select **Light the trail** once or press E, Enter or controller A. Timber lights seven pairs of lanterns for families heading to the hill. He walks automatically. Choose **Finish now** to jump to the thank-you, or use reduced motion for an instant result. Your **Hill Helper** badge appears in the Journal before you choose whether to sled.

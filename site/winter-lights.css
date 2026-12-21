@@ -130,3 +130,84 @@
   [data-page=walk] .wl-row:has([data-light=town]){gap:6px;flex-wrap:nowrap}
   [data-page=walk] .wl-row:has([data-light=town]) button{padding-inline:8px;font-size:12px}
 }
+
+/* Northwoods Journey */
+.j-launch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;padding:16px 20px;border:1px solid #80d5c79c;background:linear-gradient(110deg,#1a554d,#173644);color:#ffdc9a;border-radius:12px;margin-top:20px}
+.j-launch strong{font:600 27px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.j-launch span{color:#f4faf1;font-size:14px}
+.j-launch:hover{border-color:#ffcd82}
+.j-shortcut{position:absolute;right:4vw;top:3vh;background:#081b2ce0;font-size:13px}
+#lights.j-active .wl-bar{display:none}
+#lights.j-active #lightContent{inset:0;display:block;padding:0;overflow:hidden}
+.journey-top{height:var(--bar);display:flex;gap:clamp(12px,3vw,38px);padding:env(safe-area-inset-top) 4vw 0;align-items:center;border-bottom:1px solid #f4ffff33;background:#081b2d96;position:relative;z-index:2}
+.journey-top button{font-size:14px;min-height:42px;text-shadow:0 1px 3px #031927;font-weight:700;white-space:nowrap}
+.journey-top button:first-child{font:600 23px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#ffda98;margin-right:auto}
+.journey-top [aria-current]{color:#ffda98;border-bottom:2px solid currentColor}
+.journey-scroll{position:absolute;inset:var(--bar) 0 0;overflow:auto;padding:4vh 4vw 8vh;overscroll-behavior:contain}
+.journey-scroll .wl-sheet{max-width:900px}
+.journey-scroll .overline{letter-spacing:.1em;font-size:12px}
+.journey-atlas{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:center}
+.journey-map{width:100%;height:auto;aspect-ratio:560/370;stroke:none;background:linear-gradient(135deg,#16443f,#173742);border-radius:10px;border:1px solid #c7f2e034}
+.journey-map text{fill:#fff5de;font:700 14px Manrope,sans-serif;stroke:#18333e;stroke-width:3;paint-order:stroke}
+.journey-map g{cursor:pointer}
+.journey-map g:hover text{fill:#ffce84}
+.journey-list{display:grid}
+.journey-list button{padding:8px 12px;text-align:left;border-bottom:1px solid #a2c9da30;font-weight:700;font-size:14px}
+.journey-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.journey-grid button{border-radius:10px;border:1px solid #c7f2e034;overflow:hidden;text-align:left;background:#07192a}
+.journey-grid span{font-weight:700;display:block;font-size:13px;padding:10px}
+.journey-grid img{display:block;width:100%;aspect-ratio:1.7;object-fit:cover}
+.journey-grid .unseen{filter:grayscale(.9);opacity:.58}
+.j-postcard{border-radius:10px;display:block;width:100%;max-height:38vh;object-fit:contain;background:#081b28}
+.j-scenery{position:absolute;inset:var(--bar) 0 0;touch-action:none;user-select:none;cursor:grab;background:linear-gradient(#091a3155,transparent 30%,transparent 72%,#041525bc)}
+.j-still{position:absolute;top:44%;transform:translateY(-50%);width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.j-tools,.j-title,.j-bottom{position:absolute;text-shadow:0 2px 6px #071324,0 1px 12px #071324}
+.j-title{left:4vw;top:3vh;pointer-events:none}
+.j-title p{color:#ffe2a3;letter-spacing:.12em}
+.j-title h2{font-size:clamp(28px,3.9vw,56px);margin-top:4px}
+.j-tools{top:3vh;right:4vw;display:flex;gap:7px}
+.j-bottom{bottom:max(2.5vh,env(safe-area-inset-bottom));left:3%;right:3%;text-align:center;display:grid;justify-items:center;gap:9px;pointer-events:none}
+.j-scenery .secondary,.j-shortcut.secondary{background:#0a1b2de8;border-color:#d8f1ff5a}
+.j-scenery button{min-height:42px;font-size:14px;padding:9px 16px;pointer-events:auto}
+.j-tools button{font-size:13px;padding:8px 13px}
+.j-caption{font-size:14px;line-height:1.48;font-weight:700;max-width:720px;border-radius:11px;background:#071728e8;padding:8px 16px;pointer-events:auto;max-height:19vh;overflow:auto;touch-action:pan-y}
+.j-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.j-help{font-size:12px;font-weight:700}
+@media(max-width:760px){
+  .j-tools{top:14px;right:3vw;flex-direction:column;gap:4px}
+  .j-tools button{font-size:12px;min-height:36px;padding:6px 9px}
+  .j-title{max-width:62%;top:16px}
+  .j-title h2{font-size:28px}
+  .j-title p{font-size:10px}
+  .j-actions{gap:6px}
+  .j-actions button{font-size:12px;padding:8px 12px}
+  .j-caption{font-size:13px}
+  .journey-atlas{grid-template-columns:1fr}
+  .journey-list,.journey-grid{grid-template-columns:repeat(2,1fr)}
+  .journey-top{gap:6px;justify-content:space-between;padding-inline:3vw}
+  .journey-top button{font-size:12px}
+  .journey-top .j-back span{display:none}
+  .journey-top button:first-child{margin-right:0;font-size:32px;min-width:26px}
+  .j-shortcut.secondary{padding:6px 9px;min-height:36px;font-size:12px}
+  [data-page=town] .wl-place{max-width:53%}
+  [data-page=town] .wl-place h2{font-size:24px}
+}
+@media(max-height:520px){
+  .j-title,.j-tools,.j-shortcut{top:6px}
+  .j-title h2{font-size:22px;margin-top:0}
+  .j-title .overline{font-size:10px}
+  .j-tools{flex-direction:row;gap:4px}
+  .j-tools button,.j-actions button,.j-shortcut.secondary{font-size:11px;min-height:31px;padding:5px 8px}
+  .j-bottom{bottom:4px;gap:4px}
+  .j-caption{font-size:11px;padding:4px 8px;max-height:18vh}
+  .j-help{display:none}
+}
+@media(max-width:430px){
+  .journey-top button{font-size:11px}
+  .j-actions{display:grid;grid-template-columns:1fr 1fr;width:min(100%,342px)}
+  .j-actions button{padding:7px 3px}
+  .j-actions button:last-child:nth-child(3){grid-column:span 2}
+  .journey-list button{font-size:12px;padding:8px 4px}
+  .j-help{font-size:10px}
+}
+.journey-map.j-local{aspect-ratio:550/218;margin-bottom:12px}
