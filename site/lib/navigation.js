@@ -42,10 +42,10 @@ export function nearSolids(s,x,z,r=.63){
 
 // Local routes cover the visible scent trail. Plan only in the streamed
 // tiles. Inflate trunks and walls by paw clearance, including diagonals.
-export function clearStep(s,x,z,padding=.63){
+export function clearStep(s,x,z,padding=.63,ignoreSled=null){
   if(!inBounds(x,z))return false;
   for(const o of nearSolids(s,x,z,padding)){
-    if(!solid(o))continue;
+    if(!solid(o)||ignoreSled&&o.sled===ignoreSled)continue;
     if(o.w){
       if(Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding)return false;
     }else if((x-o.x)**2+(z-o.z)**2<(o.r+padding)**2)return false;

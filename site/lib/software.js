@@ -1,3 +1,4 @@
+import {drawCockpit} from './snowmobile.js';
 import {harness} from './highway-art.js';
 import {townPads,townSilhouette,townSurface} from './town-canvas.js';
 import {visibleAnimal} from './sightings.js';
@@ -268,6 +269,14 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
     townPads(s,reduce?0:s.time,pads);
+    if(s.sled){
+      const f=Math.sin(s.heading),g=Math.cos(s.heading);
+      pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
+    }
+    for(const p of s.sleds){
+      if(p!==s.sled||!p.firstPerson||photo)pads.push({...p,machine:true,h:1.62});
+    }
+    for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
     for(const hut of fishingHuts)if(distance(s,hut)<213)pads.push(hut);
     if(distance(s,lakeHuts[1])<110)for(let i=1;i<sledMarks.length;i++){
@@ -295,15 +304,64 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     }
     for(const tile of s.tiles.values())for(const p of tile.cover)
       if(distance(s,p)<(p.kind==='leaves'?15:38))pads.push(p);
-    const visible=[...s.solids.filter(o=>o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
+    const visible=[...s.solids.filter(o=>!o.sled&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>depth(b)-depth(a));
     function silhouette(o){
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
-      if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+.115*o.h)return;
+      if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.32:.115)*o.h)return;
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
+      if(o.beam){
+        // Project a soft pool onto the snow between depth-sorted rows.
+        const y=height(o.x,o.z);
+        const [a,b]=point(o.x+o.g,y,o.z+o.f),[c,d]=point(o.x+o.f,y,o.z-o.g);
+        ctx.save();ctx.transform((a-u)*3,(b-v)*3,(c-u)*6,(d-v)*6,u,v);
+        const light=ctx.createRadialGradient(0,0,0,0,0,1);
+        light.addColorStop(0,'#fff4c8');light.addColorStop(1,'#fff4c800');
+        ctx.globalAlpha=.42-.31*day;ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);
+        ctx.restore();return;
+      }
+      if(o.machine||o.tread){
+        const f=Math.sin(o.heading),g=Math.cos(o.heading),unit=size/o.h;
+        const local=(side,up,along)=>point(o.x+g*side+f*along,height(o.x,o.z)+up,o.z+f*side-g*along);
+        const stroke=(a,b,r,color)=>{
+          ctx.strokeStyle=color;ctx.lineWidth=Math.max(.6,r*unit);
+          ctx.beginPath();ctx.moveTo(...local(...a));ctx.lineTo(...local(...b));ctx.stroke();
+        };
+        ctx.save();ctx.lineCap='round';
+        if(o.tread){
+          for(const side of [-.67,0,.67])stroke([side,.035,-.3],[side,.035,.3],side?.084:.48,'#173c523d');
+        }else{
+          const orange='#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
+          const panel=(color,...corners)=>{
+            ctx.beginPath();
+            for(const corner of corners)ctx.lineTo(...local(...corner));
+            ctx.closePath();ctx.fillStyle=color;ctx.fill();
+          };
+          ctx.lineCap='butt';
+          for(const side of [-.69,.69]){
+            stroke([side,.09,.23],[side-.4*o.turn,.12,2],.14,dark);
+            stroke([side,.13,1],[side*.6,.79,.68],.13,'#355366');
+          }
+          panel('#182e3e',[-.42,.03,-1.55],[.42,.03,-1.55],[.42,.58,-1.55],[-.42,.58,-1.55]);
+          stroke([0,.29,-1.26],[0,.35,.91],.68,dark);
+          stroke([0,.61,-1.35],[0,.61,1.32],.54,orange);
+          stroke([0,.81,-1.14],[0,.81,.28],.39,dark);
+          stroke([-.45,.92,1.08],[.45,.92,1.08],.65,orange);
+          stroke([-.41,1.32,1.1],[.41,1.32,1.1],.39,'#102b46bd');
+          stroke([-.61,1.32,.38],[.61,1.32,.38],.092,dark);
+          stroke([-.36,1.02,1.62],[.36,1.02,1.62],.13,'#fff7ce');
+          if(f*dx-g*dz>0){
+            panel('#e25712',[-.57,.52,-1.59],[.57,.52,-1.59],[.57,.81,-1.59],[-.57,.81,-1.59]);
+            panel('#112338',[-.43,.82,-1.5],[.43,.82,-1.5],[.43,.96,.4],[-.43,.96,.4]);
+            stroke([-.35,.65,-1.61],[.35,.65,-1.61],.13,lit);
+          }
+          if(o.boost)stroke([0,.29,-1.62],[0,.22,-2.42],.42,'#35dfffaa');
+        }
+        ctx.restore();return;
+      }
       if(townSilhouette(ctx,s,o,u,v,size/o.h,dx,dz))return;
       if(o.focus||o.tree&&o.kind&&o.kind!=='sapling'||o.kind==='leaves'||o.kind==='cattails'||
         o.fixture==='barn'||o.fixture==='windfall'||o.fixture==='feeder'){
@@ -561,9 +619,11 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     ctx.lineWidth=1;
     if(s.stage>0&&depth(s.companion)>1.25&&distance(s,s.companion)<38){
       roamPose(wolf,s.companion,s.time,.61);
-      drawWolf(s.time,0);roamPose(wolf,s,s.time);
+      drawWolf(s.time,0);roamPose(wolf,s,s.time,undefined,reduce);
     }
-    if(!photo||!s.lens)drawWolf(s.time,0,s.medallion===2);
+    if(s.sled?.firstPerson&&!photo){
+      ctx.save();drawCockpit(ctx,s.sled,w,h);ctx.restore();
+    }else if(!photo||!s.lens)drawWolf(s.time,0,s.medallion===2);
     const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
     return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
   }

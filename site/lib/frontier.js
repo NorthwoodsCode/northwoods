@@ -29,7 +29,7 @@ export const lineStops=[
 export const finale=lineStops.length-1;
 export const openSites=lineStops.flatMap(([p])=>typeof p==='string'?[]:[p]);
 export const weir={x:48,z:-435,w:7,h:3.7,d:2.2};
-export const sledTrail=[[212,-630],[249,-650],[287,-668],[301,-711],[284,-749],[256,-768],[219,-794]];
+export const sledTrail=[[212,-630],[249,-650],[287,-668],[301,-711],[284,-749],[256,-768],[219,-794],[206,-815]];
 
 // The dock spans the ice. Its landing and the walking surface share a datum.
 export const dockY=1.61;

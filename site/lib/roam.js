@@ -10,6 +10,7 @@ import {clearStep,route,scentTrail,solid,collisions,nearSolids,alongRay} from '.
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel} from './travel.js';
+import {fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,parkedSolids} from './free-ride.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
 import {roadProps} from './roads.js';
@@ -48,7 +49,7 @@ export function streamValley(s){
   const reach=2.5*cellSize;
   const nearby=s.structures.filter(o=>Math.abs(o.x-cx*cellSize)<=reach+(o.w??o.r)&&
     Math.abs(o.z-cz*cellSize)<=reach+(o.d??o.r));
-  s.solids=[...props,...s.targets,...nearby];
+  s.solids=[...props,...s.targets,...nearby,...parkedSolids(s)];
   s.collisionIndex=collisions(s.solids);
 }
 const restingPitch=.096;
@@ -65,7 +66,7 @@ export function startExplore(){
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
+    sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks,...field],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
@@ -103,6 +104,7 @@ export function objective(s){
   if(tracking(s))return eventHint(s);
   if(s.waypoint?.patch!=null)return 'Gather '+s.waypoint.name.toLowerCase();
   if(s.waypoint?.camp)return 'Return to your lean-to';
+  if(s.waypoint&&s.sleds.includes(s.waypoint))return 'Find the parked snowmobile';
   if(s.waypoint?.buck)return distance(s,s.waypoint)<22?'Walk slowly and face the deer':'Track a deer herd';
   if(s.waypoint?.branch)return roadHint(s);
   if(s.waypoint?.store)return 'Visit '+s.waypoint.name;
@@ -135,6 +137,15 @@ function useOutdoors(s,label){
 }
 function note(s,text,duration=2.6){s.message=text;s.until=s.time+duration;}
 export function action(s,key){
+  if(s.sled){
+    const hint=rideAction(s,key);
+    if(!s.sled){s.cx=null;streamValley(s);}
+    if(hint)note(s,hint,1.8);
+    return;
+  }
+  if(key==='interact'&&prompt(s)==='Ride snowmobile'){
+    mountSled(s,nearbySled(s));s.cx=null;streamValley(s);s.until=0;return;
+  }
   if(s.room&&key!=='interact')return;
   if(key==='dodge'){
     const result=evade(s);
@@ -213,6 +224,8 @@ export function action(s,key){
   }
 }
 export function prompt(s){
+  if(s.sled)return 'Hop off';
+  if(s.waypoint&&s.sleds.includes(s.waypoint)&&nearbySled(s)===s.waypoint)return 'Ride snowmobile';
   const label=outdoorAction(s);
   if(label&&(s.waypoint?.event||s.waypoint?.patch!=null||s.waypoint?.camp))return label;
   const call=callPrompt(s);
@@ -224,7 +237,7 @@ export function prompt(s){
   const stop=stopAt(s);
   const service=!stop?'':closed(s,stop)?'Check hours':
     stop===musky||stop.store==='warming'?'Warm up':'Visit '+stop.name;
-  return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||(sighting(s)?'Observe deer':'');
+  return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||(nearbySled(s)?'Ride snowmobile':'')||(sighting(s)?'Observe deer':'');
 }
 
 function outsideBox(p,o,margin=0){
@@ -345,7 +358,7 @@ export function aimAt(s){
     {x:s.x+dx*d,y:y+slope*d,z:s.z+dz*d,lock:null};
 }
 export function fireExplore(s){
-  if(s.room||s.nextShot>s.time)return;
+  if(s.sled||s.room||s.nextShot>s.time)return;
   s.fired=s.time;
   const end=aimAt(s),type=weapons[s.weapon];
   const y=ground(s.x,s.z)+1.26+s.lift;
@@ -514,13 +527,18 @@ function follow(s,dt){
 function step(s,input,dt){
   s.time+=dt;
   advanceWinter(s,dt);
+  for(const p of s.sleds)if(p!==s.sled&&p.recharge)p.recharge=Math.max(0,p.recharge-dt);
   const dispatch=eventStep(s,dt);
   if(dispatch)note(s,dispatch,4);
   if(s.room){moveInside(s,input,dt);patrolStep(s,dt);return;}
-  const {x,z}=s,alert=travel(s,input,dt);
-  if(alert)note(s,alert,1.65);
-  streamValley(s);collide(s,s);
-  track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
+  if(s.sled){
+    rideStep(s,input,dt);streamValley(s);
+  }else{
+    const {x,z}=s,alert=travel(s,input,dt);
+    if(alert)note(s,alert,1.65);
+    streamValley(s);collide(s,s);
+    track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
+  }
   if(s.stage>=1)follow(s,dt);
   if(input.fire)fireExplore(s);
   impacts(s);updateDeer(s,dt);
@@ -536,7 +554,7 @@ function step(s,input,dt){
   const event=activity||trip||road;
   if(event)note(s,event,3.6);
 
-  if(s.waypoint&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
+  if(s.waypoint&&!s.sleds.includes(s.waypoint)&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
     note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -555,7 +573,7 @@ export function progress(s){
   const {x,z,yaw,heading,stage,weapon}=s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint:s.waypoint?.name,herd:s.waypoint?.id,found:[...s.found],
-    outfit:saveOutfit(s),events:saveEvents(s),
+    sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
@@ -577,7 +595,7 @@ export function resumeExplore(data){
   const additions=[...lakesideProps,...forestProps,...townProps,...roadProps,...highwayRails,lookout,beacon,outpost];
   for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
   streamValley(s);
-  s.waypoint=[...worksites,...places,...towns,...trails,...stops].find(p=>p.name===data.waypoint)??null;
+  s.waypoint=[...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);
   restoreRepairs(s,data.relay);
@@ -587,6 +605,9 @@ export function resumeExplore(data){
     s.waypoint=s.deer.find(p=>p.buck&&p.id===data.herd)??null;
   }
   loadCall(s,data.lastCall);loadRoad(s,data.highway);
+  if(data.sleds?.length){
+    loadSleds(s,data.sleds);s.cx=null;streamValley(s);
+  }
   winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
   if(s.book.track)s.waypoint=null;
   return s;

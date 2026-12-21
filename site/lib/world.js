@@ -268,7 +268,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       resizeBuffer(moving,true);
       area??=valley(scene,s,maps,software,lens,quality,renderer);
       area.group.visible=true;belt.visible=s.medallion===2;
-      route.visible=grid.visible=false;wolf.root.visible=!!s.room||!(photo&&s.lens);
+      route.visible=grid.visible=false;wolf.root.visible=photo?!s.lens:!s.sled?.firstPerson;
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.snow.value=s.coatSnow;wolf.finish.damage.value=0;
@@ -431,8 +431,8 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
       }
       if(options.explore){
         const s=options.explore;
-        roamPose(wolf,s.room??s,s.time);
-        roamCamera(camera,s,photo);
+        roamPose(wolf,s.room??s,s.time,undefined,reduce);
+        roamCamera(camera,s,photo,reduce);
         wolf.root.updateMatrixWorld();
         const marker=view.explore(camera,s,reduce,photo);
         if(photo&&!s.room)marker.animal=framedAnimal(s,camera.position,(x,y,z)=>v.set(x,y,z).project(camera));

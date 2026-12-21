@@ -85,6 +85,21 @@
         <button id="roamInteract" class="primary" hidden><kbd>E</kbd><span></span></button>
         <div class="vitals"><span id="gait"></span><span>Stamina</span><div class="track"><i id="energy"></i></div><div class="track" id="iceStress" aria-label="Ice stress" hidden><i></i></div></div>
         <div id="stick" aria-label="Move Timber" role="group"><i></i></div>
+        <div id="sledHud" hidden>
+          <div class="sled-dial">
+            <strong><span id="sledSpeed">0</span> mph</strong>
+            <span id="sledGround"></span>
+            <div>NOS <span id="sledCharge"></span></div>
+            <progress id="sledMeter" max="1" value="1" aria-label="Boost charge"></progress>
+          </div>
+          <div class="sled-controls">
+            <button id="sledView" class="secondary"><kbd>C</kbd><span>First person</span></button>
+            <button id="sledRecover" class="secondary" title="Recover snowmobile"><kbd>G</kbd>Recover</button>
+            <button id="sledBrake" class="secondary"><kbd>Shift</kbd>Brake</button>
+            <button id="sledBoost" class="secondary"><kbd>Space</kbd>Boost</button>
+          </div>
+          <p class="roam-hint">W / S drive · A / D steer · Drag to look · M map</p>
+        </div>
         <div class="roam-tools">
           <button id="roamJump"><kbd>Space</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C4 3 14 3 20 12m-7 0h7V5M3 22h4m11 0h3"/></svg>Jump</button>
           <button id="roamSprint" aria-pressed="false"><kbd>Shift</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M5 19l7-7 7 7"/></svg>Sprint</button>
@@ -118,6 +133,7 @@
           <div class="atlas-views" role="group" aria-label="Map view">
             <button id="trailView" aria-controls="atlas" aria-pressed="true">Game trails</button>
             <button id="townView" aria-controls="atlas" aria-pressed="false">Town locations</button>
+            <button id="findSled" title="Track the nearest parked snowmobile">◆ Find sled</button>
           </div>
         </div>
         <div id="northRoutes" hidden>

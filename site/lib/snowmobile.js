@@ -49,26 +49,27 @@ export function parkRide(s){
   endBoost(s);
   s.speed=s.pace=s.slip=s.turn=0;s.cruise=false;
 }
-export function driveRide(s,dt,drive,steer,brake,reduce,boostPressed=false){
-  if(!reduce)s.time+=dt;
-  if(s.leaving||s.mount<1){
-    s.mount=clamp(s.mount+(s.leaving?-1:1)*(reduce?1:dt/.58),0,1);
-    return;
-  }
+export function advanceMotor(s,dt,drive,brake,boostPressed,limit=1,traction=1){
   // A single press spends one charge. Use ride time even with reduced motion.
   if(brake||drive<0){
     s.cruise=false;endBoost(s);
   }else if(boostPressed&&canBoost(s))s.boost=boostDuration;
-  // W holds the throttle. S brakes first, then backs up slowly. The
-  // ski tracks guide the nose through bends while Timber steers across them.
-  const goal=brake?0:s.boost?boostSpeed:drive<0?drive*4:drive>0?drive*maxSpeed:s.cruise?9:0;
-  const rate=brake?24:s.boost?30:s.speed*goal<0?14:s.speed>maxSpeed?12:!goal?4.8:7;
+  const goal=brake?0:s.boost?boostSpeed*limit:drive<0?drive*4:drive>0?drive*maxSpeed*limit:s.cruise?Math.min(9,maxSpeed*limit):0;
+  const rate=brake?24:s.boost?30*traction:s.speed*goal<0?14:s.speed>maxSpeed?12:!goal?4.8*traction:7*traction;
   s.speed+=clamp(goal-s.speed,-dt*rate,dt*rate);
   if(s.boost){
     if(s.boost<=dt+1e-8)endBoost(s);
     else s.boost-=dt;
   }else if(s.recharge)s.recharge=s.recharge<=dt+1e-8?0:s.recharge-dt;
   s.pace=Math.abs(s.speed);
+}
+export function driveRide(s,dt,drive,steer,brake,reduce,boostPressed=false){
+  if(!reduce)s.time+=dt;
+  if(s.leaving||s.mount<1){
+    s.mount=clamp(s.mount+(s.leaving?-1:1)*(reduce?1:dt/.58),0,1);
+    return;
+  }
+  advanceMotor(s,dt,drive,brake,boostPressed);
   s.turn+=(steer-s.turn)*(1-Math.exp(-dt*7));
   // Keep lateral steering predictable even at double the usual speed.
   const swivel=s.turn*.44*Math.min(1,s.pace*.6)*maxSpeed/Math.max(maxSpeed,s.pace);
@@ -149,6 +150,10 @@ function drawForward(c,s,w,h){
       }
     }
   }
+  drawCockpit(c,s,w,h);
+}
+
+export function drawCockpit(c,s,w,h){
   c.translate(w/2,h*.65);
   const scale=Math.min(w/480,h/640);
   c.scale(scale,scale);

@@ -600,10 +600,11 @@ function sledRoute(parent,sun,textures){
   const b=local(parent,sun,0,0,0);
   for(let i=1;i<sledTrail.length;i++){
     const [x,z]=sledTrail[i-1],[u,v]=sledTrail[i],a=Math.atan2(u-x,v-z);
-    const h=ground(x,z);
-    b.rod(x,h+1.57,z,.086,3.35,oak);
-    b.box(x,h+2.54,z,.54,.54,.12,lamp,0,0,PI/4);
-    if(i===2)textures.push(label(b.group,'EAGLE RIVER   •   SLED TRAIL',x,h+1.84,z+.15,5.2));
+    // Keep the marker posts off the running surface at each bend.
+    const px=x-3*cos(a),pz=z+3*sin(a),h=ground(px,pz);
+    b.rod(px,h+1.57,pz,.086,3.35,oak);
+    b.box(px,h+2.54,pz,.54,.54,.12,lamp,0,0,PI/4);
+    if(i===2)textures.push(label(b.group,'EAGLE RIVER   •   SLED TRAIL',px,h+1.84,pz+.15,5.2));
     for(let j=0;j<48;j++){
       const t=j/48,px=x+(u-x)*t,pz=z+(v-z)*t;
       for(const side of [-1,1]){

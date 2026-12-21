@@ -64,6 +64,29 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 | Fire or change weapon | Left click to fire, hold right click to aim, Q to switch | Right trigger or right bumper |
 | Photo mode or pause | F or Esc | Y or Start |
 
+### Free ride on a snowmobile
+
+Open [Explore locally](http://127.0.0.1:4327/#explore). On a new game, the orange sled is just to Timber’s left at the pack den. Press **E** or choose **Ride snowmobile**. You can cross the lake, turn onto a forest trail and park wherever there’s room to hop off. For an existing save, open **Map → Find sled** to track the nearest machine. Cyan diamonds mark parked sleds on the game map.
+
+| Riding across Lake Wausau | From the handlebars |
+| --- | --- |
+| ![Timber crossing the ice with the Wausau skyline ahead](docs/tourism/free-ride.jpg) | ![The dashboard and headlight beam from Timber’s seat](docs/tourism/free-ride-cockpit.jpg) |
+
+| Action | Keyboard | Standard controller | Touch |
+| --- | --- | --- | --- |
+| Hop on or park and hop off | E | B or ○ | Ride snowmobile or Hop off |
+| Throttle, reverse and steer | W/S and A/D | Left stick | Drag the stick |
+| Boost | Space | X or □ | Boost |
+| Stop | Shift | Left trigger | Brake |
+| Switch view | C | Y or △ | First person or Third person |
+| Recover on clear ground | G | Left bumper | Recover |
+
+Try the signed trail on the east side of Eagle River. Follow the diamonds around the lake and turn north toward the Conover rail yard. Packed trails grip better than ice. Deep powder slows the sled, and thin ice cuts the boost. **Recover** returns you to a recent clear stretch if you get wedged between trees. The valley, distances and trail conditions are fictional.
+
+The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers where you left them. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+
+For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
+
 ### Reunite the pack and relight Wausau
 
 Howl to reveal the golden trail to the white wolf. When the reticle locks, fire a fireball at the ice. Approach and choose **Befriend wolf**, then lead the wolf to the den and choose **Reunite pack**. Use **E**, controller **B** or the on-screen interaction button.

@@ -1,3 +1,5 @@
+import {valleySleds,riderPose,handlebarCamera} from './valley-sleds.js';
+import {maxSpeed,boostSpeed} from './snowmobile.js';
 import * as T from '../vendor/three.module.min.js';
 import {highwayArt,roadPaint} from './highway-art.js';
 import {townArt} from './town-art.js';
@@ -40,7 +42,14 @@ function mesh(group,g,m,x=0,y=0,z=0){
 const basic=color=>new T.MeshBasicMaterial({color});
 const surface=color=>new T.MeshStandardMaterial({color,roughness:.86});
 
-export function roamPose(rig,p,t,scale=bodyScale){
+export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
+  if(p.sled){
+    const sled=p.sled;
+    roamPose(rig,{x:0,z:0,heading:PI,pace:0,lift:0,phase:0,turn:sled.turn,
+      impact:.55+sled.compression,vision:true,floor:()=>0},t,.64);
+    if(!reduce)rig.body.rotation.x-=sled.turn*.17*Math.min(1,sled.pace/8);
+    riderPose(rig.root,sled,reduce);return;
+  }
   const {x,z,heading,lift,pace}=p;
   const surfaceAt=p.floor??ground;
   const dir=sin(heading),north=-cos(heading);
@@ -101,7 +110,13 @@ export function roamPose(rig,p,t,scale=bodyScale){
   }
 }
 
-export function roamCamera(camera,s,photo){
+export function roamCamera(camera,s,photo,reduce=false){
+  const surge=s.sled&&!reduce?T.MathUtils.smoothstep(s.pace,maxSpeed,boostSpeed)*7:0;
+  if(s.sled?.firstPerson&&!photo){
+    handlebarCamera(camera,s.sled,reduce);
+    camera.fov+=surge;camera.far=1640;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();return;
+  }
   if(s.room){
     const p=s.room;
     camera.position.set(.65*p.x,3.75,p.z+5.4);
@@ -117,7 +132,7 @@ export function roamCamera(camera,s,photo){
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     return;
   }
-  const reach=(s.aim?3.85:camera.aspect<.85?6.7:5.9)*s.zoom;
+  const reach=(s.sled?7.85:s.aim?3.85:camera.aspect<.85?6.7:5.9)*s.zoom;
   const a=cameraArm(s,reach);
   // Retract immediately for cover. Ease back out instead of snapping from
   // a trunk or wall straight to the full chase distance.
@@ -128,12 +143,12 @@ export function roamCamera(camera,s,photo){
     a.rise=Math.max(a.rise,last.rise+blend*(a.rise-last.rise));
   }
   s.cameraSpring={at:s.time,length:a.length,rise:a.rise,reach};
-  const lift=s.aim?.15:photo?0:.28;
+  const lift=s.sled?.92:s.aim?.15:photo?0:.28;
   const height=Math.max(a.y+a.length*a.slope+lift+a.rise,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length,height,s.z+a.z*a.length);
-  camera.lookAt(s.x-a.x*1.4,a.y+.025,s.z-a.z*1.4);
+  camera.lookAt(s.x-a.x*1.4,a.y+(s.sled?.4:.025),s.z-a.z*1.4);
   camera.far=1640;
-  camera.fov=s.aim?43:camera.aspect<.85?68:57;
+  camera.fov=s.sled?(camera.aspect<.85?78:63)+surge:s.aim?43:camera.aspect<.85?68:57;
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 
@@ -146,7 +161,7 @@ function terrain(maps,low,sun,reflection,focus){
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
-      camp:{value:new T.Vector4()},fieldLight:{value:V()},
+      headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},
       stress:{value:0},stabilized:{value:false},rinkOpen:{value:false},
       rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
       denArch:{value:new T.Vector2(den.x,archZ)},
@@ -179,7 +194,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
       uniform vec2 denArch,weak[5];
-      uniform vec4 camp;
+      uniform vec4 camp,headlight;
       uniform vec3 fieldLight;
       uniform float stress;
       uniform bool stabilized,rinkOpen;
@@ -331,6 +346,14 @@ function terrain(maps,low,sun,reflection,focus){
         vec2 lamp=cave-vec2(2.3,-2.);
         color+=vec3(.52,.21,.035)*exp(-dot(lamp,lamp)*.42);
         color+=(vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z)*lamplight();
+        if(dot(headlight.zw,headlight.zw)>.5){
+          vec2 delta=q-headlight.xy;
+          float reach=dot(delta,headlight.zw);
+          float side=abs(dot(delta,vec2(-headlight.w,headlight.z)));
+          float beam=smoothstep(1.4,3.,reach)*(1.-smoothstep(5.,21.,reach));
+          beam*=1.-smoothstep(.55,1.,side/(.88+max(0.,reach)*.33));
+          color+=vec3(1.,.83,.55)*beam*(.048+lamplight()*.34);
+        }
         color=winterColor(color,d);
         vec3 farColor=foothills(world,n,edge,detail.y,detail.z,d);
         gl_FragColor=vec4(mix(color,farColor,smoothstep(14.,53.,d)),1.);
@@ -572,7 +595,7 @@ function trails(group){
       if(tree)roost={...tree,at:s.time};
     }
     if(roost)fly(reduce?-1:s.time-roost.at,roost.x,roost.y+2.4,roost.z,roost.x>s.x?1:-1);
-    if(s.lift||s.pace<.2||lastStep===Math.floor(s.phase/PI))return;
+    if(s.sled||s.lift||s.pace<.2||lastStep===Math.floor(s.phase/PI))return;
     lastStep=Math.floor(s.phase/PI);
     const f=sin(s.heading),g=cos(s.heading),side=lastStep%2?.24:-.24;
     for(const offset of [-.64,.58]){
@@ -638,6 +661,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const works=fieldWorks(group,inside,sun),thicket=brush(group,low);
   const forest=forestFixtures(group,sun),town=townArt(group,sun),roads=highwayArt(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
+  const sleds=valleySleds(group,low);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
@@ -686,6 +710,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
+    sleds(s,reduce,lake.headlight.value);
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);town.draw(s,t);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);

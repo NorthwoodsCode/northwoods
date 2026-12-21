@@ -7,6 +7,7 @@ import {lineStops} from './frontier.js';
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
   prompt,regionAt,den,travelToTown} from './roam.js';
+import {boostDuration,rechargeDuration,canBoost} from './snowmobile.js';
 import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
@@ -28,7 +29,7 @@ export function explorer({exit,save}){
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight,mapTime=-1,mapState;
-  let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch;
+  let brakePointer,stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch;
   const active=()=>!section.hidden&&ready&&!paused&&!photo;
   const slot='northwoods.valley.v1',backup=slot+'.previous';
   let restoring=false;
@@ -49,7 +50,7 @@ export function explorer({exit,save}){
   }
   window.addEventListener('pagehide',()=>{if(ready)saveTrail();});
   function resetInput(){
-    keys.clear();fire.clear();drag=fireDrag=pinch=null;stickId=null;axisX=axisZ=0;
+    keys.clear();fire.clear();brakePointer=null;drag=fireDrag=pinch=null;stickId=null;axisX=axisZ=0;
     if(s)s.aim=false;
     stick.firstElementChild.style.transform='';
   }
@@ -129,14 +130,20 @@ export function explorer({exit,save}){
     text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':'Wausau');
     $('trailView').setAttribute('aria-pressed',String(!geographic));
     $('townView').setAttribute('aria-pressed',String(geographic));
+    $('findSled').hidden=geographic||!!s.sled||!!s.room||s.stage===2||!!s.boss;
     if(geographic)drawTowns(canvas);
     else{
-      canvas.setAttribute('aria-label','Game trails. North is up.');
+      canvas.setAttribute('aria-label','Game trails. North is up. Cyan diamonds mark parked snowmobiles.');
       drawMap(canvas,s,base,true,north);
     }
   }
   $('trailView').onclick=()=>atlasView(false);
   $('townView').onclick=()=>atlasView(true);
+  $('findSled').onclick=()=>{
+    s.book.track=s.path=null;
+    s.waypoint=s.sleds.reduce((a,b)=>distance(s,a)<distance(s,b)?a:b);
+    saveTrail();pause(false);
+  };
   function showNorth(){
     outlook(false,false,true);
     atlasView(false);
@@ -281,18 +288,23 @@ export function explorer({exit,save}){
   function zoom(d){s.zoom=clamp(s.zoom+d,.66,1.62);}
   function firing(source,down){
     if(!down){fire.delete(source);return;}
-    if(!active()||s.room)return;
+    if(!active()||s.room||s.sled)return;
     fire.add(source);fireExplore(s);
   }
   function press(key){
     if(!active()||(s.room&&key!=='interact'))return;
+    if(s.sled){
+      action(s,key);
+      if(!s.sled){resetInput();saveTrail();}
+      return;
+    }
     if(key==='sprint'){sprint=!sprint;if(sprint)s.aim=false;}
     else if(key==='aim'){s.aim=!s.aim;if(s.aim)sprint=false;}
     else{
       const stop=action(s,key);
       if(stop?.store){toggleMap();showTown(stop);return;}
       if(key==='interact'||key==='howl')saveTrail();
-      if(s.room){sprint=false;fire.clear();s.aim=false;}
+      if(s.room||s.sled){sprint=false;resetInput();}
     }
   }
   $('roamPause').onclick=()=>ready?pause(!paused):exit('wake');
@@ -354,6 +366,18 @@ export function explorer({exit,save}){
     };
     button.onclick=e=>{if(!e.detail)press(command);}; // keyboard or assistive tech
   }
+  for(const key of ['Brake','Boost','View','Recover']){
+    const button=$('sled'+key);
+    button.onpointerdown=e=>{
+      if(e.button!==0||!s.sled)return;
+      if(key==='Brake'){brakePointer=e.pointerId;button.setPointerCapture(e.pointerId);}
+      press(key.toLowerCase());
+    };
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+      if(brakePointer===e.pointerId)brakePointer=null;
+    };
+    button.onclick=e=>{if(!e.detail)press(key.toLowerCase());};
+  }
   function contact(e){return {id:e.pointerId,x:e.clientX,y:e.clientY,travel:0};}
   function look(pointer,e){
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
@@ -401,7 +425,7 @@ export function explorer({exit,save}){
     section.setPointerCapture(e.pointerId);
     drag=contact(e);
     drag.click=e.button===0&&e.pointerType==='mouse';
-    drag.aim=e.button===2&&!photo;
+    drag.aim=e.button===2&&!photo&&!s.sled;
     if(drag.aim)s.aim=true;
   };
   section.onmousedown=e=>{
@@ -427,6 +451,7 @@ export function explorer({exit,save}){
   };
   window.screen.orientation?.addEventListener('change',resetInput);
   const actions={KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyQ:'weapon',KeyV:'vision'};
+  const riding={KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
     if(e.code==='KeyM'&&!e.repeat)toggleMap();
@@ -448,7 +473,8 @@ export function explorer({exit,save}){
     }else if(e.code==='KeyF'&&!e.repeat)camera(!photo);
     else if(!paused&&ready){
       if(held.includes(e.code)){e.preventDefault();keys.add(e.code);}
-      if(actions[e.code]&&!photo){e.preventDefault();if(!e.repeat)press(actions[e.code]);}
+      const command=s.sled&&riding[e.code]||actions[e.code];
+      if(command&&!photo){e.preventDefault();if(!e.repeat)press(command);}
     }
   }
   document.addEventListener('keyup',e=>keys.delete(e.code));
@@ -466,6 +492,7 @@ export function explorer({exit,save}){
       if(tap(12)||tap(13))options[(selected+options.length+(tap(12)?-1:1))%options.length].focus();
     }
     else if(tap(9)){if(photo)camera(false);else pause(!paused);}
+    else if(tap(3)&&s.sled&&active())press('view');
     else if(tap(3))camera(!photo);
     else if(photo){
       if(tap(0))capture=true;
@@ -482,15 +509,34 @@ export function explorer({exit,save}){
       else if((tap(12)||tap(13))&&buttons.length)buttons[(i+buttons.length+(tap(12)?-1:1))%buttons.length].focus();
     }
     else if(active()){
-      for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[5,'weapon'],[11,'dodge']])if(tap(i))press(k);
+      if(s.sled){
+        if(tap(1))press('interact');
+        else if(tap(2))press('boost');
+        else if(tap(4))press('recover');
+        else if(tap(6))press('brake');
+      }else for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[5,'weapon'],[11,'dodge']])if(tap(i))press(k);
       if(tap(7)||!down[7])firing('pad',down[7]);
     }
     padButtons=down;
     const axis=i=>Math.abs(pad.axes[i])>.16?pad.axes[i]:0;
     if(!paused)rotate(axis(2)*dt*2.8,axis(3)*dt*1.7);
-    return [axis(0),-axis(1),down[10]];
+    return [axis(0),-axis(1),down[10],down[6]];
+  }
+  function sledHud(p){
+    $('roamHud').classList.toggle('riding',!!p);
+    $('sledHud').hidden=!p;
+    if(!p)return;
+    text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
+    text($('sledGround'),p.surface?.name||'Snow');
+    text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
+    const ready=canBoost(p)&&!p.surface?.fragile;
+    text($('sledCharge'),p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');
+    $('sledMeter').value=p.boost?p.boost/boostDuration:1-p.recharge/rechargeDuration;
+    $('sledBoost').disabled=!ready;
+    $('sledHud').classList.toggle('boosting',!!p.boost);
   }
   function hud(marker){
+    sledHud(s.sled);
     const target=s.room?null:destination(s),promptText=prompt(s);
     $('roamHud').classList.toggle('indoors',!!s.room);
     const thin=onThinIce(s);
@@ -501,7 +547,8 @@ export function explorer({exit,save}){
     $('roamRegion').classList.toggle('danger',thin);
     $('iceStress').hidden=!thin;
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
-    text($('roamGoal'),objective(s));
+    const touring=s.sled&&!s.waypoint&&!s.book.track;
+    text($('roamGoal'),touring?'Free ride':objective(s));
     const bearing=target?Math.atan2(target.x-s.x,s.z-target.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
     const chapter=s.stage!==2&&activeLine(s)&&lineStops[s.pack.chapter]?.[0];
@@ -512,11 +559,11 @@ export function explorer({exit,save}){
     const combat=warning(s);
     const event=activeEvent(s);
     const vent=event&&current(s).action==='vent';
-    const hint=event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
+    const hint=s.sled?'Hop off to interact':event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
-    text($('roamBearing'),s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    text($('roamBearing'),touring?'Follow the trails · Map for stops':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     text($('roamToast'),s.time<s.until?s.message:'');
@@ -530,7 +577,7 @@ export function explorer({exit,save}){
     text($('roamWeapon').lastElementChild,weapons[s.weapon].name);
     $('roamInteract').hidden=!promptText;
     text($('roamInteract').lastElementChild,promptText);
-    const sight=$('reticle');sight.hidden=!!s.room;
+    const sight=$('reticle');sight.hidden=!!s.room||!!s.sled;
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
     if(mapState!==s||s.time>=mapTime){
@@ -552,14 +599,15 @@ export function explorer({exit,save}){
     exit(){saveTrail();resetInput();ready=false;},
     frame(dt,world,reduce,air){
       if(!ready||!world)return;
-      const [x,z,run]=gamepad(dt);
+      const [x,z,run,brake]=gamepad(dt);
       if(paused&&section.offsetWidth===lastWidth&&section.offsetHeight===lastHeight)return;
       lastWidth=section.offsetWidth;lastHeight=section.offsetHeight;
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
       if(!paused)rotate(axis('ArrowRight','ArrowLeft')*dt*2.4,axis('ArrowDown','ArrowUp')*dt*1.5);
       if(active()){
         const seals=s.boss?.hp,stage=s.events.run?.step;
-        advanceExplore(s,{right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
+        advanceExplore(s,{reduce,right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
+          brake:brake||brakePointer!=null||keys.has('ShiftLeft')||keys.has('ShiftRight'),
           sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:fire.size>0},dt);
         if(seals!==s.boss?.hp||stage!==s.events.run?.step)nextSave=s.time;
         // Wait until the landing so the final checkpoint is saved before the recap.

@@ -172,6 +172,40 @@ async function townControls(page,key){
   await page.reload();await page.waitForSelector('#roamHud:visible');
 }
 
+async function rideControls(page){
+  await page.waitForSelector('#roamInteract:has-text("Ride snowmobile")');
+  await page.tap('#openMap');
+  await page.tap('#findSled');
+  await page.waitForSelector('#roamGoal:has-text("Find the parked snowmobile")');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#sledBoost:enabled');
+  assert.equal(await page.isVisible('#roamFire'),false);
+  const pad=await controller(page);
+  await pad(3);
+  await page.waitForSelector('#sledView:has-text("Third person")');
+  await page.tap('#sledBoost');
+  await page.waitForFunction(()=>Number(document.querySelector('#sledSpeed').textContent)>45);
+  await page.keyboard.press('c');
+  await page.waitForSelector('#sledView:has-text("First person")');
+  await page.tap('#sledBrake');
+  await page.waitForFunction(()=>document.querySelector('#sledSpeed').textContent==='0');
+  assert.match(await page.textContent('#sledCharge'),/Refill/);
+  await page.tap('#sledRecover');
+  await page.waitForSelector('#roamToast:has-text("recovered")');
+  await pad(1);
+  await page.waitForSelector('#roamInteract:has-text("Ride snowmobile")');
+  assert.equal(await page.isVisible('#roamJump'),true);
+  assert.ok(page.url().endsWith('#explore'));
+  await page.reload();
+  await page.waitForSelector('#roamInteract:has-text("Ride snowmobile")');
+  await page.keyboard.press('e');
+  await page.waitForSelector('#sledHud:visible');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#sledHud',{state:'hidden'});
+  await page.tap('#roamPause');
+  await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamHud:visible');
+}
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -183,6 +217,7 @@ async function fieldControls(){
   });
   await alt.goto(url+'#explore');
   await alt.waitForSelector('#roamHud:visible');
+  await rideControls(alt);
   await alt.tap('#openMap');
   for(const toggle of ['#townView','#trailView','#northToggle','#townView','#trailView']){
     await alt.tap(toggle);

@@ -118,7 +118,7 @@ export function tripPhoto(s,p){
 }
 
 export function canTravel(s){
-  return !s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
+  return !s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
   const workshop=worksites.includes(p)&&powered(s,p);
