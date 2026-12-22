@@ -6,7 +6,7 @@ const sides=[-1,1],tau=Math.PI*2;
 const slate=0x384558, chrome=0xb1c4cb;
 export function createWolf(detail=true,lite=false,model=null,sculpt=null){
   const root=new T.Group();root.name='Timber';
-  const {joint,hull,tube,rim,cable,bulb,blade,assemble}=forge(detail,lite,model,sculpt);
+  const {joint,hull,tube,rim,cable,bulb,blade,assemble,trim}=forge(detail,lite,model,sculpt);
   const pins=[],limbs=[],tail=[],plates=[],ears=[],eyes=[],lights=[];
   function glow(node,x,y,z,r,delay,side=0){
     const anchor=joint(node,'Light',x,y,z);
@@ -249,7 +249,7 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     const iris=joint(socket,'Aperture '+s,0,0,.061*s);
     tube(iris,carbon,[0,0,-.003],[0,0,.003],.047,.047,0,detail?24:10);
     const optic=glow(socket,0,0,s*.093,.105,.14,s);
-    eyes.push({iris,s,optic});
+    eyes.push({iris,s,optic,socket});
     if(s===-1)pins.push(joint(head,'Optical sensor',.285,.072,.381));
     if(!detail)rim(iris,white,[0,0,s*.005],.046,.003,.18);
     if(detail){
@@ -385,9 +385,61 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     joint(body,'Spinal link',-.2,.52,0),joint(body,'Armor',-.92,.31,.33),
     joint(limbs[1].knee,'Foreleg',0,0,.12),joint(limbs[3].knee,'Hindleg',0,0,.12));
   const breath=joint(jaw,'Exhaust',.752,-.056,0);
+  if(!sculpt&&(detail||!lite))fitArmor(trim,head,eyes,ears,limbs);
+  for(const eye of eyes){
+    eye.aperture=eye.socket.scale.y;
+    eye.angle=eye.socket.rotation.z;
+  }
   const finish=assemble();
   const rig={root,body,neck,head,jaw,limbs,plates,eyes,ears,tail,lights,pins,breath,finish,power:finish.power};
   rig.pose=(...args)=>animateWolf(rig,...args);
   rig.pose(0);
   return rig;
+}
+
+// Brushed cheek plates pick out the pale markings of a wolf's mask.
+// All parts live in their moving joint's local space, including the
+// amber inlays on the backs of the ears seen from the chase camera.
+function fitArmor({tube,blade,hull},head,eyes,ears,limbs){
+  const frost=0xb7ccda,pewter=0x8198af;
+  for(const {socket,s} of eyes){
+    socket.position.set(.251,.064,.304*s);
+    socket.scale.set(1.03,.79,1);
+    socket.rotation.z=-.17;
+    const out=[.19,.08,s];
+    hull(head,frost,[[-.195,.286,.009,.045,.463*s],[.079,.22,.032,.075,.431*s],
+      [.226,.165,.028,.073,.38*s],[.36,.115,.013,.045,.26*s]],6);
+    blade(head,pewter,[.302,-.021,.331*s],[-.30,-.146,.54*s],out,.086,.047);
+    blade(head,frost,[.264,-.057,.337*s],[-.26,-.232,.505*s],out,.081,.05);
+    blade(head,steel,[.149,-.106,.319*s],[-.137,-.341,.409*s],out,.064,.028);
+    // A recessed orange slit under the lens, framed by a dark gasket.
+    tube(head,carbon,[.192,-.022,.398*s],[-.079,-.061,.495*s],.022,.014,0,7);
+    tube(head,amber,[.189,-.023,.415*s],[-.078,-.061,.506*s],.012,.004,.79,7);
+    hull(head,frost,[[.30,-.08,.027,.079,.251*s],[.42,-.102,.057,.078,.214*s],
+      [.56,-.115,.05,.068,.18*s],[.73,-.132,.016,.045,.141*s]],8);
+    tube(head,carbon,[.415,-.154,.253*s],[.717,-.17,.172*s],.013,.007,0,6);
+  }
+  for(const {ear,s} of ears){
+    ear.scale.y=1.12;
+    blade(ear,pewter,[-.065,.029,.12*s],[-.08,.509,.125*s],[-.6,.04,s],.054,.026);
+    tube(ear,carbon,[-.097,.088,.04*s],[-.107,.393,.085*s],.04,.02,0,7);
+    tube(ear,amber,[-.127,.114,.046*s],[-.124,.379,.084*s],.018,.007,.86,7);
+  }
+  for(const {upper,front,s} of limbs){
+    // Tapered caps frame the exposed axle.
+    const delay=front?1.33:2.65;
+    for(let k=0;k<3;k++){
+      const a=.23+k*.49,u=Math.sin(a),v=Math.cos(a);
+      const point=(r,z)=>[-r*u,r*v,z*s];
+      blade(upper,k===0?pewter:steel,point(.296,.177),
+        [-.525*u-.102,.49*v,.234*s],[-u,v,s],.097,.047);
+      tube(upper,brass,point(.318,.198),point(.417,.245),.021,.009,0,6);
+      tube(upper,amber,point(.327,.218),point(.405,.252),.012,.007,delay,6);
+    }
+    // Twin cutouts remain visible from behind the haunch.
+    if(!front)for(const y of [.043,-.048]){
+      tube(upper,carbon,[-.36,y,.046*s],[-.304,y+.043,.201*s],.041,.036,0,7);
+      tube(upper,amber,[-.397,y,.046*s],[-.336,y+.043,.201*s],.02,.016,delay,7);
+    }
+  }
 }

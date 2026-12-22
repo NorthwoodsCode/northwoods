@@ -85,6 +85,7 @@ test('jig shortens the wait, pausing freezes the bite, and missing or breaking t
   assert.equal(f.phase,'bite');
   f.paused=false;advanceFishing(s,3,true);
   assert.equal(f.reason,'Missed the bite');
+  assert.equal(s.chatter.aside.key,'lostFish');
   for(const reel of [true,false]){
     fishAction(s);cast(s);
     advanceFishing(s,6,reel);
@@ -101,6 +102,7 @@ test('all six species can be landed at different frame rates with alternating pr
       for(const [i,id] of pool.entries()){
         cast(s,i ? .999 : 0);land(s,i?1/60:.15);
         assert.equal(s.fishing.id,id);
+        assert.equal(s.chatter.aside.key,'fish');
         assert.equal(s.catches[id].best,i?fishSpecies[id].max:fishSpecies[id].min);
         seen.add(id);
         const xp=s.outfit.xp;

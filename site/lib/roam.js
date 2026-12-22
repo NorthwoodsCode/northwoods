@@ -16,7 +16,7 @@ import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveIns
 import {travel,current} from './travel.js';
 import {traffic,residents,driveTraffic,walkTown,walkAroundTraffic,settleTraffic,neighbor,localTip} from './traffic.js';
 import {loadStories,saveStories,nearbyStory,storyPrompt,continueStory} from './local-stories.js';
-import {loadChatter,saveChatter,talk,chatterStep} from './chatter.js';
+import {loadChatter,saveChatter,talk,chatterStep,quip} from './chatter.js';
 import {townLife,townStep,saveTown,loadTown} from './town-life.js';
 import {roadside,roadsideStep,release,saveRoadside,loadRoadside,callObjective,stalled,restartEngine,smash} from './roadside.js';
 import {loadJobs,saveJobs,jobTarget,snowGoal} from './snow-jobs.js';
@@ -226,6 +226,7 @@ export function action(s,key){
     if(s.stage===3&&destination(s)&&s.pack.command!=='Stay'){
       note(s,'Follow the white wolf');return;
     }
+    quip(s,'howl');
     note(s,s.book.track?objective(s):s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
   }
   if(key==='interact'){

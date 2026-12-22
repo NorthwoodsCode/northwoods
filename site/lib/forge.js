@@ -307,7 +307,10 @@ export function forge(detail,lite,model,sculpt){
     batches.clear();shapes.clear();
     return material.uniforms;
   }
+  // The same runtime trim fits the shipped GLBs and the procedural rig.
+  // Keep it separate from the base geometry baked by export-wolf.
+  const trim={tube,blade,hull};
   const skip=()=>{};
-  if(model)return {joint,hull:skip,tube:skip,rim:skip,cable:skip,bulb:skip,blade:skip,assemble};
-  return {joint,hull,tube,rim,cable,bulb,blade,assemble};
+  if(model)return {joint,hull:skip,tube:skip,rim:skip,cable:skip,bulb:skip,blade:skip,assemble,trim};
+  return {joint,hull,tube,rim,cable,bulb,blade,assemble,trim};
 }

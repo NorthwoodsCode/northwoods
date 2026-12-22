@@ -1,3 +1,4 @@
+import {quip} from './chatter.js';
 import {lakeHuts} from './waystations.js';
 import {shanties} from './lakeland.js';
 import {musky} from './town-sites.js';
@@ -36,6 +37,7 @@ export function playDarts(s,dt,random){
   if(d.phase!=='over')return;
   const stats=s.dartStats;
   stats.games++;
+  quip(s,d.side?'lostDarts':'wonDarts');
   if(!d.side){
     stats.wins++;
     stats.best=Math.min(stats.best||d.count,d.count);

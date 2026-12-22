@@ -592,6 +592,9 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 /* Keep text-only radio calls separate from objectives and rescue prompts. */
 #roamToast.overheard{border-left:3px solid #ffc474;border-radius:4px 13px 13px 4px;background:#051927ed;text-align:left;max-width:min(87%,440px);line-height:1.35;font-weight:500;color:#f6fcff}
 #roamToast.overheard b{display:block;color:#ffd393;text-transform:uppercase;font-weight:750;font-size:.78em;letter-spacing:.08em;margin-bottom:2px}
+#roamToast.overheard.timber{border-left-color:#ff993c;background:linear-gradient(110deg,#251b16f5,#071720f2)}
+#roamToast.overheard.timber b{color:#ffbf75}
+#roamToast.overheard.timber b::before{content:"";display:inline-block;width:15px;height:10px;margin-right:6px;background:currentColor;clip-path:polygon(0 0,35% 26%,50% 22%,65% 26%,100% 0,87% 58%,50% 100%,13% 58%)}
 .broadcasts button[aria-pressed=true]{background:#14414c;border-color:#5ea8ad}
 .broadcasts button[aria-pressed=false]{color:#bfcbd5;background:#0f2430}
 #fleetDesk .desk-row small{line-height:1.4}

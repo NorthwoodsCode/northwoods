@@ -214,7 +214,8 @@ There are ten scenes. Four are available at a time, with another drawn from a sh
 The 67 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
-- **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions remain available with either setting off.
+- **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
+- **Timber** lets your mechanical wolf weigh in on the drive, your fishing technique and your darts game. His captions are on by default. Howl with **H** near the den and give him a few seconds after the trail directions. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
 - **Overheard** shows the last eight lines from the current session so you can catch up when you stop.
 
 ### Reunite the pack and relight Wausau
@@ -516,6 +517,8 @@ These captures show the course and controls across development builds. Some feat
 - [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay Timber’s ignition. The [earlier film](art/awakening.mp4) preserves the winter coat study. Run `npm run render:opening` to export the current animation at 1280 × 720 and 24 fps with stereo sound.
 - [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 
+Timber’s extra armor and facial expressions attach to the rig at runtime. Edit [Timber’s captions](site/lib/timber-lines.js) to change his reactions. They use the same reading time and history as the other Explore captions.
+
 ## Checks
 
 ```sh
@@ -529,6 +532,8 @@ Use `npm run test:browser -- --feedback` to check the rating panel on desktop an
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
+
+Run `npm run test:browser -- --timber` to check Timber’s captions, the Overheard history and the saved caption setting.
 
 Run `npm run test:browser -- --darts` to play a full 301 match, check both taverns and verify rematches, mobile layouts, controller input and saved results.
 

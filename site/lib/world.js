@@ -346,7 +346,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
   const [maps,model]=await Promise.all([loadTextures(!!gl,quality.light),gl?loadModel(quality.light):null]);
   if(gl?.isContextLost())gl=null;
   host.dataset.model=model?(quality.light?'lite':'full'):'procedural';
-  let wolf=createWolf(!!gl,quality.light,gl?model:null);scene.add(wolf.root);
+  let wolf=gl?createWolf(true,quality.light,model):createWolf(false);scene.add(wolf.root);
   try{if(gl)view=hardware(canvas,scene,gl,wolf,offline,maps,quality.light,quality);}catch(e){console.warn('Switching to software rendering.',e);}
   function fallback(){
     host.dataset.model='procedural';

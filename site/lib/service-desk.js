@@ -44,8 +44,9 @@ export function serviceDesk(s,pin,save){
   }
   function storiesAndRadio(){
     const c=s.chatter;
+    section('Captions');
     const bar=element(desk,'div','','supply-bar broadcasts');
-    for(const [key,title] of [['scanner','Radio'],['ambient','Neighbors']]){
+    for(const [key,title] of [['scanner','Radio'],['ambient','Neighbors'],['timber','Timber']]){
       const b=element(bar,'button','');
       b.id='listen-'+key;
       const refresh=()=>{
@@ -54,6 +55,7 @@ export function serviceDesk(s,pin,save){
       };
       b.onclick=()=>{
         c[key]=!c[key];
+        if(key==='timber')c.aside=null;
         if(c.caption?.channel===key)c.caption=null;
         c.lines=c.lines.filter(o=>o.channel!==key);
         if(key==='scanner')c.alert=null;

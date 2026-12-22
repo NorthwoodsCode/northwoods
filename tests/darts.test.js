@@ -126,6 +126,7 @@ test('six darts win a leg, persist the best and award XP exactly once, even on r
   otherTurn(s);assert.ok(!s.darts.used);
   for(const label of ['T20','T17','D5'])throwAt(s,label);
   assert.equal(s.darts.phase,'over');assert.equal(s.darts.scores[0],0);
+  assert.equal(s.chatter.aside.key,'wonDarts');
   playDarts(s,2);throwDart(s.darts);playDarts(s,2);
   const back=reload(s);assert.equal(back.outfit.xp,8);
   assert.deepEqual(back.dartStats,{games:1,wins:1,best:6});
@@ -141,6 +142,7 @@ test('an opponent can check out, and the player gets no XP for a loss',()=>{
     otherTurn(s);
   }
   assert.equal(s.darts.phase,'over');assert.equal(s.darts.scores[1],0);
+  assert.equal(s.chatter.aside.key,'lostDarts');
   assert.deepEqual(s.dartStats,{games:1,wins:0,best:0});
   assert.equal(s.outfit.xp,0);
 });

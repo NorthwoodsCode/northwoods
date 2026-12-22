@@ -48,7 +48,7 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
   if(p.sled){
     const sled=p.sled;
     roamPose(rig,{x:0,z:0,heading:PI,pace:0,lift:0,phase:0,turn:sled.turn,
-      impact:.55+sled.compression,vision:true,floor:()=>0},t,.64);
+      impact:.55+sled.compression,vision:true,chatter:p.chatter,until:p.until,floor:()=>0},t,.64,reduce);
     if(!reduce)rig.body.rotation.x-=sled.turn*.17*Math.min(1,sled.pace/8);
     riderPose(rig.root,sled,reduce);return;
   }
@@ -106,9 +106,40 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
   rig.head.rotation.y+=rest*(focus?0:.062*sin(1.53*t));
   rig.head.rotation.y-=.31*p.turn;
   for(const [i,joint] of rig.tail.entries())joint.rotation.y+=.123*p.turn*cos(i*.31)+.022*drive*sin(i*.46-t*3.2);
+  if(p.chatter)expression(rig,p,t,reduce,focus?0:rest);
   if(p.howl!=null){
     const call=ease(0,.42,t-p.howl)*(1-ease(1.02,1.56,t-p.howl));
     rig.head.rotation.z+=.47*call;rig.neck.rotation.z+=.27*call;rig.jaw.rotation.z-=.22*call;
+  }
+}
+
+// A raised brow and one ear turned back sell the aside even in chase view.
+function expression(rig,p,t,reduce,rest){
+  const line=p.chatter.caption;
+  const speaking=line?.channel==='timber'&&line.end>t&&!(t<p.until);
+  const age=speaking?t-line.start:0;
+  const amount=speaking?ease(0,.36,age)*ease(0,.47,line.end-t):0;
+  const glance=line?.glance??1,side=glance<0?-1:1;
+  const turn=amount*rest*Math.abs(glance);
+  if(!reduce){
+    rig.neck.rotation.z+=rest*.085;
+    rig.head.rotation.z-=rest*.04;
+    rig.neck.rotation.y+=side*turn*.26;
+    rig.head.rotation.y+=side*turn*.68;
+    rig.head.rotation.x+=side*turn*.17;
+    rig.head.rotation.z+=amount*(.084+.034*sin(age*5));
+    for(const {ear,s} of rig.ears){
+      ear.rotation.y+=s*amount*(s===side?.54:.13);
+      ear.rotation.z+=amount*(s===side?.28:-.12);
+    }
+    // A brief jaw drop as the caption appears, then hold the side-eye.
+    rig.jaw.rotation.z-=.12*amount*(1-ease(.45,1.25,age));
+  }
+  const blink=reduce?0:Math.pow(Math.max(0,cos(2.2+t*1.46+.43*sin(t*1.8))),140);
+  for(const {socket,s} of rig.eyes){
+    const lift=s===side?.16:-.15;
+    socket.scale.y*=(1+amount*lift)*(1-.85*blink);
+    socket.rotation.z+=lift*amount;
   }
 }
 

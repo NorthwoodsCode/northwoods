@@ -74,7 +74,9 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,ga
   head.rotation.x=scan*.075+shake*.34*sin(k*20+.6);
   jaw.rotation.z=restingJaw-.005*breath-.216*nod-.084*speed-.006*lift*(1-fore);
   power.value=slow?k:12;
-  for(const {iris,s} of eyes){
+  for(const {iris,s,socket,aperture,angle} of eyes){
+    // Clear the Explore expression when switching scenes or pausing for inspection.
+    socket.scale.y=aperture;socket.rotation.z=angle;
     const dilation=ease(.13,.74,k)-.27*ease(.73,1.22,k);
     const pupil=1.66-1.42*dilation+.036*sin(t*3);
     iris.scale.set(pupil,pupil,1);

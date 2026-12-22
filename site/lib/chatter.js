@@ -1,3 +1,4 @@
+import {timberLines} from './timber-lines.js';
 import {distance} from './region.js';
 import {blackout} from './town-sites.js';
 import {voices} from './local-lines.js';
@@ -29,10 +30,11 @@ const callbacks={
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
 const decks={...voices,...exchanges,...scanner};
+for(const [key,lines] of Object.entries(timberLines))decks['Timber/'+key]=lines;
 export function loadChatter(s,data){
-  const c=s.chatter={scanner:data?.scanner!==false,ambient:data?.ambient!==false,
+  const c=s.chatter={scanner:data?.scanner!==false,ambient:data?.ambient!==false,timber:data?.timber!==false,
     count:{},answered:{},next:{},visits:{},recent:{},heard:{},history:[],lines:[],
-    check:0,quiet:4,radioAt:9,talkAt:0,caption:null,alert:null};
+    check:0,nextQuip:0,quiet:4,radioAt:9,talkAt:0,caption:null,alert:null};
   for(const key of eventNames)c.count[key]=bounded(data?.count?.[key]);
   for(const key in decks)if(bounded(data?.next?.[key]))c.next[key]=bounded(data.next[key]);
   for(const name in voices){
@@ -48,15 +50,44 @@ export function loadChatter(s,data){
   }
 }
 export function saveChatter(s){
-  const {scanner,ambient,count,next,visits,answered,heard}=s.chatter;
+  const {scanner,ambient,timber,count,next,visits,answered,heard}=s.chatter;
   const ages=Object.entries(heard).map(([key,t])=>[key,s.time-t]).filter(([,age])=>age<150);
-  return {scanner,ambient,count:{...count},next:{...next},visits:{...visits},answered:{...answered},heard:Object.fromEntries(ages)};
+  return {scanner,ambient,timber,count:{...count},next:{...next},visits:{...visits},answered:{...answered},heard:Object.fromEntries(ages)};
 }
 export function remember(s,key){
   const c=s.chatter;
   if(!c||!Object.hasOwn(c.count,key))return;
   if((key==='tree'||key==='crash')&&s.time-c.recent[key]<3)return;
   c.count[key]++;c.recent[key]=s.time;
+  if(timberLines[key])quip(s,key);
+}
+
+// Keep only the latest opportunity. A tree impact follows the generic
+// crash on the same tick, and should get the more specific punch line.
+export function quip(s,key){
+  const c=s.chatter;
+  if(!c?.timber||s.time<c.nextQuip||s.boss||s.stage===2||s.events?.run)return;
+  c.aside={key,at:s.time};
+}
+function timberStep(s){
+  const c=s.chatter;
+  if(!c.timber)return;
+  const scene=s.tired?'tired':s.sled?.surface?.fragile?'thin':
+    s.sled&&s.crossing.some(o=>distance(s,o)<15)?'deer':null;
+  if(scene&&scene!==c.scene&&!c.aside)quip(s,scene);
+  c.scene=scene;
+  const a=c.aside;
+  if(!a||s.time<a.at+.55)return;
+  c.aside=null;
+  if(s.time-a.at>10||s.time<c.nextQuip)return;
+  // Give a nearby listener first dibs on answering a howl.
+  if(a.key==='howl'&&c.ambient&&s.people.some(p=>!p.hidden&&!s.falls?.has(p)&&distance(s,p)<13))return;
+  // Choose a shoulder once so moving the camera mid-sentence never flips the pose.
+  const angle=s.yaw-s.heading,glance=(Math.sin(angle)<0?-1:1)*(.67+.44*Math.cos(angle));
+  c.lines.push({who:'Timber',channel:'timber',line:take(c,'Timber/'+a.key),glance});
+  c.nextQuip=s.time+22;
+  c.heard[a.key]=s.time;
+  if(a.key==='tree')c.heard.crash=s.time;
 }
 function take(c,key){
   const list=decks[key],n=c.next[key]??0;
@@ -93,7 +124,7 @@ export function talk(s,p,tip){
     if(!line)line=reaction(s)||take(c,p.name);
   }
   c.visits[p.name]=n+1;c.lastPerson=p.name;c.talkAt=s.time+2.5;
-  c.caption=null;c.lines=[];c.quiet=s.time+11;
+  c.caption=null;c.lines=[];c.aside=null;c.quiet=s.time+11;
   log(c,p.name,line);
   return p.name+' · '+p.job+' — '+line;
 }
@@ -241,11 +272,12 @@ export function chatterStep(s){
     const introduction=s.sled?.type==='plow'&&c.scanner&&!c.next.plow;
     if(!c.lines.length&&c.quiet>s.time&&!c.alert&&!introduction)return;
     if(!c.lines.length&&c.scanner&&c.radioAt<=s.time&&(c.alert||s.sled))radio(s);
+    if(!c.lines.length&&!c.alert)timberStep(s);
     if(c.ambient&&!c.lines.length&&c.quiet<=s.time)inEarshot(s);
   }
   if(!c.lines.length)return;
   const item=c.lines.shift();
-  c.caption={...item,end:s.time+Math.max(3,1.2+item.line.length*.055)};
+  c.caption={...item,start:s.time,end:s.time+Math.max(3,1.2+item.line.length*.055)};
   c.quiet=c.caption.end+12;
   log(c,item.who,item.line);
 }

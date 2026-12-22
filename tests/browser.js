@@ -8,6 +8,7 @@ import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
 import {stories} from '../site/lib/local-stories.js';
+import {timberLines} from '../site/lib/timber-lines.js';
 import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
 
@@ -363,6 +364,39 @@ async function fleetControls(page){
   await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
   await page.waitForSelector('#roamHud:visible');
   console.log('Fleet pins, side-by-side, airboat, town board, plow controls, route pay and supplies passed');
+}
+async function timberControls(){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+  });
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#roamHowl');
+  const caption=page.locator('#roamToast.timber');
+  await caption.waitFor();
+  assert.equal(await caption.locator('b').textContent(),'Timber');
+  assert.ok((await caption.textContent()).includes(timberLines.howl[0]));
+  const town=async()=>{
+    await page.keyboard.press('m');await page.tap('#allVehicles');await page.tap('#fleetTown');
+  };
+  await town();
+  assert.ok((await page.textContent('#fleetDesk')).includes(timberLines.howl[0]));
+  await page.tap('#listen-timber');
+  await page.tap('#closeMap');
+  await caption.waitFor({state:'hidden'});
+  await page.reload();await page.waitForSelector('#roamHud:visible');
+  await town();
+  assert.equal(await page.getAttribute('#listen-timber','aria-pressed'),'false');
+  for(const key of ['ambient','scanner']){
+    assert.equal(await page.getAttribute('#listen-'+key,'aria-pressed'),'true');
+  }
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Timber captions, Overheard history and independent saved preferences passed');
 }
 async function storyControls(page){
   const s=startExplore(),scene=stories.find(o=>o.storyId==='blowers');
@@ -1726,6 +1760,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--timber'))return timberControls();
+  if(process.argv.length===2)await timberControls();
   if(process.argv.includes('--darts'))return dartsControls();
   if(process.argv.includes('--field')||process.argv.length===2)await dartsControls();
   if(process.argv.includes('--fishing'))return fishingControls();

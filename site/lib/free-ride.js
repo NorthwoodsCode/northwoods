@@ -15,7 +15,7 @@ import {onDeck,northPath,pathDistance} from './waystations.js';
 import {roadClearance} from './roads.js';
 import {onThinIce,current} from './travel.js';
 import {dockDistance} from './frontier.js';
-import {remember} from './chatter.js';
+import {remember,quip} from './chatter.js';
 import {plowBays,jobTarget,bladeAction,plowStep,plowed} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
 import {pickup,loggingRig,sleds} from './town-sites.js';
@@ -453,6 +453,7 @@ export function rideStep(s,input,dt){
     const direction=Math.sign(drive);
     const trapped=[.05,.15,.3,.5,.8].some(d=>!open(p.x-f*d*direction,p.z+g*d*direction,p.heading));
     if(trapped&&recoverSled(s,direction)){
+      quip(s,'freed');
       s.message=vehicles[p.type].label+' freed';s.until=s.time+1.6;
       return;
     }
