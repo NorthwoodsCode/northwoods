@@ -27,47 +27,62 @@ import {printView,fireCrew,sled} from './winter-prints.js';
 import {companion,lanternRows,walkLength} from './winter-lights.js';
 import {winterGrove,torchX} from './winter-landscape.js';
 import {orbit} from './head.js';
+import {createWolf} from './wolf.js';
+import {winterWolf} from './pelt.js';
 import {drawFire} from './weapons.js';
 
 const fishingHuts=[...lakeHuts,...shanties];
-const snowCoat=['#9eafc5','#b2c4d8','#d7e4f1','#ecf5ff','#fafcff'];
-
-// Canvas fallback still projects the articulated rig in 3D. Backface culling,
-// quantized flat shading and a painter's sort keep the path independent of WebGL.
-export function createSoftwareView(canvas,wolf,maps,pelt) {
-  const {root}=wolf,belt=harness(wolf);
-  const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
-  const v=new Vector3(), meshes=[];
-  const light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
-  let w,h;
+// Reuse projected vertices and quantized colors. The companion keeps its own
+// skeleton so drawing it never overwrites Timber's riding pose or camera target.
+function wolfMeshes(root,belt){
+  const meshes=[];
   root.traverse(m=>{
-    if(!m.isMesh)return;
+    if(!m.isMesh||!m.visible)return;
     const {alloy,coat,position,lamp}=m.geometry.attributes;
     const accessory=m.parent===belt;
-    const paint=accessory?position:alloy??coat,cache=new Map(),colors=[];
-    for(let j=0;j<paint.count;j++){
+    const cache=new Map(),colors=[];
+    for(let j=0;j<position.count;j++){
       const color=new Color();
       let lit;
       if(accessory){
         color.copy(m.material.color);lit=true;
       }else if(coat){
-        const t=Math.round(coat.getX(j)*16)/16;
         const u=(position.getX(j)-orbit.x)/orbit.rx,v=(position.getY(j)-orbit.y)/orbit.ry;
         const r=coat.getY(j)===3?Math.hypot(u,v+.46*u):Infinity;
+        const tone=Math.round(coat.getX(j)*16)/16;
         lit=r<.71;
         if(r<1.19)color.setHex(lit?0xffb045:0x131617);
-        else color.setRGB(t*.87,t*.94,t).convertSRGBToLinear();
+        else color.setHex(0xe0edfc).multiplyScalar(.23+.49*tone);
       }else{
-        color.fromBufferAttribute(paint,j).convertSRGBToLinear();
+        color.fromBufferAttribute(alloy,j).convertSRGBToLinear();
         lit=lamp.getX(j);
       }
-      const hex=color.getHex();
-      if(!cache.has(hex))cache.set(hex,Array.from({length:12},(_,i)=>
+      const key=color.getHex()+(lit?0x1000000:0);
+      if(!cache.has(key))cache.set(key,Array.from({length:12},(_,i)=>
         '#'+color.clone().multiplyScalar(lit?1:.47+i*.21).getHexString()));
-      colors.push(cache.get(hex));
+      colors.push(cache.get(key));
     }
-    meshes.push({m,accessory,colors,vertices:new Float32Array(paint.count*3)});
+    meshes.push({m,accessory,colors,vertices:new Float32Array(position.count*3)});
   });
+  return meshes;
+}
+
+// Canvas fallback still projects the articulated rig in 3D. Backface culling,
+// quantized flat shading and a painter's sort keep the path independent of WebGL.
+export function createSoftwareView(canvas,wolf,maps) {
+  const meshes=wolfMeshes(wolf.root,harness(wolf));
+  const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
+  const v=new Vector3(),light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
+  let w,h,friend;
+  function drawCompanion(state,time,reduce){
+    if(!friend){
+      const rig=createWolf(false,true),coat=winterWolf(rig,{},true,true,true);
+      friend={rig,coat,meshes:wolfMeshes(rig.root)};
+    }
+    roamPose(friend.rig,state,time,.61,reduce);
+    friend.coat.show(time,0);
+    drawWolf(friend.rig,friend.meshes);
+  }
   function point(x,y,z) {
     v.set(x,y,z).applyMatrix4(vp);
     return [(v.x+1)*w/2,(1-v.y)*h/2];
@@ -159,7 +174,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.64*r*Math.sin(a),y-.64*r*Math.cos(a));ctx.stroke();
       });
     }
-    ctx.lineWidth=1;drawWolf(s.time,0,s.medallion===2);
+    ctx.lineWidth=1;drawWolf(wolf,meshes,s.medallion===2);
     return {x:0,y:0,locked:false};
   }
   function lakeside(o,u,v,scale,storm,time){
@@ -669,15 +684,14 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     }
     ctx.lineWidth=1;
     if(s.stage>0&&depth(s.companion)>1.25&&distance(s,s.companion)<38){
-      roamPose(wolf,s.companion,s.time,.61);
-      drawWolf(s.time,0);roamPose(wolf,s,s.time,undefined,reduce);
+      drawCompanion(s.companion,s.time,reduce);
     }
     if(s.sled?.firstPerson&&!s.sled.rear&&!photo){
       ctx.save();
       if(s.sled.type==='sled')drawCockpit(ctx,s.sled,w,h);
       else offroadCockpit(ctx,s.sled,w,h);
       ctx.restore();
-    }else if(!vehicles[s.sled?.type]?.cab&&(!photo||!s.lens))drawWolf(s.time,0,s.medallion===2);
+    }else if(!vehicles[s.sled?.type]?.cab&&(!photo||!s.lens))drawWolf(wolf,meshes,s.medallion===2);
     const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
     return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
   }
@@ -741,7 +755,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     }
   }
   return {
-    tour(camera,s){
+    tour(camera,s,reduce){
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const wide=Math.max(w*1.1,h*.84),height=Math.min(h,wide*.65);
       const top=h*.424-height*312/560;
@@ -764,18 +778,14 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         }
       }
       winterScenery(camera,s);
-      if(s.friend){
-        roamPose(wolf,companion(s),s.time,.61);
-        drawWolf(s.time,0,false,true);roamPose(wolf,s,s.time);
-        if(s.ride)root.position.y+=.46;
-      }
+      if(s.friend)drawCompanion(companion(s),s.time,reduce);
       const [x,y]=point(s.x,s.floor(s.x,s.z),s.z);
       ctx.save();ctx.translate(x,y);ctx.scale(h*.103,h*.043);
       const shade=ctx.createRadialGradient(0,0,.1,0,0,1);
       shade.addColorStop(0,'#182b5599');shade.addColorStop(1,'transparent');
       ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
       if(s.ride){ctx.fillStyle='#e64332';ctx.fillRect(x-h*.08,y-h*.055,h*.16,h*.054);}
-      drawWolf(s.time,0);
+      drawWolf(wolf,meshes);
     },
     explore(camera,s,reduce,photo){
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -785,23 +795,21 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       const factor=Math.min(1,1100/width);
       canvas.width=w=Math.round(width*factor);canvas.height=h=Math.round(height*factor);
     },
-    draw(camera,run,inspection,_opening,_reduce,_vision,_photo,_landing,_time,exposed) {
+    draw(camera,run,inspection,_opening,_reduce) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       if(!inspection||run.time>=duration)ground(run,camera);
       if(!inspection&&_opening===null&&run.time>0)drawFire(ctx,run,point,_reduce);
-      drawWolf(_time,exposed);
+      drawWolf(wolf,meshes);
     }
   };
-  function drawWolf(time,exposed,showBelt=false,white=false){
-    pelt.show(time,0,exposed);
-    root.updateMatrixWorld();
+  function drawWolf(rig,parts,showBelt=false){
+    rig.root.updateMatrixWorld();
     const faces=[];
-    for(const {m,accessory,colors,vertices:p} of meshes){
-      if(accessory?!showBelt:!!m.geometry.attributes.coat===(exposed>=.5))continue;
-      const {position:positions,normal,coat}=m.geometry.attributes,idx=m.geometry.index.array;
-      // Project the light into the joint frame. A smooth normal is much
-      // steadier than screen-space triangle slopes on the fur and paws.
-      if(coat)light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
+    for(const {m,accessory,colors,vertices:p} of parts){
+      if(accessory&&!showBelt)continue;
+      const {position:positions,normal,coat,lamp}=m.geometry.attributes,idx=m.geometry.index.array;
+      // Shade in joint space so the highlights stay steady as the camera orbits.
+      light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
       mat.multiplyMatrices(vp,m.matrixWorld);
       for(let i=0;i<positions.count;i++){
         v.fromBufferAttribute(positions,i);
@@ -816,9 +824,10 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
         if(p[a+2]>1||p[b+2]>1||p[c+2]>1||p[a+2]<-1||p[b+2]<-1||p[c+2]<-1)continue;
         const cross=(p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]);
         if(cross>-.08)continue;
-        const tint=coat?Math.round(2+6*Math.max(0,light.x*normal.array[a]+light.y*normal.array[a+1]+light.z*normal.array[a+2])):
-          Math.floor((p[b+1]-p[a+1])/Math.max(1,Math.hypot(p[b]-p[a],p[b+1]-p[a+1]))*4+6);
-        faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:white&&coat?snowCoat[tint]:colors[a/3][tint]});
+        const lit=Math.max(0,light.x*normal.array[a]+light.y*normal.array[a+1]+light.z*normal.array[a+2]);
+        const tint=Math.min(11,Math.round(coat?2+6*lit:1+10*lit));
+        const dark=lamp&&lamp.getX(a/3)>rig.power.value;
+        faces.push({z:p[a+2]+p[b+2]+p[c+2],p,a,b,c,color:dark?'#241c19':colors[a/3][tint]});
       }
     }
     faces.sort((a,b)=>b.z-a.z);

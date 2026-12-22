@@ -22,7 +22,7 @@ function finish(lite){
   texture.generateMipmaps=true;texture.needsUpdate=true;
   return new T.ShaderMaterial({
     defines:lite?{LITE:1}:{},
-    uniforms:{...shadowUniforms(),scan:{value:new T.Vector3(0,0,-4)},snow:{value:1},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},machining:{value:null},signal:{value:new T.Vector2(0,-100)}},
+    uniforms:{...shadowUniforms(),scan:{value:new T.Vector3(0,0,-4)},clipScan:{value:false},snow:{value:1},wet:{value:0},damage:{value:0},health:{value:1},grain:{value:texture},power:{value:12},horizon:{value:null},metal:{value:null},machining:{value:null},signal:{value:new T.Vector2(0,-100)}},
     vertexShader:`
       attribute vec3 alloy;
       attribute float lamp;
@@ -42,8 +42,9 @@ function finish(lite){
       ${shade}
       ${moonlight}
       uniform sampler2D grain,metal,machining;
-      uniform float snow,damage,health;
+      uniform float snow,wet,damage,health;
       uniform vec3 scan;
+      uniform bool clipScan;
       // Trowbridge-Reitz microfacets with Smith visibility and Schlick Fresnel.
       vec3 specular(vec3 n,vec3 v,vec3 l,vec3 f0,float rough){
         vec3 h=normalize(v+l);
@@ -61,7 +62,7 @@ function finish(lite){
       varying float circuit;
       void main(){
         float boundary=dot(world.xz,scan.xy)-scan.z;
-        if(boundary<0.)discard;
+        if(clipScan&&boundary<0.)discard;
         // Blend a second projection into steep facets to avoid stretching
         // the material into long streaks along the brow and upper spine.
         vec2 uv=local.xy+vec2(.53,-.88)*local.z;
@@ -147,6 +148,11 @@ function finish(lite){
           col*=.71+.27*open;
           col+=vec3(.012,.135,.113)*northernLight(world)*max(.0,R.y)*(.23+.64*grazing);
         }
+        if(circuit<=0.){
+          // Wet plates darken between highlights until the lake water dries.
+          col=mix(col,.76*col+env*(.09+.34*grazing*grazing),wet);
+          if(exploring)col=winterColor(col,length(cameraPosition-world));
+        }
         if(circuit>0.){
           float on=smoothstep(circuit,circuit+.19,power);
           // Preserve brushed micro-scratches and reflected light on the
@@ -190,7 +196,7 @@ function finish(lite){
         }
         if(health<.5)col=col*vec3(1.,.21,.17)+vec3(.52,.024,.01);
 
-        col+=vec3(.24,.86,1.)*exp(-boundary*76.);
+        col+=vec3(.24,.86,1.)*exp(-abs(boundary)*57.);
         gl_FragColor=vec4(col,1.);
       }`
   });

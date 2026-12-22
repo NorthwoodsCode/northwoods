@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {amber,brass,carbon,copper,forge,iron,silver,steel,white} from './forge.js';
-import {animateWolf} from './motion.js';
+import {animateWolf,plateDelay} from './motion.js';
 
 const sides=[-1,1],tau=Math.PI*2;
 const slate=0x384558, chrome=0xb1c4cb;
@@ -66,7 +66,7 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
   // of small vanes break up the outline in a trailing three-quarter view.
   for(let i=0;i<8;i++){
     const x=-.992+i*.244,bow=[.069,.138,.144,.179,.189,.23,.278,.319][i];
-    const rad=[.287,.356,.316,.274,.305,.351,.396,.412][i],delay=2.6-i*.215;
+    const rad=[.287,.356,.316,.274,.305,.351,.396,.412][i],delay=plateDelay(i);
     const plate=joint(body,'Vertebra '+i,x,bow,0);plates.push({plate,bow});
     hull(plate,iron,[[-.413,.195,.023,rad*.12],[-.266,.179,.085,rad*.59],
       [-.116,.133,.144,rad*.93],[.024,.08,.184,rad],[.156,.056,.133,rad*.69]],detail?16:10);
@@ -76,6 +76,13 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     glow(plate,-.18,.37,0,.038,delay);
     for(const s of sides){
       const z=rad*s;
+      // Behind the wolf the shoulder hubs disappear. Seat a pair of amber
+      // vents along the trailing edge of every other shield for the chase.
+      if(i%2===0){
+        tube(plate,iron,[-.295,.273,.018*s],[-.314,.337,.59*z],.068,.052,0,8);
+        tube(plate,brass,[-.341,.281,.035*s],[-.364,.347,.59*z],.039,.033,0,8);
+        tube(plate,amber,[-.369,.291,.054*s],[-.387,.353,.55*z],.027,.023,delay,8);
+      }
       for(let j=0;j<(detail?6:4);j++){
         const t=(j+.6)/(detail?6:4),angle=t*1.82;
         const y=Math.cos(angle),w=Math.sin(angle);
@@ -229,18 +236,22 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
       cable(socket,carbon,path,.01);
       cable(socket,top>0?slate:steel,path.map(([x,y,z])=>[x,y+top*.029,z-.01*s]),.024);
     }
-    bulb(socket,0x493321,[0,0,.057*s],[.103,.095,.035],.143);
+    // Only WebGL can refract the iris through the front lens. In Canvas
+    // leave the aperture visible and light the recessed brass rings directly.
+    if(detail)bulb(socket,0x493321,[0,0,.057*s],[.103,.095,.035],.143);
     const casing=(color,z,r,r2,d=0)=>tube(socket,color,[0,0,(z-.025)*s],[0,0,z*s],r,r2,d,detail?40:12);
     casing(carbon,.018,.138,.128);
     casing(steel,.035,.129,.118);
     casing(carbon,.043,.114,.105);
     casing(copper,.049,.094,.094);
-    casing(0xa2440c,.055,.084,.084,.14);
+    casing(detail?0xa2440c:amber,.055,.084,.084,.14);
+    if(!detail)rim(socket,brass,[0,0,.058*s],.076,.006,.14);
     const iris=joint(socket,'Aperture '+s,0,0,.061*s);
     tube(iris,carbon,[0,0,-.003],[0,0,.003],.047,.047,0,detail?24:10);
     const optic=glow(socket,0,0,s*.093,.105,.14,s);
     eyes.push({iris,s,optic});
     if(s===-1)pins.push(joint(head,'Optical sensor',.285,.072,.381));
+    if(!detail)rim(iris,white,[0,0,s*.005],.046,.003,.18);
     if(detail){
       rim(socket,silver,[0,0,.046*s],.112,.006);
       rim(socket,brass,[0,0,.059*s],.073,.002);
@@ -358,6 +369,10 @@ export function createWolf(detail=true,lite=false,model=null,sculpt=null){
     }
     hub(hock,.096,s,delay+.33);
     tube(hock,steel,[0,-.01,0],[0,-.32,0],.065,.086);
+    if(!front){
+      tube(hock,copper,[0,-.096,0],[0,-.218,0],.093,.099,0,10);
+      tube(hock,amber,[0,-.128,0],[0,-.177,0],.097,.101,delay+.33,10);
+    }
     blade(hock,iron,[.02,-.08,s*.044],[.065,-.319,s*.096],[0,0,s],.086,.046);
     hull(foot,iron,[[-.103,-.014,.069,.111],[.047,.014,.113,.134],[.213,-.026,.058,.137]],8);
     for(let j=-1;j<=1;j++){

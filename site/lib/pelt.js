@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {moonlight,seedStream} from './moonlight.js';
 import {faceUV,orbit,wolfHead} from './head.js';
-import {restingJaw} from './motion.js';
+import {restingJaw,scanPlane} from './motion.js';
 import {anatomy} from './anatomy.js';
 import {shade} from './optics.js';
 
@@ -283,6 +283,9 @@ function sample(rows,t){
 }
 
 export function winterWolf(rig,sun,light=false,white=false,companion=false,face=null){
+  // Only a dual-surface rig clips the armor at the scan line. Timber's
+  // inspection light passes over solid steel with the depth pass intact.
+  rig.finish.clipScan.value=true;
   const shell=[],skin=[],paint=material(rig,sun,white,face),random=seedStream(62291);
   rig.root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.lamp)shell.push(o);});
   const batches=new Map();
@@ -444,11 +447,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
   }
   function show(t,wind,exposed=0,chase=false,moisture=0){
     body.animate();
-    const {rotation,position,scale}=rig.root;
-    const x=cos(rotation.y),z=-sin(rotation.y);
-    const plane=rig.finish.scan.value;
-    if(exposed===0||exposed===1)plane.set(0,0,1-2*exposed);
-    else plane.set(x,z,position.x*x+position.z*z+scale.x*(3.3-6.6*exposed));
+    scanPlane(rig,exposed);
     for(const o of shell){
       o.visible=exposed>0;
       // The depth-only mesh and frost layer cannot discard at the scan edge.

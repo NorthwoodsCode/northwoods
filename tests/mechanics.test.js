@@ -117,6 +117,42 @@ test('the opening lifts the shoulders first, keeps paws planted and frames the n
     assert.ok(wolf.head.getWorldPosition(new Vector3()).y>1.35);
   }
 });
+test('the amber vents ignite in sync with eight lifting shields, then settle for the chase',async()=>{
+  const {plateDelay}=await import('../site/lib/motion.js');
+  const rig=createWolf(false,true);
+  const vents=rig.lights.filter(light=>!light.side);
+  assert.equal(vents.length,8);
+  let previous=0;
+  for(let i=7;i>=0;i--){
+    const {plate,bow}=rig.plates[i];
+    const delay=plateDelay(i),light=vents.find(o=>o.anchor.parent===plate);
+    assert.ok(delay>previous);previous=delay;
+    assert.equal(light.delay,delay);
+    const t=delay+.18;
+    rig.pose(t,0,0,0,t);
+    assert.equal(rig.power.value,t);
+    assert.ok(plate.position.y>bow+.18);
+    rig.pose(0);
+    assert.ok(Math.abs(plate.position.y-bow)<.02);
+  }
+  assert.ok(rig.power.value>previous);
+});
+
+test('refitting the armor keeps the mechanical shell on both sides of the inspection light',async()=>{
+  const {scanPlane}=await import('../site/lib/motion.js');
+  const wolf=createWolf(false,true);
+  const shell=wolf.head.children.find(o=>o.isMesh);
+  assert.equal(wolf.finish.clipScan.value,false);
+  wolf.root.rotation.y=Math.PI/2;wolf.root.position.set(1,0,5);
+  for(const spread of [0,.34,.68,0]){
+    wolf.pose(0,0,spread);
+    scanPlane(wolf,spread/.68);
+    assert.ok(shell.visible);
+    assert.equal(wolf.finish.clipScan.value,false);
+    if(spread===.34)assert.ok(Math.abs(wolf.finish.scan.value.z+5)<1e-6);
+  }
+});
+
 test('each paw bears weight without sliding during a straight gallop',async()=>{
   const {bodyScale,gallopRate}=await import('../site/lib/motion.js');
   const {Vector3}=await import('../site/vendor/three.module.min.js');
@@ -211,6 +247,13 @@ test('both compressed meshes match the rig and retain powered surfaces',async()=
       part.computeBoundingBox();
       return part.boundingBox.max.z-part.boundingBox.min.z;
     };
+    // Rear-facing pairs must be present in both the desktop and phone GLBs.
+    for(const i of [0,2,4,6]){
+      const {lamp,position}=model.get('Vertebra '+i).attributes;
+      for(const side of [-1,1]){
+        assert.ok(lamp.array.some((delay,j)=>delay>0&&side*position.getZ(j)>.08&&position.getX(j)<-.34));
+      }
+    }
     const waist=width('Vertebra 3');
     assert.ok(waist<width('Vertebra 7')*.79&&waist<width('Vertebra 1')*.88);
     const brush=[3,4,5,6].map(i=>width('Tail '+i));

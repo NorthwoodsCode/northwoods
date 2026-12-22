@@ -2,6 +2,8 @@ import {clamp,duration,obstaclePose} from './mechanics.js';
 
 export const openingLength=8.6,openingRate=1.25;
 export const restingJaw=.048;
+// Vertebrae are numbered from the tail. Ignition travels from the neck back.
+export const plateDelay=i=>2.6-i*.215;
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const ease=(a,b,t)=>{
   const u=clamp((t-a)/(b-a),0,1);
@@ -25,6 +27,16 @@ function plant(leg,hipX,hipY,tilt,x,y,ankle,pad){
   leg.knee.rotation.z=bend;
   leg.hock.rotation.z=ankle-thigh-bend;
   leg.foot.rotation.z=pad-ankle;
+}
+
+// The diagnostic light crosses the whole rig, even when it is turned
+// across the track. Park the plane outside the model at either end.
+export function scanPlane(rig,amount){
+  const plane=rig.finish.scan.value;
+  if(amount===0||amount===1)return plane.set(0,0,1-2*amount);
+  const {rotation,position,scale}=rig.root;
+  const x=cos(rotation.y),z=-sin(rotation.y);
+  plane.set(x,z,position.x*x+position.z*z+scale.x*(3.3-6.6*amount));
 }
 
 export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,gait=null){
@@ -88,14 +100,14 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,ga
       +speed*(.044*sin(stride-i*.54)+.026);
   }
   for(const [i,{plate,bow}] of plates.entries()){
-    const phase=k-(2.6-i*.215);
+    const phase=k-plateDelay(i);
     const latch=ease(-.14,.16,phase)*(1-ease(.22,.72,phase));
     const openingGap=spread*(.53+.18*sin(i*.6));
-    plate.position.y=bow+openingGap+.145*latch+.057*shake*sin(i+t*21);
+    plate.position.y=bow+openingGap+.205*latch+.057*shake*sin(i+t*21);
     const arch=sin(i*PI/7);
     plate.position.y+=.068*arch*flex+.012*breath*arch;
     plate.position.z=.021*speed*sin(stride-.34*i);
-    plate.rotation.z=.145*spread+.18*latch+.086*flex*cos(i*PI/7);
+    plate.rotation.z=.145*spread+.23*latch+.086*flex*cos(i*PI/7);
     plate.rotation.x=.054*speed*sin(stride-i*.46);
   }
   for(const leg of limbs){

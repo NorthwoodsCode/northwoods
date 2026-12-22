@@ -34,10 +34,11 @@ test('the field log keeps the four milestones and unlocks a fifth for a midair h
   assert.ok(!transmissions(miss).some(e=>e.bonus));
 });
 
-test('the coat follows each joint and the inspection scan reveals the inner model',()=>{
+test('a winter coat follows the joints and clips the metal during a surface transition',()=>{
   const rig=createWolf(false,true);
   const metal=rig.head.children.find(o=>o.isMesh);
   const {skin,hairs,show}=winterWolf(rig,{},true);
+  assert.equal(rig.finish.clipScan.value,true);
   assert.ok(hairs>5000);
   for(const node of [rig.body,rig.neck,rig.head,...rig.tail,...rig.limbs.map(l=>l.foot)]){
     assert.ok(skin.some(o=>o.parent===node));

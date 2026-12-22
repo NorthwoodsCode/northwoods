@@ -638,6 +638,7 @@ async function loadingRecovery(){
 async function allScenes(){
   const page=await visit({viewport:{width:1160,height:720}});
   await fit(page);
+  assert.match(await page.locator('#hero').evaluate(e=>e.currentSrc),/awakening-clean\.webp$/);
   await page.click('#options');
   assert.equal(await page.inputValue('#speed'),'1.5');
   await page.selectOption('#speed','2');
@@ -774,7 +775,9 @@ async function allScenes(){
     for(const name of ['wake','machine','pack']){await go(mobile,name);await sleep(160);await fit(mobile);}
   }
   await mobile.setViewportSize({width:390,height:844});
-  await go(mobile,'wake');await mobile.tap('#ignite');await inspect(mobile);
+  await go(mobile,'wake');
+  assert.match(await mobile.locator('#hero').evaluate(e=>e.currentSrc),/awakening-portrait\.webp$/);
+  await mobile.tap('#ignite');await inspect(mobile);
   await go(mobile,'run');
   await mobile.waitForSelector('#race:enabled',{timeout:60000});
   await mobile.tap('#race');

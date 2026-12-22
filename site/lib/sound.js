@@ -1,3 +1,5 @@
+import {plateDelay} from './motion.js';
+
 // Entirely synthesized in the browser. Audio is off until explicitly enabled.
 export function soundscape(offline=null) {
   let ctx,bus,wind,noise,enabled=false;
@@ -53,15 +55,17 @@ export function soundscape(offline=null) {
     [.97,()=>note(236,569,.39,.097,'triangle',-.51)],
     [1.21,()=>note(198,533,.45,.09,'triangle',.51)],
     [1.38,()=>{hiss(610,1.36,.7);note(47,93,1.22,.61,'sine',0,.22);}],
+    [2.64,()=>{note(106,37,.51,.72);hiss(2800,.32,.24,-.4);}],
     [2.83,()=>{note(63,124,1.821,.71,'triangle',0,.41);hiss(1950,.95,.34);}],
     [3.72,()=>{hiss(330,.47,.73,-.41);note(112,43,.48,.87);}],
     [4.47,()=>{note(135,51,.52,.9);hiss(460,.56,.6,.3);}],
     [4.93,()=>{hiss(3400,.78,.38,-.28);hiss(1362,1.05,.45,.36);}],
+    [5.16,()=>{note(82,39,.52,.53);hiss(4100,.23,.21,.35);}],
     [5.8,()=>{hiss(522,1.12,.51);note(141,282,1.65,.45,'sine',-.12,.27);note(280,574,1.47,.149,'triangle',.18,.28);}],
     [6.78,()=>{note(105,213,1.46,.28,'sine',.67,.39);note(179,427,1.73,.108,'sine',-.62,.49);}],
     [7.7,()=>{note(88,33,.892,.56);hiss(480,.8,.41);}]
   ];
-  for(let i=0;i<8;i++)cues.push([1.095+i*.215,()=>{
+  for(let i=0;i<8;i++)cues.push([plateDelay(7-i),()=>{
     note(382-i*21,113,.18,.18,'triangle',i*.136-.6);
     hiss(2240,.128,.296,i*.136-.6);
   }]);

@@ -2,7 +2,7 @@ export const levels=['Potato','Low','Medium','High','Ultra','Cinematic'];
 const limits=[145000,335000,840000,1540000,2540000,4300000];
 const reflection=[.22,.28,.38,.5,.63,.8];
 // Explore fills the screen even at rest. Shed expensive effects before
-// sacrificing the pixels that resolve fur and trees against the snow.
+// sacrificing the pixels that resolve armor and trees against the snow.
 const travelPixels=[518400,737280,1036800,1540000,2540000];
 const restingPixels=[1036800,1280000,1540000,2073600,2540000];
 export function graphics(mode,software,offline=false){

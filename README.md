@@ -2,9 +2,9 @@
 
 [**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Explore the valley](https://northwoodscode.github.io/northwoods/#explore) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
 
-A playable engineering portfolio for Brandon S. Clark. Wake Timber, explore a snowy valley and reunite the pack. Take the arcade route to chase amber signals across the lake, discover real projects from Brandon’s résumé and reveal the machinery beneath the fur.
+A playable engineering portfolio for Brandon S. Clark. Wake Timber, a mechanical wolf with an amber eye and overlapping steel plates. Explore a snowy valley and reunite the pack. Take the arcade route to chase amber signals across the lake, discover real projects from Brandon’s résumé and inspect the mechanisms under the plates.
 
-![Timber resting on the frozen lake](site/assets/timber-winter.webp)
+![Frost on Timber’s steel brow above a glowing amber eye](site/assets/awakening-clean.webp)
 
 ## Play locally
 
@@ -43,7 +43,7 @@ See the [pilot checklist and printable visitor cards](docs/tourism/eagle-river-c
 
 Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber can roam across 1.5 square kilometres of fictional terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
 
-![Timber looking across Lake Wausau toward the lost wolf, with Rib Mountain and downtown on the horizon, on the High graphics preset](art/stills/explore.jpg)
+![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
 
 At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
 
@@ -389,7 +389,11 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title screen, cutaway and Pack chapter use interactive illustrations. Explore and the arcade crossing use real-time 3D. After ignition, the eye opens and the wolf rises from the ice in a continuous 3D shot lasting about seven seconds. Watch the eyelids open, the ribs expand with each breath and the snow compress under the paws. The torso and four legs share one flexible surface. Short underfur and longer guard hairs follow the muscles as Timber moves. A scan reveals the inner machine during inspection. Fit the armor to return to the winter coat. The chase passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. During the crossing on Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. The Canvas fallback uses a simpler landscape and coat. The full vision effect, the arcade pack and the moving scan edge require WebGL. The rescue and companion still work in Canvas. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The title screen, cutaway and Pack chapter use interactive illustrations. Select **Wake Timber** to see the eye ignite, eight plates lift in sequence and steam escape as Timber stands up. The camera follows him in one continuous 3D shot for about seven seconds. Turn sound on to hear the valves and latches. During inspection, press **X** to lift or refit the shields.
+
+Timber wears the same armor on the lake, in Explore and during the Winter Lights and Journey outings. From behind, look for the paired amber vents down his back. His companions keep their winter coats.
+
+The arcade crossing passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. During the crossing on Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. Canvas uses a simpler landscape and flat shading on the armor. The full vision effect, arcade pack and moving inspection light require WebGL. The rescue and companion still work in Canvas. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
@@ -400,15 +404,23 @@ The title screen, cutaway and Pack chapter use interactive illustrations. Explor
 
 For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
 
-The gallery shows the Cinematic preset with the interface hidden, except for the field log screenshot, which shows the controls on Auto. The first two close-ups use a camera aligned with Timber’s head to show the facial proportions. See Timber [rising from the snow](art/stills/alert.jpg) and the [phone framing](art/stills/portrait.jpg) for two views from the opening.
+| [Ignition](art/stills/iris.jpg) | [First breath](art/stills/awakening.jpg) |
+| --- | --- |
+| ![Amber light inside Timber’s mechanical iris](art/stills/iris.jpg) | ![A brass shoulder motor lighting up under Timber’s steel collar](art/stills/awakening.jpg) |
+
+| [Rising from the snow](art/stills/alert.jpg) | [The howl](art/stills/profile.jpg) |
+| --- | --- |
+| ![Timber rising on articulated legs](art/stills/alert.jpg) | ![Timber in profile against the aurora](art/stills/profile.jpg) |
+
+[See the opening in portrait](art/stills/portrait.jpg), [follow Timber into the crossing](art/stills/crossing.jpg) or [inspect the raised plates](art/stills/inspection.jpg).
+
+### Earlier gameplay captures
+
+These captures show the course and controls across development builds. Some feature the earlier winter coat.
 
 | [Timber face-on](art/stills/front.jpg) | [Three-quarter view](art/stills/head.jpg) |
 | --- | --- |
 | ![Timber looking forward with both ears raised](art/stills/front.jpg) | ![A close view of the brow, muzzle and jaw against the lake](art/stills/head.jpg) |
-
-| [Timber in profile](art/stills/profile.jpg) | [Through the firs](art/stills/wilderness.jpg) |
-| --- | --- |
-| ![Timber in a silver winter coat, raising his head to howl](art/stills/profile.jpg) | ![The tail following a turn along the forest shore](art/stills/wilderness.jpg) |
 
 | [Ravens taking flight](art/stills/ravens.jpg) | [Frozen falls](art/stills/waterfall.jpg) |
 | --- | --- |
@@ -416,15 +428,11 @@ The gallery shows the Cinematic preset with the interface hidden, except for the
 
 | [Chasing the signals](art/stills/crossing.jpg) | [Crossing the fracture](art/stills/leap.jpg) |
 | --- | --- |
-| ![A gray wolf running between lake beacons under an aurora](art/stills/crossing.jpg) | ![The wolf above shattered ice and open water](art/stills/leap.jpg) |
+| ![Timber running between lake beacons under an aurora](art/stills/crossing.jpg) | ![The wolf above shattered ice and open water](art/stills/leap.jpg) |
 
-| [The first breath](art/stills/awakening.jpg) | [A frozen moment](art/stills/inspection.jpg) |
+| [Through the firs](art/stills/wilderness.jpg) | [Beneath the ice](art/stills/under-ice.jpg) |
 | --- | --- |
-| ![Close view of Timber’s cheek markings and amber eye](art/stills/awakening.jpg) | ![Dorsal plates raised above the airborne wolf](art/stills/inspection.jpg) |
-
-| [The first blink](art/stills/iris.jpg) | [Beneath the ice](art/stills/under-ice.jpg) |
-| --- | --- |
-| ![Amber iris and guard hairs](art/stills/iris.jpg) | ![Timber passing overhead through the ice](art/stills/under-ice.jpg) |
+| ![The tail following a turn along the forest shore](art/stills/wilderness.jpg) | ![Timber passing overhead through the ice](art/stills/under-ice.jpg) |
 
 | [Jump through a gate](art/stills/jump.jpg) | [A transmission from the field log](art/stills/field-log.jpg) |
 | --- | --- |
@@ -440,8 +448,8 @@ The gallery shows the Cinematic preset with the interface hidden, except for the
 
 ## Animation files
 
-- [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. These are the mechanical assembly files. The web renderer adds the [winter coat](site/lib/pelt.js), scan, frost and lighting.
-- [Awakening film](art/awakening.mp4) shows the winter coat, first breath and rise from the snow at 1280 × 720 and 24 fps with stereo sound. [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay the same sequence in the browser.
+- [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. The web renderer adds frost, lighting and timed amber accents.
+- [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay Timber’s ignition. The [earlier film](art/awakening.mp4) preserves the winter coat study. Run `npm run render:opening` to export the current animation at 1280 × 720 and 24 fps with stereo sound.
 - [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 
 ## Checks
