@@ -1,0 +1,65 @@
+#district #townFishing,#northFishing{color:var(--gold)}
+#district #townFishing{margin-left:auto;border-color:#e1a96191;background:#47281985}
+#district>div.holes{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){
+  #district h3 span{display:none}
+  #district #townFishing{padding-inline:12px}
+}
+@media(max-width:650px),(max-height:480px){
+  #northRoutes .map-actions{gap:5px}
+  #northRoutes .map-actions button{font-size:11px;line-height:1.2}
+}
+#district .catchLog{margin:7px 0 0;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;font-size:13px}
+.catchLog div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:5px 0}
+.catchLog dd{color:var(--gold);margin:0}
+@media(max-height:510px),(max-width:650px){
+  #district .catchLog{font-size:11px;line-height:1.24}
+  .catchLog div{padding:3px 0;flex-wrap:wrap}
+}
+@media(max-width:425px){.catchLog dd{width:100%}}
+#iceFishing,#fishLake{position:absolute;inset:0;width:100%;height:100%}
+#iceFishing{background:#042133;z-index:4;text-shadow:0 2px 9px #001429ba;--inset:clamp(14px,3.6vh,42px)}
+#iceFishing button{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #acdbe994;background:#062133ad;border-radius:50px;font-weight:800;min-height:44px;padding:8px 20px;touch-action:none}
+#iceFishing button:enabled:hover{border-color:var(--gold)}
+#iceFishing kbd{font:700 12px Manrope;letter-spacing:.02em;border:1px solid;border-radius:5px;padding:1px 6px;opacity:.82}
+.fishTop,.fishBottom{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding-inline:var(--left) var(--right)}
+.fishTop{top:0;padding-block:var(--top) 8vh;background:linear-gradient(#031428c9,transparent)}
+.fishTop>div{flex:1}
+.fishTop p,#fishGauge{font-size:13px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:#ffe1a0}
+.fishTop h2{font-size:clamp(24px,4.8vh,52px)}
+#iceFishing #fishPause{width:44px;padding:0}
+.fishBottom{bottom:0;flex-direction:column;text-align:center;gap:16px;background:linear-gradient(transparent,#031828a3 24%,#02101efd 100%);padding-block:6vh calc(var(--inset) + env(safe-area-inset-bottom))}
+#fishStatus{font-size:clamp(31px,5.8vh,64px);line-height:1.05}
+#fishHint{color:#bde5ec;font-size:clamp(14px,1.95vh,19px);margin-top:6px;font-weight:600;line-height:1.35}
+.fishActions{display:flex;gap:12px}
+#iceFishing .fishActions button{min-height:56px;min-width:184px;font-size:17px}
+#iceFishing #fishPlay{background:linear-gradient(#ffe49d,#ffb356);color:#271707;box-shadow:0 4px 24px #f8b84b24;border-color:#ffecbd}
+#iceFishing #fishPlay:is(:hover,:active),#iceFishing.reeling #fishPlay{background:#fff0b7}
+#iceFishing[data-phase=bite] #fishStatus{color:#ffdd88}
+#fishGauge{width:min(370px,90%);color:#cefbfe;font-size:12px;letter-spacing:.09em}
+#fishGauge>div:first-child{display:flex;justify-content:space-between}
+#fishTension{margin:8px 0 0;height:10px;background:linear-gradient(90deg,#f96756,#ffba60 14%,#51deb0 25%,#51deb0 68%,#ffba60 80%,#f96756 94%);position:relative;border-radius:8px;box-shadow:0 0 0 3px #031624bd}
+#fishTension i{position:absolute;left:var(--tension);width:7px;height:22px;top:-6px;border-radius:6px;background:white;box-shadow:0 0 0 2px #002332;transform:translateX(-50%)}
+@media(any-pointer:coarse),(max-width:650px),(max-height:470px){
+  #iceFishing kbd{display:none}
+  #iceFishing .fishActions button{min-width:124px;padding-inline:12px;font-size:15px;min-height:48px}
+  .fishActions,.fishTop{gap:8px}
+  .fishBottom{gap:12px}
+  .fishTop p{font-size:11px}
+  #iceFishing #fishExit{padding-inline:14px;font-size:14px}
+}
+@media(max-width:400px){
+  .fishTop h2{font-size:25px}
+  #fishStatus{font-size:30px}
+  #fishHint{font-size:13px}
+}
+@media(max-height:510px){
+  .fishTop{padding-top:max(9px,env(safe-area-inset-top))}
+  .fishBottom{display:grid;grid-template-columns:1fr auto;gap:8px 12px;text-align:left;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  #fishGauge{width:100%;max-width:310px;grid-column:1/-1;margin:auto;font-size:10px}
+  #fishTension{height:7px;margin-top:5px}
+  #fishTension i{height:17px;top:-5px}
+  #fishStatus{font-size:24px}
+  #fishHint{font-size:12px;margin-top:3px}
+  #iceFishing .fishActions button{min-width:100px;font-size:14px}
+}

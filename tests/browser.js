@@ -389,6 +389,76 @@ async function storyControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Local story pins, choices, resumed scene, radio preferences and sign finder passed');
 }
+async function fishingControls(){
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  await context.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+  });
+  const page=await visit({},pagesURL+'#explore',true,context);
+  const phase=name=>page.waitForSelector('#iceFishing[data-phase="'+name+'"]:visible',{timeout:12000});
+  const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  const card=name=>page.locator('#district').getByRole('button',{name});
+  async function sizes(){
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+  }
+  async function guide(){
+    await page.tap('#openMap');await page.tap('#townStops');await sizes();await card(/Ice fishing/).tap();
+  }
+  await page.waitForSelector('#roamHud:visible');
+  await guide();await sizes();
+  assert.ok(await card(/Travel to Eagle River/).isDisabled());
+  await page.tap('#northToggle');await sizes();
+  await page.tap('#northFishing');
+  await card(/Travel to Lake Wausau/).tap();
+  await page.waitForSelector('#roamInteract:has-text("Ice fish")');
+  await page.tap('#roamInteract');await phase('ready');await sizes();
+  const before=await save();
+  await page.tap('#fishOption');
+  assert.match(await page.textContent('#fishStatus'),/Deep water/);
+  await page.tap('#fishPlay');await phase('wait');
+  await page.tap('#fishPlay');
+  await page.keyboard.press('p');await phase('paused');
+  await page.tap('#fishPlay');await phase('wait');
+  await phase('bite');
+  await page.keyboard.down('Space');await phase('fight');
+  // Play from the displayed meter. Hold to take up line, easing off at amber.
+  let held=true;
+  for(let i=0;i<50;i++){
+    await page.waitForFunction(hold=>{
+      const t=Number(document.getElementById('fishTension').getAttribute('aria-valuenow'));
+      return document.getElementById('iceFishing').dataset.phase!=='fight'||(hold?t>=64:t<=34);
+    },held);
+    if(await page.getAttribute('#iceFishing','data-phase')!=='fight')break;
+    if(held)await page.keyboard.up('Space');else await page.keyboard.down('Space');
+    held=!held;
+  }
+  await page.keyboard.up('Space');
+  await phase('landed');await sizes();
+  const landed=await save();
+  assert.equal(Object.values(landed.catches)[0].count,1);
+  assert.ok(landed.outfit.xp>before.outfit.xp);
+  await page.tap('#fishOption');await phase('ready');
+  assert.equal((await save()).field.rations,before.field.rations+1);
+  await page.tap('#fishExit');
+  await page.waitForSelector('#roamInteract:visible');
+  await page.reload();await page.waitForSelector('#roamInteract:visible');
+  await guide();assert.match(await page.textContent('.catchLog'),/1 · Best/);
+  await card(/Travel to Lake Wausau/).tap();
+  await page.waitForSelector('#roamInteract:visible');
+  const tap=await controller(page);
+  await tap(1);await phase('ready');
+  await tap(3);assert.match(await page.textContent('#fishStatus'),/Deep water/);
+  await tap(0);await phase('wait');
+  await tap(9);await phase('paused');
+  await tap(1);await page.waitForSelector('#roamHud:visible');
+  await context.close();assert.deepEqual(errors,[]);
+  console.log('Ice fishing travel, catch, keep, reload, mobile layout and controller passed');
+}
 async function feedbackChecks(){
   const context=await browser.newContext({viewport:{width:1160,height:720},hasTouch:true,reducedMotion:'reduce'});
   await context.addInitScript(()=>{
@@ -1586,6 +1656,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--fishing'))return fishingControls();
+  if(process.argv.includes('--field')||process.argv.length===2)await fishingControls();
   if(process.argv.includes('--controls'))return fieldControls();
   if(process.argv.includes('--scenes'))return allScenes();
   if(process.argv.includes('--takeover')){

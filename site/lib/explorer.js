@@ -1,3 +1,4 @@
+import {fishingView} from './fishing-view.js';
 import {neighbor} from './traffic.js';
 import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
@@ -5,7 +6,7 @@ import {mapPin,gpsPath} from './gps.js';
 import {vehicles,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
-import {townMenu} from './town-menu.js';
+import {townMenu,fishingGuide} from './town-menu.js';
 import {fieldGuide} from './field-guide.js';
 import {activeLine} from './patrol.js';
 import {lineStops} from './frontier.js';
@@ -36,7 +37,8 @@ export function explorer({exit,save,inviteFeedback}){
   let lastWidth,lastHeight,mapTime=-1,mapState;
   const rideHolds=new Map();
   let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch,looking=false;
-  const active=()=>!section.hidden&&ready&&!paused&&!photo;
+  const active=()=>!section.hidden&&ready&&!paused&&!photo&&!s.fishing;
+  const fishing=fishingView(saveTrail,()=>{resetInput();display();});
   const wheel=weaponWheel($('roamWeapon'),$('weaponWheel'),index=>{
     if(!active()||s.room||s.sled)return;
     s.weapon=index;s.message=weapons[index].name;s.until=s.time+1;
@@ -79,7 +81,7 @@ export function explorer({exit,save,inviteFeedback}){
   }
   function display(){
     $('roamWait').hidden=ready;
-    $('roamPause').parentElement.hidden=photo||mapping;
+    $('roamPause').parentElement.hidden=photo||mapping||!!s?.fishing;
     $('roamPhoto').hidden=!ready||paused;
     $('roamMenu').hidden=!paused||mapping;
     $('trailConfirm').hidden=true;
@@ -251,6 +253,7 @@ export function explorer({exit,save,inviteFeedback}){
       craft:()=>showGuide('Craft'),map:showPlaces});
   }
   $('townStops').onclick=()=>showTown();
+  $('northFishing').onclick=()=>showTown(fishingGuide);
   function showJournal(wild=false){
     outlook(false,true);
     const list=$('jobs'),toggle=$('wildlifeToggle');
@@ -336,6 +339,7 @@ export function explorer({exit,save,inviteFeedback}){
   $('openMap').onclick=$('closeMap').onclick=toggleMap;
   $('leaveTrip').onclick=$('clearPin').onclick=()=>{s.waypoint=s.book.track=null;saveTrail();pause(false);};
   function pause(value){
+    if(s?.fishing)return fishing.pause(value);
     if(!ready||photo)return;
     mapping=false;paused=value;resetInput();if(value)saveTrail();display();
   }
@@ -360,7 +364,7 @@ export function explorer({exit,save,inviteFeedback}){
     if(!active()||wheel.open||s.room||s.sled)return;
     fire.add(source);fireExplore(s);
   }
-  function press(key){
+  function press(key,fromPad=false){
     if(!active()||(s.room&&key!=='interact'))return;
     if(s.sled){
       const previous=s.sled;action(s,key);
@@ -372,6 +376,9 @@ export function explorer({exit,save,inviteFeedback}){
     else if(key==='aim'){s.aim=!s.aim;if(s.aim)sprint=false;}
     else{
       const stop=action(s,key);
+      if(s.fishing){
+        sprint=looking=false;resetInput();saveTrail();display();fishing.open(s,fromPad);return;
+      }
       if(stop?.store){toggleMap();showTown(stop);return;}
       if(key==='interact'||key==='take'||key==='howl')saveTrail();
       if(s.room||s.sled){sprint=false;resetInput();}
@@ -495,9 +502,9 @@ export function explorer({exit,save,inviteFeedback}){
     stickId=null;axisX=axisZ=0;stick.firstElementChild.style.transform='';
   };
   section.oncontextmenu=e=>e.preventDefault();
-  section.onwheel=e=>{if(ready&&!paused){e.preventDefault();zoom(Math.sign(e.deltaY)*.09);}};
+  section.onwheel=e=>{if(ready&&!paused&&!s.fishing){e.preventDefault();zoom(Math.sign(e.deltaY)*.09);}};
   section.onpointerdown=e=>{
-    if(paused||!ready||wheel.open||e.target.closest('button,#stick'))return;
+    if(paused||!ready||s.fishing||wheel.open||e.target.closest('button,#stick'))return;
     if(drag){
       if(photo&&!pinch&&e.pointerType==='touch'){
         section.setPointerCapture(e.pointerId);pinch=contact(e);
@@ -536,6 +543,7 @@ export function explorer({exit,save,inviteFeedback}){
   const riding={KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
+    if(s?.fishing)return fishing.key(e);
     if(wheel.key(e)){e.preventDefault();return;}
     if(e.code==='KeyQ'&&active()&&!s.sled&&!s.room){
       e.preventDefault();if(!e.repeat)wheel.begin('keyboard',s.weapon);return;
@@ -570,13 +578,18 @@ export function explorer({exit,save,inviteFeedback}){
     }
   }
   document.addEventListener('keyup',e=>{
+    if(s?.fishing)fishing.release(e.code);
     keys.delete(e.code);
     if(e.code==='KeyQ')wheel.release('keyboard');
   });
   function gamepad(dt){
     const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
-    if(!pad){if(wheel.pad)wheel.cancel();padButtons=[];fire.delete('pad');return [0,0,false];}
+    if(!pad){if(s.fishing)fishing.release('pad');if(wheel.pad)wheel.cancel();padButtons=[];fire.delete('pad');return [0,0,false];}
     const down=pad.buttons.map(b=>b.pressed),tap=i=>down[i]&&!padButtons[i];
+    if(s.fishing){
+      fishing.gamepad(down,tap);
+      padButtons=down;return [0,0,false];
+    }
     if(wheel.pad&&!down[5])wheel.release('pad');
     if(wheel.open){
       if(tap(1))wheel.cancel();
@@ -626,13 +639,13 @@ export function explorer({exit,save,inviteFeedback}){
       }else{
         if(tap(5)&&!s.room)wheel.begin('pad',s.weapon);
         if(!s.room)s.aim=down[6]||s.aim&&!padButtons[6];
-        for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[11,'dodge'],[14,'take']])if(tap(i))press(k);
+        for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[11,'dodge'],[14,'take']])if(tap(i))press(k,true);
       }
       if(tap(7)||!down[7])firing('pad',down[7]);
     }
     padButtons=down;
     const axis=i=>Math.abs(pad.axes[i])>.16?pad.axes[i]:0;
-    if(!paused)rotate(axis(2)*dt*2.8,axis(3)*dt*1.7);
+    if(!paused&&!s.fishing)rotate(axis(2)*dt*2.8,axis(3)*dt*1.7);
     const throttle=s.sled&&down[7]?(pad.buttons[7].value||1):-axis(1);
     return [axis(0),throttle,down[10],down[6],down[11],down[0]];
   }
@@ -746,10 +759,15 @@ export function explorer({exit,save,inviteFeedback}){
       ready=loaded;display();
       if(!ready)text($('roamWait'),'Valley unavailable. Press Escape or tap pause to go home.');
     },
-    exit(){saveTrail();resetInput();ready=false;},
+    exit(){
+      if(s?.fishing)fishing.leave();
+      else{saveTrail();resetInput();}
+      ready=false;
+    },
     frame(dt,world,reduce,air){
       if(!ready||!world)return;
       const [x,z,run,brake,rear,drift]=gamepad(dt);
+      if(s.fishing){fishing.frame(dt,reduce);return;}
       if(paused&&section.offsetWidth===lastWidth&&section.offsetHeight===lastHeight)return;
       lastWidth=section.offsetWidth;lastHeight=section.offsetHeight;
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));

@@ -1,3 +1,4 @@
+import {fishingSpots} from './ice-fishing.js';
 // Town assemblies are rigid instanced parts. Moving gears, the Hodag's
 // neck and the signal arms pivot around their own local bearings.
 import * as T from '../vendor/three.module.min.js';
@@ -158,6 +159,28 @@ function foundry(parent,light,sign){
     animal.group.scale.setScalar(fight?1.46:1);
     eyes.forEach((fn,j)=>fn(-.59,.245,j?.656:-.656,.81,fight?.hp?0xff4828:0x66ffb4,awake?.88:0));
     pin(0,3.89,3.3,1.78,awake?green:amber,awake?.42:.36);
+  };
+}
+
+function fishingHole(parent,light,p){
+  const b=batch(parent,light,p);
+  b.rod(0,.025,0,.56,.05,snow);
+  b.rod(0,.054,0,.42,.02,0x0b3851);
+  for(const side of [-1,1])b.box(-.68,.074,0,.14,.115,1.12,wood,0,side*.79);
+  b.rod(-.68,.86,0,.034,1.6,iron);
+  b.box(-.94,1.44,0,.55,.36,.045,0xff3616);
+  b.box(-.78,1.44,0,.055,.36,.054,ivory);
+  b.beam([-.89,.18,0],[.04,.79,0],.039,brass);
+  b.beam([.04,.79,0],[.04,.07,0],.008,ivory);
+  b.round(.04,.105,0,.064,.096,.064,0xff4726);
+  b.rod(.79,.205,0,.205,.41,spruce);
+  b.rod(.79,.39,0,.228,.07,brass);
+  b.rod(.79,.43,0,.195,.03,black);
+  b.finish();
+  const lamp=glow(b.group);
+  return s=>{
+    b.group.visible=distance(s,p)<85;
+    if(b.group.visible)lamp(-.68,1.63,0,.64,0xff9235,.8);
   };
 }
 
@@ -441,7 +464,7 @@ export function northernSites(parent,light){
   const textures=[];
   const sign=(b,...args)=>textures.push(label(b.group,...args));
   const lodge=shelter(parent,light,sign);
-  const events=[lakeVillage(parent,light),foundry(parent,light,sign),frozenCourse(parent,light,sign),
+  const events=[...fishingSpots.map(p=>fishingHole(parent,light,p)),lakeVillage(parent,light),foundry(parent,light,sign),frozenCourse(parent,light,sign),
     railYard(parent,light,sign),headwaters(parent,light,sign),
     ...clues.slice(0,2).map((p,i)=>marks(parent,light,p,i,false)),
     ...pawTrail.map((p,i)=>marks(parent,light,p,i,true))];

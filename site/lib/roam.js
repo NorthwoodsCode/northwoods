@@ -1,3 +1,4 @@
+import {beginFishing,catchLog,fishingSpotAt,fishingSpots} from './ice-fishing.js';
 import {downtownRoute,stewart,tourStops} from './downtown.js';
 // The valley uses fixed world coordinates in metres. North is -Z.
 import {loadOutfit,saveOutfit,collect,closest,atCamp,recover} from './outfit.js';
@@ -76,7 +77,7 @@ export function startExplore(){
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,walkView:null,lookUntil:0,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,...cityFixtures,mast,...locks,...fixtures3d,...field],waypoint:null,
+    catches:{},fishing:null,stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,...cityFixtures,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
     traffic:traffic(),residents:residents(),trafficClock:0,
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
@@ -117,6 +118,7 @@ export function objective(s){
   if(calling(s))return callHint(s);
   if(s.book.track)return jobHint(s);
   if(tracking(s))return eventHint(s);
+  if(fishingSpots.includes(s.waypoint))return 'Ice fishing · '+s.waypoint.lake;
   if(s.waypoint?.tour)return 'Downtown · '+s.waypoint.name;
   if(s.waypoint?.storyId)return s.waypoint.name;
   if(s.waypoint?.signId!=null)return 'Read the sign · '+s.waypoint.name;
@@ -157,6 +159,7 @@ function useOutdoors(s,label){
 }
 function note(s,text,duration=2.6){s.message=text;s.until=s.time+duration;}
 export function action(s,key){
+  if(s.fishing)return;
   if(s.sled){
     const previous=s.sled,hint=rideAction(s,key);
     if(s.sled!==previous){s.cx=null;streamValley(s);}
@@ -164,6 +167,7 @@ export function action(s,key){
     return;
   }
   const command=key==='interact'&&prompt(s);
+  if(command==='Ice fish')return beginFishing(s);
   if(command==='Jump-start engine'){restartEngine(s);s.startedAt=s.time;return;}
   if(key==='take'||command&&command.startsWith('Take wheel')){
     const v=nearbyMotorist(s);
@@ -271,7 +275,7 @@ export function action(s,key){
   }
 }
 export function prompt(s){
-  if(s.sled?.flight)return '';
+  if(s.fishing||s.sled?.flight)return '';
   if(s.sled)return vehicles[s.sled.type].cab?'Exit '+vehicleName(s.sled):s.sled.type==='boat'?'Leave boat':'Hop off';
   const machine=nearbySled(s);
   if(machine&&(jobTarget(s)??s.waypoint)===machine)return vehicles[machine.type].action;
@@ -285,6 +289,7 @@ export function prompt(s){
   const local=fieldPromptFor(s);
   if(local||s.room)return local;
   if(s.stage===1&&distance(s,s.companion)<4.8)return 'Befriend wolf';
+  if(fishingSpotAt(s))return 'Ice fish';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';
   const stop=stopAt(s);
   const service=!stop?'':closed(s,stop)?'Check hours':
@@ -423,7 +428,7 @@ export function aimAt(s){
     {x:s.x+dx*d,y:y+slope*d,z:s.z+dz*d,lock:null};
 }
 export function fireExplore(s){
-  if(s.sled||s.room||s.nextShot>s.time)return;
+  if(s.fishing||s.sled||s.room||s.nextShot>s.time)return;
   s.fired=s.time;
   const end=aimAt(s),type=weapons[s.weapon];
   const y=ground(s.x,s.z)+1.26+s.lift;
@@ -666,7 +671,7 @@ function step(s,input,dt){
       s.path=s.gps=null;
       note(s,s.waypoint?p.name+' · '+next+' / '+tour.length:'Grand Theater · Downtown tour complete');
     }
-  }else if(s.waypoint&&!s.waypoint.storyId&&s.waypoint.signId==null&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.snowJob&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
+  }else if(s.waypoint&&!fishingSpots.includes(s.waypoint)&&!s.waypoint.storyId&&s.waypoint.signId==null&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.snowJob&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
     note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -676,6 +681,7 @@ function step(s,input,dt){
 }
 // Short substeps prevent passing through tree trunks on slow frames.
 export function advanceExplore(s,input,seconds){
+  if(s.fishing)return;
   if(s.room||s.sled)s.walkView=null;
   const count=Math.ceil(seconds*90);
   for(let i=0;i<count;i++)step(s,input,seconds/count);
@@ -690,7 +696,7 @@ export function progress(s){
   const waypoint=s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
-    stunts:loadStunts(s.stunts),stories:saveStories(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
+    catches:catchLog(s.catches),stunts:loadStunts(s.stunts),stories:saveStories(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
@@ -730,7 +736,8 @@ export function resumeExplore(data){
   const additions=[...lakesideProps,...forestProps,...townProps.filter(o=>o.z> -280),...roadProps,...highwayRails,lookout,beacon,outpost];
   for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
   streamValley(s);
-  s.waypoint=[...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
+  s.catches=catchLog(data.catches);
+  s.waypoint=[...fishingSpots,...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
   if(data.tour)s.waypoint=tourStops.find(p=>p.tour===data.tour)??s.waypoint;
   if(onMap(data.pin))s.waypoint={x:data.pin.x,z:data.pin.z,pin:true,name:'GPS pin'};
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);

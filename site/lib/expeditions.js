@@ -1,3 +1,4 @@
+import {fishingSpots} from './ice-fishing.js';
 import {stewart} from './downtown.js';
 import {worksites,powered} from './steam.js';
 import {den,distance} from './region.js';
@@ -119,19 +120,23 @@ export function tripPhoto(s,p){
 }
 
 export function canTravel(s){
-  return !s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
+  return !s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
   const workshop=worksites.includes(p)&&powered(s,p);
-  if(!canTravel(s)||p===stewart&&s.boss||!workshop&&p!==den&&p!==stewart&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
-  const arrive=(o,offset)=>Object.assign(o,{x:p.x+offset,z:p.z+(p===den?-5:workshop||p===stewart?0:7),vx:0,vz:0,
+  const fishing=fishingSpots.includes(p),outing=fishing||p===stewart;
+  if(!canTravel(s)||outing&&s.boss||fishing&&p.town&&!s.trips.visited.includes(p.town))return false;
+  if(!workshop&&p!==den&&!outing&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
+  // Stand beside the hole so Timber does not obscure the bobber.
+  const x=p.x+(fishing?1.5:0),z=p.z+(p===den?-5:fishing?2.4:workshop||p===stewart?0:7);
+  const arrive=(o,offset)=>Object.assign(o,{x:x+offset,z,vx:0,vz:0,
     pace:0,lift:0,heading:0,detour:null});
   arrive(s,0);
   if(s.stage===3){
     arrive(s.companion,workshop?0:2);if(workshop)s.companion.z+=2;s.trail=[{x:s.x,z:s.z,lift:0}];
   }
   s.waypoint=s.path=s.cameraSpring=null;
-  s.book.track=!workshop&&p!==den&&p!==stewart&&!finished(s,p.id)?p.id:null;
+  s.book.track=!workshop&&p!==den&&!outing&&!finished(s,p.id)?p.id:null;
   s.yaw=s.impact=s.stress=s.skid=0;s.pitch=.096;
   return true;
 }

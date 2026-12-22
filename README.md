@@ -69,6 +69,17 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 
 Hold **Q** to slow the action and open the weapon wheel. Point at a sector, use the arrows or press **1** for Laser, **2** for Tracers or **3** for Fireball. Release **Q** to equip or press **Esc** to cancel. With a controller, hold the right bumper and aim the right stick, then release the bumper. On touch, hold the weapon name, lift your finger and tap a sector. Tap the center to cancel.
 
+### Ice fishing
+
+Open **Map → Town stops → Ice fishing → Travel to Lake Wausau**. You can also walk to the red flag beside the green shack. On foot, choose **Ice fish** with **E**, controller **B** or the touch button. The second hole is beside the red shack at Eagle River. Pin it from **Northwoods → Ice fishing** or fast-travel there once you’ve discovered Eagle River.
+
+1. Choose shallow or deep water with **Q** or controller **Y**. The two fish shown are the species you can catch there.
+2. Press **Space** or **A** to drop the line. Tap again to jig and draw a fish closer. When the bobber dips, press again to set the hook.
+3. Hold to reel and let go to ease tension. Keep the marker in the green until the fish reaches the hole. Too much tension snaps the line. Too little lets the hook slip.
+4. Release with **Space** or **A**, or keep the fish for one ration with **Q** or **Y** if the pack has room. Either way you earn XP. The fishing menu saves catch counts and personal bests for all six species.
+
+On touch, use the labeled buttons. **P** or **Start** pauses fishing. **Esc** or **B** leaves the hole. Reloading returns Timber to the ice with completed catches saved.
+
 <a id="free-ride-on-a-snowmobile"></a>
 
 <a id="free-ride-with-snowmobiles-pickups-and-atvs"></a>
@@ -499,6 +510,8 @@ Use `npm run test:browser -- --feedback` to check the rating panel on desktop an
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
+
+Run `npm run test:browser -- --fishing` to check fishing travel, mobile layout, controller input, landing a fish, keeping a ration and restoring the catch log.
 
 Run `npm run test:browser -- --stunts` to verify a boosted backflip, saved landing and journal badge in Canvas and WebGL.
 

@@ -1,3 +1,4 @@
+import {fishingSpots,fishSpecies} from './ice-fishing.js';
 import {stewart} from './downtown.js';
 import {distance,den} from './region.js';
 import {stops,closed,trackCall,calling,completedCall,callHint,trade,provisions} from './district.js';
@@ -8,6 +9,7 @@ import {selectField,gear,upgrade,equipped} from './patrol.js';
 import {canTravel} from './expeditions.js';
 import {earned} from './journal.js';
 
+export const fishingGuide={name:'Ice fishing'};
 const amount=(n,i)=>n+' '+(i===1&&n===1?'Berry':materials[i]);
 
 // The directory pins a door. Interacting at a counter opens its services in
@@ -21,7 +23,12 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
     root.replaceChildren();
     const header=element(root,'div',''),list=element(root,'div','');
     header.className='counterHeader';
-    element(header,'h3',p?.name??'The 400 Block & Lake Wausau');
+    const heading=element(header,'h3',p?.name??'');
+    if(!p){
+      element(heading,'span','The 400 Block & Lake ');heading.append('Wausau');
+      const fishing=element(header,'button','Ice fishing');
+      fishing.id='townFishing';fishing.onclick=()=>page(fishingGuide);
+    }
     const back=element(header,'button',p?'All stops':'Map');
     back.onclick=p?()=>page(null):map;
     function card(title,tip,click,disabled=false,active=false){
@@ -56,6 +63,24 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
         'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(p===fishingGuide){
+      for(const spot of fishingSpots){
+        const locked=spot.town&&!s.trips.visited.includes(spot.town),active=s.waypoint===spot;
+        card('Travel to '+spot.lake,locked?'Discover Eagle River first':'Select “Ice fish” at the red flag',
+          ()=>visit(spot),locked||!canTravel(s)||!!s.boss);
+        card((active?'Unpin ':'Pin ')+spot.lake,Math.round(distance(s,spot))+' m · Fishing hole',()=>{
+          selectField(s,null);s.waypoint=active?null:spot;play();
+        },!!s.boss||!!s.room||s.stage===2,active);
+      }
+      message=s.stage===2?'Bring the white wolf home first.':s.sled?'Park and hop off to fish.':
+        'Catch log · '+Object.keys(s.catches).length+' / '+Object.keys(fishSpecies).length+' species';
+      const log=element(root,'dl','');
+      log.className='catchLog';
+      for(const [id,fish] of Object.entries(fishSpecies)){
+        const entry=s.catches[id],row=element(log,'div','');
+        element(row,'dt',fish.name);
+        element(row,'dd',entry?entry.count+' · Best '+entry.best+'″':'—');
+      }
     }else if(p===directory){
       for(const [id,title,tip] of [
         ['west','West · Marathon City',s.medallion===2?'✓ 45×90 Club':'County roads to the 45×90 marker'],
@@ -110,7 +135,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
       lastCall();
       message='Pick a story to track its side trip.';
     }
-    list.className=p?.store==='stories'?'tales':'';
+    list.className=p?.store==='stories'?'tales':p===fishingGuide?'holes':'';
     status.textContent=message;
     const options=[...list.querySelectorAll('button:enabled')];
     (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});

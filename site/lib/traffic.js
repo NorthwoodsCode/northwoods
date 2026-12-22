@@ -151,6 +151,7 @@ export function localTip(s,p){
   if(call)return call.name+' nearby · '+call.hint;
   if(p.tip)return p.tip;
   if(p.shop==='club')return 'I saw a truck east of here. Follow the power poles.';
+  if(p.job==='Fishing guide')return 'See the red flag by the green shack? Drop a line there. The pike are down deep.';
   if(p.z> -150)return 'Watch for the rider on the ice. Amber ! means someone needs help.';
   return s.sky.snow>.13?'The plow is out on 29. A fireball will thaw a frozen blade.':
     'Keep an eye out for loose freight on the road to Marathon City.';

@@ -1,3 +1,4 @@
+import {fishingSpots} from './ice-fishing.js';
 import {cityStreets,downtownRoute,squareHalf} from './downtown.js';
 import {services} from './town-life.js';
 import {stops,closed,calling} from './district.js';
@@ -213,6 +214,14 @@ export function drawMap(canvas,s,base,full=false,north=false){
   for(const p of towns)mark(p,full?11:6,finished(s,p.id)?mint:gold);
   for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);
   for(const p of places)mark(p,full?7:4,s.found.has(p.name)?mint:'#c1dce7');
+  for(const p of fishingSpots){
+    const r=full?14:9;
+    mark(p,r,'#043247');
+    ctx.save();ctx.translate(x(p),z(p));ctx.scale(r,r);
+    ctx.fillStyle='#87f3e5';ctx.beginPath();ctx.ellipse(.14,0,.57,.36,0,0,2*Math.PI);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-.73,-.36);ctx.lineTo(-.73,.36);ctx.lineTo(-.26,0);ctx.fill();
+    ctx.fillStyle='#043247';ctx.fillRect(.32,-.14,.16,.16);ctx.restore();
+  }
   if(s.targets[1].broken||s.vision)for(const t of s.targets)if(!t.broken)mark(t,full?5:3,'#54e5ff');
   if(!full||calling(s))for(const p of stops)if(distance(s,p)<86||p===musky&&calling(s))
     mark(p,4,closed(s,p)?'#ae9b85':mint);

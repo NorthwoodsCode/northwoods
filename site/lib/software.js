@@ -1,3 +1,4 @@
+import {fishingSpots} from './ice-fishing.js';
 import {paintRamp,rampRows} from './ramp-art.js';
 import {airPose} from './stunts.js';
 import {rampAt} from './ramps.js';
@@ -309,6 +310,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
+    for(const spot of fishingSpots)if(distance(s,spot)<85)pads.push(spot);
     for(const hut of fishingHuts)if(distance(s,hut)<213)pads.push(hut);
     if(distance(s,lakeHuts[1])<110)for(let i=1;i<sledMarks.length;i++){
       const p=sledMarks[i],q=sledMarks[i-1];
@@ -461,6 +463,19 @@ export function createSoftwareView(canvas,wolf,maps) {
           ctx.lineTo(...point(o.track.x+side,.026,o.track.z));ctx.stroke();
         }
         ctx.lineWidth=1;
+      }else if(fishingSpots.includes(o)){
+        ctx.save();ctx.translate(u,v);ctx.scale(size/o.h,size/o.h);
+        ctx.fillStyle='#10344b';ctx.strokeStyle='#b6e4ed';ctx.lineWidth=.09;
+        ctx.beginPath();ctx.ellipse(0,0,.5,.14,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#153847';ctx.fillRect(-.69,-1.58,.06,1.6);
+        ctx.fillStyle='#ff4321';ctx.fillRect(-1.17,-1.56,.5,.36);
+        ctx.fillStyle='#fff0a7';ctx.fillRect(-.79,-1.56,.06,.36);
+        ctx.fillStyle='#156674';ctx.fillRect(.56,-.4,.42,.42);
+        ctx.fillStyle='#fdb055';ctx.fillRect(.54,-.41,.46,.07);
+        ctx.strokeStyle='#cc9655';ctx.lineWidth=.06;
+        ctx.beginPath();ctx.moveTo(-.86,-.16);ctx.lineTo(0,-.76);ctx.stroke();
+        ctx.strokeStyle='#ecf8ff';ctx.lineWidth=.014;ctx.lineTo(0,0);ctx.stroke();
+        ctx.restore();
       }else if(o.fixture==='shanty'||o.fixture==='firewood'){
         lakeside(o,u,v,size/o.h,storm,reduce?0:s.time);
       }else if(o.patch!=null||o.camp||o.action&&!o.species){
