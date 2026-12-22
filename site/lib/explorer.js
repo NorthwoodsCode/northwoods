@@ -2,7 +2,7 @@ import {neighbor} from './traffic.js';
 import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
 import {mapPin,gpsPath} from './gps.js';
-import {vehicles,nearestVehicle,nearbySled} from './free-ride.js';
+import {vehicles,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
 import {townMenu} from './town-menu.js';
@@ -360,7 +360,7 @@ export function explorer({exit,save,inviteFeedback}){
     else{
       const stop=action(s,key);
       if(stop?.store){toggleMap();showTown(stop);return;}
-      if(key==='interact'||key==='howl')saveTrail();
+      if(key==='interact'||key==='take'||key==='howl')saveTrail();
       if(s.room||s.sled){sprint=false;resetInput();}
     }
   }
@@ -422,7 +422,7 @@ export function explorer({exit,save,inviteFeedback}){
   weapon.onpointercancel=wheel.cancel;
   weapon.onclick=e=>{if(!e.detail)press('weapon');};
   window.addEventListener('blur',resetInput);
-  for(const key of ['Jump','Sprint','Vision','Howl','Interact','Aim','Dodge']){
+  for(const key of ['Jump','Sprint','Vision','Howl','Interact','Take','Aim','Dodge']){
     const button=$('roam'+key),command=key.toLowerCase();
     // Secondary contacts need to work while the first thumb holds the stick.
     button.onpointerdown=e=>{
@@ -519,7 +519,7 @@ export function explorer({exit,save,inviteFeedback}){
     drag=pinch;pinch=null;
   };
   window.screen.orientation?.addEventListener('change',resetInput);
-  const actions={KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyV:'vision'};
+  const actions={KeyT:'take',KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyV:'vision'};
   const riding={KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
@@ -613,7 +613,7 @@ export function explorer({exit,save,inviteFeedback}){
       }else{
         if(tap(5)&&!s.room)wheel.begin('pad',s.weapon);
         if(!s.room)s.aim=down[6]||s.aim&&!padButtons[6];
-        for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[11,'dodge']])if(tap(i))press(k);
+        for(const [i,k] of [[0,'jump'],[1,'interact'],[2,'vision'],[4,'howl'],[11,'dodge'],[14,'take']])if(tap(i))press(k);
       }
       if(tap(7)||!down[7])firing('pad',down[7]);
     }
@@ -631,12 +631,12 @@ export function explorer({exit,save,inviteFeedback}){
     $('sledBrake').disabled=!!(p.flight?.rate||p.flight?.crash||p.flight?.drop);
     const next=p.pace<=1&&nearbySled(s,true);
     $('sledSwap').hidden=!next;
-    if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicles[next.type].label);
+    if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicleLabel(next));
     const plow=p.type==='plow';
     $('sledBlade').hidden=!plow;$('sledDrift').hidden=plow;
     $('sledBlade').setAttribute('aria-pressed',String(!!p.blade));
     text($('sledBlade').lastElementChild,p.blade?'Raise blade':'Lower blade');
-    text($('vehicleName'),vehicles[p.type].label+(plow?' · $'+s.works.cash:''));
+    text($('vehicleName'),vehicleLabel(p)+(plow?' · $'+s.works.cash:''));
     $('sledCinema').setAttribute('aria-pressed',String(!!p.cinematic));
     $('sledRear').setAttribute('aria-pressed',String(!!p.rear));
     $('sledDrift').setAttribute('aria-pressed',String(!!p.drifting));
@@ -709,6 +709,9 @@ export function explorer({exit,save,inviteFeedback}){
     $('roamVision').setAttribute('aria-pressed',String(s.vision));
     $('roamAim').setAttribute('aria-pressed',String(s.aim));
     text($('roamWeapon').lastElementChild,weapons[s.weapon].name);
+    const alternate=!!promptText&&!s.sled&&!promptText.startsWith('Take wheel')&&nearbyMotorist(s);
+    $('roamTake').hidden=!alternate;
+    if(alternate)text($('roamTake').lastElementChild,'Take wheel · '+vehicleLabel(alternate));
     $('roamInteract').hidden=!promptText;
     text($('roamInteract').lastElementChild,promptText);
     const sight=$('reticle');sight.hidden=!!s.room||!!s.sled;

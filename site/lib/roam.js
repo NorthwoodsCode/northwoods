@@ -17,8 +17,9 @@ import {townLife,townStep,saveTown,loadTown} from './town-life.js';
 import {roadside,roadsideStep,release,saveRoadside,loadRoadside,callObjective,stalled,restartEngine,smash} from './roadside.js';
 import {loadJobs,saveJobs,jobTarget,snowGoal} from './snow-jobs.js';
 import {vehicleName} from './fleet.js';
+import {pedestrianStep} from './pedestrian-impacts.js';
 import {loadStunts} from './stunts.js';
-import {parkingPose,vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,parkedSolids} from './free-ride.js';
+import {nearbyMotorist,takePrompt,takeWheel,returnVehicles,parkingPose,vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,stepImpacts,parkedSolids} from './free-ride.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
 import {roadProps} from './roads.js';
@@ -158,7 +159,19 @@ export function action(s,key){
     return;
   }
   const command=key==='interact'&&prompt(s);
-  if(command==='Jump-start engine'){restartEngine(s);return;}
+  if(command==='Jump-start engine'){restartEngine(s);s.startedAt=s.time;return;}
+  if(key==='take'||command&&command.startsWith('Take wheel')){
+    const v=nearbyMotorist(s);
+    if(v){
+      note(s,takeWheel(s,v),2.2);s.cx=null;streamValley(s);
+      return;
+    }
+    if(key==='take'){
+      const p=nearbySled(s);
+      if(p){mountSled(s,p);s.cx=null;streamValley(s);s.until=0;}
+      return;
+    }
+  }
   const story=command&&nearbyStory(s);
   if(story&&command===storyPrompt(s,story)){
     const words=continueStory(s,story);
@@ -271,10 +284,11 @@ export function prompt(s){
   const stop=stopAt(s);
   const service=!stop?'':closed(s,stop)?'Check hours':
     stop===musky||stop.store==='warming'?'Warm up':'Visit '+stop.name;
+  const motorist=s.time-s.startedAt<.45?null:nearbyMotorist(s);
   return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||
     (stalled(s)?'Jump-start engine':'')||(machine?vehicles[machine.type].action:'')||
     (sighting(s)?'Observe deer':'')||(story?.storyId?storyPrompt(s,story):'')||
-    (neighbor(s)?'Talk':'')||(story?'Read sign':'');
+    (neighbor(s)?'Talk':'')||(story?'Read sign':'')||(motorist?takePrompt(motorist):'');
 }
 
 function outsideBox(p,o,margin=0){
@@ -590,6 +604,7 @@ function step(s,input,dt){
     streamValley(s);collide(s,s);walkAroundTraffic(s);
     track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
   }
+  stepImpacts(s,dt);
   if(s.stage>=1)follow(s,dt);
   if(input.fire)fireExplore(s);
   impacts(s);updateDeer(s,dt);
@@ -604,7 +619,8 @@ function step(s,input,dt){
   const road=roadStep(s);
   s.trafficClock+=dt;
   if(s.trafficClock>=1/30){
-    driveTraffic(s,s.trafficClock);walkTown(s,s.trafficClock);roadsideStep(s,s.trafficClock);
+    pedestrianStep(s,input.reduce);
+    returnVehicles(s);driveTraffic(s,s.trafficClock);walkTown(s,s.trafficClock);roadsideStep(s,s.trafficClock);
     townStep(s,s.trafficClock,release);chatterStep(s);
     s.trafficClock=0;
   }
@@ -670,6 +686,7 @@ export function resumeExplore(data){
   loadCall(s,data.lastCall);loadRoad(s,data.highway);
   if(data.sleds?.length){
     loadSleds(s,data.sleds);s.cx=null;
+    if(!s.waypoint)s.waypoint=s.sleds.find(p=>p.source&&p.name===data.waypoint)??null;
   }
   loadRoadside(s,data.roadside);
   if(!data.roadside)settleTraffic(s);

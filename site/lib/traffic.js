@@ -49,15 +49,15 @@ export function traffic(){
 }
 // Closest point on a moving chassis. Keep these out of the static GPS
 // index, which can live for many seconds between tile crossings.
-function contact(s,x,z,r){
+export function contact(s,x,z,r,ignore){
   for(const p of s.motorists){
-    if(p.hidden)continue;
+    if(p.hidden||p===ignore)continue;
     const dx=x-p.x,dz=z-p.z;
     if(abs(dx)>5||abs(dz)>5)continue;
-    const f=sin(p.heading),g=cos(p.heading),{radius,offsets}=vehicles[p.type];
-    const along=clamp(dx*f-dz*g,offsets[0],p.role==='plow'?2.12:offsets.at(-1));
+    const f=sin(p.heading),g=cos(p.heading),{radius,offsets}=vehicles[p.role==='plow'?'plow':p.type];
+    const along=clamp(dx*f-dz*g,offsets[0],offsets.at(-1));
     const u=dx-along*f,v=dz+along*g,d=hypot(u,v),width=r+radius;
-    if(d<width)return {x:x+(d>1e-6?u/d:g)*(width-d),z:z+(d>1e-6?v/d:f)*(width-d)};
+    if(d<width)return {motorist:p,x:x+(d>1e-6?u/d:g)*(width-d),z:z+(d>1e-6?v/d:f)*(width-d)};
   }
 }
 export function trafficClear(s,x,z,r){
@@ -98,7 +98,7 @@ function speedLimit(s,p){
   if(s.stage>=1)yieldTo(s.companion,.8);
   for(const o of s.crossing)yieldTo(o,1.24);
   for(const o of s.sleds)if(o!==s.sled)yieldTo(o,vehicles[o.type].tail+.15);
-  for(const other of s.traffic)if(other!==p&&other.route===p.route){
+  for(const other of s.traffic)if(other!==p&&!other.hidden&&other.route===p.route){
     const gap=(other.travel-p.travel+lap)%lap;
     speed=min(speed,max(0,gap-8));
   }
@@ -107,6 +107,7 @@ function speedLimit(s,p){
 }
 export function driveTraffic(s,dt){
   for(const p of s.traffic){
+    if(p.borrowed||p.shove)continue;
     const limit=p.call?.active?0:speedLimit(s,p);
     p.braking=limit+.2<p.speed||limit<.5;
     p.speed=p.pace=min(limit,p.speed+dt*3.8);
@@ -138,7 +139,7 @@ export function residents(){
 export function neighbor(s){
   if(s.room||s.sled||s.lift||s.vertical||s.stage===2||s.boss||s.time-s.fired<2.5)return;
   let found,range=2.2;
-  for(const p of s.people)if(!p.hidden){
+  for(const p of s.people)if(!p.hidden&&!s.falls?.has(p)){
     const d=distance(p,s);
     if(d<range){range=d;found=p;}
   }
@@ -157,6 +158,7 @@ export function localTip(s,p){
 export function walkTown(s,dt){
   const hour=s.minutes%1440/60;
   for(const p of s.residents){
+    if(s.falls?.has(p))continue;
     const open=hour>=p.open&&hour<p.close&&s.sky.storm<.8&&
       !(p.shop==='club'&&blackout(s)||p.shop==='trade'&&!s.relay.city);
     const d=distance(p,s),alarmed=d<14&&s.time-s.fired<2.5;
@@ -183,6 +185,12 @@ export function walkTown(s,dt){
   }
 }
 export function drawResidents(s,t,person){
+  const h=s.handoff;
+  if(h&&s.time-h.at<6&&distance(s,h)<65){
+    const stride=t?Math.min(1,(s.time-h.at)*1.5):1;
+    person(h.x-.57*(1-stride)*sin(h.heading),h.z+.57*(1-stride)*cos(h.heading),
+      h.heading+stride*PI,h.coat,sin(stride*PI*2),false,1,h);
+  }
   for(const p of s.people)if(!p.hidden&&distance(s,p)<65)
-    person(p.x,p.z,p.yaw,p.coat,t&&p.moving?sin(p.stride):0);
+    person(p.x,p.z,p.yaw,p.coat,t&&p.moving?sin(p.stride):0,false,1,p);
 }

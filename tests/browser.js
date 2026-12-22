@@ -471,6 +471,61 @@ async function feedbackChecks(){
   console.log('Ratings, email draft, clipboard fallback, pause menus and mission invitation passed');
 }
 
+async function takeoverControls(webgl){
+  const s=startExplore(),v=s.traffic.find(p=>p.id==='county');
+  const data={...progress(s),x:v.x+4,z:v.z,yaw:-Math.PI/2,heading:-Math.PI/2};
+  const page=await browser.newPage({viewport:webgl?{width:768,height:480}:{width:390,height:844},hasTouch:true});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(({data,webgl})=>{
+    localStorage.setItem('northwoods.quality','Low');
+    if(!localStorage.getItem('northwoods.valley.v1'))localStorage.setItem('northwoods.valley.v1',JSON.stringify(data));
+    if(webgl)return;
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+  },{data,webgl});
+  page.setDefaultTimeout(90000);
+  const shot=async name=>{
+    const dir=process.env.NORTHWOODS_TAKEOVER_SHOTS;
+    if(dir)await page.screenshot({path:dir+'/'+(webgl?'webgl':'canvas')+name+'.jpg',quality:90});
+  };
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamInteract:has-text("Take wheel")');
+  await shot('approach');
+  if(webgl)await page.keyboard.press('e');
+  else await page.tap('#roamInteract');
+  await page.waitForSelector('#vehicleName:has-text("Snowplow")');
+  await shot('truck');
+  await page.tap('#sledBlade');
+  await page.waitForSelector('#sledBlade:has-text("Raise blade")');
+  await page.reload();
+  await page.waitForSelector('#sledBlade:has-text("Raise blade")');
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>Number(document.querySelector('#sledSpeed').textContent)>5);
+  await page.keyboard.up('w');await page.keyboard.press('Shift');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledHud',{state:'hidden'});
+  const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  assert.equal(save.sleds.filter(o=>o.home===v.name&&!o.riding).length,1);
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  if(!webgl){
+    await page.tap('#roamPause');
+    await page.evaluate(save=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(save)),data);
+    await page.reload();await page.waitForSelector('#roamInteract:has-text("Take wheel")');
+    const pad=await controller(page);await pad(1);
+    await page.waitForSelector('#vehicleName:has-text("Snowplow")');
+    // Another interaction keeps its button when a driver is also in reach.
+    await page.tap('#roamPause');
+    await page.evaluate(save=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(save)),{...progress(s),x:177,z:-378});
+    await page.reload();
+    await page.waitForSelector('#roamInteract:has-text("Read sign")');
+    await page.waitForSelector('#roamTake:has-text("SUV")');
+    await shot('alternate');await page.tap('#roamTake');
+    await page.waitForSelector('#vehicleName:has-text("SUV")');
+  }
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Traffic takeover, blade, reload, drive and park passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function stuntControls(webgl){
   const s=startExplore(),vehicle=s.sleds.find(p=>p.type==='pickup');
   const start={x:42,z:-99,heading:0};
@@ -1509,6 +1564,10 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--takeover')){
+    await takeoverControls(false);await takeoverControls(true);return;
+  }
+  if(process.argv.includes('--field')||process.argv.length===2)await takeoverControls(false);
   if(process.argv.includes('--stunts')){
     await stuntControls(false);await stuntControls(true);return;
   }

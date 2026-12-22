@@ -1,6 +1,7 @@
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
 import {scenePads} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
+import {fallingActors} from './pedestrian-impacts.js';
 import {lanes,roadBridge,mountainBay} from './roads.js';
 import {highwayRails,deckWidth,deckHalf} from './waystations.js';
 import {street,visitors} from './district.js';
@@ -9,9 +10,9 @@ import {city,distance} from './region.js';
 
 const fixtures=new Set(townProps.map(o=>o.fixture));
 export function townPads(s,t,pads,photo){
-  const person=(x,z,yaw,coat,step,skate,size=1)=>{
-    pads.push({x,z,h:1.93*size,coat,step,skate});
-  };
+  const person=fallingActors(s,t,(x,z,yaw,coat,step,skate,size=1,tilt=0,lift=0)=>{
+    pads.push({x,z,h:1.93*size,coat,step,skate,tilt,lift,yaw});
+  });
   visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
   if(distance(s,city)>78)return;
   for(const p of street)pads.push({...p,h:3.5});
@@ -199,6 +200,11 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
   }else if(o.coat){
     const coat='#'+o.coat.toString(16).padStart(6,'0');
     ctx.scale(o.h/1.93,o.h/1.93);
+    if(o.tilt){
+      ctx.translate(0,-.95*Math.abs(Math.cos(o.tilt))-.26*Math.abs(Math.sin(o.tilt)));
+      ctx.rotate(o.tilt*(Math.sin(o.yaw)*dz-Math.cos(o.yaw)*dx>0?1:-1));
+      ctx.translate(0,.95);
+    }
     for(const side of [-1,1]){
       const reach=side*(o.skate?.44:.33),foot=side*(.14+Math.abs(o.step)*.12);
       ctx.lineCap='round';ctx.lineWidth=.18;
@@ -239,12 +245,6 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
       oval(side*.18,1.59,.064,.06,ink);
     }
     box(0,1.22,.95,.13,red);oval(0,1.43,.11,.075,o.fixture==='snowman'?amber:ink);
-  }else{
-    const rig=o.fixture==='logging',color=rig?amber:red,h=o.h;
-    box(0,h*.39,2*w,h*.44,color);box(-w*.49,h*.73,w*.84,h*.43,color);
-    box(-w*.49,h*.76,w*.71,h*.23,ink);box(-w*.49,h*.97,w*.87,.13,snow);
-    if(rig)for(let j=0;j<3;j++)box(w*.46,h*.66+j*.36,w,.31,timber);
-    for(const side of [-1,1])oval(side*.63*w,.14*h,.17*h,.17*h,ink);
   }
   ctx.restore();return true;
 }

@@ -2,10 +2,11 @@
 // Collision, lighting and the two rendering paths share the same site data.
 import {sceneModels} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
+import {fallingActors} from './pedestrian-impacts.js';
 import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
 import {ground,city,distance} from './region.js';
-import {hut,supper,blackout,pickup,loggingRig,carvings,banks,poles,sleds,rink} from './town-sites.js';
+import {hut,supper,blackout,carvings,banks,poles,rink} from './town-sites.js';
 import {visitors} from './district.js';
 import {glow} from './weapons.js';
 
@@ -143,48 +144,8 @@ function square(parent,light){
   return s=>{group.visible=distance(s,city)<89;bulbs.visible=s.relay.city;};
 }
 
-function truck(b,logs){
-  const w=logs?5.1:2.6,paint=logs?0x246257:0xa72d1c;
-  b.box(0,.68,0,2*w,.31,2.09,iron);
-  b.box(1.39-w,1.17,0,2.74,.81,2.05,paint);
-  b.box(1.82-w,1.77,0,1.72,.68,1.95,0x1f384a);
-  b.box(1.82-w,2.14,0,1.85,.143,2.05,paint);
-  b.box(1.82-w,2.26,0,1.94,.15,2.11,snow);
-  b.box(.44-w,1.61,0,.97,.13,2.06,snow);
-  b.box(-w,1.16,0,.12,.42,1.14,iron);
-  for(const side of [-1,1]){
-    b.box(-w,1.26,side*.802,.107,.268,.364,cream);
-    b.box(1.08-w,1.79,side*.961,.109,.77,.09,paint);
-    if(!logs)b.box(1.34,1.09,side*.923,2.38,.74,.15,paint);
-    for(const x of [1-w,w-1,...(logs?[w-2.06]:[])]){
-      b.rod(x,.491,side*.934,.504,.392,boot,PI/2);
-      b.rod(x,.491,side*1.144,.237,.051,0x858783,PI/2);
-    }
-    for(let i=0;i<26;i++)b.box((i/13-1)*w,.88+.124*sin(7*i),side*1.033,.19,.052+.088*cos(i)**2,.03,0xad9f85);
-    if(logs)for(const x of [-1.79,1.31,4.63])b.box(x,1.94,side*1,.112,2.43,.11,iron);
-  }
-  if(!logs)b.box(1.37,1.36,0,2.38,.16,1.91,snow);
-  else for(let j=0;j<4;j++)for(let k=0;k<4-j;k++){
-    const z=(k-(3-j)*.5)*.48,y=1.15+j*.441;
-    b.rod(1.48,y,z,.253,6.98,wood,0,PI/2);
-    b.rod(4.977,y,z,.219,.051,oak,0,PI/2);
-    b.rod(1.48,y+.211,z,.123,6.96,snow,0,PI/2);
-  }
-}
-
 function roadside(parent,light,textures){
   const group=new T.Group();parent.add(group);
-  for(const p of [pickup,loggingRig,sleds]){
-    const b=batch(group,light,p);
-    if(p===sleds)for(const x of [-.69,.69]){
-      for(const side of [-1,1])b.box(x+side*.42,.117,.97,.114,.137,1.14,iron,.087);
-      b.box(x,.387,-.45,.789,.52,1.64,boot);
-      b.round(x,.592,.481,.595,.416,.784,x<0?red:0xea9222);
-      b.box(x,1,.236,.814,.51,.076,iron,.46);
-      b.box(x,.697,1.19,.52,.153,.103,cream);
-    }else truck(b,p===loggingRig);
-    b.finish();
-  }
   const drifts=batch(group,light,{x:0,z:0},0);
   for(const bank of banks)for(let i=-2;i<=2;i++){
     const x=bank.x+i*1.07;
@@ -248,8 +209,17 @@ function people(parent,textures){
     part.position.copy(u).addScaledVector(v,.5);part.scale.set(r,v.length(),r);
     part.quaternion.setFromUnitVectors(up,v.normalize());add(legs,paint);
   }
-  function person(x,z,yaw,coat,step,skate=false,size=1){
-    root.position.set(x,ground(x,z),z);root.rotation.y=yaw;root.scale.setScalar(size);root.updateMatrix();
+  function person(x,z,yaw,coat,step,skate=false,size=1,tilt=0,lift=0){
+    root.rotation.set(tilt,yaw,0,'YXZ');
+    root.position.set(x,ground(x,z)+lift,z);
+    root.scale.setScalar(size);
+    if(tilt){
+      // Rotate around the hips, keeping the lowest limb above the snow.
+      root.position.y+=size*(.95*(Math.abs(cos(tilt))-cos(tilt))+.26*Math.abs(sin(tilt)));
+      root.position.x-=size*.95*sin(yaw)*sin(tilt);
+      root.position.z-=size*.95*cos(yaw)*sin(tilt);
+    }
+    root.updateMatrix();
     const lean=skate?.11:0,scarf=coat===red?cream:0xff9628;
     body(0,1.054,lean,.287,.463,.215,coat);
     body(0,.813,lean*.47,.273,.184,.201,coat);
@@ -271,7 +241,8 @@ function people(parent,textures){
   }
   return (s,t,photo)=>{
     wool.count=legs.count=0;
-    visitors(s,t,person);drawResidents(s,t,person);scenes(s,t,person,photo);
+    const draw=fallingActors(s,t,person);
+    visitors(s,t,draw);drawResidents(s,t,draw);scenes(s,t,draw,photo);
     for(const mesh of [wool,legs]){
       mesh.visible=mesh.count>0;
       if(mesh.visible){mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;}

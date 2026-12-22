@@ -122,7 +122,7 @@ test('a stalled rider waits without stealing GPS and a jump-start rewards once a
   assert.ok(resumeExplore(save(s)).traffic[0].call.cooldown>170);
 });
 
-test('a stopped pickup blocks walking and boosted vehicles while leaving room to help or reverse',()=>{
+test('a stopped pickup blocks walking, slides under a boosted impact and still needs help',()=>{
   const s=callAt('trailhead'),p=s.traffic.find(o=>o.id==='trailhead');
   assert.ok(p.call.active);
   move(s,p.x,p.z+6);s.yaw=0;
@@ -133,8 +133,8 @@ test('a stopped pickup blocks walking and boosted vehicles while leaving room to
   Object.assign(truck,{x:p.x-14,z:p.z,heading:Math.PI/2});
   mountSled(s,truck);truck.mount=1;s.cx=null;streamValley(s);
   action(s,'boost');advanceExplore(s,{},1.4);
-  assert.equal(s.pace,0);
-  assert.ok(distance(s,p)>5&&distance(s,p)<6);
+  assert.ok(truck.speed<0&&p.x>p.call.x+1);
+  assert.ok(distance(s,p)>5&&p.shove&&p.call.active);
   advanceExplore(s,{forward:-1},1.5);
   assert.ok(distance(s,p)>9&&p.call.active);
 });

@@ -5,8 +5,9 @@ import {clamp} from './mechanics.js';
 import {rampAt,along} from './ramps.js';
 import {takeOff,fly,flip,dent} from './stunts.js';
 import {distance,terrainHeight,ground,shoreDistance,runDistance,inBounds} from './region.js';
-import {clearStep} from './navigation.js';
-import {trafficClear} from './traffic.js';
+import {clearStep,obstacle} from './navigation.js';
+import {trafficClear,contact} from './traffic.js';
+import {bump,slideVehicles,stopShove} from './vehicle-impacts.js';
 import {ram} from './roadside.js';
 import {trailDistance} from './lakeland.js';
 import {onDeck,northPath,pathDistance} from './waystations.js';
@@ -16,6 +17,7 @@ import {dockDistance} from './frontier.js';
 import {remember} from './chatter.js';
 import {plowBays,jobTarget,bladeAction,plowStep,plowed} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
+import {pickup,loggingRig,sleds} from './town-sites.js';
 export {current,vehicles};
 
 const {sin,cos,atan2,exp,PI}=Math;
@@ -35,11 +37,17 @@ const bays=[
   ['Marathon freight',-125,-462,PI/2,'semi'],['Conover yard',195,-806,-PI/2,'semi'],
   ['Den overlook',-7,21,.3,'utv'],['Conover trail',194,-825,-PI/2,'utv'],
   ['Wausau inlet',16,-24,0,'boat'],['Wisconsin River',60,-336,0,'boat'],
-  ['Eagle River ice',204,-713,0,'boat'],...plowBays
+  ['Eagle River ice',204,-713,0,'boat'],...plowBays,
+  ['Last Call turnout',pickup.x,pickup.z,-PI/2,'pickup'],
+  ['Lakeside logging',loggingRig.x,loggingRig.z,-PI/2,'semi','logs'],
+  ['Rusty Musky west',sleds.x-.55,sleds.z-1.3,PI],['Rusty Musky east',sleds.x+3.4,sleds.z-1.3,PI]
 ];
+function vehicle(home,x,z,heading,type='sled',role){
+  return {home,type,role,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,
+    slip:0,boost:0,recharge:0,mount:0,travel:0,damage:0,compression:0,braking:false};
+}
 export function fleet(){
-  return bays.map(([home,x,z,heading,type='sled'])=>({home,type,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,
-    slip:0,boost:0,recharge:0,mount:0,travel:0,damage:0,compression:0,braking:false}));
+  return bays.map(row=>vehicle(...row));
 }
 
 export function nearestVehicle(s,type){
@@ -49,10 +57,14 @@ export function nearestVehicle(s,type){
 }
 export function parkedSolids(s){
   // Share parked footprints with collision, sight lines and the scent path.
-  return s.sleds.filter(p=>p!==s.sled&&distance(s,p)<150).flatMap(p=>vehicles[p.type].offsets.map(d=>{
-    const x=p.x+sin(p.heading)*d,z=p.z-cos(p.heading)*d;
-    return {x,z,y:ground(x,z),r:vehicles[p.type].radius,h:vehicles[p.type].height,sled:p};
-  }));
+  s.footprints=new Map();
+  for(const p of s.sleds)if(p!==s.sled&&distance(s,p)<150){
+    s.footprints.set(p,vehicles[p.type].offsets.map(d=>{
+      const x=p.x+sin(p.heading)*d,z=p.z-cos(p.heading)*d;
+      return {x,z,y:ground(x,z),r:vehicles[p.type].radius,h:vehicles[p.type].height,sled:p};
+    }));
+  }
+  return [...s.footprints.values()].flat();
 }
 // Fan propulsion allows the shallow hull to travel on ice and open
 // leads. Keep the bow, keel and stern off dry land, decks and docks.
@@ -60,15 +72,100 @@ export function boatBlocked(x,z){
   const shore=shoreDistance(x,z);
   return shore> -1.08||onDeck(x,z)||dockDistance(x,z)<1.1||terrainHeight(x,z,shore)>.14;
 }
-function fits(s,x,z,heading,p=s.sled,ramming=false,altitude=-Infinity){
+function obstruction(s,x,z,heading,p=s.sled,ramming=false,altitude=-Infinity){
   const f=sin(heading),g=cos(heading);
-  const {offsets,radius}=vehicles[p.type];
+  const {offsets,radius}=vehicles[p.role==='plow'?'plow':p.type];
   for(const d of offsets){
     const u=x+f*d,v=z-g*d;
-    if(altitude===-Infinity&&p.type==='boat'&&boatBlocked(u,v))return false;
-    if(!clearStep(s,u,v,radius+.14,p,ramming,altitude)||altitude<ground(u,v)+3.5&&!trafficClear(s,u,v,radius))return false;
+    if(altitude===-Infinity&&p.type==='boat'&&boatBlocked(u,v))return true;
+    const wall=obstacle(s,u,v,radius+.14,p,ramming,altitude);
+    if(wall)return wall;
+    if(altitude<ground(u,v)+3.5){
+      const car=contact(s,u,v,radius,p);
+      if(car)return car;
+    }
+  }
+}
+function fits(s,x,z,heading,p,ramming,altitude){
+  return !obstruction(s,x,z,heading,p,ramming,altitude);
+}
+function canSlide(s,v,x,z){
+  return (v.type==='boat'||!current(x,z))&&fits(s,x,z,v.heading,v);
+}
+export function stepImpacts(s,dt){
+  slideVehicles(s,dt,canSlide);
+}
+// Do not move the NPC along its scripted route while the player has
+// control. Use a separate chassis so wheel travel cannot corrupt route
+// progress, call timing, or a commuter's home coordinates.
+function borrow(s,source){
+  const {x,z,heading,owner,role}=source;
+  const type=role==='plow'?'plow':source.type;
+  const p=vehicle(owner,x,z,heading,type,role==='rider'?undefined:role);
+  stopShove(s,source);
+  source.hidden=source.borrowed=true;
+  p.source=source;
+  s.sleds.push(p);
+  return p;
+}
+export function returnVehicles(s){
+  for(let i=s.sleds.length-1;i>=0;i--){
+    const p=s.sleds[i],v=p.source;
+    if(!v||p===s.sled||p===s.waypoint||distance(p,s)<105||distance(v,s)<105)continue;
+    if(!trafficClear(s,v.x,v.z,3.5)||s.sleds.some(o=>o!==p&&distance(o,v)<6))continue;
+    s.sleds.splice(i,1);
+    v.borrowed=false;
+    const ready=s.life.units.find(u=>u.vehicle===v&&u.phase==='ready');
+    v.hidden=!!ready;
+    if(ready)Object.assign(v,ready.station);
+    v.speed=v.pace=0;
+    s.cx=null;
+  }
+}
+export function vehicleLabel(p){
+  if(p.role==='police')return 'Sheriff truck';
+  if(p.role==='medic')return 'EMS truck';
+  if(p.role==='fire')return 'Fire truck';
+  if(p.role==='logs')return 'Logging truck';
+  if(p.role==='plow')return 'Snowplow';
+  return vehicles[p.type].label;
+}
+export function takePrompt(p){
+  return 'Take wheel · '+vehicleLabel(p);
+}
+function clearApproach(s,p,d){
+  for(let t=.3;t<d;t+=.3){
+    if(!clearStep(s,s.x+t*(p.x-s.x)/d,s.z+t*(p.z-s.z)/d,.34,p))return false;
   }
   return true;
+}
+export function nearbyMotorist(s,switching=false){
+  if(s.sled?.flight||s.room||!!s.sled!==switching||s.lift||s.vertical||s.stage===2||s.boss||s.dash>s.time)return null;
+  let next=null,range=switching?6.5:5.25;
+  for(const v of s.motorists){
+    if(v.hidden||v.borrowed||v.call?.active&&v.call.issue==='stall')continue;
+    const d=distance(s,v);
+    if(d<range&&clearApproach(s,v,d)){next=v;range=d;}
+  }
+  return next;
+}
+export function takeWheel(s,v){
+  const w=s.life.workers.find(w=>w.vehicle===v),u=s.life.units.find(u=>u.vehicle===v);
+  const occupied=!!v.route||w?.phase==='driving'||u?.phase==='en route'||u?.phase==='returning';
+  const p=borrow(s,v);
+  if(occupied){
+    const f=sin(v.heading),g=cos(v.heading);
+    const side=(s.x-v.x)*g+(s.z-v.z)*f>0?-1:1;
+    const x=v.x+side*g*1.65,z=v.z+side*f*1.65;
+    if(clearStep(s,x,z,.4))s.handoff={x,z,heading:v.heading-side*PI/2,at:s.time,coat:w?.driver.coat??u?.service.coat??0x178d9c};
+  }
+  if(w&&w.phase==='boarding'){w.phase='inside';w.driver.hidden=true;}
+  if(u&&u.phase!=='on scene'){
+    for(const person of u.crew){person.hidden=true;person.responding=false;}
+    u.phase='ready';u.elapsed=0;
+  }
+  mountSled(s,p);
+  return vehicleLabel(p)+' · '+p.home;
 }
 // A parked vehicle can be selected from the driver's seat across a clear gap.
 export function nearbySled(s,switching=false){
@@ -79,16 +176,12 @@ export function nearbySled(s,switching=false){
     if(p===s.sled)continue;
     const d=distance(s,p),reach=switching?6.5:Math.max(3.5,vehicles[p.type].tail+1.1);
     if(d>=reach||d>=range&&p!==wanted)continue;
-    let open=true;
-    for(let t=.3;t<d;t+=.3){
-      if(!clearStep(s,s.x+t*(p.x-s.x)/d,s.z+t*(p.z-s.z)/d,.34,p)){open=false;break;}
-    }
-    if(open){
+    if(clearApproach(s,p,d)){
       if(p===wanted)return p;
       nearest=p;range=d;
     }
   }
-  return nearest;
+  return nearest??(switching?nearbyMotorist(s,true):null);
 }
 function exitSpot(s,p){
   const f=sin(p.heading),g=cos(p.heading);
@@ -108,6 +201,7 @@ function align(s,p){
   s.aim=s.vision=false;s.cameraSpring=s.path=null;
 }
 export function mountSled(s,p){
+  stopShove(s,p);
   if(s.waypoint===p)s.waypoint=null;
   p.cinematic=p.rear=p.drifting=false;p.lookUntil=0;
   p.from={x:s.x,z:s.z};p.ridden=true;p.firstPerson=false;p.mount=0;
@@ -142,7 +236,7 @@ export function dismountSled(s){
   if(!spot)return 'No room to hop off · Back up to a clearing';
   park(p);remember(s,'park');
   align(s,p);Object.assign(s,spot);s.pitch=p.homePitch;s.sled=null;
-  return vehicles[p.type].label+' parked · Find it on the map';
+  return vehicleLabel(p)+(p.source?' parked · Returns when you leave':' parked · Find it on the map');
 }
 export function rideAction(s,key){
   const p=s.sled;
@@ -155,8 +249,10 @@ export function rideAction(s,key){
   if(key==='swap'){
     const next=nearbySled(s,true);
     if(!next||p.pace>1)return 'Stop beside another vehicle to switch';
-    park(p);s.pitch=p.homePitch;mountSled(s,next);remember(s,'switch');
-    return vehicles[next.type].label+' · '+next.home;
+    park(p);s.pitch=p.homePitch;remember(s,'switch');
+    if(next.owner)return takeWheel(s,next);
+    mountSled(s,next);
+    return vehicleLabel(next)+' · '+next.home;
   }
   if(key==='boost'&&canBoost(p))p.pulse=true;
   if(key==='view'||key==='cinema'){
@@ -254,13 +350,18 @@ export function rideStep(s,input,dt){
   p.slip=clamp((p.slip-yaw*dt)*exp(-dt*(p.drifting?1.2:grip)),-.83,.83);
   const dx=sin(heading+p.slip)*p.speed*dt,dz=-cos(heading+p.slip)*p.speed*dt;
   const ramming=p.pace>=(vehicles[p.type].ramSpeed??7);
+  let hit;
   const open=(x,z,h)=>{
     const deck=rampAt(x,z);
     if(deck&&deck!==ramp&&along(deck,x,z)>1.2&&ground(x,z)>ground(p.x,p.z)+.4)return false;
-    return (p.type==='boat'||!current(x,z))&&fits(s,x,z,h,p,ramming);
+    if(p.type!=='boat'&&current(x,z))return false;
+    hit=obstruction(s,x,z,h,p,ramming);
+    return !hit;
   };
   if(open(s.x+dx,s.z+dz,heading)){
     p.x+=dx;p.z+=dz;p.heading=heading;
+  }else if(bump(s,hit?.sled??hit?.motorist,dx,dz)){
+    // The rebound starts on the next substep.
   }else if(open(s.x+dx,s.z+dz,p.heading)){
     p.x+=dx;p.z+=dz;
   }else if(Math.abs(dx)>.0001&&open(s.x+dx,s.z,heading)){
@@ -321,7 +422,12 @@ export function saveSleds(s){
   }));
 }
 export function loadSleds(s,records){
-  if(!Array.isArray(records)||records.length>s.sleds.length)return;
+  if(!Array.isArray(records)||records.length>bays.length+s.motorists.length)return;
+  // Trust the authored roster for type and service equipment, never the save.
+  for(const v of s.motorists){
+    const r=records.find(o=>o?.home===v.owner);
+    if(!v.borrowed&&r&&[r.x,r.z,r.heading].every(Number.isFinite)&&inBounds(r.x,r.z))borrow(s,v);
+  }
   for(const p of s.sleds){
     const r=records.find(v=>v?.home===p.home);
     if(!r||![r.x,r.z,r.heading].every(Number.isFinite)||!inBounds(r.x,r.z))continue;
@@ -342,7 +448,7 @@ export function reconcileBays(s,stream){
   const occupied=[s,s.companion,...s.sleds.filter(p=>p.ridden)];
   if(s.outfit.camp)occupied.push(s.outfit.camp);
   for(const p of s.sleds){
-    if(p.ridden||p.type==='sled')continue;
+    if(p.ridden)continue;
     const {offsets,radius}=vehicles[p.type];
     const overlaps=(x,z)=>offsets.some(d=>{
       const point={x:x+sin(p.heading)*d,z:z-cos(p.heading)*d};

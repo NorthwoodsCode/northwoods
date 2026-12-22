@@ -173,7 +173,7 @@ function queue(c,channel,speakers,line){
 export function stuntReaction(s,success,id,trick){
   const c=s.chatter;
   if(s.time-c.lastStunt<12)return;
-  const witness=c.ambient&&s.people.find(p=>!p.hidden&&distance(s,p)<22);
+  const witness=c.ambient&&s.people.find(p=>!p.hidden&&!s.falls?.has(p)&&distance(s,p)<22);
   if(!witness&&!c.scanner)return;
   const lines=!success?['Usually those go wheels down.','I think your alignment’s off.','I’ll put you down for curbside pickup.']:
     s.sled.type==='plow'?['County equipment. Taxpayer funded. Beautiful.']:
@@ -191,7 +191,7 @@ function radio(s){
   if(a&&a.until>s.time&&(a.done||a.call.active)){
     queue(c,'scanner',['Dispatch','Unit 12'],take(c,a.done?'cleared':a.call.issue));
   }else if(s.sled){
-    const driver=s.traffic.find(p=>!p.call?.active&&distance(p,s)<55&&s.time-(c.lastDriver?.[p.name]??-60)>55);
+    const driver=s.traffic.find(p=>!p.hidden&&!p.call?.active&&distance(p,s)<55&&s.time-(c.lastDriver?.[p.name]??-60)>55);
     if(s.sled.type==='plow'&&!c.next.plow){
       queue(c,'scanner',['Unit 12','Dispatch'],take(c,'plow'));
     }else if(driver){
@@ -212,7 +212,7 @@ function radio(s){
 function inEarshot(s){
   const c=s.chatter;
   let p,d=s.sled?22:13;
-  for(const o of s.people)if(!o.hidden&&distance(s,o)<d){
+  for(const o of s.people)if(!o.hidden&&!s.falls?.has(o)&&distance(s,o)<d){
     p=o;d=distance(s,o);
   }
   if(!p)return;
@@ -221,7 +221,7 @@ function inEarshot(s){
   // Never invent a second speaker who is inside or across town.
   if(!s.residents.includes(p))return;
   const group=o=>o.area??(o.shop==='club'?'Rusty Musky':o.z> -150?'lake':'downtown');
-  const q=s.residents.find(o=>o!==p&&!o.hidden&&group(o)===group(p)&&distance(o,p)<9&&distance(s,o)<16);
+  const q=s.residents.find(o=>o!==p&&!o.hidden&&!s.falls?.has(o)&&group(o)===group(p)&&distance(o,p)<9&&distance(s,o)<16);
   if(q)queue(c,'ambient',[p.name,q.name],take(c,group(p)));
 }
 export function chatterStep(s){

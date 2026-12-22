@@ -88,20 +88,20 @@ export function serviceDesk(s,pin,save){
       active++;
       const {service,call,crew}=u;
       row(service.name+' · '+call.name,crew.map(p=>p.name).join(' & '),
-        s.waypoint===call?'Unpin':u.phase==='on scene'?'On scene':u.phase,call.active?()=>pin(s.waypoint===call?null:call):null);
+        s.waypoint===call?'Unpin':u.vehicle.borrowed?'With Timber':u.phase==='on scene'?'On scene':u.phase,call.active?()=>pin(s.waypoint===call?null:call):null);
     }
     if(!active)element(desk,'p','No active calls. EMS, fire and sheriff crews are on standby.');
     storiesAndRadio();
     section('Local journeys',s.life.workers.length+' drivers');
-    for(const {driver,places,phase,stop} of s.life.workers){
-      row(driver.name+' · '+driver.job,places.join(' → '),phase==='inside'||phase==='visiting'?places[stop]:phase);
+    for(const {driver,vehicle,places,phase,stop} of s.life.workers){
+      row(driver.name+' · '+driver.job,places.join(' → '),vehicle.borrowed?'With Timber':phase==='inside'||phase==='visiting'?places[stop]:phase);
     }
     const people=s.residents.slice().sort((a,b)=>Number(a.hidden)-Number(b.hidden)||distance(s,a)-distance(s,b));
     section('Residents',people.filter(p=>!p.hidden).length+' outside');
     for(const p of people)row(p.name+' · '+p.job,(p.area||regionAt(p))+' · '+clockText(p.open*60)+'–'+clockText(p.close*60),
       p.hidden?'Inside':Math.round(distance(s,p))+' m');
     section('On the road',s.traffic.length+' drivers');
-    for(const p of s.traffic)row(p.name+' · '+p.job,regionAt(p),p.call?.active?'Stopped':Math.round(distance(s,p))+' m');
+    for(const p of s.traffic)row(p.name+' · '+p.job,regionAt(p),p.borrowed?'With Timber':p.call?.active?'Stopped':Math.round(distance(s,p))+' m');
   }
   function show(index,message){
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));

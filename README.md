@@ -84,7 +84,8 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 
 | Action | Keyboard | Standard controller | Touch |
 | --- | --- | --- | --- |
-| Enter or exit | E | B or ○ | Tap the vehicle prompt |
+| Enter, take the wheel or exit | E | B or ○ | Tap the vehicle prompt |
+| Take the wheel when another action is offered | T | D-pad left | Take wheel |
 | Switch to a nearby vehicle | T | Right bumper | Switch to… |
 | Throttle, reverse and steer | W/S and A/D | Left stick or right trigger for throttle | Drag the stick |
 | Drift through a turn | Hold X and steer | Hold A and steer | Hold Drift and steer |
@@ -108,11 +109,11 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 
 The pickup is faster than the ATV on packed roads. The ATV turns tighter and accelerates faster in powder. Drifting lets the rear slide and cuts boost. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
 
-Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. The parked vehicles in the Last Call story remain scenery.
+Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. You can drive the Last Call pickup, the lakeside logging rig and both snowmobiles outside the Rusty Musky.
 
 Try the signed trail on the east side of Eagle River. Follow the diamonds around the lake and turn north toward the Conover rail yard. Packed trails grip better than ice. Deep powder slows the sled, and thin ice cuts the boost. **Recover** returns you to a recent clear stretch if you get wedged between trees. The valley, distances and trail conditions are fictional.
 
-The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 33 vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 37 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
@@ -152,7 +153,11 @@ The last section pays you automatically. Finished routes reopen at midnight on t
 
 Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 67 named characters include 40 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
 
-Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing. Only parked vehicles marked with diamonds are available to drive.
+Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing.
+
+You can take the wheel of all 21 NPC vehicles, including commuter cars, working snowplows and the sheriff, fire and EMS trucks. Walk within 5.25 metres with a clear path and choose **Take wheel**. A dead battery needs a jump-start first. The original driver waits while you drive. You can park, reload and get back in. Pin the vehicle to keep it. Otherwise the driver can reclaim it once you’re over 105 metres from both the parked vehicle and the driver’s route position.
+
+When Timber crashes into another vehicle, both vehicles bounce apart. Heavier vehicles push lighter ones farther. Parked vehicles stay where they slide. Traffic slows and rejoins its route when clear. Driving into pedestrians knocks them down. At about 20 mph and up, one in four hits on average sends them tumbling through the air with two smaller bounces. They get back up and resume their routines. Reduced motion skips the high launches.
 
 Walk up to a resident near the fishing shacks, the Rusty Musky or the 400 Block and choose **Talk** for a local tip. Anglers head out before sunrise. Supper club guests and downtown shoppers follow their own hours. Residents head inside during squalls and leave affected businesses during outages.
 
@@ -488,6 +493,8 @@ npm run test:browser
 Use `npm run test:browser -- --feedback` to check the rating panel on desktop and phone layouts. The test intercepts the email link and substitutes a test clipboard.
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
+
+Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
 
 Run `npm run test:browser -- --stunts` to verify a boosted backflip, saved landing and journal badge in Canvas and WebGL.
 

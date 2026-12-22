@@ -19,7 +19,7 @@ export function storyDeer(s,t){
 // Geometry is in metres. Both views share the actors, moving parts and
 // post-interaction timing. Reduced motion shows the final pose directly.
 export function storyScenes(s,t,person,part,sign,photo=false){
-  for(const o of boards)if(distance(s,o)<48){
+  if(part)for(const o of boards)if(distance(s,o)<48){
     const y=ground(o.x,o.z);
     for(const k of [-1,1])part(o.x+k*.87,y+.66,o.z,.112,1.74,.13,wood);
     part(o.x,y+1.95,o.z,2.5,.86,.09,wood);
@@ -32,14 +32,25 @@ export function storyScenes(s,t,person,part,sign,photo=false){
     const age=s.time-s.stories.ending.get(o.storyId),done=age>=0;
     if(done?age>12:!active.includes(o))continue;
     const started=s.stories.started.has(o.storyId),u=done?(t?Math.min(1,age/3):1):0;
-    const {x,z,storyId:id}=o,y=ground(x,z);
+    const {x,z,storyId:id}=o;
+    let index=0;
+    const actor=(a,c,yaw,coat,stride=0)=>person(x+a,z+c,yaw,coat,stride,false,1,id+index++);
+    switch(id){
+      case 'blowers':for(const k of [-1,1])actor(k*1.58,0,-k*PI/2,k<0?red:blue);break;
+      case 'goodbye':for(const k of [-1,1])actor(k*(.65+u*.91),0,done?k*PI/2:-k*PI/2,k<0?blue:green,u>0&&u<1?sin(t*6):0);break;
+      case 'watch':actor(-.62,0,.33,0x8d3c6b);break;
+      case 'chair':actor(1,0,-1.3,red);break;
+      case 'hodag':actor(-1.19,.14,1.11,green);break;
+      case 'ice':actor(-1.2,.2,1,blue);break;
+      case 'haul':for(const k of [-1,1])actor(k*1.26,0,-k*PI/2,k<0?red:green);break;
+    }
+    if(!part)continue;
+    const y=ground(x,z);
     const box=(a,b,c,w,h,d,col,round=false)=>part(x+a,y+b,z+c,w,h,d,col,round);
-    const actor=(a,c,yaw,coat,stride=0)=>person(x+a,z+c,yaw,coat,stride);
     if(!done&&!photo)sign(x,y+3.12,z,.49,.57,started?'!':'?','','marker');
     switch(id){
       case 'blowers':{
         for(const k of [-1,1]){
-          actor(k*1.58,0,-k*PI/2,k<0?red:blue);
           const a=k*.76;
           box(a,.33,0,.73,.51,.68,k<0?red:blue);
           box(a,.63,0,.45,.25,.48,black);
@@ -71,7 +82,6 @@ export function storyScenes(s,t,person,part,sign,photo=false){
       }
       case 'goodbye':
         for(const k of [-1,1]){
-          actor(k*(.65+u*.91),0,done?k*PI/2:-k*PI/2,k<0?blue:green,u>0&&u<1?sin(t*6):0);
           box(k*(.65+u*.91),.64,.46,.44,.51,.29,wood);
           box(k*(.65+u*.91),.91,.46,.24,.12,.094,amber);
         }
@@ -104,7 +114,6 @@ export function storyScenes(s,t,person,part,sign,photo=false){
         break;
       }
       case 'watch':
-        actor(-.62,0,.33,0x8d3c6b);
         box(.7,.62,0,.13,1.2,.13,wood);
         box(.7,1.22,0,.47,.45,.69,blue);
         box(.7,1.45,0,.5,.083,.71,snow);
@@ -113,7 +122,6 @@ export function storyScenes(s,t,person,part,sign,photo=false){
         box(-.84,1.47,.19,.103,.39,.095,black);
         break;
       case 'chair':
-        actor(1,0,-1.3,red);
         for(const k of [-1,1]){
           box(-.4+k*.35,.57,-.25,.06,1.12,.06,steel);
           box(-.4+k*.35,.27,.25-u*.45,.06,.56,.06,steel);
@@ -122,7 +130,6 @@ export function storyScenes(s,t,person,part,sign,photo=false){
         box(-.4,.57,-.21*u,.78,done?.62:.076,done?.08:.62,green);
         break;
       case 'hodag':
-        actor(-1.19,.14,1.11,green);
         box(.49,.86,0,1.79,.92,.13,green);
         box(1.18,1.43,0,.71,.53,.13,green);
         box(1.34,1.48,.078,.095,.096,.04,red);
@@ -134,7 +141,6 @@ export function storyScenes(s,t,person,part,sign,photo=false){
         if(done)sign(x+.52,y+.81,z+.104,1.4,.46,'TICKETS','$3','warning');
         break;
       case 'ice':
-        actor(-1.2,.2,1,blue);
         box(.42,.46,0,1.31,.92,1.23,ice);
         box(.42,1.18,0,1.54,.76,1.02,snow,true);
         for(const k of [-1,1])box(.18,1.42,k*.3,.92,.69,.32,ice,true);
@@ -144,7 +150,6 @@ export function storyScenes(s,t,person,part,sign,photo=false){
         break;
       case 'haul':
         for(const k of [-1,1]){
-          actor(k*1.26,0,-k*PI/2,k<0?red:green);
           box(.5*k,.18,0,.14,.32,1.14,wood);
         }
         box(0,.38,0,1.79,.13,1.13,wood);

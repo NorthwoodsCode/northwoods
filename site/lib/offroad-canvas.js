@@ -49,6 +49,11 @@ export function drawOffroad(c,p,local,yaw,unit){
       face(paint,corner(m,-1,-1),corner(m,-1,1),corner(m,1,1),corner(m,1,-1));
       face(paint,corner(-1,1,-1),corner(1,1,-1),corner(1,1,1),corner(-1,1,1));
     }
+    if(p.role==='logs'){
+      for(let i=0;i<3;i++)for(let j=0;j<4-i;j++)
+        block((j-1.5+i*.5)*.41,1.6+i*.36,-1.96,.188,.18,1.07,'#e6af6f','#854529','#67371b');
+      for(const z of [-2.68,-1.22])block(0,2.5,z,.46,.05,.06,'#ff9523');
+    }
     if(p.type==='boat'){
       for(let i=0;i<3;i++){
         const a=p.travel*1.8+i*Math.PI/3,u=.87*Math.sin(a),v=.87*Math.cos(a);

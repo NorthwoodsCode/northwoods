@@ -11,7 +11,7 @@ const types=['suv','sedan','semi','utv','boat'];
 test('each new type can be pinned, driven, parked and found again across saves',()=>{
   for(const type of types){
     let s=startExplore();
-    assert.equal(s.sleds.filter(p=>p.type===type).length,type==='boat'?3:2);
+    assert.equal(s.sleds.filter(p=>p.type===type).length,type==='boat'||type==='semi'?3:2);
     const chosen=nearestVehicle(s,type);
     s.waypoint=chosen;
     s=restore(s);

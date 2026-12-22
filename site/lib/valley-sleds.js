@@ -125,7 +125,7 @@ export function valleySleds(group,low){
       let model=pool.find(m=>!m.sled.visible);
       if(!model){
         model=p.type==='sled'?snowmobileModel(kit):vehicles[p.type].paint?fleetModel(kit,p.type):offroadModel(kit,p.type,role);
-        if(role)model.service=trafficKit(kit,model.sled,role);
+        if(role)model.service=trafficKit(kit,model.sled,role,p.type);
         group.add(model.sled);pool.push(model);
       }
       model.sled.visible=true;model.service?.(p,reduce,s.time);

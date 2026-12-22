@@ -6,7 +6,7 @@ import {services} from './town-life.js';
 import {fragments} from './roadside.js';
 
 const iron=0x203344,snow=0xe3f4ff,orange=0xff7923;
-export function trafficKit(kit,sled,role){
+export function trafficKit(kit,sled,role,type){
   const {part,box,ball,lamp}=kit;
   const jacket=0x178d9c,service=services[role];
   const blade=role==='plow'?new T.Group():null;
@@ -24,15 +24,16 @@ export function trafficKit(kit,sled,role){
       part(.49*side,.64,-.05,.22,.16,.42,0x141c26,0,box);
     }
   }else if(role==='logs'){
+    const rig=type==='semi',lift=rig?.32:0,center=rig?-1.96:-1.49,length=rig?2.14:1.62;
     const log=new T.CylinderGeometry(.5,.5,1,9).rotateX(Math.PI/2);
     for(let i=0;i<3;i++)for(let j=0;j<4-i;j++){
       const x=(j-1.5+i*.5)*.41,y=1.29+i*.36;
-      part(x,y,-1.49,.39,.39,1.62,0x67371b,0,log);
-      part(x,y,-1.49,.34,.34,1.64,0xe6af6f,0,log);
+      part(x,y+lift,center,.39,.39,length,0x67371b,0,log);
+      part(x,y+lift,center,.34,.34,length+.02,0xe6af6f,0,log);
     }
-    for(const z of [-2,-1]){
-      for(const side of [-1,1])part(side*.65,1.72,z,.06,1.16,.1,orange,-.54*side);
-      part(0,2.21,z,.76,.07,.1,orange);
+    for(const z of rig?[-2.68,-1.22]:[-2,-1]){
+      for(const side of [-1,1])part(side*.65,1.72+lift,z,.06,1.16,.1,orange,-.54*side);
+      part(0,2.21+lift,z,.76,.07,.1,orange);
     }
   }else if(role==='plow'){
     part(0,.53,2.61,.58,.24,.54,iron);

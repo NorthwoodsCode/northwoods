@@ -6,18 +6,31 @@ export const solid=o=>!o.broken||o.weapon===0||o.kind==='fuse'||!!o.job;
 const cell=v=>Math.floor(v/8),margin=2,empty=[];
 export function collisions(solids){
   const cells=new Map();
-  for(const o of solids){
-    const radius=o.tree?Math.max(o.r,o.h*.086):o.r;
-    const w=(o.w??radius)+margin,d=(o.d??radius)+margin;
-    for(let i=cell(o.x-w);i<=cell(o.x+w);i++){
-      for(let j=cell(o.z-d);j<=cell(o.z+d);j++){
-        const id=i+j*1024;
+  for(const o of solids)indexSolid(cells,o);
+  return {cells,solids,count:solids.length,ray:new Set()};
+}
+function indexSolid(cells,o,remove=false){
+  const radius=o.tree?Math.max(o.r,o.h*.086):o.r;
+  const w=(o.w??radius)+margin,d=(o.d??radius)+margin;
+  for(let i=cell(o.x-w);i<=cell(o.x+w);i++){
+    for(let j=cell(o.z-d);j<=cell(o.z+d);j++){
+      const id=i+j*1024;
+      if(remove){
+        const bucket=cells.get(id),i=bucket.indexOf(o);
+        if(i>=0)bucket.splice(i,1);
+      }else{
         if(!cells.has(id))cells.set(id,[]);
         cells.get(id).push(o);
       }
     }
   }
-  return {cells,solids,count:solids.length,ray:new Set()};
+}
+// A sliding parked vehicle changes only a few buckets in the valley.
+export function moveSolid(s,o,x,z,y){
+  const cells=s.collisionIndex?.cells;
+  if(cells)indexSolid(cells,o,true);
+  o.x=x;o.z=z;o.y=y;
+  if(cells)indexSolid(cells,o);
 }
 // Cells already include trunk, canopy and camera clearance. Reuse the
 // candidate set for the synchronous camera and weapon ray tests.
@@ -43,14 +56,16 @@ export function nearSolids(s,x,z,r=.63){
 // Local routes cover the visible scent trail. Plan only in the streamed
 // tiles. Inflate trunks and walls by paw clearance, including diagonals.
 export function clearStep(s,x,z,padding=.63,ignoreSled=null,ramming=false,altitude=-Infinity){
-  if(!inBounds(x,z))return false;
+  return !obstacle(s,x,z,padding,ignoreSled,ramming,altitude);
+}
+export function obstacle(s,x,z,padding,ignoreSled,ramming,altitude){
+  if(!inBounds(x,z))return true;
   for(const o of nearSolids(s,x,z,padding)){
     if(altitude>o.y+o.h||!solid(o)||ignoreSled&&o.sled===ignoreSled||ramming&&o.smash&&o.smash!=='ice')continue;
     if(o.w){
-      if(Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding)return false;
-    }else if((x-o.x)**2+(z-o.z)**2<(o.r+padding)**2)return false;
+      if(Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding)return o;
+    }else if((x-o.x)**2+(z-o.z)**2<(o.r+padding)**2)return o;
   }
-  return true;
 }
 
 // A* search on a metre grid. Reuse buffers between calls. A blocked

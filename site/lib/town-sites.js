@@ -18,7 +18,7 @@ const bank={x:220.75,z:-104.6,w:27.5,d:1.22};
 export const banks=Array.from({length:10},(_,i)=>({x:bank.x+(i-4.5)*5.5,z:bank.z,w:2.75,d:bank.d,
   h:2.1+.41*Math.sin(i*4),fixture:'snowbank',footprint:bank}));
 export const carvings=[-1,1].map(side=>({x:144+side*10.2,z:-327.1,w:.89,d:.77,h:2.12,fixture:side<0?'snowman':'snowbear'}));
-export const townProps=[hut,supper,pickup,loggingRig,sleds,...carvings,...poles,...banks];
+export const townProps=[hut,supper,...carvings,...poles,...banks];
 export const roadClear=(x,z)=>x>173&&x<251&&Math.abs(z-musky.z)<6.6||
   Math.abs(x-supper.x)<10&&z>supper.z-7.5&&z<musky.z+14||Math.hypot(x-260,z-musky.z)<14;
 export const blackout=s=>s.lastCall?.step>0&&s.lastCall.step<=4;

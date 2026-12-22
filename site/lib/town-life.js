@@ -85,6 +85,11 @@ export function townLife(s){
     cars.push(vehicle);people.push(...crew);
     return {call,vehicle,crew,station:{x,z},stop:{x:u,z:v},service,phase:'ready',elapsed:0};
   });
+  // Stable identities tie borrowed vehicles to the original routes, even
+  // when several drivers share a body style or a dispatch department.
+  for(const p of s.traffic)p.owner=p.name;
+  for(const w of workers)w.vehicle.owner=w.driver.name;
+  for(const u of units)u.vehicle.owner=u.service.name+' · '+u.crew[0].name;
   s.motorists=[...s.traffic,...cars];
   s.people=people;
   s.life={workers,units};
@@ -213,8 +218,18 @@ function respond(s,u,dt,resolve){
   }
 }
 export function townStep(s,dt,resolve){
-  for(const w of s.life.workers)commute(s,w,dt);
-  for(const u of s.life.units)respond(s,u,dt,resolve);
+  for(const w of s.life.workers)if(!w.vehicle.borrowed&&!w.vehicle.shove&&!s.falls?.has(w.driver))commute(s,w,dt);
+  for(const u of s.life.units){
+    if(u.vehicle.shove||u.crew.some(p=>s.falls?.has(p)))continue;
+    if(!u.vehicle.borrowed)respond(s,u,dt,resolve);
+    else if(u.phase==='on scene'){
+      // The crew can finish the job while Timber has the truck.
+      if(!u.call.active){
+        for(const p of u.crew){p.hidden=true;p.responding=false;}
+        u.phase='ready';u.elapsed=0;
+      }else if(s.waypoint!==u.call&&(u.elapsed+=dt)>=45)resolve(s,u.call,false);
+    }
+  }
 }
 
 // Keep save data on authored paths. Walking animations restart at the
@@ -222,9 +237,9 @@ export function townStep(s,dt,resolve){
 export function saveTown(s){
   return {
     workers:Object.fromEntries(s.life.workers.map(({driver,vehicle,stop,phase,wait})=>
-      [driver.name,{stop,phase,x:vehicle.x,west:vehicle.heading<0,wait}])),
+      [driver.name,{stop,phase,x:vehicle.shove?.x??vehicle.x,west:vehicle.heading<0,wait}])),
     calls:Object.fromEntries(s.life.units.filter(u=>u.call.active&&u.phase!=='ready').map(u=>
-      [u.call.roadside,{travel:distance(u.station,u.vehicle),onScene:u.phase==='on scene',elapsed:u.elapsed}]))
+      [u.call.roadside,{travel:distance(u.station,u.vehicle.shove??u.vehicle),onScene:u.phase==='on scene',elapsed:u.elapsed}]))
   };
 }
 export function loadTown(s,data){
@@ -242,7 +257,7 @@ export function loadTown(s,data){
         w.wait=Number.isFinite(row.wait)?Math.max(0,Math.min(13,row.wait)):13;
       }
     }
-    v.hidden=!clearLane(s,v,v.x,v.z);
+    v.hidden=v.borrowed||!clearLane(s,v,v.x,v.z);
     if(v.hidden&&w.phase==='visiting'){p.hidden=true;w.phase='inside';}
   }
   for(const u of s.life.units){
@@ -252,6 +267,10 @@ export function loadTown(s,data){
     v.heading=Math.atan2(stop.x-station.x,station.z-stop.z);
     const x=station.x+(stop.x-station.x)*t,z=station.z+(stop.z-station.z)*t;
     if(Number.isFinite(row.elapsed))u.elapsed=Math.max(0,Math.min(45,row.elapsed));
+    if(v.borrowed){
+      if(row.onScene===true&&t===1){v.x=x;v.z=z;disembark(u,true);}
+      continue;
+    }
     if(!clearLane(s,v,x,z))continue;
     v.x=x;v.z=z;v.hidden=false;u.phase='en route';
     if(row.onScene===true&&t===1)disembark(u,true);

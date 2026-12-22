@@ -1,6 +1,7 @@
 // Temporary road hazards and permanent scenery share the streamed solid
 // references used for travel, camera obstruction, aiming and pathfinding.
-import {distance,ground} from './region.js';
+import {distance,ground,inBounds} from './region.js';
+import {startShove} from './vehicle-impacts.js';
 import {clearStep,nearSolids} from './navigation.js';
 import {remember,alertRadio} from './chatter.js';
 import {earn} from './outfit.js';
@@ -65,7 +66,7 @@ export function release(s,call,helped){
 }
 export function stalled(s){
   if(s.room||s.sled||s.stage===2||s.boss||s.lift||s.vertical)return;
-  return s.calls.find(c=>c.active&&c.issue==='stall'&&distance(s,c)<3.9);
+  return s.traffic.find(p=>p.call?.active&&p.issue==='stall'&&distance(s,p)<3.9)?.call;
 }
 export function restartEngine(s){
   const call=stalled(s);
@@ -92,6 +93,7 @@ export function roadsideStep(s,dt){
       }
       continue;
     }
+    if(p.borrowed)continue;
     if(!c.pending){
       const approach=p.stop-p.travel;
       if(approach>30||approach<16||gap>66||s.stage===2||s.boss||
@@ -145,6 +147,7 @@ export function fragments(s,draw){
 export function saveRoadside(s){
   return {broken:s.scenery.filter(o=>o.id&&o.broken).map(o=>o.id),
     runs:s.traffic.map(p=>({id:p.id,travel:p.travel,cooldown:p.call?.cooldown,
+      displaced:p.shove?{x:p.x,z:p.z}:undefined,
       pending:p.call?.pending,left:p.call?.active?p.call.left:0,
       cleared:p.call?.active?p.call.parts.map(o=>o.broken):undefined})),
     tracked:s.waypoint?.roadside};
@@ -161,6 +164,13 @@ export function loadRoadside(s,data){
     const row=data.runs.find(r=>r?.id===p.id);
     if(!Number.isFinite(row?.travel)||row.travel<0||row.travel>=p.route.lap)continue;
     p.travel=row.travel;trafficPose(p,p.travel);
+    // Timber or another parked vehicle may now occupy the old lane.
+    // Restore the displaced position at rest, keeping the authored route.
+    const pos=row.displaced;
+    if(!p.borrowed&&Number.isFinite(pos?.x)&&Number.isFinite(pos.z)&&inBounds(pos.x,pos.z)&&distance(pos,p)<105){
+      startShove(s,p,0,0);
+      p.x=pos.x;p.z=pos.z;
+    }
     const c=p.call;
     if(!c)continue;
     if(Number.isFinite(row.cooldown))c.cooldown=max(0,min(180,row.cooldown));

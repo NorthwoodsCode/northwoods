@@ -108,22 +108,22 @@ export function callStep(s,dt){
 }
 
 // Both renderers use the same route around the rink and the same two
-// walking positions. Residents never participate in collision or targeting.
+// walking positions. Stable actor keys also identify vehicle contacts.
 export function visitors(s,t,person){
   const {sin,cos,PI}=Math;
   if(s.relay.city&&distance(s,city)<56){
     for(let i=0;i<3;i++){
       const a=t*.56+i*2*PI/3;
       person(rink.x+5.94*cos(a),rink.z+3.96*sin(a),Math.atan2(-5.94*sin(a),3.96*cos(a)),
-        [0xc12f24,0x16869c,0xe9932a][i],sin(t*3+i),true,i===2?.77:.94);
+        [0xc12f24,0x16869c,0xe9932a][i],sin(t*3+i),true,i===2?.77:.94,'skater'+i);
     }
     for(const side of [-1,1])for(let j=0;j<2;j++)
-      person(city.x+side*(9.4+.64*j),city.z-2.8+j*1.04,-side*1.34,j?0x386994:0xa93438,.15*cos(t+j),false,j?.87:1);
+      person(city.x+side*(9.4+.64*j),city.z-2.8+j*1.04,-side*1.34,j?0x386994:0xa93438,.15*cos(t+j),false,j?.87:1,'rink'+side+':'+j);
   }
   const group=travelers(s);
   if(group&&distance(s,group)<62){
     const moving=group.x>escortTarget(s);
     for(const side of [-1,1])person(group.x,group.z+side*.75,moving?-PI/2:Math.atan2(s.x-group.x,s.z-group.z),
-      side<0?0xd54424:0x169586,moving?sin(t*9+side):0,false,side<0?1:.88);
+      side<0?0xd54424:0x169586,moving?sin(t*9+side):0,false,side<0?1:.88,'traveler'+side);
   }
 }

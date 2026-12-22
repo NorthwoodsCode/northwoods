@@ -389,6 +389,12 @@
   #guide .rucksack>button{margin-top:3px}
 }
 
+#roamTake{position:absolute;right:var(--right);bottom:calc(var(--bottom) + 138px);padding:9px 12px;min-height:44px;background:#102d43ed}
+#roamTake kbd{margin-right:6px}
+@media(any-pointer:coarse),(max-width:810px){
+  #roamTake{bottom:calc(var(--bottom) + 2 * (var(--key) + var(--gap)) + 53px);font-size:12px}
+  #roamTake kbd{display:none}
+}
 #roamInteract.ventReady{background:#79f4c1;color:#092d2c}
 #roamBearing.danger{color:#ff8961}
 
