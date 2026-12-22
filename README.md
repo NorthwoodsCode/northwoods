@@ -375,6 +375,12 @@ Timed inputs give you a clean crossing. If you miss a jump or duck, Timber clear
 
 Sound is opt-in. The settings panel can reduce motion and skip the chase. The game also respects the system motion preference. The race pauses when the window loses focus. A score never locks anyone out of the portfolio.
 
+## Rate Northwoods
+
+Open **Settings → Rate Northwoods** or pause Explore or the arcade run. Choose one to five stars, optionally add up to 500 characters and select **Open email**. Review the draft and send it from your mail app. Brandon will see the address you send from. For webmail, choose **Copy feedback** and paste the report into a message to the address shown. If copying is blocked, the panel selects the text for you.
+
+The draft includes your rating, comment, game mode and build number. The game never uploads the report or adds it to your save. Closing the panel clears the draft. After you help light Conover’s trail or restore the North Line, a small invitation appears once per browser if storage is available. You can dismiss it and rate the game later from the menus.
+
 ## Share a howl
 
 In the public game, open **Pack**, tap **Howl** in a rhythm, then choose **Share howl → Copy link**. A friend can open the link on another device, turn on sound and select **Replay**. Recording a new call lets them send a reply. No sign-in, microphone or server is involved. For a live demonstration within one browser, choose **Try two tabs**.
@@ -459,6 +465,8 @@ npm test
 npm ci --ignore-scripts
 npm run test:browser
 ```
+
+Use `npm run test:browser -- --feedback` to check the rating panel on desktop and phone layouts. The test intercepts the email link and substitutes a test clipboard.
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 

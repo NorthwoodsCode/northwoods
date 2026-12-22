@@ -1,3 +1,4 @@
+import {contactEmail,feedback} from './lib/feedback.js';
 import {explorer} from './lib/explorer.js';
 import {winterTour} from './lib/winter-tour.js';
 import {fieldLog} from './lib/field-log.js';
@@ -13,6 +14,7 @@ import {systems,showSystem,diagnostics} from './lib/systems.js';
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
 const log=fieldLog($,openPanel);
+const ratings=feedback(openPanel,dialog);
 const air=createAir($('air')),audio=soundscape();
 let scene='wake',changing=false,model=false,world,worldPromise;
 let run=startRun(),playing=false,paused=false,chargeStart=null,charge=0;
@@ -33,6 +35,7 @@ let opening=null,filmPaused=false,filmClock=0,readyTime=0;
 document.body.classList.toggle('reduced',reduce);
 const pack=createPack($,air,audio,openPanel,()=>scene==='pack'&&!changing&&!dialog.open);
 const explore=explorer({
+  inviteFeedback:ratings.invite,
   exit:next=>{
     if(location.hash==='#explore')history.replaceState(null,'',location.pathname+location.search);
     go(next);
@@ -40,7 +43,8 @@ const explore=explorer({
   save:()=>saveFrame($('world').querySelector('canvas'),$('air'))
 });
 $('roamNow').onclick=$('roamStart').onclick=()=>go('explore');
-const lights=winterTour({loadWorld,home:()=>go('wake'),reduce});
+const lights=winterTour({loadWorld,home:()=>go('wake'),reduce,inviteFeedback:ratings.invite});
+$('rateExplore').onclick=$('rateRun').onclick=()=>ratings.open(scene);
 $('startLights').onclick=()=>go('lights');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const chapters=[...document.querySelectorAll('[data-go]')];
@@ -78,7 +82,7 @@ dialog.addEventListener('click',e=>{
 function contact(){
   openPanel('Wisconsin / Remote','Brandon S. Clark').innerHTML=
     '<p>Senior Software Engineer · AWS backend, cloud platforms and IoT</p>'+
-    '<a href="mailto:bsc_pro@protonmail.com">bsc_pro@protonmail.com</a>'+
+    '<a href="mailto:'+contactEmail+'">'+contactEmail+'</a>'+
     '<a href="https://github.com/NorthwoodsCode" target="_blank" rel="noopener">GitHub ↗</a>'+
     '<a href="https://www.linkedin.com/in/brandon-c-it-industry" target="_blank" rel="noopener">LinkedIn ↗</a>'+
     '<a href="https://northwoodscode.github.io/resume/" target="_blank" rel="noopener">Full portfolio ↗</a>';
@@ -113,6 +117,7 @@ $('options').onclick=()=>{
     '<label>Graphics <select id="graphics">'+graphicsOptions+'</select></label>'+
     '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
+    '<button class="secondary" id="rateSettings" aria-haspopup="dialog"><span aria-hidden="true">★</span> Rate Northwoods</button>'+
     '<p><strong>Wake.</strong> Tap the power switch or press Space or Enter. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
     '<p><strong>Explore.</strong> Move with WASD or the stick. Drag or use the arrows to look around. Shift sprints, C walks, Space jumps and E interacts. Use Map → Fleet to find a parked vehicle and press E nearby. Open Fleet → Town for local stories, signs and radio subtitles. Pick Snow jobs for a plow route. Tap X to lower or raise the blade. Press T to switch when stopped beside another vehicle. While riding, W/S drive, A/D steer, C switches view, Space boosts, Shift brakes, G recovers and E parks. H reveals the trail and V toggles vision. Click to fire, right click to aim and use Q to switch. F opens the camera. P or Esc pauses.</p>'+
     '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Jump anytime with ↑, W or Jump. Duck with ↓ at a fallen cedar. Cross a gate in midair for a secret. Pause to read your field log. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
@@ -141,6 +146,7 @@ $('options').onclick=()=>{
     reduce=input.checked;document.body.classList.toggle('reduced',reduce);dirty=true;
     if(scene==='run')runMenu();
   };
+  $('rateSettings').onclick=()=>ratings.open(scene);
   $('getInTouch').onclick=()=>{dialog.close();contact();};
   $('restart').onclick=()=>{dialog.close();outcome='';go('wake');};
 };
@@ -358,6 +364,7 @@ function runMenu(){
   $('visor').hidden=!playing||!vision;
   $('vision').hidden=$('world').dataset.renderer==='software';
   $('filmReplay').hidden=paused||reduce||!world;
+  $('rateRun').hidden=!paused;
   $('runCard').hidden=playing||photo;$('steer').hidden=$('runHUD').hidden=!playing;
   $('roamStart').hidden=paused;
   $('roamStart').disabled=!world;
@@ -561,10 +568,10 @@ document.addEventListener('keyup',e=>{
     if(scene==='wake')finishWake();if(scene==='pack')pack.end();
   }
 });
-addEventListener('blur',()=>{if(scene==='explore')explore.pause(true);holdKey=false;cancelWake();pack.end();pause();});
+addEventListener('blur',()=>{if(scene==='explore'&&!dialog.open)explore.pause(true);holdKey=false;cancelWake();pack.end();pause();});
 document.addEventListener('visibilitychange',()=>{
   lastTime=filmClock=performance.now();
-  if(document.hidden){pause();if(scene==='explore')explore.pause(true);}
+  if(document.hidden){pause();if(scene==='explore'&&!dialog.open)explore.pause(true);}
 });
 
 function gamepad(key){
@@ -595,6 +602,9 @@ function frame(now){
     if(!$('fps').hidden)label('fps',q.label+(q.fps?' · '+q.fps+' FPS':''));
     if(scene==='explore'&&!exploring)label('roamAuto',mode==='Auto'?'Auto · '+q.label:'Auto');
   }
+  // The outing and Explore each poll their own controller. Keep them
+  // paused behind the modal while the player rates or types.
+  if(dialog.open&&(scene==='lights'||scene==='explore'))return;
   if(scene==='lights'){
     if(!changing)lights.frame(clamp(elapsed*.001,0,.18),world);
     return;

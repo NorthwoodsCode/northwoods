@@ -28,7 +28,7 @@ import {completed,finished,tripHint,canTravel,northernPhoto} from './expeditions
 const {sin,PI,hypot}=Math;
 const $=id=>document.getElementById(id);
 function text(node,value){if(node.textContent!==value)node.textContent=value;}
-export function explorer({exit,save}){
+export function explorer({exit,save,inviteFeedback}){
   const section=$('explore'),stick=$('stick'),keys=new Set(),fire=new Set();
   let mapping=false,photoNote='',lastSubject=null;
   let lastSave='';
@@ -746,6 +746,7 @@ export function explorer({exit,save}){
         if(s.celebrate&&!s.lift){
           s.celebrate=false;
           toggleMap();showGuide('Complete');
+          inviteFeedback($('guide').querySelector('.guardian'),'explore');
         }
       }
       if(s.time>=nextSave||s.works.paid){s.works.paid=false;saveTrail();}

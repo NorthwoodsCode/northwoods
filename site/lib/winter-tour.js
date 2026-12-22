@@ -10,7 +10,7 @@ const stamp=id=>'<svg class="wl-stamp" viewBox="0 0 88 88" aria-hidden="true"><c
   (id==='conover'?'<path d="M21 60h37q11 0 11-13M28 60V46m24 14V46M22 46h38M26 41h28M21 72q20-9 38-5M32 75q13-6 25-4M48 34V17m-6 6 6 5 6-5"/>':
   '<path d="M19 60V30h6v6h6v-6h5v15h16V30h5v6h6v-6h6v30H49v-6a5 5 0 0 0-10 0v6ZM27 44v6m34-6v6M44 18v18m-7-13 14 9m0-9-14 9"/>')+'</svg>';
 
-export function winterTour({loadWorld,home,reduce}){
+export function winterTour({loadWorld,home,reduce,inviteFeedback}){
   const root=document.getElementById('lights'),content=document.getElementById('lightContent');
   const {book,update}=passport(),held=new Set();
   const path=location.pathname+location.search;
@@ -129,6 +129,7 @@ export function winterTour({loadWorld,home,reduce}){
     show('walk','<div class="wl-place"><p class="overline">'+tag+'</p><h2>'+title+'</h2></div>'+
       '<div class="wl-hud"><div class="wl-caption" role="status">'+(stage==='walk'||stage==='guide'?'<output>'+progress()+'</output>':'')+text+'</div>'+
       '<div class="wl-row">'+controls+'</div></div>');
+    if(stage==='look'&&hill&&s.helped)inviteFeedback(content.querySelector('.wl-row'),'lights');
   }
   // Pause the mission in place. The three views are independent of walk
   // position, journal stamps and light switches.

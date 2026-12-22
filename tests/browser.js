@@ -381,6 +381,96 @@ async function storyControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Local story pins, choices, resumed scene, radio preferences and sign finder passed');
 }
+async function feedbackChecks(){
+  const context=await browser.newContext({viewport:{width:1160,height:720},hasTouch:true,reducedMotion:'reduce'});
+  await context.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+    // Keep the browser test independent of any installed mail app or clipboard.
+    document.addEventListener('click',e=>{
+      if(e.target.closest('#emailFeedback'))e.preventDefault();
+    },true);
+    Object.defineProperty(navigator,'clipboard',{value:{
+      async writeText(text){if(window.denyCopy)throw Error('No clipboard');window.copied=text;}
+    }});
+  });
+  const page=await visit({},pagesURL,true,context);
+  const shot=async name=>{
+    const dir=process.env.NORTHWOODS_FEEDBACK_SHOTS;
+    if(dir)await page.screenshot({path:dir+'/'+name+'.jpg',quality:92});
+  };
+  await page.click('#options');await page.click('#rateSettings');
+  const mail=page.locator('#emailFeedback');
+  assert.equal(await mail.getAttribute('href'),null);
+  assert.ok(await page.isDisabled('#copyFeedback'));
+  await page.getByRole('radio',{name:'3 stars'}).check();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('.rating-star.lit').count(),4);
+  const draft=async()=>new URL(await mail.getAttribute('href'));
+  assert.match((await draft()).searchParams.get('subject'),/4\/5 stars · Title screen/);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog',{state:'hidden'});
+  await page.click('#roamNow');await page.waitForSelector('#roamHud:visible');
+  await page.tap('#roamPause');
+  const pad=await controller(page);
+  await pad(12);await pad(0);await page.waitForSelector('#feedback');
+  await pad(15);await pad(15);
+  assert.equal(await page.locator('.rating-star.lit').count(),2);
+  await pad(1);await page.waitForSelector('dialog',{state:'hidden'});
+  await page.waitForSelector('#roamMenu:visible');
+  await page.tap('#rateExplore');
+  await page.tap('[aria-label="4 stars"]');
+  await page.fill('#comments','Love the armor. Could we get more ');
+  await page.keyboard.type('quests for the pack?');
+  await shot('desktop');
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await page.setViewportSize({width,height});
+    assert.ok(await page.evaluate(()=>{
+      const el=document.querySelector('dialog');
+      return el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().bottom<=innerHeight+1;
+    }));
+  }
+  await shot('phone');
+  const body=(await draft()).searchParams.get('body');
+  assert.match(body,/4\/5 stars · Explore/);
+  assert.ok(body.endsWith('quests for the pack?'));
+  await page.tap('#copyFeedback');assert.equal(await page.evaluate(()=>window.copied),body);
+  await page.evaluate(()=>window.denyCopy=true);
+  await page.tap('#copyFeedback');await page.waitForSelector('#manualCopy:visible');
+  assert.equal(await page.inputValue('#manualCopy'),body.replaceAll('\r',''));
+  await mail.tap();assert.match(await page.textContent('#feedbackStatus'),/Finish sending/);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  assert.ok(await page.evaluate(()=>!JSON.stringify(localStorage).includes('Love the armor')));
+  await page.tap('#cancelFeedback');
+  await page.waitForSelector('#roamMenu:visible');
+  await page.setViewportSize({width:568,height:320});await shot('pauseExplore');
+  assert.ok(await page.locator('#roamMenu').evaluate(m=>m.scrollHeight<=m.clientHeight+1));
+  await page.tap('#toCrossing');await page.tap('#race');await page.keyboard.press('p');
+  await page.waitForSelector('#rateRun:visible');await shot('pauseRace');
+  await page.setViewportSize({width:320,height:568});await shot('smallRace');
+  await page.tap('#rateRun');await page.tap('[aria-label="1 star"]');
+  assert.match((await draft()).searchParams.get('subject'),/1\/5 stars · Arcade run/);
+  await page.keyboard.press('Escape');await page.waitForSelector('#runTitle:has-text("Paused")');
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>localStorage.removeItem('northwoods.ratingOffered.v1'));
+  await page.goto(pagesURL+'?rating#winter-lights/conover');
+  const complete=async()=>{
+    await page.tap('[data-light=walk]');
+    await page.waitForSelector('[data-light=ride]');
+  };
+  await complete();await shot('mission');
+  await page.tap('.rating-invite button:first-child');
+  await page.tap('[aria-label="5 stars"]');
+  assert.match((await draft()).searchParams.get('subject'),/5\/5 stars · Winter Lights/);
+  await page.tap('#cancelFeedback');await page.waitForSelector('[data-light=ride]');
+  await page.reload();await complete();
+  assert.equal(await page.locator('.rating-invite').count(),0);
+  await context.close();assert.deepEqual(errors,[]);
+  console.log('Ratings, email draft, clipboard fallback, pause menus and mission invitation passed');
+}
+
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -577,6 +667,8 @@ async function fieldControls(){
   assert.ok(await resume.evaluate(el=>el===document.activeElement),'Continue exploring should be focused');
   const win=await alt.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')).field);
   assert.ok(win.guardian);assert.equal(win.chapter,13);
+  await alt.tap('#guide [aria-label="Dismiss rating invitation"]');
+  assert.equal(await alt.locator('#guide .rating-invite').count(),0);
   for(const [width,height] of [[320,568],[568,320],[390,844]]){
     await alt.setViewportSize({width,height});
     await fit(alt);
@@ -1378,7 +1470,9 @@ async function winterLightsGraphics(){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
-try {
+async function suite(){
+  if(!process.argv.includes('--loading'))await feedbackChecks();
+  if(process.argv.includes('--feedback'))return;
   if(!process.argv.includes('--field'))await winterLoadingRecovery();
   if(!process.argv.includes('--field')&&!process.argv.includes('--lights'))await loadingRecovery();
   if(!process.argv.includes('--loading')){
@@ -1391,6 +1485,9 @@ try {
       if(!process.argv.includes('--field'))await allScenes();
     }
   }
+}
+try{
+  await suite();
 }finally {
   await browser.close();
   await new Promise(done=>{server.close(done);server.closeAllConnections();});

@@ -166,6 +166,12 @@ The full material combines alloy grain, a baked tangent-space scratch map, varyi
 
 `lib/controller.js` maps standard controller buttons to discrete actions. For photos, the render loop copies both canvases before WebGL clears the frame. Downloads stay in the browser. The score, panned howls and step sounds are synthesized on demand. Saved preferences include run speed, graphics quality and the FPS display.
 
+## Feedback
+
+`lib/feedback.js` builds an email draft in the existing dialog. Only the rating, scene label, short build number and optional comment go into the message. The comment stays in the encoded body. The Pages check stamps the first seven characters of the commit into the `northwoods-build` meta tag. A development checkout uses `local`.
+
+The player opens a mail app or copies the report. The game cannot confirm delivery. The browser retains only the `northwoods.ratingOffered.v1` flag to suppress repeat invitations. With storage disabled, this flag lasts until the page reloads. Sharing a report requires no relay, external form service or access to saved trips.
+
 ## Calls and privacy
 
 The rhythm is an array of one to eight pairs. Each pair stores a gap and a duration in 10 ms units. The first gap is zero. Durations are clamped to 6–140 ticks and gaps to 0–85. For example, `[[0,12],[20,45]]` means a 120 ms call, a 200 ms pause and a 450 ms call. After 820 ms of silence the phrase is complete. `lib/sound.js` generates wind and harmonics locally. The comparison in **Inspect signal** counts just the array encoded as UTF-8 JSON and as a flat byte array. The relay uses JSON.

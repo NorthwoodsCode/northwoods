@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="northwoods-build" content="local">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#07111b">
   <title>Northwoods — Wake the Pack · Brandon S. Clark</title>
@@ -201,7 +202,9 @@
         </div>
       </div>
       <div id="roamMenu" class="plate" hidden>
-        <p class="overline">Wausau, Wisconsin</p>
+        <div class="line"><p class="overline">Wausau, Wisconsin</p>
+          <button id="rateExplore" class="rating-link" aria-haspopup="dialog"><span aria-hidden="true">★</span> Rate Northwoods</button>
+        </div>
         <h2>Trail paused</h2>
         <p id="found"></p>
         <label class="roam-quality">Graphics <select id="roamGraphics"></select></label>
@@ -273,7 +276,9 @@
         </button>
       </div>
       <div id="runCard" class="plate">
-        <div class="line"><p class="overline">02 &nbsp; / &nbsp; Frozen lake</p><button id="filmReplay" aria-label="Replay awakening" title="Replay awakening"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Replay intro</button></div>
+        <div class="line"><p class="overline">02 &nbsp; / &nbsp; Frozen lake</p><button id="filmReplay" aria-label="Replay awakening" title="Replay awakening"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Replay intro</button>
+          <button id="rateRun" class="rating-link" aria-haspopup="dialog" hidden><span aria-hidden="true">★</span> Rate Northwoods</button>
+        </div>
         <h2 id="runTitle">The crossing</h2>
         <p id="runText">Move through 16 amber gates. Steer with ← and → or touch a lane.</p>
         <button id="pauseLog" class="logLink" hidden></button>
