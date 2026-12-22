@@ -1,3 +1,5 @@
+import {dartShacks} from './dart-venues.js';
+import {dartboard} from './dartboard.js';
 import {fishingSpots} from './ice-fishing.js';
 import {paintRamp,rampRows} from './ramp-art.js';
 import {airPose} from './stunts.js';
@@ -210,9 +212,15 @@ export function createSoftwareView(canvas,wolf,maps) {
       ctx.strokeStyle='#dae9f2';ctx.lineWidth=.26;
       ctx.beginPath();ctx.moveTo(-2.21,-2.65);ctx.lineTo(0,-3.6);ctx.lineTo(2.21,-2.65);ctx.stroke();
       rect(.41,-2.14,.97,2.14,'#543122');disc(.6,-1.08,.068,'#efba5b');
-      rect(-1.44,-2.1,1.34,1.08,'#322620');rect(-1.34,-2,1.14,.88,'#ffcf75');
-      rect(-.8,-2,.07,.88,'#774327');rect(-1.34,-1.6,1.14,.07,'#774327');
-      rect(-1.51,-1.08,1.5,.12,'#dae9f2');
+      if(dartShacks.some(p=>p.hut===o)){
+        rect(-1.55,-2.34,1.5,1.62,'#623c28');
+        rect(-1.62,-2.46,1.64,.1,'#dae9f2');rect(-1.38,-2.31,1.16,.07,'#ffce80');
+        ctx.drawImage(dartboard(),-1.46,-2.2,1.32,1.32);
+      }else{
+        rect(-1.44,-2.1,1.34,1.08,'#322620');rect(-1.34,-2,1.14,.88,'#ffcf75');
+        rect(-.8,-2,.07,.88,'#774327');rect(-1.34,-1.6,1.14,.07,'#774327');
+        rect(-1.51,-1.08,1.5,.12,'#dae9f2');
+      }
       disc(1.63,-1.82,.52,'#ffb64155');disc(1.63,-1.82,.19,'#fff6b0');
     }
     ctx.restore();

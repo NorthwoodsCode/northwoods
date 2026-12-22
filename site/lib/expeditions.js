@@ -1,3 +1,4 @@
+import {dartShacks} from './dart-venues.js';
 import {fishingSpots} from './ice-fishing.js';
 import {stewart} from './downtown.js';
 import {worksites,powered} from './steam.js';
@@ -120,15 +121,15 @@ export function tripPhoto(s,p){
 }
 
 export function canTravel(s){
-  return !s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
+  return !s.darts&&!s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
   const workshop=worksites.includes(p)&&powered(s,p);
-  const fishing=fishingSpots.includes(p),outing=fishing||p===stewart;
-  if(!canTravel(s)||outing&&s.boss||fishing&&p.town&&!s.trips.visited.includes(p.town))return false;
+  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||p===stewart;
+  if(!canTravel(s)||outing&&s.boss||lake&&p.town&&!s.trips.visited.includes(p.town))return false;
   if(!workshop&&p!==den&&!outing&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
   // Stand beside the hole so Timber does not obscure the bobber.
-  const x=p.x+(fishing?1.5:0),z=p.z+(p===den?-5:fishing?2.4:workshop||p===stewart?0:7);
+  const x=p.x+(fishing?1.5:0),z=p.z+(p===den?-5:fishing?2.4:workshop||outing?0:7);
   const arrive=(o,offset)=>Object.assign(o,{x:x+offset,z,vx:0,vz:0,
     pace:0,lift:0,heading:0,detour:null});
   arrive(s,0);

@@ -25,7 +25,7 @@ export function catchLog(data){
 }
 export function fishingSpotAt(s){
   const spot=fishingSpots.find(p=>Math.hypot(p.x-s.x,p.z-s.z)<=3.4);
-  if(!spot||s.fishing||s.sled||s.room||s.boss||s.stage===2)return;
+  if(!spot||s.darts||s.fishing||s.sled||s.room||s.boss||s.stage===2)return;
   if(s.lift||s.vertical||s.dash>s.time||s.shots.some(p=>!p.done))return;
   return spot;
 }

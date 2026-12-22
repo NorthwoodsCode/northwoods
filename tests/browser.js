@@ -1,3 +1,5 @@
+import {aimPoint} from '../site/lib/darts.js';
+import {dartBars} from '../site/lib/dart-venues.js';
 import {city} from '../site/lib/region.js';
 import {worksites} from '../site/lib/steam.js';
 import assert from 'node:assert/strict';
@@ -388,6 +390,74 @@ async function storyControls(page){
   await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
   await page.waitForSelector('#roamHud:visible');
   console.log('Local story pins, choices, resumed scene, radio preferences and sign finder passed');
+}
+async function dartsControls(){
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  await context.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+  });
+  const page=await visit({},pagesURL+'#explore',true,context);
+  const phase=step=>page.waitForSelector('#dartGame[data-side="0"][data-phase="'+step+'"]:visible',{timeout:14000});
+  const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  const card=name=>page.locator('#district').getByRole('button',{name});
+  async function sizes(){
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+      if(await page.isVisible('#dartTarget')){
+        const b=await page.locator('#dartTarget').boundingBox();
+        assert.ok(b.width>=230&&b.y>=0&&b.y+b.height<=height);
+      }
+    }
+  }
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#townStops');await sizes();
+  await page.tap('#townDarts');await sizes();
+  assert.ok(await card(/Travel to Eagle River/).isDisabled());
+  await card(/Travel to Lake Wausau/).tap();
+  await page.waitForSelector('#roamInteract:has-text("Play darts")');
+  const before=await save();
+  await page.tap('#roamInteract');await phase('aim');await sizes();
+  await page.tap('#dartRules');await page.waitForSelector('#dartResume:visible');await sizes();
+  await page.tap('#dartResume');
+  const tap=await controller(page);
+  const board=await page.locator('#dartTarget').boundingBox();
+  await page.touchscreen.tap(board.x+board.width/2,board.y+board.height*(.5-103/452));
+  await tap(3);assert.equal(await page.getAttribute('#dartSteady','aria-pressed'),'true');
+  await tap(0);await page.waitForSelector('#dartYou:has-text("241")');
+  await page.keyboard.press('Space');await page.waitForSelector('#dartYou:has-text("181")');
+  await page.keyboard.press('Space');await phase('turn');
+  await page.waitForSelector('#dartGame[data-side="1"]');
+  await tap(9);await page.waitForSelector('#dartBreak:visible');
+  await tap(9);await phase('aim');
+  assert.equal(await page.textContent('#dartRound'),'Round 2');
+  for(const [i,label] of ['T20','T17','D5'].entries()){
+    const {x,y}=aimPoint(label),b=await page.locator('#dartTarget').boundingBox();
+    const target=[b.x+b.width*(.5+x/452),b.y+b.height*(.5+y/452)];
+    if(i===1)await page.mouse.click(...target);
+    else{await page.touchscreen.tap(...target);await page.tap('#dartThrow');}
+    await phase(i===2?'over':'aim');
+  }
+  assert.equal(await page.textContent('#dartStatus'),'You win!');
+  assert.equal((await save()).outfit.xp,before.outfit.xp+8);
+  await sizes();await page.tap('#dartThrow');await phase('aim');
+  assert.equal(await page.textContent('#dartYou'),'301');
+  await tap(1);await page.waitForSelector('#roamHud:visible');
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Play darts")');
+  assert.deepEqual((await save()).dartStats,{games:1,wins:1,best:6});
+  for(const {stop,name} of dartBars){
+    const data=await save();data.x=stop.x;data.z=stop.z;
+    await page.tap('#roamPause');
+    await page.evaluate(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),data);
+    await page.reload();await page.waitForSelector('#roamInteract:visible');await page.tap('#roamInteract');
+    await card(/Play darts/).waitFor();await sizes();await card(/Play darts/).tap();
+    await phase('aim');assert.equal(await page.textContent('#dartLocation'),name);
+    await page.keyboard.press('Escape');await page.waitForSelector('#roamHud:visible');
+  }
+  await context.close();assert.deepEqual(errors,[]);
+  console.log('Darts in Explore, six-dart finish, rematch, taverns, reload, gamepad and mobile layouts passed');
 }
 async function fishingControls(){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
@@ -1656,6 +1726,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--darts'))return dartsControls();
+  if(process.argv.includes('--field')||process.argv.length===2)await dartsControls();
   if(process.argv.includes('--fishing'))return fishingControls();
   if(process.argv.includes('--field')||process.argv.length===2)await fishingControls();
   if(process.argv.includes('--controls'))return fieldControls();

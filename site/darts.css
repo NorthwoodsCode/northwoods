@@ -1,0 +1,106 @@
+.dartPreview{float:right;width:42px;height:42px;margin-left:6px}
+@media(max-width:650px),(max-height:510px){.dartPreview{width:26px;height:26px}}
+#district #townDarts{color:#ffe3a7;background:#5729149c;border-color:#ca915a}
+@media(max-width:640px){
+  #district .counterHeader:has(#townDarts){gap:5px}
+  #district .counterHeader:has(#townDarts) button{padding-inline:10px}
+  #district h3 span{display:none}
+}
+@media(max-width:370px){
+  #district .counterHeader:has(#townDarts) h3{display:none}
+  #district #townFishing{margin-left:0}
+}
+#dartGame,#dartRoom,#dartFlight,#dartBreak{position:absolute;inset:0;width:100%;height:100%}
+#dartGame{background:#142728;color:#fff3d9;z-index:4;--golden:#ffd080;--headroom:clamp(62px,10vh,94px);--side:clamp(280px,30vw,402px);--space:clamp(24px,5vw,90px);--footroom:clamp(28px,7vh,80px);--face:min(810px,100vh - var(--headroom) - var(--footroom) - env(safe-area-inset-top) - env(safe-area-inset-bottom),100vw - var(--side) - var(--space) - var(--left) - var(--right) - 42px)}
+#dartGame button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;background:#091917ba;border:1px solid #fedfaa85;border-radius:25px;font-weight:800;touch-action:none}
+#dartGame button:enabled:hover{color:var(--golden);border-color:var(--golden)}
+#dartTop{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + clamp(10px,2vh,25px)) var(--right) 6vh var(--left);background:linear-gradient(#0b0d10f2,transparent);text-shadow:0 1px 4px #000}
+.dartBrand{display:flex;align-items:center;flex:1;gap:12px}
+.dartBrand svg{width:33px;height:33px;color:var(--golden);stroke-width:2}
+.dartBrand h2{font-size:clamp(28px,4.5vh,49px)}
+#dartLocation{border-left:1px solid #fcdfaf85;padding-left:14px;font-weight:700;font-size:clamp(13px,1.55vw,18px);color:#ffdb9f}
+#dartGame #dartRules,#dartGame #dartPause{width:44px;padding:0;font-size:19px}
+#dartLayout{position:absolute;inset:calc(var(--headroom) + env(safe-area-inset-top)) var(--right) calc(var(--footroom) + env(safe-area-inset-bottom)) var(--left);display:flex;gap:var(--space);align-items:center;justify-content:center;pointer-events:none}
+#dartTarget{width:var(--face);height:var(--face);cursor:none;touch-action:none;pointer-events:auto;flex:none}
+#dartPanel{position:relative;width:var(--side);flex:none;background:linear-gradient(125deg,#183531f7,#071a1afa 72%);border-radius:11px;box-shadow:0 0 0 2px #311f12,0 0 0 6px #955b31,0 0 0 8px #643f2b,0 12px 32px #0a0502be;padding:clamp(15px,2.7vh,32px);border:1px solid #ffd69894;text-align:center;pointer-events:auto;--gap:clamp(11px,2.2vh,26px);--fine:clamp(11px,1.5vh,14px)}
+#dartTitle{display:flex;justify-content:space-between;align-items:center;color:var(--golden);font-size:var(--fine);font-weight:800;text-transform:uppercase;letter-spacing:.105em;border-bottom:1px solid #ddcbb858;padding-bottom:calc(var(--gap)*.75)}
+.dartScores{position:relative;display:flex;align-items:center;margin:var(--gap) 0;font-size:clamp(14px,1.9vh,19px);font-weight:700}
+.dartScores>div{flex:1;color:#a5bbb3;line-height:1.2}
+.dartScores>div+div{border-left:1px solid #decbaa54}
+.dartScores strong{display:block;font:600 clamp(48px,9.5vh,95px)/1 Barlow,sans-serif;letter-spacing:.015em}
+.dartScores .atBoard{color:var(--golden)}
+.atBoard span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;vertical-align:middle;margin-right:7px;box-shadow:0 0 9px #ffcd7480}
+.dartSlots,#dartActions{display:flex;gap:8px;justify-content:center}
+.dartSlots span{flex:1;font:600 clamp(18px,3vh,31px)/1.5 Barlow,sans-serif;border:1px solid #89baad4a;border-radius:5px;background:#000c0c80;color:#f8e5be}
+.dartSlots span:empty:before{content:'—';color:#64867f}
+.dartSlots .miss{color:#ffa586}
+.dartInfo{margin-block:var(--gap);min-height:clamp(76px,12.5vh,121px)}
+#dartStatus{font-size:clamp(27px,4.6vh,46px);line-height:1}
+#dartHint{color:#f7cd8c;margin-top:4px;font-weight:700;font-size:clamp(13px,1.82vh,18px)}
+#dartAim{font-size:clamp(12px,1.65vh,16px);font-weight:700;margin-top:3px;color:#92e5d2}
+#dartGame kbd{font-size:11px;box-shadow:0 0 0 1px currentColor;opacity:.8}
+#dartActions button{font-size:clamp(14px,1.87vh,18px);min-height:clamp(46px,6.9vh,62px);padding-inline:12px}
+#dartGame #dartSteady[aria-pressed=true]{color:#9feedd;border-color:#8ae6cf;opacity:1}
+#dartGame #dartThrow,#dartGame #dartResume{flex:1;color:#231609;background:linear-gradient(#ffe3a2,#efab55);border-color:#ffda91}
+#dartGame #dartThrow:enabled:hover,#dartGame #dartResume:hover{background:#fff1c2}
+#dartGame[data-phase=over] #dartStatus{color:var(--golden)}
+#dartGame[data-phase=over] #dartPanel{border-color:#ffd07d;box-shadow:0 0 0 5px #70452a,0 0 30px #f9b94678}
+#dartControls{font-size:var(--fine);color:#b9d5ce;line-height:1.3;margin-top:calc(var(--gap)*.8)}
+#dartRoom,#dartFlight{pointer-events:none}
+#dartBreak{display:grid;place-items:center;background:#061219cd;overflow:auto;touch-action:pan-y}
+#dartBreak>div{max-width:490px;background:#0b2425;border-radius:14px;border:1px solid #cc9f62;padding:22px;margin:14px;}
+#dartBreak h2{font-size:36px;color:var(--golden)}
+#dartBreak p{margin-top:12px}
+#dartBreak b{color:var(--golden)}
+#dartGame #dartResume{margin:18px auto 0;min-width:154px}
+@media(any-pointer:coarse),(max-width:950px){#dartGame kbd{display:none}}
+@media(max-height:560px) and (orientation:landscape){
+  #dartGame{--headroom:52px;--footroom:17px;--side:clamp(228px,38vw,314px);--space:clamp(16px,4vw,37px)}
+  #dartTop{gap:6px;padding-top:max(env(safe-area-inset-top),6px)}
+  #dartGame #dartTop button{min-height:37px;font-size:13px}
+  #dartGame #dartRules,#dartGame #dartPause{width:37px}
+  #dartPanel{padding:10px 13px;--gap:8px;--fine:10px}
+  .dartScores strong{font-size:clamp(35px,10vh,49px)}
+  .dartInfo{min-height:56px}
+  #dartStatus{font-size:24px}
+  #dartHint,#dartAim{font-size:12px;margin-top:2px;line-height:1.2}
+  #dartActions button{min-height:40px;padding:5px 12px}
+  #dartBreak>div{font-size:13px;padding:12px;margin:8px;max-width:555px}
+  #dartBreak p,#dartGame #dartResume{margin-top:6px}
+  #dartBreak h2{font-size:24px}
+  .dartSlots span{font-size:17px}
+}
+@media(max-height:395px) and (orientation:landscape){
+  #dartPanel{--gap:5px;padding:7px 10px}
+  #dartControls{display:none}
+  .dartScores{font-size:12px}
+}
+@media(orientation:portrait),(max-width:550px) and (min-height:460px){
+  #dartGame{--headroom:clamp(54px,9vh,83px);--footroom:20px;--space:clamp(18px,4vh,42px);--score:clamp(186px,28vh,280px);--face:min(100vw - 40px,100vh - var(--score) - var(--headroom) - var(--footroom) - var(--space) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #dartLayout{flex-direction:column}
+  #dartTop{gap:6px;padding-top:calc(env(safe-area-inset-top) + 8px)}
+  .dartBrand{gap:5px;align-items:start;flex-direction:column}
+  .dartBrand svg{display:none}
+  .dartBrand h2{font-size:25px}
+  #dartLocation{font-size:12px;border:0;padding:0;line-height:1}
+  #dartGame #dartTop button{min-height:38px;font-size:13px;padding:5px 12px}
+  #dartGame #dartRules,#dartGame #dartPause{width:38px}
+  #dartPanel{width:min(100vw - 44px,540px);padding:clamp(11px,1.9vh,20px);--gap:clamp(7px,1.3vh,15px);--fine:11px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--gap) 9px}
+  #dartTitle{grid-column:1/-1;padding:0;border:0}
+  .dartScores,.dartSlots,#dartActions,#dartControls{grid-column:1/-1;margin:0}
+  .dartScores{font-size:clamp(12px,1.9vh,17px)}
+  .dartScores strong{font-size:clamp(32px,5.4vh,53px)}
+  .dartScores>div{display:flex;flex-direction:column-reverse;align-items:center;gap:1px}
+  .dartSlots{grid-row:3;grid-column:2;gap:4px}
+  .dartSlots span{font-size:clamp(16px,2.2vh,24px)}
+  .dartInfo{grid-row:3;grid-column:1;margin:0;min-height:55px;display:flex;flex-direction:column;justify-content:center}
+  #dartStatus{font-size:clamp(19px,2.6vh,30px)}
+  #dartHint,#dartAim{font-size:clamp(11px,1.6vh,15px);line-height:1.2;margin-top:3px}
+  #dartActions button{flex:1;padding:5px 8px;font-size:15px;min-height:44px}
+  #dartControls{margin:0}
+}
+@media(max-height:680px) and (orientation:portrait){
+  #dartControls{display:none}
+  #dartPanel{padding:8px 10px;--gap:5px;--fine:10px}
+}
+@media(max-width:410px){#dartBreak>div{padding:15px;font-size:14px}}

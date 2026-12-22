@@ -104,6 +104,13 @@ export function soundscape(offline=null) {
         hiss(630,.47,.89,pan);note(187,37,.44,.5,'triangle',pan,.018);
       }
     },
+    dartThrow(){hiss(1650,.21,.15);},
+    dartHit(hit){
+      const pan=hit.x/365;
+      hiss(3100,.055,.37,pan);
+      note(hit.points?210:342,84,.16,.56,'triangle',pan,.002);
+      note(94,56,.13,.28,'sine',pan,.004);
+    },
     shatter(side){
       const pan=side*.57;
       hiss(4300,.31,.63,pan);note(230,48,.23,.42,'triangle',pan,.002);

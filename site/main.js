@@ -35,6 +35,7 @@ let opening=null,filmPaused=false,filmClock=0,readyTime=0;
 document.body.classList.toggle('reduced',reduce);
 const pack=createPack($,air,audio,openPanel,()=>scene==='pack'&&!changing&&!dialog.open);
 const explore=explorer({
+  audio,
   inviteFeedback:ratings.invite,
   exit:next=>{
     if(location.hash==='#explore')history.replaceState(null,'',location.pathname+location.search);

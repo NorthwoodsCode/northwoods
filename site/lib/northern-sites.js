@@ -1,3 +1,5 @@
+import {dartShacks} from './dart-venues.js';
+import {dartboard} from './dartboard.js';
 import {fishingSpots} from './ice-fishing.js';
 // Town assemblies are rigid instanced parts. Moving gears, the Hodag's
 // neck and the signal arms pivot around their own local bearings.
@@ -185,7 +187,7 @@ function fishingHole(parent,light,p){
 }
 
 const chimney={x:-1.23,y:4.3,z:.52};
-function fishingHut(parent,light,p){
+function fishingHut(parent,light,p,face){
   const b=batch(parent,light,p);
   b.box(0,1.34,0,3.8,2.58,3.18,p.paint);
   // Board-and-batten siding with a closed gable under the snow cap.
@@ -197,7 +199,16 @@ function fishingHut(parent,light,p){
     b.box(side*1.3,.105,0,.25,.21,4.31,iron);
   }
   roof(b,3,2.23,3.8,wood);
-  windowPane(b,-.77,1.56,1.66,1.07,.82);
+  const darts=dartShacks.some(v=>v.hut===p);
+  if(darts){
+    b.box(-.8,1.52,1.66,1.49,1.62,.14,wood);
+    b.rod(-.8,1.54,1.77,.66,.14,black,PI/2);
+    const board=new T.Mesh(new T.PlaneGeometry(1.32,1.32),new T.MeshBasicMaterial({map:face,alphaTest:.45}));
+    board.position.set(-.8,1.54,1.85);b.group.add(board);
+    b.box(-.8,2.33,1.78,1.58,.11,.46,iron);
+    b.box(-.8,2.26,1.88,1.15,.06,.18,amber);
+    b.box(-.8,2.42,1.78,1.64,.1,.47,snow);
+  }else windowPane(b,-.77,1.56,1.66,1.07,.82);
   b.box(.5,1.55,-1.62,1.18,.96,.11,iron);
   b.box(.5,1.55,-1.69,1.04,.82,.06,amber);
   b.box(.5,1.55,-1.74,.058,.84,.04,wood);
@@ -223,7 +234,8 @@ function fishingHut(parent,light,p){
     b.group.visible=d<213;
     if(!b.group.visible)return;
     const strength=(1-.68*s.sky.day+.48*s.sky.storm)*Math.min(1,(213-d)/55);
-    pane(-.77,1.56,1.84,2.2,0xff912d,.94*strength,1.19);
+    if(darts)pane(-.8,2.25,2,.94,0xffb764,.44*strength,.32);
+    else pane(-.77,1.56,1.84,2.2,0xff912d,.94*strength,1.19);
     lantern(1.63,1.83,2,1.26+Math.min(d,150)*.015,0xffb543,(.56+Math.min(1.14,d*.039))*strength);
   };
 }
@@ -274,8 +286,8 @@ function sledTracks(parent){
   return marks;
 }
 
-function lakeVillage(parent,light){
-  const huts=lakeHuts.map(p=>fishingHut(parent,light,p));
+function lakeVillage(parent,light,face){
+  const huts=lakeHuts.map(p=>fishingHut(parent,light,p,face));
   const tracks=sledTracks(parent);
   const smoke=stoveSmoke(parent,lakeHuts.map(p=>({x:p.x+chimney.x,y:chimney.y,z:p.z+chimney.z})));
   return (s,t)=>{
@@ -286,7 +298,7 @@ function lakeVillage(parent,light){
   };
 }
 
-function frozenCourse(parent,light,sign){
+function frozenCourse(parent,light,sign,face){
   const course=gates.map((p,i)=>{
     const b=batch(parent,light,p),lights=[];
     for(const side of [-1,1]){
@@ -308,7 +320,7 @@ function frozenCourse(parent,light,sign){
         active?0xffb236:s.trips.iceRun>i?green:0x4cbaff,active?1+.14*sin(4*t):.78));
     };
   });
-  const huts=shanties.map(p=>fishingHut(parent,light,p));
+  const huts=shanties.map(p=>fishingHut(parent,light,p,face));
   return (s,t)=>{
     course.forEach(draw=>draw(s,t));
     for(const draw of huts)draw(s);
@@ -461,10 +473,11 @@ function headwaters(parent,light,sign){
 }
 
 export function northernSites(parent,light){
-  const textures=[];
+  const face=new T.CanvasTexture(dartboard());face.colorSpace=T.SRGBColorSpace;
+  const textures=[face];
   const sign=(b,...args)=>textures.push(label(b.group,...args));
   const lodge=shelter(parent,light,sign);
-  const events=[...fishingSpots.map(p=>fishingHole(parent,light,p)),lakeVillage(parent,light),foundry(parent,light,sign),frozenCourse(parent,light,sign),
+  const events=[...fishingSpots.map(p=>fishingHole(parent,light,p)),lakeVillage(parent,light,face),foundry(parent,light,sign),frozenCourse(parent,light,sign,face),
     railYard(parent,light,sign),headwaters(parent,light,sign),
     ...clues.slice(0,2).map((p,i)=>marks(parent,light,p,i,false)),
     ...pawTrail.map((p,i)=>marks(parent,light,p,i,true))];

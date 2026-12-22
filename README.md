@@ -80,6 +80,23 @@ Open **Map → Town stops → Ice fishing → Travel to Lake Wausau**. You can a
 
 On touch, use the labeled buttons. **P** or **Start** pauses fishing. **Esc** or **B** leaves the hole. Reloading returns Timber to the ice with completed catches saved.
 
+### Darts in Explore
+
+Open **Map → Town stops → Darts** to travel to the green fishing shack at Lake Wausau or Eagle River. Discover Eagle River first to unlock travel there. Walk up to the board on the front wall and select **Play darts**. At Lake Wausau, step back to the red flag to fish again.
+
+For an indoor match, pin **The Old Fashioned** downtown or **Rusty Musky** on the lake. Visit the counter and choose **Play darts**. At the Rusty Musky, warming up opens the menu when the power is on.
+
+Each venue has its own opponent. Start at 301 and take turns throwing three darts. The thin inner ring triples the number (T), the outer ring doubles it (D), and the outer bull scores 25. Reach exactly zero on a double or the 50-point bull to win. Overshooting, leaving one point, or reaching zero any other way cancels that turn’s score. The scoreboard suggests finishes and the board highlights the next target in gold.
+
+| Action | Mouse and keyboard | Touch | Controller |
+| --- | --- | --- | --- |
+| Aim | Point, arrows or WASD | Tap or drag on the board | Left stick or D-pad |
+| Steady one throw per turn | Q or Shift | Steady | Y |
+| Throw or rematch | Click the board to throw, or press Space | Throw or Rematch | A |
+| Pause or leave | P or Esc | Pause or Leave | Start or B |
+
+Wins earn 8 XP. The Darts menu shows your wins and fewest darts used to win. Leaving mid-game ends the match without recording a result.
+
 <a id="free-ride-on-a-snowmobile"></a>
 
 <a id="free-ride-with-snowmobiles-pickups-and-atvs"></a>
@@ -510,6 +527,8 @@ Use `npm run test:browser -- --feedback` to check the rating panel on desktop an
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
+
+Run `npm run test:browser -- --darts` to play a full 301 match, check both taverns and verify rematches, mobile layouts, controller input and saved results.
 
 Run `npm run test:browser -- --fishing` to check fishing travel, mobile layout, controller input, landing a fish, keeping a ration and restoring the catch log.
 

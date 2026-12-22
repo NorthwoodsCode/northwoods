@@ -1,3 +1,5 @@
+import {dartboard} from './dartboard.js';
+import {dartShacks,dartBars,dartVenue} from './dart-venues.js';
 import {fishingSpots,fishSpecies} from './ice-fishing.js';
 import {stewart} from './downtown.js';
 import {distance,den} from './region.js';
@@ -10,11 +12,12 @@ import {canTravel} from './expeditions.js';
 import {earned} from './journal.js';
 
 export const fishingGuide={name:'Ice fishing'};
+const dartsGuide={name:'Darts · 301'};
 const amount=(n,i)=>n+' '+(i===1&&n===1?'Berry':materials[i]);
 
 // The directory pins a door. Interacting at a counter opens its services in
 // the existing map dialog, with the same keyboard and controller navigation.
-export function townMenu(s,root,shop,{save,close,visit,craft,map}){
+export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
   function element(parent,tag,text){
     const el=document.createElement(tag);
     el.textContent=text;parent.append(el);return el;
@@ -27,6 +30,8 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
     if(!p){
       element(heading,'span','The 400 Block & Lake ');heading.append('Wausau');
       const fishing=element(header,'button','Ice fishing');
+      const boards=element(header,'button','Darts');
+      boards.id='townDarts';boards.onclick=()=>page(dartsGuide);
       fishing.id='townFishing';fishing.onclick=()=>page(fishingGuide);
     }
     const back=element(header,'button',p?'All stops':'Map');
@@ -36,6 +41,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
       element(b,'small',tip);
       b.disabled=disabled;b.onclick=click;
       if(active)b.setAttribute('aria-pressed','true');
+      return b;
     }
     const status=element(root,'p','');
     status.setAttribute('role','status');
@@ -46,6 +52,14 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
       const title=(done?'✓ ':active?'Pause ':started?'Resume ':'')+'Last Call at the Supper Club';
       card(title,s.stage!==3?'Reunite the pack first':started?callHint(s):'Follow the power line and guide two travelers home',
         ()=>{if(trackCall(s))play();},done||s.stage!==3||!!s.room||!!s.boss,active);
+    }
+    function playBoard(){
+      const venue=dartVenue(s);
+      const button=card('Play darts',venue?'301 · Take on '+venue.rival:'Finish the escort to play',darts,venue?.stop!==p);
+      const board=document.createElement('canvas');
+      board.setAttribute('aria-hidden','true');board.className='dartPreview';
+      board.width=board.height=120;board.getContext('2d').drawImage(dartboard(),0,0,120,120);
+      button.prepend(board);
     }
     if(!p){
       const touring=s.waypoint?.tour!=null;
@@ -63,6 +77,22 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
         'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(p===dartsGuide){
+      for(const venue of dartShacks){
+        const locked=venue.town&&!s.trips.visited.includes(venue.town);
+        card('Travel to '+venue.name,locked?'Discover Eagle River first':'Shack board · '+venue.rival,
+          ()=>visit(venue),locked||!canTravel(s)||!!s.boss);
+      }
+      for(const {stop,name,rival} of dartBars){
+        const active=s.waypoint===stop;
+        card((active?'Unpin ':'Pin ')+name,closed(s,stop)||'Tavern board · '+rival,()=>{
+          selectField(s,null);s.waypoint=active?null:stop;play();
+        },!!s.room||!!s.boss||s.stage===2,active);
+      }
+      const {wins,games,best}=s.dartStats;
+      message=s.stage===2?'Lead the wolf home first.':s.sled?'Hop off to play.':
+        'Walk up to the board or enter the tavern and select Play darts.';
+      if(games)message+='  Wins · '+wins+' / '+games+(best?' · Best finish in '+best+' darts':'');
     }else if(p===fishingGuide){
       for(const spot of fishingSpots){
         const locked=spot.town&&!s.trips.visited.includes(spot.town),active=s.waypoint===spot;
@@ -123,7 +153,12 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
       const berries=s.outfit.stock[1];
       message=(message||(s.stage===2?'Lead the wolf home to resume fast travel.':'Travel to the den or a town you’ve visited.'))+
         ' '+berries+(berries===1?' berry':' berries')+' in your pack.';
+    }else if(p.store==='musky'){
+      playBoard();
+      card('Back outside','Return to the lake',play);
+      message='Warmth and stamina restored.';
     }else{
+      playBoard();
       // Wausau's local history is sourced in docs/wisconsin-plan.md.
       for(const [id,title,story] of [
         ['river','River lights','By 1840 a sawmill at Big Bull Falls was turning pine into lumber.'],
@@ -133,9 +168,9 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
         card((done?'✓ ':'')+title,story,()=>{selectField(s,id);play();},done);
       }
       lastCall();
-      message='Pick a story to track its side trip.';
+      message='Play a round or pick a story to track its side trip.';
     }
-    list.className=p?.store==='stories'?'tales':p===fishingGuide?'holes':'';
+    list.className=p?.store==='stories'?'tales':p===fishingGuide||p===dartsGuide?'holes':'';
     status.textContent=message;
     const options=[...list.querySelectorAll('button:enabled')];
     (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});
