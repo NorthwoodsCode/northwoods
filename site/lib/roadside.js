@@ -136,7 +136,8 @@ export function fragments(s,draw){
       const u=t/(.62+.05*i);
       if(u>=1)continue;
       const a=burst.heading+sin(17*i)*1.65,d=(1.1+i*.26)*u;
-      const color=burst.smash==='ice'||i%3===0?0xb2edff:burst.smash==='barrier'?0xff7824:0xb57840;
+      const color=burst.smash==='landing'?0xe0f6ff:burst.smash==='sparks'?(i%2?0xffb027:0xff5722):
+        burst.smash==='ice'||i%3===0?0xb2edff:burst.smash==='barrier'?0xff7824:0xb57840;
       draw(burst.x+sin(a)*d,burst.z-cos(a)*d,(.86+u*(2+i*.6))*(1-u),a+u*8,color);
     }
   }

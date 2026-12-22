@@ -168,6 +168,23 @@ export function alertRadio(s,call,done=false){
 function queue(c,channel,speakers,line){
   c.lines=line.split('|').map((line,i)=>({who:speakers[i%speakers.length],line,channel}));
 }
+// Defer the punch line until the landing notice clears. Prefer someone
+// who saw it, otherwise let the dispatcher pick it up over the radio.
+export function stuntReaction(s,success,id,trick){
+  const c=s.chatter;
+  if(s.time-c.lastStunt<12)return;
+  const witness=c.ambient&&s.people.find(p=>!p.hidden&&distance(s,p)<22);
+  if(!witness&&!c.scanner)return;
+  const lines=!success?['Usually those go wheels down.','I think your alignment’s off.','I’ll put you down for curbside pickup.']:
+    s.sled.type==='plow'?['County equipment. Taxpayer funded. Beautiful.']:
+    s.sled.type==='semi'?['Dispatch is going to need that in writing.']:
+    id==='rib'?['There goes the security deposit.']:
+    trick?['That counts as a tire rotation.']:
+    ['Well, that’s one way around the pothole.','You can take the road back. It’s open.','You’re cleared for landing. Little late, I know.'];
+  const line=lines[(c.stuntLine??0)%lines.length];
+  c.stuntLine=(c.stuntLine??0)+1;c.lastStunt=s.time;
+  c.stunt={who:witness?.name??'Unit 12',channel:witness?'ambient':'scanner',line,until:s.time+11};
+}
 function radio(s){
   const c=s.chatter,a=c.alert;
   c.alert=null;
@@ -217,9 +234,13 @@ export function chatterStep(s){
   if(c.caption&&c.caption.end>s.time)return;
   c.caption=null;
   if(!c.lines.length){
+    if(c.stunt){
+      const item=c.stunt;c.stunt=null;
+      if(c[item.channel]&&s.time<item.until)queue(c,item.channel,[item.who],item.line);
+    }
     const introduction=s.sled?.type==='plow'&&c.scanner&&!c.next.plow;
-    if(c.quiet>s.time&&!c.alert&&!introduction)return;
-    if(c.scanner&&c.radioAt<=s.time&&(c.alert||s.sled))radio(s);
+    if(!c.lines.length&&c.quiet>s.time&&!c.alert&&!introduction)return;
+    if(!c.lines.length&&c.scanner&&c.radioAt<=s.time&&(c.alert||s.sled))radio(s);
     if(c.ambient&&!c.lines.length&&c.quiet<=s.time)inEarshot(s);
   }
   if(!c.lines.length)return;

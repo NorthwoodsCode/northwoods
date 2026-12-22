@@ -75,6 +75,7 @@ export function fleetModel(kit,type){
   dash.position.set(x,panelY,panelZ-.061);dash.rotation.set(.32,PI,0);body.add(dash);
   let last;
   return {sled,update(p,reduce,cockpit){
+    shade.visible=!p.flight;
     windows.visible=!cockpit;
     body.position.y=reduce?0:-p.compression;
     for(const hub of wheels)hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');

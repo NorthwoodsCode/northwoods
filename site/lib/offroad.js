@@ -156,6 +156,7 @@ export function offroadModel(kit,type,role){
   kit.build(body);
   let last;
   return {sled,update(p,reduce,cockpit){
+    shade.visible=!p.flight;
     windows.visible=!cockpit;
     for(const hub of wheels)hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
     if(truck)steering.rotation.z=p.turn*1.74;

@@ -116,6 +116,25 @@ The 12 sleds start near the pack den, Spruce cabin, the fishing huts, the Wausau
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
+### Stunt jumps in Explore
+
+Look for orange flags and two chevrons. For a straight run, take the **Conover trail** side-by-side in its original parking spot. Leave the steering centered and press **Boost** to hit Logger’s Launch. For a short first jump near the den, head north between the western plow and the ice crystal toward the flagged snowbank.
+
+| Jump | Approach |
+| --- | --- |
+| The Bunny Hop | North from the west side of the pack den |
+| Ice Breaker | North across Lake Wausau, east of the ice crystal. Try the airboat here. |
+| Freight Train | West along the south side of the Marathon dairy, just north of Farm Road |
+| Logger’s Launch | West from the Conover trail side-by-side |
+| Highway to Hell | East along the south shoulder of WIS 29 near the Wausau plow |
+| The Widowmaker | South down Rib Mountain from the east side of the summit |
+
+Drive up the arrows. Speed at the lip determines how far you fly. In the air, use forward and reverse to adjust pitch and steer to bank. Tap **Shift**, the **left trigger** or **Flip** for a backflip. Hold left or right while tapping to do a barrel roll. Start early so the vehicle finishes rotating before touchdown. The chase view keeps the horizon steady during flight. Reduced motion hides the rotation and particle effects.
+
+A failed trick or midair collision returns the vehicle to its approach. Hard landings and high-speed collisions can also damage it. Each damage level costs 12% of top speed, up to three levels. **G**, **left bumper** or **Repair** recovers and repairs the vehicle for free. Nearby locals or the radio crew may have a few words about your driving.
+
+Open **Journal** with **J** to see earned badges. Hold My Brandy rewards your first landing, Wisconsin Airlines a 100-metre jump, Municipal Misconduct a plow landing, and Freight Expectations a semi landing. Crash five jumps in a row for Insurance Fraud or land all six ramps for Frequent Flyer.
+
 ### Snow removal
 
 Open **Map → Fleet → Snow jobs → Den service trail**. Follow the GPS to the orange truck west of the den. Press **E** to drive, tap **X** to lower the blade, then drive forward between the orange poles. Your GPS points to the next uncleared section. You can take any of the four plows to any job. The blade also leaves a temporary packed trail elsewhere on land.
@@ -469,6 +488,8 @@ npm run test:browser
 Use `npm run test:browser -- --feedback` to check the rating panel on desktop and phone layouts. The test intercepts the email link and substitutes a test clipboard.
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
+
+Run `npm run test:browser -- --stunts` to verify a boosted backflip, saved landing and journal badge in Canvas and WebGL.
 
 Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, snowplow jobs and purchases, local stories, radio preferences, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 

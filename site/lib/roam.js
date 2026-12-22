@@ -17,7 +17,8 @@ import {townLife,townStep,saveTown,loadTown} from './town-life.js';
 import {roadside,roadsideStep,release,saveRoadside,loadRoadside,callObjective,stalled,restartEngine,smash} from './roadside.js';
 import {loadJobs,saveJobs,jobTarget,snowGoal} from './snow-jobs.js';
 import {vehicleName} from './fleet.js';
-import {vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,parkedSolids} from './free-ride.js';
+import {loadStunts} from './stunts.js';
+import {parkingPose,vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,parkedSolids} from './free-ride.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
 import {roadProps} from './roads.js';
@@ -73,7 +74,7 @@ export function startExplore(){
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
+    stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
     traffic:traffic(),residents:residents(),trafficClock:0,
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
@@ -252,6 +253,7 @@ export function action(s,key){
   }
 }
 export function prompt(s){
+  if(s.sled?.flight)return '';
   if(s.sled)return vehicles[s.sled.type].cab?'Exit '+vehicleName(s.sled):s.sled.type==='boat'?'Leave boat':'Hop off';
   const machine=nearbySled(s);
   if(machine&&(jobTarget(s)??s.waypoint)===machine)return vehicles[machine.type].action;
@@ -348,7 +350,7 @@ function obstruction(s,x,y,z,dx,dy,dz,limit,width){
   return limit;
 }
 export function cameraArm(s,reach){
-  const x=-sin(s.yaw),z=cos(s.yaw),y=ground(s.x,s.z)+1.34+s.lift*.68;
+  const x=-sin(s.yaw),z=cos(s.yaw),y=(s.sled?.flight?.y??ground(s.x,s.z))+1.34+s.lift*.68;
   const slope=Math.tan(s.pitch);
   let length=obstruction(s,s.x,y,s.z,x,slope,z,reach,.22);
   for(let t=.5;t<length;t+=.3){
@@ -625,13 +627,14 @@ export function advanceExplore(s,input,seconds){
 // Save the last grounded position and discoveries. Held controls, airborne
 // velocity and active projectiles are deliberately transient.
 export function progress(s){
-  const {x,z,yaw,heading,stage,weapon}=s;
+  const {yaw,stage,weapon}=s;
+  const {x,z,heading}=s.sled?parkingPose(s.sled):s;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   // A sign can share the name of a shop. Restore local pins only by ID.
   const waypoint=s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,herd:s.waypoint?.id,found:[...s.found],
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
-    stories:saveStories(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
+    stunts:loadStunts(s.stunts),stories:saveStories(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
@@ -663,6 +666,7 @@ export function resumeExplore(data){
   if(!s.waypoint&&Number.isInteger(data.herd)&&!s.sightings.has(data.herd)){
     s.waypoint=s.deer.find(p=>p.buck&&p.id===data.herd)??null;
   }
+  s.stunts=loadStunts(data.stunts);
   loadCall(s,data.lastCall);loadRoad(s,data.highway);
   if(data.sleds?.length){
     loadSleds(s,data.sleds);s.cx=null;

@@ -113,7 +113,7 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
 
 export function roamCamera(camera,s,photo,reduce=false){
   const surge=s.sled&&!reduce?T.MathUtils.smoothstep(s.pace,maxSpeed,boostSpeed)*7:0;
-  if(s.sled?.firstPerson&&!s.sled.rear&&!photo){
+  if(s.sled?.firstPerson&&!s.sled.flight&&!s.sled.rear&&!photo){
     handlebarCamera(camera,s.sled,reduce);
     camera.fov+=surge;camera.far=1640;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();return;
@@ -725,7 +725,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
     sleds(s,reduce,lake.headlight.value,photo);
-    lake.wake.value=!reduce&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
+    lake.wake.value=!reduce&&!s.sled?.flight&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);town.draw(s,t,photo);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);

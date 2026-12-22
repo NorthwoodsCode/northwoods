@@ -1,3 +1,6 @@
+import {buildRamps} from './ramp-art.js';
+import {airPose} from './stunts.js';
+import {rampAt} from './ramps.js';
 import {vehicles} from './fleet.js';
 import {fleetModel} from './fleet-model.js';
 import {roadsideArt,trafficKit} from './roadside-art.js';
@@ -15,6 +18,20 @@ const frame=new T.Object3D();
 function fit(node,p,reduce){
   const {x,z,heading}=p,f=sin(heading),g=cos(heading);
   const {base}=vehicles[p.type];
+  if(p.flight){
+    const {pitch,bank}=airPose(p,reduce);
+    node.rotation.set(-pitch,PI-heading,bank,'YXZ');
+    const pivot=vehicles[p.type].height*.48;
+    node.position.set(x,p.flight.y+.025+pivot,z);
+    node.translateY(-pivot);
+    return;
+  }
+  const ramp=rampAt(x,z);
+  if(ramp){
+    node.position.set(x,ground(x,z)+.025,z);
+    node.rotation.set(-Math.atan(ramp.grade*cos(heading-ramp.heading)),PI-heading,0,'YXZ');
+    return;
+  }
   const nose=ground(x+base*f,z-base*g),tail=ground(x-base*f,z+base*g);
   const bank=ground(x-g,z-f)-ground(x+g,z+f);
   node.position.set(x,(nose+tail)*.5+.025,z);
@@ -86,11 +103,17 @@ function impressions(group){
 
 export function valleySleds(group,low){
   const kit=winterKit(),pools={},marks=impressions(group),roads=roadsideArt(group,kit);
+  buildRamps(kit,group);
   // Only build machines in the visible neighbourhood. Reuse them when
   // crossing tiles or visiting another town.
   const spray=Array.from({length:low?10:28},()=>kit.halo(0,0,0,.6,0xe6f5ff));
   const glow=[-1,1].map(()=>kit.halo(0,0,0,1.4,0x2aceff));
-  group.add(...spray,...glow);
+  const smoke=Array.from({length:7},()=>{
+    const puff=kit.halo(0,0,0,1,0x30343b);
+    puff.material.blending=T.NormalBlending;
+    return puff;
+  });
+  group.add(...spray,...glow,...smoke);
   return (s,reduce,beam,photo)=>{
     for(const pool of Object.values(pools))for(const model of pool)model.sled.visible=false;
     roads(s,reduce,photo);
@@ -106,16 +129,27 @@ export function valleySleds(group,low){
         group.add(model.sled);pool.push(model);
       }
       model.sled.visible=true;model.service?.(p,reduce,s.time);
-      fit(model.sled,p,reduce);model.update(p,reduce,p.firstPerson&&!p.rear&&!photo);
+      fit(model.sled,p,reduce);model.update(p,reduce,p.firstPerson&&!p.flight&&!p.rear&&!photo);
     }
     marks(s);
     const p=s.sled;
     beam.set(0,0,0,0);
-    for(const o of spray)o.visible=!!p&&!reduce&&p.pace>1;
-    for(const o of glow)o.visible=!!p&&!!p.boost;
-    if(!p)return;
+    for(const o of spray)o.visible=!!p&&!p.flight&&!reduce&&p.pace>1;
+    for(const o of glow)o.visible=!!p&&!p.flight&&!!p.boost;
+    for(const puff of smoke)puff.visible=!!p?.damage&&!reduce&&!p.flight;
+    if(!p||p.flight)return;
     const f=sin(p.heading),g=cos(p.heading);
     const {cab:truck,tail}=vehicles[p.type];
+    if(smoke[0].visible){
+      for(const [i,puff] of smoke.entries()){
+        const u=(s.time*.82+i/smoke.length)%1;
+        const nose=tail*.57-u*p.speed*.21;
+        const side=.52+sin(17*i)*u*.39;
+        puff.position.set(p.x+nose*f+side*g,ground(p.x,p.z)+vehicles[p.type].height*.73+u*2.55,p.z-nose*g+side*f);
+        puff.scale.setScalar(.66+u*1.54);
+        puff.material.opacity=(1-u)*p.damage*.31;
+      }
+    }
     beam.set(p.x,p.z,f,-g);
     for(let i=0;i<2;i++){
       glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),ground(p.x,p.z)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));

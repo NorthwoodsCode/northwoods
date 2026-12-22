@@ -1,3 +1,6 @@
+import {paintRamp,rampRows} from './ramp-art.js';
+import {airPose} from './stunts.js';
+import {rampAt} from './ramps.js';
 import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
@@ -292,7 +295,8 @@ export function createSoftwareView(canvas,wolf,maps) {
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
     townPads(s,reduce?0:s.time,pads,photo);
-    if(s.sled){
+    for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
+    if(s.sled&&!s.sled.flight){
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
       pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
     }
@@ -300,7 +304,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     snowSections(s,(o,snow)=>pads.push({...o,snow,h:1}));
     for(const p of [...s.sleds,...s.motorists]){
       if(p.hidden)continue;
-      if(p!==s.sled||!p.firstPerson||p.rear||photo)pads.push({...p,machine:true,h:p.role?2.24:vehicles[p.type].height,
+      if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,lift:p.flight?p.flight.y-height(p.x,p.z):0,machine:true,h:p.role?2.24:vehicles[p.type].height,
         flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
@@ -338,6 +342,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
+      if(o.rampRow){paintRamp(ctx,o,point);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
       if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.32:.115)*o.h)return;
@@ -360,12 +365,30 @@ export function createSoftwareView(canvas,wolf,maps) {
       }
       if(o.machine||o.tread||o.snow){
         const f=Math.sin(o.heading),g=Math.cos(o.heading),unit=size/o.h;
-        const local=(side,up,along)=>point(o.x+g*side+f*along,height(o.x,o.z)+up,o.z+f*side-g*along);
+        const ramp=o.machine&&rampAt(o.x,o.z);
+        const {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):0,bank:0};
+        const pivot=o.flight?o.h*.48:0,y=height(o.x,o.z)+lift;
+        const local=(side,up,along)=>{
+          const a=side*Math.cos(bank)+(up-pivot)*Math.sin(bank);
+          const b=(up-pivot)*Math.cos(bank)-side*Math.sin(bank);
+          const d=along*Math.cos(pitch)-b*Math.sin(pitch);
+          return point(o.x+g*a+f*d,y+pivot+b*Math.cos(pitch)+along*Math.sin(pitch),o.z+f*a-g*d);
+        };
         const stroke=(a,b,r,color)=>{
           ctx.strokeStyle=color;ctx.lineWidth=Math.max(.6,r*unit);
           ctx.beginPath();ctx.moveTo(...local(...a));ctx.lineTo(...local(...b));ctx.stroke();
         };
         ctx.save();ctx.lineCap='round';
+        if(o.damage&&!reduce&&!o.flight){
+          ctx.fillStyle='rgba(44,49,58,'+o.damage*.12+')';
+          for(let i=0;i<7;i++){
+            const t=(s.time*.82+i/7)%1;
+            ctx.beginPath();
+            ctx.arc(...local(.52+t*.3*Math.sin(i*17),o.h*.73+t*2.55,vehicles[o.type].tail*.57-t*o.speed*.21),
+              unit*(.12+t*.42),0,2*Math.PI);
+            ctx.fill();
+          }
+        }
         if(o.snow){
           snowParts(o.snow,(side,y,along,w,h,d,paint)=>{
             if(depth(o)<d*.5+1)return;
@@ -686,7 +709,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     if(s.stage>0&&depth(s.companion)>1.25&&distance(s,s.companion)<38){
       drawCompanion(s.companion,s.time,reduce);
     }
-    if(s.sled?.firstPerson&&!s.sled.rear&&!photo){
+    if(s.sled?.firstPerson&&!s.sled.flight&&!s.sled.rear&&!photo){
       ctx.save();
       if(s.sled.type==='sled')drawCockpit(ctx,s.sled,w,h);
       else offroadCockpit(ctx,s.sled,w,h);

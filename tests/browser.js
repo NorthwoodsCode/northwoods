@@ -471,6 +471,44 @@ async function feedbackChecks(){
   console.log('Ratings, email draft, clipboard fallback, pause menus and mission invitation passed');
 }
 
+async function stuntControls(webgl){
+  const s=startExplore(),vehicle=s.sleds.find(p=>p.type==='pickup');
+  const start={x:42,z:-99,heading:0};
+  const data={...progress(s),...start,sleds:[{...start,home:vehicle.home,riding:true}]};
+  const page=await browser.newPage({viewport:webgl?{width:768,height:480}:{width:390,height:844},hasTouch:true});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(({data,webgl})=>{
+    localStorage.setItem('northwoods.valley.v1',JSON.stringify(data));
+    localStorage.setItem('northwoods.quality','Low');
+    if(webgl)return;
+    const context=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:context.call(this,type,...args);
+    };
+  },{data,webgl});
+  page.setDefaultTimeout(90000);
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#vehicleName:has-text("Pickup")');
+  const shot=async id=>{
+    if(process.env.NORTHWOODS_STUNT_SHOTS)await page.screenshot({path:process.env.NORTHWOODS_STUNT_SHOTS+'/'+(webgl?'webgl':'canvas')+id+'.jpg',quality:90});
+  };
+  await shot('start');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.querySelector('#sledGround').textContent==='In air');
+  if(webgl)await page.keyboard.press('Shift');
+  else await page.tap('#sledBrake');
+  await shot('flip');
+  await page.waitForFunction(()=>document.querySelector('#sledGround').textContent!=='In air');
+  await shot('land');
+  assert.match(await page.textContent('#roamToast'),/Backflip/);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  assert.deepEqual(saved.stunts.cleared,['lake']);
+  await page.keyboard.press('j');
+  await page.waitForSelector('#badges:has-text("Hold My Brandy")');
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Stunt jump, backflip, save and journal passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -1471,6 +1509,10 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--stunts')){
+    await stuntControls(false);await stuntControls(true);return;
+  }
+  if(process.argv.includes('--field')||process.argv.length===2)await stuntControls(false);
   if(!process.argv.includes('--loading'))await feedbackChecks();
   if(process.argv.includes('--feedback'))return;
   if(!process.argv.includes('--field'))await winterLoadingRecovery();

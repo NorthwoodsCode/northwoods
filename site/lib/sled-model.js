@@ -73,7 +73,7 @@ export function snowmobileModel(kit){
     const node=modelGroup(kit,0,0,0,draw);
     sled.add(node);return node;
   };
-  let tail;
+  let tail,shade;
   assembly(q=>{
     // Track, cleats, running boards and suspension.
     part(0,.30,-.56,.78,.56,2.04,rubber,0,box);
@@ -81,7 +81,7 @@ export function snowmobileModel(kit){
     for(const side of [-1,1]){
       for(let i=0;i<4;i++)part(side*.39,.31,-1.29+i*.48,.11,.37,.37,iron,0,ball);
     }
-    q.shadow(2.72,5.13,.94).position.set(0,.068,0);
+    shade=q.shadow(2.72,5.13,.94);shade.position.set(0,.068,0);
   });
   const belt=assembly(()=>{
     for(let i=0;i<16;i++)part(0,.045,-1.54+i*.126,.87,.105,.047,0x394858,0,box);
@@ -113,6 +113,7 @@ export function snowmobileModel(kit){
   });
   const instruments=cockpit(kit,body);
   return {sled,update(p,reduce=false){
+    shade.visible=!p.flight;
     instruments(p);
     for(const ski of skis)ski.rotation.y=-.48*p.turn;
     belt.position.z=reduce?0:-((p.travel??p.distance??0)%.126);

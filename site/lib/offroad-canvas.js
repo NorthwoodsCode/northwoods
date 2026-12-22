@@ -111,7 +111,7 @@ export function drawOffroad(c,p,local,yaw,unit){
   for(const side of [-1,1])for(const end of [side,-side]){
     c.lineTo(...local(side*(spec.track+.18),.03,end*(spec.tail-.14)));
   }
-  c.closePath();c.fillStyle='#05172c62';c.fill();
+  c.closePath();c.fillStyle='#05172c62';if(!p.flight)c.fill();
   c.strokeStyle='#06121f66';c.lineWidth=Math.max(.5,.013*unit);
   for(const {color,points} of faces.sort((a,b)=>b.depth-a.depth)){
     c.fillStyle=color;c.beginPath();

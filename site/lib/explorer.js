@@ -627,6 +627,8 @@ export function explorer({exit,save,inviteFeedback}){
     $('roamHud').classList.toggle('riding',!!p);
     $('sledHud').hidden=!p;
     if(!p)return;
+    for(const id of ['sledCinema','sledView','sledRear','sledDrift','sledBlade'])$(id).disabled=!!p.flight;
+    $('sledBrake').disabled=!!(p.flight?.rate||p.flight?.crash||p.flight?.drop);
     const next=p.pace<=1&&nearbySled(s,true);
     $('sledSwap').hidden=!next;
     if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicles[next.type].label);
@@ -639,9 +641,11 @@ export function explorer({exit,save,inviteFeedback}){
     $('sledRear').setAttribute('aria-pressed',String(!!p.rear));
     $('sledDrift').setAttribute('aria-pressed',String(!!p.drifting));
     text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
-    text($('sledGround'),p.drifting?'Drifting':p.surface?.name||'Snow');
+    text($('sledBrake').lastElementChild,p.flight?'Flip':'Brake');
+    text($('sledRecover').lastElementChild,p.damage?'Repair':'Recover');
+    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.damage?'Damage '+p.damage+'/3':p.drifting?'Drifting':p.surface?.name||'Snow');
     text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
-    const ready=canBoost(p)&&!p.surface?.fragile;
+    const ready=!p.flight&&canBoost(p)&&!p.surface?.fragile;
     text($('sledCharge'),p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');
     $('sledMeter').value=p.boost?p.boost/boostDuration:1-p.recharge/rechargeDuration;
     $('sledBoost').disabled=!ready;
@@ -686,7 +690,8 @@ export function explorer({exit,save,inviteFeedback}){
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;
-    const speaking=s.time>=s.until&&sub&&sub.end>s.time&&!s.room;
+    const notice=s.stuntNotice?.end>s.time&&s.sled?s.stuntNotice.text:null;
+    const speaking=!notice&&s.time>=s.until&&sub&&sub.end>s.time&&!s.room;
     const toast=$('roamToast');
     toast.classList.toggle('overheard',!!speaking);
     if(speaking){
@@ -695,7 +700,7 @@ export function explorer({exit,save,inviteFeedback}){
         const tag=document.createElement('b');tag.textContent=heading;
         toast.replaceChildren(tag,sub.line);
       }
-    }else text(toast,s.time<s.until?s.message:'');
+    }else text(toast,notice||(s.time<s.until?s.message:''));
     text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
     $('energy').classList.toggle('low',s.tired);
@@ -749,7 +754,7 @@ export function explorer({exit,save,inviteFeedback}){
           inviteFeedback($('guide').querySelector('.guardian'),'explore');
         }
       }
-      if(s.time>=nextSave||s.works.paid){s.works.paid=false;saveTrail();}
+      if(s.time>=nextSave||s.works.paid||s.stuntSave){s.stuntSave=s.works.paid=false;saveTrail();}
       const marker=world.draw(null,false,s.time,false,reduce,null,{explore:s,photo});
       const canvas=$('world').dataset.renderer==='software';
       air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow,world.quality.light,s);

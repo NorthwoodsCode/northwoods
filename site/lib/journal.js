@@ -1,5 +1,6 @@
 // Side trips are independent of the rescue and relay. A single optional
 // tracking choice overrides the compass without resetting either story.
+import {stuntBadges} from './stunts.js';
 import {bonusSpecies} from './habitats.js';
 import {worksites,powered} from './steam.js';
 import {distance,ground} from './region.js';
@@ -97,7 +98,7 @@ export function badges(s){
   return [s.events?.wins.trial&&'Circuit champion',s.events&&['surge','rescue','aurora'].every(id=>s.events.wins[id])&&'First responder',
     s.outfit?.xp>=125&&'Trail keeper',s.pack?.guardian&&'Guardian',s.pack?.pressure&&worksites.every(p=>powered(s,p))&&'Steam engineer',s.stage===3&&'Pack reunited',s.relay.lit&&'Beacon keeper',s.sightings.size===12&&'Tracker',
     jobs.slice(0,4).every(j=>earned(s,j.id))&&'Machinist',earned(s,'album')&&'Naturalist',
-    earned(s,'north')&&'Northbound',earned(s,'polar')&&'Five towns'].filter(Boolean);
+    earned(s,'north')&&'Northbound',earned(s,'polar')&&'Five towns',...stuntBadges(s)].filter(Boolean);
 }
 function finish(s,id){
   if(s.book.track===id)s.book.track=null;

@@ -1,5 +1,6 @@
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
+import {rampAt,along,launchLane} from './ramps.js';
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {supper,roadClear,musky,pickup} from './town-sites.js';
 import {seedStream} from './seed.js';
@@ -90,7 +91,8 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
 }
 export function ground(x,z,d){
   if(dockDistance(x,z)<=0)return dockY;
-  return onDeck(x,z)?deckY:terrainHeight(x,z,d);
+  const y=onDeck(x,z)?deckY:terrainHeight(x,z,d),r=rampAt(x,z);
+  return r?max(y,r.base+r.grade*along(r,x,z)):y;
 }
 // Four clearings descend the eastern face. t is the distance downhill.
 export function pisteX(i,t){
@@ -167,7 +169,7 @@ export function createTile(cx,cz){
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
-    if(edge<r+1||townDistance(px,pz)<4||runDistance(px,pz)<2)continue;
+    if(launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||runDistance(px,pz)<2)continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
     if(additions.some(p=>abs(px-p.x)<p.w+3+r&&abs(pz-p.z)<p.d+4+r))continue;
