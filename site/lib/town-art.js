@@ -1,5 +1,6 @@
 // Walk-up storefronts on the 400 Block and the supper club on the east shore.
 // Collision, lighting and the two rendering paths share the same site data.
+import {sceneModels} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
 import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
@@ -227,7 +228,8 @@ function roadside(parent,light,textures){
 
 // Skaters, onlookers and travelers share an articulated winter outfit.
 // Write the moving limbs into the same two instance buffers each frame.
-function people(parent){
+function people(parent,textures){
+  const scenes=sceneModels(parent,textures);
   const fabric=new T.MeshStandardMaterial({roughness:.92});
   const wool=new T.InstancedMesh(new T.SphereGeometry(1,10,7),fabric,480);
   const legs=new T.InstancedMesh(new T.CylinderGeometry(.82,1,1,7),fabric,336);
@@ -267,9 +269,9 @@ function people(parent){
       body(...hand,.091,.115,.089,boot);
     }
   }
-  return (s,t)=>{
+  return (s,t,photo)=>{
     wool.count=legs.count=0;
-    visitors(s,t,person);drawResidents(s,t,person);
+    visitors(s,t,person);drawResidents(s,t,person);scenes(s,t,person,photo);
     for(const mesh of [wool,legs]){
       mesh.visible=mesh.count>0;
       if(mesh.visible){mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;}
@@ -279,8 +281,8 @@ function people(parent){
 
 export function townArt(parent,light){
   const textures=[],house=lodge(parent,light,hut,textures),club=lodge(parent,light,supper,textures);
-  const plaza=square(parent,light),road=roadside(parent,light,textures),crowd=people(parent);
-  return {draw(s,t){
-    house(s,s.relay.city);club(s,!blackout(s));plaza(s);road(s,t);crowd(s,t);
+  const plaza=square(parent,light),road=roadside(parent,light,textures),crowd=people(parent,textures);
+  return {draw(s,t,photo){
+    house(s,s.relay.city);club(s,!blackout(s));plaza(s);road(s,t);crowd(s,t,photo);
   },dispose(){textures.forEach(texture=>texture.dispose());}};
 }

@@ -674,9 +674,10 @@ export function explorer({exit,save}){
     const event=activeEvent(s);
     const vent=event&&current(s).action==='vent';
     const drivingHint=s.waypoint?.snowJob&&s.sled?.type==='plow'?(s.sled.blade?'Clear the markers':'Lower blade'):
+      target&&(target.storyId||target.signId!=null)&&distance(s,target)<6?'Park to interact':
       event?eventClock(s):target?.issue==='spill'?'Ram or shoot the crates':target&&distance(s,target)<6?
       s.sleds.includes(target)?'Stop to switch':'Exit to interact':'Follow GPS';
-    const hint=s.sled?drivingHint:event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
+    const hint=s.sled?drivingHint:target?.storyId||target?.signId!=null?(distance(s,target)<3.5?'Interact':'Follow GPS'):event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
@@ -684,7 +685,17 @@ export function explorer({exit,save}){
     text($('roamBearing'),person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
-    text($('roamToast'),s.time<s.until?s.message:'');
+    const sub=s.chatter.caption;
+    const speaking=s.time>=s.until&&sub&&sub.end>s.time&&!s.room;
+    const toast=$('roamToast');
+    toast.classList.toggle('overheard',!!speaking);
+    if(speaking){
+      const heading=(sub.channel==='scanner'?'Radio · ':'')+sub.who;
+      if(toast.firstElementChild?.textContent!==heading||toast.lastChild?.textContent!==sub.line){
+        const tag=document.createElement('b');tag.textContent=heading;
+        toast.replaceChildren(tag,sub.line);
+      }
+    }else text(toast,s.time<s.until?s.message:'');
     text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
     $('energy').classList.toggle('low',s.tired);

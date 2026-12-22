@@ -1,3 +1,4 @@
+import {availableStories,boards,stories,storyPrompt} from './local-stories.js';
 import {distance,regionAt} from './region.js';
 import {cleared,buySupply,supplies} from './snow-jobs.js';
 import {clockText} from './winter.js';
@@ -41,6 +42,44 @@ export function serviceDesk(s,pin,save){
     }
     element(desk,'p',message||'Purchases go straight into your pack.').setAttribute('role','status');
   }
+  function storiesAndRadio(){
+    const c=s.chatter;
+    const bar=element(desk,'div','','supply-bar broadcasts');
+    for(const [key,title] of [['scanner','Radio'],['ambient','Neighbors']]){
+      const b=element(bar,'button','');
+      b.id='listen-'+key;
+      const refresh=()=>{
+        b.setAttribute('aria-pressed',String(c[key]));
+        b.textContent=title+' · '+(c[key]?'On':'Off');
+      };
+      b.onclick=()=>{
+        c[key]=!c[key];
+        if(c.caption?.channel===key)c.caption=null;
+        c.lines=c.lines.filter(o=>o.channel!==key);
+        if(key==='scanner')c.alert=null;
+        refresh();save();
+      };
+      refresh();
+    }
+    section('Local stories',s.stories.done.size+' / '+stories.length);
+    const route=(o,detail,id)=>{
+      const tracked=s.waypoint===o;
+      const b=row(o.name,detail,tracked?'Unpin':Math.round(distance(s,o))+' m',()=>pin(tracked?null:o));
+      b.setAttribute('aria-pressed',String(tracked));b.id=id;
+    };
+    for(const o of availableStories(s)){
+      route(o,regionAt(o)+' · '+storyPrompt(s,o),'story-'+o.storyId);
+    }
+    if(s.stories.done.size===stories.length)element(desk,'p','You’ve heard all ten stories. By now you’re in most of them.');
+    const next=s.waypoint?.signId!=null?s.waypoint:boards.filter(o=>!s.stories.seen.has(o.signId))
+      .sort((a,b)=>distance(s,a)-distance(s,b))[0];
+    if(next)route(next,'Local signs · '+s.stories.seen.size+' / '+boards.length,'next-board');
+    else element(desk,'p','All 20 local signs read. Nobody reads the small print quite like you.');
+    if(c.history.length){
+      section('Overheard','Latest first');
+      for(const item of c.history)row(item.who,item.line,'');
+    }
+  }
   function town(){
     section('Dispatch',clockText(s.minutes));
     let active=0;
@@ -52,6 +91,7 @@ export function serviceDesk(s,pin,save){
         s.waypoint===call?'Unpin':u.phase==='on scene'?'On scene':u.phase,call.active?()=>pin(s.waypoint===call?null:call):null);
     }
     if(!active)element(desk,'p','No active calls. EMS, fire and sheriff crews are on standby.');
+    storiesAndRadio();
     section('Local journeys',s.life.workers.length+' drivers');
     for(const {driver,places,phase,stop} of s.life.workers){
       row(driver.name+' · '+driver.job,places.join(' → '),phase==='inside'||phase==='visiting'?places[stop]:phase);

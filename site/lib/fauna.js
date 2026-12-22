@@ -1,3 +1,4 @@
+import {storyDeer} from './story-scenes.js';
 import * as T from '../vendor/three.module.min.js';
 import {ground as surface,distance} from './region.js';
 import {sightings,visibleAnimal} from './sightings.js';
@@ -67,8 +68,8 @@ function winterHair(vertexColors=false){
 // One draw per shared geometry across all visible herds.
 const {sin,cos,PI}=Math;
 export function drawWildlife(parent,ground=surface){
-  const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),7);
-  const capacity=8+wildlife.length+sightings.length;
+  const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),8);
+  const capacity=9+wildlife.length+sightings.length;
   const pelts=new T.InstancedMesh(trunk(true),bodies.material,wildlife.length);
   const ears=new T.InstancedMesh(new T.ConeGeometry(1,1,10),fur,wildlife.length*4);
   const shapes=new T.InstancedMesh(new T.SphereGeometry(1,14,10),fur,capacity*80);
@@ -262,6 +263,8 @@ export function drawWildlife(parent,ground=surface){
       if(distance(s,p)>54||shadows.count===6)continue;
       draw(p,reduce?0:s.time,reduce);
     }
+    const local=storyDeer(s,reduce?0:s.time);
+    if(local)draw(local,reduce?0:s.time,reduce);
     for(const p of s.animals)if(distance(s,p)<54&&visibleAnimal(s,p)){
       if(p.focus){
         pose(p,1,p.focus*1.65);

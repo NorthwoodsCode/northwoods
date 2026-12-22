@@ -728,7 +728,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     lake.wake.value=!reduce&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
-    village.draw(s,t);north.draw(s,t);town.draw(s,t);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);
+    village.draw(s,t);north.draw(s,t);town.draw(s,t,photo);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);
     const camp=s.outfit.camp;
     if(camp&&distance(s,camp)<55)lake.camp.value.set(camp.x,camp.z,cos(camp.yaw),-sin(camp.yaw));
     else lake.camp.value.set(0,0,0,0);

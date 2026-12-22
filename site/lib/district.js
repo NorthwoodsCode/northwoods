@@ -1,3 +1,4 @@
+import {remember} from './chatter.js';
 import {blocks,city,distance} from './region.js';
 import {rink,musky,warming,blackout,stranded,poles} from './town-sites.js';
 import {recover,earn} from './outfit.js';
@@ -28,11 +29,11 @@ export function trade(s,give,take){
   const a=s.outfit.stock;
   if(stopAt(s)?.store!=='trade'||!s.relay.city||give===take||
      ![0,1,2].includes(give)||![0,1,2].includes(take)||a[give]<2||a[take]>=30)return false;
-  a[give]-=2;a[take]++;return true;
+  a[give]-=2;a[take]++;remember(s,'purchase');return true;
 }
 export function provisions(s){
   if(stopAt(s)?.store!=='badger'||s.outfit.stock[1]<1||s.pack.rations>=9)return false;
-  s.outfit.stock[1]--;s.pack.rations++;return true;
+  s.outfit.stock[1]--;s.pack.rations++;remember(s,'purchase');return true;
 }
 
 // Last Call is a fixed, optional side trip. Its pin can be put away at

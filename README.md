@@ -149,6 +149,18 @@ EMS responds to dead batteries, fire crews to frozen plows and deputies to spill
 
 Try driving the red pickup straight ahead from the den to smash the wooden crates and striped barricade. Keep accelerating or use **Boost**. At low speed they stop you. You can also shoot them on foot. Your save remembers broken scenery and unfinished calls. An untracked call also expires after you spend 75 seconds more than 32 metres away.
 
+### Local stories and radio
+
+Open **Map → Fleet → Town** and pin **The snowblower dispute** near the den. Look for the gold question mark. Walk up to the two neighbors, choose **Hear both sides**, then **Mark the boundary**. Each little scene takes two interactions. An exclamation mark means you’ve heard the setup. You can come back for the ending, even after a reload.
+
+There are ten scenes. Four are available at a time, with another drawn from a shuffled list whenever a spot opens. The sign finder in the same menu points to the nearest unread business sign. Walk up and choose **Read sign** to collect it. There are 20 to find.
+
+The 67 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
+
+- **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
+- **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions remain available with either setting off.
+- **Overheard** shows the last eight lines from the current session so you can catch up when you stop.
+
 ### Reunite the pack and relight Wausau
 
 Howl to reveal the golden trail to the white wolf. When the reticle locks, fire a fireball at the ice. Approach and choose **Befriend wolf**, then lead the wolf to the den and choose **Reunite pack**. Use **E**, controller **B** or the on-screen interaction button.
@@ -442,7 +454,7 @@ npm run test:browser
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
-Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, snowplow jobs and purchases, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, snowplow jobs and purchases, local stories, radio preferences, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

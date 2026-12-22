@@ -3,6 +3,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
+import {stories} from '../site/lib/local-stories.js';
 import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
 
@@ -353,6 +354,33 @@ async function fleetControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Fleet pins, side-by-side, airboat, town board, plow controls, route pay and supplies passed');
 }
+async function storyControls(page){
+  const s=startExplore(),scene=stories.find(o=>o.storyId==='blowers');
+  Object.assign(s,{x:scene.x,z:scene.z+2.25});
+  const key='northwoods.valley.v1';
+  await page.tap('#roamPause');
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[key,progress(s)]);
+  await page.reload();await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetTown');
+  await page.tap('#listen-scanner');await page.tap('#listen-ambient');
+  assert.equal(await page.getAttribute('#listen-scanner','aria-pressed'),'false');
+  await page.tap('#story-blowers');
+  await page.waitForSelector('#roamGoal:has-text("snowblower")');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#roamToast:has-text("driveway")');
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Mark the boundary")');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#roamToast:has-text("county")');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetTown');
+  assert.equal(await page.getAttribute('#listen-ambient','aria-pressed'),'false');
+  assert.equal(await page.locator('#story-blowers').count(),0);
+  const data=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.deepEqual(data.stories.done,['blowers']);assert.equal(data.chatter.scanner,false);
+  await page.tap('#next-board');await page.waitForSelector('#roamGoal:has-text("Read the sign")');
+  await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamHud:visible');
+  console.log('Local story pins, choices, resumed scene, radio preferences and sign finder passed');
+}
 async function fieldControls(){
   const alt=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   alt.on('pageerror',err=>errors.push(err.message));
@@ -368,6 +396,7 @@ async function fieldControls(){
   await drivingControls(alt);
   await roadsideControls(alt);
   await fleetControls(alt);
+  await storyControls(alt);
   await alt.tap('#openMap');
   for(const toggle of ['#townView','#trailView','#northToggle','#townView','#trailView']){
     await alt.tap(toggle);

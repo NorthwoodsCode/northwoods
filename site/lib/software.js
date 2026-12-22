@@ -1,3 +1,4 @@
+import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
@@ -275,7 +276,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
     const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
-    townPads(s,reduce?0:s.time,pads);
+    townPads(s,reduce?0:s.time,pads,photo);
     if(s.sled){
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
       pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
@@ -322,6 +323,7 @@ export function createSoftwareView(canvas,wolf,maps,pelt) {
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
+      if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
       if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.32:.115)*o.h)return;
       const lift=o.lift||0;

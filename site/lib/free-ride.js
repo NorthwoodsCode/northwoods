@@ -11,6 +11,7 @@ import {onDeck,northPath,pathDistance} from './waystations.js';
 import {roadClearance} from './roads.js';
 import {onThinIce,current} from './travel.js';
 import {dockDistance} from './frontier.js';
+import {remember} from './chatter.js';
 import {plowBays,jobTarget,bladeAction,plowStep,plowed} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
 export {current,vehicles};
@@ -135,7 +136,7 @@ export function dismountSled(s){
   let spot=exitSpot(s,p);
   if(!spot){recoverSled(s);spot=exitSpot(s,p);}
   if(!spot)return 'No room to hop off · Back up to a clearing';
-  park(p);
+  park(p);remember(s,'park');
   align(s,p);Object.assign(s,spot);s.pitch=p.homePitch;s.sled=null;
   return vehicles[p.type].label+' parked · Find it on the map';
 }
@@ -146,7 +147,7 @@ export function rideAction(s,key){
   if(key==='swap'){
     const next=nearbySled(s,true);
     if(!next||p.pace>1)return 'Stop beside another vehicle to switch';
-    park(p);s.pitch=p.homePitch;mountSled(s,next);
+    park(p);s.pitch=p.homePitch;mountSled(s,next);remember(s,'switch');
     return vehicles[next.type].label+' · '+next.home;
   }
   if(key==='boost'&&canBoost(p))p.pulse=true;
@@ -157,7 +158,7 @@ export function rideAction(s,key){
     if(key==='cinema')return p.cinematic?'Cinematic camera':'Chase camera';
   }
   if(key==='brake'){parkRide(p);s.vx=s.vz=s.skid=s.pace=s.turn=0;p.pulse=false;p.braking=true;p.brakeUntil=s.time+.42;}
-  if(key==='recover'){recoverSled(s);return vehicles[p.type].label+' recovered';}
+  if(key==='recover'){recoverSled(s);remember(s,'recover');return vehicles[p.type].label+' recovered';}
 }
 
 // Grip is lateral response in inverse seconds. Shallow snow, powder and
@@ -221,6 +222,7 @@ export function rideStep(s,input,dt){
   if(p.drifting&&p.boost){p.boost=0;p.recharge=rechargeDuration;}
   advanceMotor(p,dt,p.drifting?0:drive,!!input.brake,p.pulse&&!p.drifting&&p.surface!==thin,limit*(1-Math.max(0,grade)*.57),
     traction*(1-grade*.58));
+  if(p.pulse&&p.boost&&p.surface!==thin)remember(s,'boost');
   p.pulse=false;
   if(p.surface===thin){
     if(p.boost){p.boost=0;p.recharge=rechargeDuration;}
@@ -243,6 +245,11 @@ export function rideStep(s,input,dt){
   }else if(Math.abs(dz)>.0001&&open(s.x,s.z+dz,heading)){
     p.z+=dz;p.heading=heading;p.speed*=exp(-dt*4);
   }else if(p.pace){
+    if(p.pace>2.5){
+      remember(s,'crash');
+      const end=vehicles[p.type].tail*Math.sign(p.speed);
+      if(s.solids.some(o=>o.tree&&Math.hypot(o.x-p.x-f*end,o.z-p.z+g*end)<o.r+1.65))remember(s,'tree');
+    }
     parkRide(p);p.compression=.12;
     if(s.time>s.until){s.message='Blocked · Reverse or recover';s.until=s.time+1.6;}
   }

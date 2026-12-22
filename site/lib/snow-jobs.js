@@ -1,5 +1,6 @@
 // Each orange marker is one four-metre section. Parking bays and routes
 // share an origin, but a moved truck never moves its contract.
+import {remember} from './chatter.js';
 import {distance,shoreDistance} from './region.js';
 import {onDeck} from './waystations.js';
 
@@ -42,7 +43,7 @@ export function refreshJobs(s){
 export function buySupply(s,id){
   const item=supplies.find(([key])=>key===id);
   if(!item||s.works.cash<item[2]||s.outfit[id]>=9)return false;
-  s.works.cash-=item[2];s.outfit[id]++;return true;
+  s.works.cash-=item[2];s.outfit[id]++;remember(s,'purchase');remember(s,id);return true;
 }
 export const cleared=j=>j.sections.filter(o=>o.clear).length;
 export function jobTarget(s){
@@ -67,6 +68,7 @@ export function snowGoal(s){
 export function bladeAction(s){
   const p=s.sled;
   p.blade=!p.blade;
+  if(p.blade)remember(s,'blade');
   return p.blade?'Blade down · Drive through the markers':'Blade raised';
 }
 export function plowStep(s,p){
@@ -92,6 +94,7 @@ export function plowStep(s,p){
         j.x=next.x;j.z=next.z;
         if(!s.waypoint&&!s.book.track)s.waypoint=j;
       }else{
+        remember(s,'paid');
         j.done=true;s.works.cash+=j.pay;s.works.paid=true;
         if(s.waypoint===j)s.waypoint=null;
         s.message=j.name+' cleared · +$'+j.pay+' · Balance $'+s.works.cash;

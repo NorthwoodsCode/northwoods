@@ -1,4 +1,5 @@
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
+import {scenePads} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
 import {lanes,roadBridge,mountainBay} from './roads.js';
 import {highwayRails,deckWidth,deckHalf} from './waystations.js';
@@ -7,11 +8,11 @@ import {townProps,blackout,musky,rink} from './town-sites.js';
 import {city,distance} from './region.js';
 
 const fixtures=new Set(townProps.map(o=>o.fixture));
-export function townPads(s,t,pads){
+export function townPads(s,t,pads,photo){
   const person=(x,z,yaw,coat,step,skate,size=1)=>{
     pads.push({x,z,h:1.93*size,coat,step,skate});
   };
-  visitors(s,t,person);drawResidents(s,t,person);
+  visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
   if(distance(s,city)>78)return;
   for(const p of street)pads.push({...p,h:3.5});
   if(s.relay.city)for(let j=0;j<=32;j++)

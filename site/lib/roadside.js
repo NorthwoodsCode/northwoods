@@ -2,6 +2,7 @@
 // references used for travel, camera obstruction, aiming and pathfinding.
 import {distance,ground} from './region.js';
 import {clearStep,nearSolids} from './navigation.js';
+import {remember,alertRadio} from './chatter.js';
 import {earn} from './outfit.js';
 import {trafficPose} from './traffic.js';
 
@@ -55,6 +56,11 @@ export function release(s,call,helped){
   for(const o of call.parts)o.broken=true;
   if(s.waypoint===call)s.waypoint=null;
   s.gps=s.path=null;
+  alertRadio(s,call,true);
+  if(helped){
+    remember(s,'rescue');
+    remember(s,call.issue==='stall'?'jump':call.issue==='frost'?'ice':'freight');
+  }
   if(helped)announce(s,(call.issue==='stall'?'Engine restarted':call.issue==='spill'?'Freight cleared':'Plow thawed')+earn(s,6));
 }
 export function stalled(s){
@@ -97,7 +103,7 @@ export function roadsideStep(s,dt){
     if(gap>76||s.stage===2||s.boss||c.issue==='frost'&&s.sky.snow<.13||!c.parts.every(o=>safe(s,o))){
       c.cooldown=12;continue;
     }
-    c.active=true;c.left=75;
+    c.active=true;c.left=75;alertRadio(s,c);
     p.pace=p.speed=0;p.braking=true;
     for(const o of c.parts)o.broken=false;
     s.gps=s.path=null;
@@ -118,7 +124,7 @@ export function smash(s,o,heading){
 export function ram(s,x,z,r,heading){
   for(const o of nearSolids(s,x,z,r)){
     if(!o.smash||o.smash==='ice'||o.broken)continue;
-    if((x-o.x)**2+(z-o.z)**2<(o.r+r)**2)smash(s,o,heading);
+    if((x-o.x)**2+(z-o.z)**2<(o.r+r)**2){smash(s,o,heading);remember(s,'ram');}
   }
 }
 // A short fan of chips and snow falls back to the surface. Freeze this
