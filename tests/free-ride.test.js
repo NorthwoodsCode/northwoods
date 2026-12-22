@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {action,startExplore,advanceExplore,streamValley,progress,resumeExplore,
   fireExplore,prompt,distance,travelToTown,den} from '../site/lib/roam.js';
-import {nearbySled,surface} from '../site/lib/free-ride.js';
+import {mountSled,nearbySled,surface,vehicles} from '../site/lib/free-ride.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {canBoost} from '../site/lib/snowmobile.js';
 
@@ -106,6 +106,89 @@ test('collision substeps stop a boosted sled before a narrow obstacle and recove
     assert.ok(distance(p,s)>.4);
     assert.ok(s.z>12);
   }
+});
+
+function driveFromBay(home,pose){
+  const s=startExplore(),p=s.sleds.find(v=>v.home===home);
+  if(pose)Object.assign(p,pose);
+  mountSled(s,p);p.mount=1;s.cx=null;streamValley(s);
+  return s;
+}
+test('the downtown sedan brushes past the Stewart sign and stops at the building',()=>{
+  const s=driveFromBay('Downtown'),{radius,offsets}=vehicles.sedan;
+  const sign=s.solids.find(o=>o.text==='STEWART AVE');
+  for(let i=0;i<90;i++){
+    advanceExplore(s,{forward:1},1/60);
+    for(const d of offsets)assert.ok(distance({x:s.x+d,z:s.z},sign)>=radius+.14+sign.r);
+  }
+  assert.ok(s.x>sign.x+3&&s.pace>6);
+  assert.equal(s.sled.damage,0);
+  advanceExplore(s,{forward:1},4);
+  assert.ok(s.x>6&&s.x<7);
+  assert.equal(s.pace,0);
+  assert.ok(s.sled.damage>0);
+  advanceExplore(s,{forward:-1},1);
+  assert.ok(s.x<5);
+});
+
+test('a reversing sedan can slide out past the tree at Grove road',()=>{
+  const s=driveFromBay('Grove road');
+  advanceExplore(s,{forward:-1,right:-.9},2.4);
+  assert.ok(s.z<32&&s.sled.speed< -2);
+});
+
+test('a sustained attempt to drive out of a two-sided jam frees the vehicle without repairing it',()=>{
+  for(const forward of [1,-1]){
+    const s=mounted(),p=s.sled;
+    p.heading=s.heading=0;p.damage=1;
+    for(const d of [-2.37,1.97])s.structures.push({x:p.x,z:p.z+d,w:4,d:.05,h:2,y:0});
+    s.cx=null;streamValley(s);
+    const start={x:p.x,z:p.z};
+    advanceExplore(s,{forward},.9);
+    advanceExplore(s,{forward,brake:true},2);
+    advanceExplore(s,{},2);
+    advanceExplore(s,{forward},.9);
+    assert.ok(distance(s,start)<.1);
+    advanceExplore(s,{forward},1.3);
+    assert.ok(distance(s,start)>1);
+    assert.ok(Math.abs(s.z-start.z)<.1);
+    assert.equal(Math.sign(p.speed),forward);
+    assert.equal(p.damage,1);
+    assert.equal(distance(s,p),0);
+  }
+});
+
+test('recovery checks the path across the raised edge of the East Wausau ramp',()=>{
+  const s=driveFromBay('East Wausau');
+  advanceExplore(s,{forward:1,right:-.06},4);
+  assert.ok(s.x>=158&&s.x<159);
+  action(s,'recover');
+  const start={x:s.x,z:s.z};
+  advanceExplore(s,{forward:1},1);
+  assert.ok(distance(s,start)>2);
+  assert.ok(!s.sled.flight);
+});
+
+test('recovery leaves room to reverse past a bumper when boarding at Last Call',()=>{
+  const pose={x:244.102,z:-108.478,heading:-2.346};
+  const s=driveFromBay('Last Call turnout',pose);
+  advanceExplore(s,{forward:-1},1);
+  assert.ok(distance(s,pose)<.1);
+  advanceExplore(s,{forward:-1},1.7);
+  assert.ok(distance(s,pose)>1&&s.sled.speed< -1);
+});
+
+test('recovering an overlapping save finds space for the whole car and a way out',()=>{
+  const pose={x:-34.46,z:34.5,heading:0};
+  const s=resumeExplore(save(driveFromBay('Grove road',pose))),p=s.sled;
+  assert.ok(!clearStep(s,p.x,p.z,vehicles.sedan.radius+.14));
+  action(s,'recover');
+  assert.ok(distance(s,pose)>0&&distance(s,pose)<=12);
+  const start={x:s.x,z:s.z};
+  advanceExplore(s,{forward:1},1.2);
+  assert.ok(distance(s,start)>2);
+  action(s,'interact');
+  assert.equal(s.sled,null);
 });
 
 test('packed trails, deep powder, lake and weak ice have distinct speed and grip',()=>{

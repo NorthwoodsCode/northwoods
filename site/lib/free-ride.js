@@ -73,22 +73,46 @@ export function boatBlocked(x,z){
   const shore=shoreDistance(x,z);
   return shore> -1.08||onDeck(x,z)||dockDistance(x,z)<1.1||terrainHeight(x,z,shore)>.14;
 }
-function obstruction(s,x,z,heading,p=s.sled,ramming=false,altitude=-Infinity){
+function obstruction(s,x,z,heading,p,ramming=false,altitude=-Infinity,margin=0){
   const f=sin(heading),g=cos(heading);
-  const {offsets,radius}=vehicles[p.role==='plow'?'plow':p.type];
+  const {offsets,radius:width}=vehicles[p.role==='plow'?'plow':p.type];
+  const radius=width+margin;
   for(const d of offsets){
     const u=x+f*d,v=z-g*d;
     if(altitude===-Infinity&&p.type==='boat'&&boatBlocked(u,v))return true;
     const wall=obstacle(s,u,v,radius+.14,p,ramming,altitude);
-    if(wall)return wall;
-    if(altitude<ground(u,v)+3.5){
+    if(wall)return {wall,d};
+    if(altitude===-Infinity||altitude<ground(u,v)+3.5){
       const car=contact(s,u,v,radius,p);
-      if(car)return car;
+      if(car)return {wall:car,d};
     }
   }
 }
-function fits(s,x,z,heading,p,ramming,altitude){
-  return !obstruction(s,x,z,heading,p,ramming,altitude);
+function fits(s,x,z,heading,p,margin=0){
+  return !obstruction(s,x,z,heading,p,false,-Infinity,margin);
+}
+// Project a glancing hit along the tangent at the touching part of the
+// chassis. Escaping a round post can require moving on both axes at once.
+function scrape(p,hit,dx,dz,heading,open,dt){
+  const step=Math.hypot(dx,dz);
+  if(!step)return false;
+  function slide(x,z){
+    const fraction=Math.hypot(x,z)/step;
+    if(fraction<.3)return false; // A nearly head-on hit is still a crash.
+    if(open(p.x+x,p.z+z,heading))p.heading=heading;
+    else if(!open(p.x+x,p.z+z,p.heading))return false;
+    p.x+=x;p.z+=z;p.speed*=exp(-dt*(1+6*(1-fraction)));
+    return true;
+  }
+  const {wall,d}=hit;
+  if(!wall||wall===true||wall.w)return slide(dx,0)||slide(0,dz);
+  const x=p.x+sin(p.heading)*d,z=p.z-cos(p.heading)*d;
+  // Traffic reports a contact point just outside the other vehicle.
+  const nx=wall.motorist?wall.x-x-dx:x-wall.x,nz=wall.motorist?wall.z-z-dz:z-wall.z;
+  const dot=dx*nx+dz*nz;
+  if(dot>=0)return false;
+  const inward=dot/(nx*nx+nz*nz);
+  return slide(dx-inward*nx,dz-inward*nz);
 }
 function canSlide(s,v,x,z){
   return (v.type==='boat'||!current(x,z))&&fits(s,x,z,v.heading,v);
@@ -206,23 +230,58 @@ export function mountSled(s,p){
   if(s.waypoint===p)s.waypoint=null;
   p.cinematic=p.rear=p.drifting=false;p.lookUntil=0;
   p.from={x:s.x,z:s.z};p.ridden=true;p.firstPerson=false;p.mount=0;
-  p.homePitch=s.pitch;p.checkAt=0;p.anchor={x:p.x,z:p.z,heading:p.heading};
+  p.homePitch=s.pitch;p.checkAt=p.blockedFor=0;p.anchor={x:p.x,z:p.z,heading:p.heading};
   s.sled=p;s.pitch=.21;align(s,p);
 }
-export function recoverSled(s){
-  const p=s.sled;
-  // The last clear stretch is nearby, even when both skis are wedged.
+// Sample the path out, since a ramp lip or a bend in the river can
+// cut across an otherwise clear stretch.
+function clearRun(s,p,{x,z,heading},direction=1){
+  const f=sin(heading)*direction,g=cos(heading)*direction;
+  // Inflate each sample by half a step to cover contacts in between.
+  const step=.25;
+  for(let d=0;d<=3;d+=step){
+    const u=x+f*d,v=z-g*d;
+    if(rampAt(u,v)||p.type!=='boat'&&current(u,v)||!fits(s,u,v,heading,p,step/2))return false;
+  }
+  return !!exitSpot(s,{type:p.type,x,z,heading});
+}
+function recoverySpot(s,p,direction){
   const a=p.anchor;
-  if(p.flight||distance(p,a)<36&&fits(s,a.x,a.z,a.heading))Object.assign(p,a);
-  p.flight=null;
-  for(const angle of [0,PI,PI/2,-PI/2,PI/4,-PI/4]){
-    const h=p.heading+angle;
-    if(fits(s,p.x,p.z,h)&&fits(s,p.x+sin(h)*2,p.z-cos(h)*2,h)){
-      p.heading=h;break;
+  if((p.flight||distance(p,a)<36)&&clearRun(s,p,a,direction))return a;
+  // On a reload the only known position can be the jam itself. Try turning
+  // in place first, then search outwards without reaching through walls.
+  const origin=p.flight?a:p;
+  const angles=[0,PI/4,-PI/4,PI/2,-PI/2,3*PI/4,-3*PI/4,PI];
+  function spot(x,z){
+    for(const angle of angles){
+      const pose={x,z,heading:origin.heading+angle};
+      if(clearRun(s,p,pose,direction))return pose;
     }
   }
-  parkRide(p);p.pulse=false;p.compression=0;p.braking=false;
+  const here=spot(origin.x,origin.z);
+  if(here)return here;
+  const overlap=obstacle(s,origin.x,origin.z,.66,p);
+  const rays=angles.map(angle=>({x:-sin(origin.heading+angle),z:cos(origin.heading+angle)}));
+  for(let r=1;r<=12;r++)for(const ray of rays){
+    if(ray.blocked)continue;
+    const x=origin.x+r*ray.x,z=origin.z+r*ray.z;
+    const wall=obstacle(s,x,z,.66,p);
+    if(wall&&wall!==overlap||(p.type==='boat'?boatBlocked(x,z):current(x,z))){
+      ray.blocked=true;continue;
+    }
+    if(wall)continue;
+    const nearby=spot(x,z);
+    if(nearby)return nearby;
+  }
+}
+export function recoverSled(s,direction=1){
+  const p=s.sled,spot=recoverySpot(s,p,direction);
+  if(spot){Object.assign(p,spot);p.anchor=spot;}
+  else if(p.flight)Object.assign(p,p.anchor);
+  p.flight=null;
+  parkRide(p);p.blockedFor=p.compression=p.brakeUntil=0;p.pulse=p.braking=p.drifting=false;
   align(s,p);
+  return !!spot;
 }
 function park(p){
   parkRide(p);p.mount=p.compression=0;
@@ -266,7 +325,8 @@ export function rideAction(s,key){
   if(key==='recover'){
     s.stuntNotice=null;
     const damaged=p.damage;
-    recoverSled(s);p.damage=0;remember(s,'recover');
+    if(!recoverSled(s))return 'No room to recover · Try backing out';
+    p.damage=0;remember(s,'recover');
     return vehicles[p.type].label+(damaged?' repaired':' recovered');
   }
 }
@@ -312,14 +372,15 @@ function recordTrack(s,p){
     tracks.push({x:p.x,z:p.z,heading:p.heading,id:p.home,type:p.type});
     if(tracks.length>640)tracks.shift();
   }
-  if(!rampAt(p.x,p.z)&&s.time>=(p.checkAt??0)&&fits(s,p.x+2*sin(p.heading),p.z-2*cos(p.heading),p.heading)&&exitSpot(s,p)){
-    p.anchor={x:p.x,z:p.z,heading:p.heading};p.checkAt=s.time+.55;
+  if(s.time>=p.checkAt){
+    p.checkAt=s.time+.55;
+    if(clearRun(s,p,p))p.anchor={x:p.x,z:p.z,heading:p.heading};
   }
 }
 export function rideStep(s,input,dt){
   const p=s.sled;
   if(p.flight){
-    const clear=(x,z,y)=>(y!==-Infinity||p.type==='boat'||!current(x,z))&&fits(s,x,z,p.heading,p,false,y);
+    const clear=(x,z,y)=>(y!==-Infinity||p.type==='boat'||!current(x,z))&&!obstruction(s,x,z,p.heading,p,false,y);
     fly(s,p,input,dt,clear,recoverSled);
     return;
   }
@@ -354,6 +415,7 @@ export function rideStep(s,input,dt){
   let hit;
   const open=(x,z,h)=>{
     const deck=rampAt(x,z);
+    hit=true;
     if(deck&&deck!==ramp&&along(deck,x,z)>1.2&&ground(x,z)>ground(p.x,p.z)+.4)return false;
     if(p.type!=='boat'&&current(x,z))return false;
     hit=obstruction(s,x,z,h,p,ramming);
@@ -361,23 +423,39 @@ export function rideStep(s,input,dt){
   };
   if(open(s.x+dx,s.z+dz,heading)){
     p.x+=dx;p.z+=dz;p.heading=heading;
-  }else if(bump(s,hit?.sled??hit?.motorist,dx,dz)){
+  }else if(bump(s,hit.wall?.sled??hit.wall?.motorist,dx,dz)){
     // The rebound starts on the next substep.
   }else if(open(s.x+dx,s.z+dz,p.heading)){
     p.x+=dx;p.z+=dz;
-  }else if(Math.abs(dx)>.0001&&open(s.x+dx,s.z,heading)){
-    p.x+=dx;p.heading=heading;p.speed*=exp(-dt*4);
-  }else if(Math.abs(dz)>.0001&&open(s.x,s.z+dz,heading)){
-    p.z+=dz;p.heading=heading;p.speed*=exp(-dt*4);
   }else if(p.pace){
-    if(p.pace>2.5){
-      if(p.pace>13)dent(s,p,1);
+    const tree=hit.wall?.tree;
+    const slid=scrape(p,hit,dx,dz,heading,open,dt);
+    if(p.pace>2.5&&(!slid||tree)){
       remember(s,'crash');
-      const end=vehicles[p.type].tail*Math.sign(p.speed);
-      if(s.solids.some(o=>o.tree&&Math.hypot(o.x-p.x-f*end,o.z-p.z+g*end)<o.r+1.65))remember(s,'tree');
+      if(tree)remember(s,'tree');
     }
-    parkRide(p);p.compression=.12;
-    if(s.time>s.until){s.message='Blocked · Reverse or recover';s.until=s.time+1.6;}
+    if(!slid){
+      if(p.pace>13)dent(s,p,1);
+      parkRide(p);p.compression=.12;
+      if(s.time>s.until){
+        s.message='Blocked · '+(drive<0?'Drive forward':'Reverse')+' or '+(p.damage?'Repair':'Recover');
+        s.until=s.time+1.6;
+      }
+    }
+  }
+  // Don't move a parked driver, or rescue someone simply nosing up to a
+  // wall. Only intervene after sustained throttle with no room either way.
+  p.blockedFor=!p.pace&&!input.brake&&Math.abs(drive)>=.2?p.blockedFor+dt:0;
+  if(p.blockedFor>=1.25){
+    p.blockedFor=0;
+    // The requested direction already failed. Check the opposite path
+    // from the bumper out, including small contacts between chassis samples.
+    const direction=Math.sign(drive);
+    const trapped=[.05,.15,.3,.5,.8].some(d=>!open(p.x-f*d*direction,p.z+g*d*direction,p.heading));
+    if(trapped&&recoverSled(s,direction)){
+      s.message=vehicles[p.type].label+' freed';s.until=s.time+1.6;
+      return;
+    }
   }
   // Only damage objects crossed by the accepted move, never a failed
   // steering probe or an anchor search during recovery.
