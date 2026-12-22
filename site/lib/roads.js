@@ -1,8 +1,8 @@
 // WIS 29 in the compressed valley. North is -Z. All route points are on
 // the walking line. Signposts sit off the shoulder, facing approaching traffic.
-import {city,valleyTown} from './geography.js';
+import {wausauOrigin,valleyTown} from './geography.js';
 
-export const junction={x:city.x,z:-395,name:'Wausau · WIS 29'};
+export const junction={x:wausauOrigin.x,z:-395,name:'Wausau · WIS 29'};
 const roadZ=junction.z;
 export const roadBridge={x:28,z:roadZ,name:'WIS 29 bridge'};
 export const marker={x:-267,z:-484,name:'45×90 marker'};

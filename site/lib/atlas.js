@@ -1,3 +1,4 @@
+import {cityStreets,downtownRoute,squareHalf} from './downtown.js';
 import {services} from './town-life.js';
 import {stops,closed,calling} from './district.js';
 import {musky,poles,stranded} from './town-sites.js';
@@ -95,6 +96,10 @@ export function mapLayer(){
   }
   line(liftLine,'#f3dab8',3);
   line([musky,...poles,stranded],'#ad9266',2.6);
+  for(const p of cityStreets){
+    c.fillStyle='#87979b';c.fillRect(p.x-p.w-4,p.z-p.d-4,2*p.w+8,2*p.d+8);
+  }
+  c.fillStyle='#548e79';c.fillRect(city.x-squareHalf,city.z-squareHalf,2*squareHalf,2*squareHalf);
   line(roadLine,'#f4ab68',6);
   line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),mint,3);
   line(northRoute,'#c0affc',5);
@@ -105,7 +110,10 @@ export function mapLayer(){
   c.fillStyle='#d7ac79';
   for(const p of cabins)c.fillRect(p.x-5,p.z-5,10,10);
   for(const p of [...lakeHuts,...barns])c.fillRect(p.x-p.w,p.z-p.d,p.w*2,p.d*2);
-  for(const b of blocks)c.fillRect(b.x-b.w,b.z-b.d,b.w*2,b.d*2);
+  for(const b of blocks){
+    c.fillStyle=b.high||b.lot==='grand'?'#ff914a':'#d7ac79';
+    c.fillRect(b.x-b.w,b.z-b.d,b.w*2,b.d*2);
+  }
   c.fillStyle='#b5efff16';
   for(let i=-radius;i<radius;i+=100)c.fillRect(i,northEdge,2,radius-northEdge);
   for(let i=northEdge;i<radius;i+=100)c.fillRect(-radius,i,radius*2,2);
@@ -172,6 +180,13 @@ export function drawMap(canvas,s,base,full=false,north=false){
       const end=route.at(-1)??s;
       ctx.beginPath();ctx.moveTo(x(end),z(end));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
+  }
+  if(target?.tour!=null){
+    ctx.strokeStyle=gold;ctx.lineWidth=full?3:2;
+    ctx.beginPath();ctx.moveTo(x(target),z(target));
+    const tour=downtownRoute(s);
+    for(const p of tour.slice(tour.indexOf(target)+1))ctx.lineTo(x(p),z(p));
+    ctx.stroke();mark(tour.at(-1),full?7:4,mint);
   }
   if(s.outfit?.camp)mark(s.outfit.camp,full?8:5,'#74ead5');
   if(s.events?.signal)mark(s.events.signal,full?9:5,'#ff873e');

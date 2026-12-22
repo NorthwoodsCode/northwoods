@@ -1,3 +1,4 @@
+import {stewart} from './downtown.js';
 import {distance,den} from './region.js';
 import {stops,closed,trackCall,calling,completedCall,callHint,trade,provisions} from './district.js';
 import {towns} from './lakeland.js';
@@ -40,6 +41,11 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map}){
         ()=>{if(trackCall(s))play();},done||s.stage!==3||!!s.room||!!s.boss,active);
     }
     if(!p){
+      const touring=s.waypoint?.tour!=null;
+      card(touring?'Stop downtown tour':'Downtown tour',touring?'End guidance here':'Travel to Stewart Avenue · Walk or drive to the Grand',()=>{
+        if(touring){selectField(s,null);play();}
+        else visit(stewart);
+      },!touring&&(!canTravel(s)||!!s.boss),touring);
       for(const stop of stops){
         const active=stop===s.waypoint;
         card((active?'◆ ':'')+stop.name,Math.round(distance(s,stop))+' m · '+(closed(s,stop)||stop.tip),()=>{

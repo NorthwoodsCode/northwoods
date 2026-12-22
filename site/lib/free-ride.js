@@ -1,3 +1,4 @@
+import {streetAt} from './downtown.js';
 // Explore retains its original sleds save key and stable home IDs for all vehicles.
 // Positive offsets run forward from the centre, in metres.
 import {advanceMotor,canBoost,parkRide,rechargeDuration} from './snowmobile.js';
@@ -33,7 +34,7 @@ const bays=[
   ['Den trail',6.6,20.5,0,'atv'],['Supper club',185,-104,PI,'atv'],
   ['Eagle River landing',254,-662,0,'atv'],
   ['Spruce turnout',-53,60,0,'suv'],['East Wausau',176,-391,-PI/2,'suv'],
-  ['Grove road',-30,37,PI/2,'sedan'],['Downtown',195,-322,-PI/2,'sedan'],
+  ['Grove road',-30,37,PI/2,'sedan'],['Downtown',-34,-334,PI/2,'sedan'],
   ['Marathon freight',-125,-462,PI/2,'semi'],['Conover yard',195,-806,-PI/2,'semi'],
   ['Den overlook',-7,21,.3,'utv'],['Conover trail',194,-825,-PI/2,'utv'],
   ['Wausau inlet',16,-24,0,'boat'],['Wisconsin River',60,-336,0,'boat'],
@@ -284,7 +285,7 @@ export function surface(s){
   if(s.sled?.type==='boat')return current(x,z)?water:glide;
   if(onDeck(x,z)||dockDistance(x,z)<=0)return trail;
   if(shoreDistance(x,z)<0)return onThinIce(s)?thin:ice;
-  if(plowed(s)||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
+  if(streetAt(x,z)||plowed(s)||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
     roadClearance(x,z)<0||runDistance(x,z)<3)return trail;
   return sin(x*.084)+cos(z*.091)>.46?powder:snow;
 }

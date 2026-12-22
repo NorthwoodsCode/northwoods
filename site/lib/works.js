@@ -139,8 +139,8 @@ function station(parent,sun,p,textures){
 
 function district(parent,sun,textures){
   const b=local(parent,sun,0,0,0);
-  // Stepped brick parapets, lit arched windows and paved street extensions.
-  for(const p of blocks.filter(o=>o.x<122&&o.z< -331)){
+  // Stepped brick parapets, lit arched windows.
+  for(const p of blocks.filter(o=>o.lot==='clock'||o.lot==='bakery')){
     const z=p.z+p.d+.11;
     for(let i=-4;i<=4;i++){
       const x=p.x+i*p.w*.216;
@@ -152,13 +152,6 @@ function district(parent,sun,textures){
       b.box(x,8,z+.18,1.44,2,.19,lamp);
       b.box(x,8.3,z+.32,.09,2.79,.12,iron);
       b.box(x,8.94,z+.33,1.69,.12,.12,iron);
-    }
-  }
-  for(const x of [112.5,133.5,154.5]){
-    for(let j=0;j<28;j++){
-      const z=-381+j*3.62;
-      b.box(x,3.804,z,4.6,.022,3.59,j%2?0x617584:0x697f91);
-      for(const side of [-1,1])b.box(x+2.5*side,3.87,z,.5,.15,3.62,snow);
     }
   }
   const y=ground(90,-320);

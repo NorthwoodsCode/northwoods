@@ -1,19 +1,18 @@
+import {city} from './geography.js';
+import {westSpans} from './downtown.js';
 import {roadBridge,junction} from './roads.js';
 import {yards,openSites,weir,timberStacks} from './frontier.js';
 import {northernWildlife,northernProps,shanty} from './lakeland.js';
 // Geometry shared by path planning, art, the journal and photo mode.
 // The bridges line up with open streets between downtown blocks.
-export const crossings=[
-  {x:67,z:-319.5,name:'Market bridge'},
-  {x:40,z:-361.5,name:'Mill bridge'}
-];
+export const crossings=westSpans;
 export const bridges=[...crossings,roadBridge];
 export const deckWidth=3.1,deckHalf=26,deckY=3.8;
 const rails=p=>[-1,1].map(side=>({x:p.x,z:p.z+side*deckWidth,w:deckHalf,d:.13,h:4.8,rail:true}));
 export const highwayRails=rails(roadBridge);
 export const riverX=z=>49+21*Math.sin(z*.036);
 export const pathX=(z,bank)=>riverX(z)+bank*24;
-export const onDeck=(x,z)=>z< -315&&z> -400&&bridges.some(p=>
+export const onDeck=(x,z)=>z< -305&&z> -400&&bridges.some(p=>
   Math.abs(x-p.x)<=deckHalf&&z>=p.z-deckWidth&&z<=p.z+deckWidth);
 export function pathDistance(x,z){
   if(z< -405||z> -299)return Infinity;
@@ -84,8 +83,8 @@ export const cabinsAndRails=[
   ...cabins.map(p=>({...p,w:4.4,d:3.4,h:5.4,cabin:true})),
   ...cabins.map(p=>({x:p.x-2.77,z:p.z+5.29,w:1.16,d:.32,h:1.13,bench:true})),
   ...[-1,1].flatMap(side=>[
-    {x:144+side*6.8,z:side<0?-321.1:-337.5,w:1.16,d:.32,h:1.13,bench:true},
-    ...[-336,-324].map(z=>({x:144+side*9,z,r:.62,h:2.97,planter:true}))
+    {x:city.x+side*6.8,z:city.z+(side<0?8.9:-7.5),w:1.16,d:.32,h:1.13,bench:true},
+    ...[-6,6].map(dz=>({x:city.x+side*9,z:city.z+dz,r:.62,h:2.97,planter:true}))
   ]),
   ...crossings.flatMap(rails),...highwayRails,
   ...liftLine.map(p=>({...p,r:.53,h:9,tower:true}))

@@ -1,3 +1,4 @@
+import {downtownArt} from './downtown-art.js';
 // Walk-up storefronts on the 400 Block and the supper club on the east shore.
 // Collision, lighting and the two rendering paths share the same site data.
 import {sceneModels} from './story-graphics.js';
@@ -252,8 +253,8 @@ function people(parent,textures){
 
 export function townArt(parent,light){
   const textures=[],house=lodge(parent,light,hut,textures),club=lodge(parent,light,supper,textures);
-  const plaza=square(parent,light),road=roadside(parent,light,textures),crowd=people(parent,textures);
+  const downtown=downtownArt(parent,light,textures),plaza=square(parent,light),road=roadside(parent,light,textures),crowd=people(parent,textures);
   return {draw(s,t,photo){
-    house(s,s.relay.city);club(s,!blackout(s));plaza(s);road(s,t);crowd(s,t,photo);
+    downtown(s);house(s,s.relay.city);club(s,!blackout(s));plaza(s);road(s,t);crowd(s,t,photo);
   },dispose(){textures.forEach(texture=>texture.dispose());}};
 }

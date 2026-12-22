@@ -4,6 +4,7 @@ import {rampAt,along,launchLane} from './ramps.js';
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {supper,roadClear,musky,pickup} from './town-sites.js';
 import {seedStream} from './seed.js';
+import {lots,signs,stage,squareTrees,streetAt,streetLamps,squareHalf} from './downtown.js';
 import {city} from './geography.js';
 import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
 import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
@@ -39,7 +40,7 @@ export function shoreDistance(x,z){
   return min(inlet,creek,max(min(basin,river),island,16-hypot(x+42,z+37),shore));
 }
 export function townDistance(x,z){
-  return max(abs(x-city.x)-74,abs(z-city.z)-50);
+  return min(max(abs(x-143)-82,abs(z+328)-51),max(abs(x-2)-50,abs(z+337)-34));
 }
 function naturalGround(x,z,d){
   if(d<=0)return 0;
@@ -68,7 +69,7 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
     }
     return y;
   }
-  if(z< -309&&z> -372)for(const p of crossings){
+  if(z< -290&&z> -381)for(const p of crossings){
     const edge=abs(x-p.x)-deckHalf;
     const weight=smooth((edge+5)/5)*smooth((11-edge)/11)*smooth((9-abs(z-p.z))/5);
     y+=(deckY-y)*weight;
@@ -85,6 +86,20 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
     y+=(road-y)*smooth((x-186)/5)*(1-smooth(edge/11));
   }
   y=gradeRoad(x,z,y,deckY,deckHalf);
+  // Continue Stewart through the gap between the two western highways.
+  if(x>= -79&&x<= -53&&abs(z+338)<14)y+=(deckY+16-y)*smooth((14-abs(z+338))/8);
+  // Grade Stewart down from the high west bank. Preserve both highway
+  // shoulders, the water under the decks and the approaches at deck level.
+  if(z> -387&&z< -260&&x> -53&&x<232){
+    const west=x<riverX(z);
+    const edge=west?max(-373-z,z+302,-45-x):max(-378-z,z+273,x-225);
+    // Ease into the slope at both curbs without a cliff in the middle.
+    const t=max(0,min(1,(-x-3)/35));
+    const flat=west?deckY+16*(.8*t+.2*smooth(t)):deckY;
+    const apron=west?8:7;
+    const weight=(1-smooth(edge/apron))*smooth(d/5);
+    y+=(flat-y)*weight;
+  }
   const gap=dockDistance(x,z);
   if(gap<4&&y>dockY-.18)y+=(dockY-.18-y)*(1-smooth(gap/4));
   return y;
@@ -115,9 +130,13 @@ export function regionAt(p){
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
   const road=roadRegion(p);
   if(road)return road;
+  if(abs(p.x-city.x)<=squareHalf&&abs(p.z-city.z)<=squareHalf)return 'The 400 Block';
+  if(abs(p.x-78)<12&&abs(p.z+368)<8)return 'Dudley Tower';
+  if(abs(p.x-208)<10&&abs(p.z-city.z)<12)return 'Grand Theater';
+  const street=streetAt(p.x,p.z,6);
+  if(street)return street.name;
   if(pathDistance(p.x,p.z)<3)return 'Riverwalk';
   for(const c of cabins)if(distance(p,c)<12)return c.name;
-  if(distance(p,city)<13)return 'The 400 Block';
   const site=places.find(s=>distance(s,p)<(s===ridge?18:9));
   if(site)return site.name;
   if(townDistance(p.x,p.z)<9)return city.name;
@@ -130,25 +149,14 @@ export function regionAt(p){
   return 'Black spruce';
 }
 
-const random=seedStream(6978);
-export const blocks=[];
-for(let row=-2;row<=2;row++)for(let col=-3;col<=3;col++){
-  if(!row&&!col)continue; // open square, with a view up the main street
-  const x=city.x+col*21,z=city.z+row*21;
-  const high=col===0&&row===-1;
-  const h=high?49:6+3.5*Math.floor(random()**2*6)+(row<0?5:0);
-  const w=high?8:5+random()*3,d=high?8:5+random()*3;
-  if(shoreDistance(x,z)>15)blocks.push({x,y:ground(x,z),z,w,d,h,high});
-}
+export const blocks=lots.map(p=>({...p,y:ground(p.x,p.z)}));
+export const cityFixtures=[stage,...signs,...squareTrees].map(p=>({...p,y:ground(p.x,p.z)}));
 export const posts=[];
 for(let i=-2;i<=1;i++)for(let t=16;t<159;t+=18){
   const x=pisteX(i,t)+4+t*.033,z=mountain.z+t;
   if(shoreDistance(x,z)>3)posts.push({x,z,y:ground(x,z),h:5.5,r:.17});
 }
-for(let i=-3;i<=3;i++)for(const side of [-1,1]){
-  const x=city.x+i*21+6,z=city.z+side*10.5;
-  if(shoreDistance(x,z)>5)posts.push({x,z,y:ground(x,z),h:4.5,r:.15});
-}
+for(const p of streetLamps)posts.push({...p,y:ground(p.x,p.z)});
 export const mast={x:mountain.x-5,z:mountain.z-3,h:28,r:1.65};
 mast.y=ground(mast.x,mast.z);
 export const crystals=[[-12,9],[14,-7],[-33,27],[-39,-36],[29,34],[33,-42]];
@@ -169,7 +177,7 @@ export function createTile(cx,cz){
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
-    if(launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||runDistance(px,pz)<2)continue;
+    if(launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
     if(additions.some(p=>abs(px-p.x)<p.w+3+r&&abs(pz-p.z)<p.d+4+r))continue;

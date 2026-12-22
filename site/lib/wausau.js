@@ -186,10 +186,10 @@ function downtown(group,maps,{climate,sunRay}){
     add(caps,x,y+h+.2,z,2*w+.48,.4,2*d+.48);
     add(buildings,x+1,y+h+1,z,6,2,5);
     if(b.high){
-      add(buildings,x,y+h+2,z,12,4,12);
-      add(caps,x,y+h+4,z,12.4,.48,12.4);
-      add(buildings,x,y+h+6,z,7,4,7);
-      add(caps,x,y+h+8,z,7.4,.4,7.4);
+      add(buildings,x,y+h+2,z,14,4,9);
+      add(caps,x,y+h+4,z,14.4,.48,9.4);
+      add(buildings,x,y+h+5,z,8,2,7);
+      add(caps,x,y+h+6,z,8.4,.4,7.4);
     }
   }
   const box=new T.BoxGeometry();
@@ -220,7 +220,9 @@ function downtown(group,maps,{climate,sunRay}){
         float room=hash(floor(grid)+floor(size.xy+.01)*12.);
         float lit=step(.53-restored*.3,room);
         float wear=texture2D(stone,st*face*.45).g;
-        vec3 wall=mix(vec3(.119,.108,.117),vec3(.038,.107,.16),glass);
+        float masonry=hash(floor(size.xy*3.+.01));
+        vec3 brickTint=mix(vec3(.21,.079,.054),vec3(.35,.247,.156),masonry);
+        vec3 wall=mix(brickTint,vec3(.038,.107,.16),glass);
         wall*=.42+wear+.24*n.z;
         vec2 brick=st*face*vec2(2.7,6.);
         brick.x+=.5*mod(floor(brick.y),2.);

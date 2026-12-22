@@ -136,10 +136,9 @@ test('a shot cannot bypass the rescue, and invalid progress cannot grant the rew
 
 test('scent trail detours around walls, and an idle companion scouts on request',()=>{
   const s=rescued();
-  s.x=144;s.z=-303;streamValley(s);
-  const direct=blocks.find(b=>b.x===144&&b.z===-309);
-  // Start outside the south wall.
-  s.z=direct.z+direct.d+3;
+  // Start outside the north wall of the building across Scott.
+  const direct=blocks.find(b=>b.z<city.z-26&&b.x===166);
+  s.x=direct.x;s.z=direct.z-direct.d-3;streamValley(s);
   const path=route(s,s,city);
   assert.ok(path.some(p=>Math.abs(p.x-direct.x)>direct.w+1));
   assert.ok(path.every(p=>clearStep(s,p.x,p.z)));

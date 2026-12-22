@@ -26,8 +26,10 @@ export function project(p,origin,unitsPerDegree){
   return {x:Math.round(origin.x+east*unitsPerDegree),z:Math.round(origin.z+(origin.lat-p.lat)*unitsPerDegree)};
 }
 
-export const city={x:144,z:-330,name:'Downtown Wausau'};
+// Keep regional roads fixed when moving the playable 400 Block.
+export const wausauOrigin={x:144,z:-330};
+export const city={x:176,z:-336,name:'Downtown Wausau'};
 export function valleyTown(id){
   const p=communities[id];
-  return {name:p.name,...project(p,{...communities.wausau,...city},1500)};
+  return {name:p.name,...project(p,{...communities.wausau,...wausauOrigin},1500)};
 }

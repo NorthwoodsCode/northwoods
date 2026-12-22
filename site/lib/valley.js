@@ -1,3 +1,4 @@
+import {cityPaint} from './city-paint.js';
 import {vehicles} from './fleet.js';
 import {valleySleds,riderPose,handlebarCamera} from './valley-sleds.js';
 import {maxSpeed,boostSpeed} from './snowmobile.js';
@@ -314,6 +315,7 @@ function terrain(maps,low,sun,reflection,focus){
           color=mix(ice,snow,smoothstep(-.48,.82,rim));
         }
         ${roadPaint}
+        ${cityPaint}
         // Tire ruts lead around the plow turnaround above the supper club.
         if(q.x>179.&&q.x<273.&&abs(q.y+109.)<13.){
           vec2 road=q-vec2(260.,-109.);

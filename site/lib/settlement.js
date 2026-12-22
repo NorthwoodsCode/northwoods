@@ -2,6 +2,7 @@
 // Each cluster is batched once. Only the moving lift and fire need updates.
 import * as T from '../vendor/three.module.min.js';
 import {street} from './district.js';
+import {streetAt} from './downtown.js';
 import {blocks,city,ground,distance,archZ} from './region.js';
 import {bridges,crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
 import {winterLight} from './winter-light.js';
@@ -102,7 +103,7 @@ function bench(b,x,y,z){
 }
 function mainStreet(parent,light,textures){
   const district=new T.Group();parent.add(district);
-  const shops=[{block:blocks.find(b=>b.high),side:0,name:'WAUSAU  •  400 BLOCK'},...street];
+  const shops=[{block:blocks.find(b=>b.lot==='bakery'),side:0,name:'ROSE’S BAKERY'},...street];
   const colors=[0x316450,0x9c4331,0x315276,0x813f53,0x9b6127];
   for(const [i,{block,side,name}] of shops.entries()){
     const {x,z}=block;
@@ -158,7 +159,14 @@ function riverwalk(parent,light){
     const {x,z}=bridge;
     const h=deckY;
     b.box(x,h-.23,z,deckHalf*2,.38,deckWidth*2,iron);
-    for(let j=-52;j<52;j++)
+    if(crossings.includes(bridge)){
+      b.box(x,h-.01,z,deckHalf*2,.09,deckWidth*2,0x515c68);
+      for(const side of [-1,1]){
+        b.box(x,h+.045,z+side*.12,deckHalf*2,.016,.093,0xe5b859);
+        b.box(x,h+.06,z+side*2.74,deckHalf*2,.14,.55,snow);
+        b.box(x,h+.04,z+side*2.34,deckHalf*2,.018,.11,snow);
+      }
+    }else for(let j=-52;j<52;j++)
       b.box(x+(j+.5)*.5,h-.012,z,.491,.065,6.16,j%5===0?0x8a8c89:0xa6a8a1);
     for(const side of [-1,1]){
       const v=z+deckWidth*side;
@@ -187,7 +195,7 @@ function riverwalk(parent,light){
   for(const bank of [-1,1])for(let z=-399;z<-300;z+=6){
     if(bridges.some(p=>Math.abs(p.z-z)<6))continue;
     const x=pathX(z,bank)+3.3*bank,y=ground(x,z);
-    if(blocks.some(p=>Math.abs(x-p.x)<p.w+2&&Math.abs(z-p.z)<p.d+2))continue;
+    if(streetAt(x,z,7)||blocks.some(p=>Math.abs(x-p.x)<p.w+2&&Math.abs(z-p.z)<p.d+2))continue;
     b.rod(x,y+.49,z,.18,1.25,dark);b.rod(x,y+1.08,z,.2,.16,amber);
     b.rod(x,y+1.21,z,.22,.12,snow);
     if(z%18===-3)bench(b,x+bank*1.7,y,z);

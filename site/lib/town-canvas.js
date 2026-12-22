@@ -1,19 +1,23 @@
+import {cityStreets} from './downtown.js';
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
 import {scenePads} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
 import {fallingActors} from './pedestrian-impacts.js';
-import {lanes,roadBridge,mountainBay} from './roads.js';
-import {highwayRails,deckWidth,deckHalf} from './waystations.js';
+import {lanes,mountainBay} from './roads.js';
+import {bridges,deckWidth,deckHalf} from './waystations.js';
 import {street,visitors} from './district.js';
 import {townProps,blackout,musky,rink} from './town-sites.js';
-import {city,distance} from './region.js';
+import {blocks,city,distance} from './region.js';
 
+const tower=blocks.find(p=>p.high);
 const fixtures=new Set(townProps.map(o=>o.fixture));
 export function townPads(s,t,pads,photo){
   const person=fallingActors(s,t,(x,z,yaw,coat,step,skate,size=1,tilt=0,lift=0)=>{
     pads.push({x,z,h:1.93*size,coat,step,skate,tilt,lift,yaw});
   });
   visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
+  // The river skyline is visible before the tower's collision tile loads.
+  if(distance(s,tower)<460&&!s.solids.includes(tower))pads.push(tower);
   if(distance(s,city)>78)return;
   for(const p of street)pads.push({...p,h:3.5});
   if(s.relay.city)for(let j=0;j<=32;j++)
@@ -62,7 +66,20 @@ export function townSurface(ctx,s,depth,project){
       for(const side of [-.69,-.43,.43,.69])patch(x,z+side,3,.04,'#90acbd');
     }
   }
-  if(distance(s,roadBridge)<92)patch(roadBridge.x,roadBridge.z,deckHalf,deckWidth,'#ada69a');
+  for(const road of cityStreets){
+    if(Math.abs(s.x-road.x)>road.w+65||Math.abs(s.z-road.z)>road.d+65)continue;
+    const horizontal=road.w>0,length=road.w||road.d;
+    for(let i=-length;i<length;i+=6){
+      const n=Math.min(6,length-i)/2;
+      const x=road.x+(horizontal?i+n:0),z=road.z+(horizontal?0:i+n);
+      patch(x,z,horizontal?n:3.7,horizontal?3.7:n,'#526376');
+      patch(x,z,horizontal?n*.6:.06,horizontal?.06:n*.6,'#ffd186');
+    }
+  }
+  for(const p of bridges)if(distance(s,p)<92){
+    patch(p.x,p.z,deckHalf,deckWidth,'#526376');
+    patch(p.x,p.z,deckHalf,.08,'#ffd186');
+  }
   // Place cross braces at the near end of each span in the depth sort.
   // Use deck-height samples on the rail itself, never the river below it.
   const beams=[];
@@ -70,7 +87,7 @@ export function townSurface(ctx,s,depth,project){
     const start=Math.min(depth(a),depth(b));
     if(start>1)beams.push({a,b,low,high,color,width,start});
   }
-  if(distance(s,roadBridge)<92)for(const rail of highwayRails){
+  for(const rail of s.solids)if(rail.rail){
     for(let j=-6;j<=6;j++){
       const a={x:rail.x+j*4,z:rail.z},b={x:a.x+4,z:rail.z};
       beam(a,a,0,2.35,ink,.21);
@@ -120,7 +137,7 @@ export function townSurface(ctx,s,depth,project){
   };
 }
 export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
-  if(!o.smash&&!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
+  if(!o.high&&o.lot!=='grand'&&!o.stage&&!o.squareTree&&!o.streetSign&&!o.smash&&!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
   ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
   function box(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x-w/2,-y-h/2,w,h);
@@ -135,7 +152,38 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
     ctx.fillText(title,0,-y*50,w*46);ctx.restore();
   }
   const w=Math.abs(dx)*o.d+Math.abs(dz)*o.w;
-  if(o.smash==='ice'){
+  if(o.squareTree){
+    box(0,.23,1.28,.46,ink);box(0,1.72,.29,3.43,timber);
+    for(const side of [-1,1])for(let j=0;j<4;j++){
+      ctx.save();ctx.translate(0,-2.5-j*.28);ctx.rotate(side*(.68-j*.093));
+      box(0,1,.093,2.1,timber);oval(0,2.1,.095,.095,amber);ctx.restore();
+    }
+  }else if(o.streetSign){
+    box(0,1.5,.16,3,ink);sign(o.text,3,3.4,'#125453',snow);
+  }else if(o.high){
+    box(0,21.5,2*w,43,'#36556e');
+    for(let i=0;i<10;i++){
+      box(0,5.6+i*3.8,2*w,1.53,'#152b40');
+      for(let j=-3;j<=3;j++)if((i+j*3)%4)box(j*w*.26,5.6+i*3.8,w*.19,1.2,amber);
+    }
+    box(0,44,w*1.3,3,'#83989b');box(0,51,.45,12,snow);
+    for(let j=-3;j<=3;j++)box(j*w*.29,22,.45,44,'#c8c6b1');
+    sign('DUDLEY TOWER',3,10,ink,snow);
+  }else if(o.lot==='grand'){
+    box(0,8,w*2,16,'#bfb098');
+    for(let j=-2;j<=2;j++){
+      const x=j*w*.36;
+      oval(x,10,1.35,1.35,ink);box(x,8,2.7,4,ink);
+      box(x,8,2.2,3.5,amber);box(x,8,.12,4,ink);
+      box(x,1.6,2.6,3.2,'#542e29');
+    }
+    box(0,15,w*2+.3,.6,snow);
+    box(0,4.1,14,1.9,red);sign('G R A N D',4.1,13,'#821b25','#ffeba2');
+  }else if(o.stage){
+    box(0,.33,14,.66,timber);
+    for(const side of [-1,1])box(6*side,2.6,.28,5,ink);
+    box(0,5,15,.52,snow);sign('WAUSAU  •  400 BLOCK',4.48,9,ink,amber);
+  }else if(o.smash==='ice'){
     for(let i=-2;i<=2;i++){
       ctx.fillStyle=i%2?'#63cbeb':'#b2edff';ctx.strokeStyle='#348daf';ctx.lineWidth=.035;
       ctx.beginPath();ctx.moveTo(i*.32-.36,0);ctx.lineTo(i*.42,.3*Math.abs(i)-1.82);

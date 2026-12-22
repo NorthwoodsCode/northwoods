@@ -1,3 +1,4 @@
+import {downtownRoute,stewart,tourStops} from './downtown.js';
 // The valley uses fixed world coordinates in metres. North is -Z.
 import {loadOutfit,saveOutfit,collect,closest,atCamp,recover} from './outfit.js';
 import {loadEvents,saveEvents,tracking,activeEvent,eventPrompt,eventAction,eventHint,eventStep,
@@ -9,7 +10,7 @@ import {createHerds,updateDeer,sighting,ranges} from './deer.js';
 import {clearStep,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
-import {travel} from './travel.js';
+import {travel,current} from './travel.js';
 import {traffic,residents,driveTraffic,walkTown,walkAroundTraffic,settleTraffic,neighbor,localTip} from './traffic.js';
 import {loadStories,saveStories,nearbyStory,storyPrompt,continueStory} from './local-stories.js';
 import {loadChatter,saveChatter,talk,chatterStep} from './chatter.js';
@@ -36,7 +37,7 @@ import {fieldTargets,newJournal,jobGoal,jobHint,fieldPrompt,fieldAction,fieldHit
 import {assist,secondPlate,fixtures,online,repairTarget,repairPrompt,repair,lightBeacon,
   restoreRepairs,instructions} from './relay.js';
 import {ground,shoreDistance,places,den,archZ,prison,tower,crystals,radius,distance,
-  cellSize,createTile,blocks,posts,mast,inBounds} from './region.js';
+  cellSize,createTile,blocks,cityFixtures,posts,mast,inBounds} from './region.js';
 export {ground,shoreDistance,places,den,archZ,prison,tower,ridge,grove,radius,distance,regionAt} from './region.js';
 
 const {sin,cos,hypot,atan2,PI,exp}=Math;
@@ -75,7 +76,7 @@ export function startExplore(){
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,mast,...locks,...fixtures3d,...field],waypoint:null,
+    stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,...cityFixtures,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
     traffic:traffic(),residents:residents(),trafficClock:0,
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
@@ -98,7 +99,10 @@ export function destination(s){
 export function travelToTown(s,p){
   const line=activeLine(s);
   if(!travelTo(s,p))return false;
-  if(line)s.book.track='line';
+  if(p===stewart){
+    s.waypoint=tourStops[0];
+    s.heading=s.yaw=PI/2;
+  }else if(line)s.book.track='line';
   s.boss=null;s.pack.command='Follow';
   streamValley(s);winterTime(s,s.minutes);
   note(s,'Arrived · '+p.name);
@@ -113,6 +117,7 @@ export function objective(s){
   if(calling(s))return callHint(s);
   if(s.book.track)return jobHint(s);
   if(tracking(s))return eventHint(s);
+  if(s.waypoint?.tour)return 'Downtown · '+s.waypoint.name;
   if(s.waypoint?.storyId)return s.waypoint.name;
   if(s.waypoint?.signId!=null)return 'Read the sign · '+s.waypoint.name;
   if(s.waypoint?.snowJob)return snowGoal(s);
@@ -627,7 +632,15 @@ function step(s,input,dt){
   const event=activity||trip||road;
   if(event)note(s,event,3.6);
 
-  if(s.waypoint&&!s.waypoint.storyId&&s.waypoint.signId==null&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.snowJob&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
+  if(s.waypoint?.tour){
+    const p=s.waypoint;
+    if(distance(s,p)<(p.tour==='grand'?3.5:6.5)){
+      const tour=downtownRoute(s),next=tour.indexOf(p)+1;
+      s.waypoint=tour[next]??null;
+      s.path=s.gps=null;
+      note(s,s.waypoint?p.name+' · '+next+' / '+tour.length:'Grand Theater · Downtown tour complete');
+    }
+  }else if(s.waypoint&&!s.waypoint.storyId&&s.waypoint.signId==null&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.snowJob&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
     note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){
@@ -648,12 +661,30 @@ export function progress(s){
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   // A sign can share the name of a shop. Restore local pins only by ID.
   const waypoint=s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
-  return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,herd:s.waypoint?.id,found:[...s.found],
+  return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
     stunts:loadStunts(s.stunts),stories:saveStories(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
     relay:{...s.relay,thawed:s.locks[0].broken,unjammed:s.locks[1].broken}};
+}
+// A saved position may now be inside a building. Search past shared walls
+// and check the full bumper-to-bumper footprint of any saved vehicle.
+function clearDowntown(scene,p){
+  if(p.x< -55||p.x>230||p.z< -382||p.z> -280||p.type==='boat')return;
+  const car=vehicles[p.type];
+  function free(x,z){
+    if(!car)return clearStep(scene,x,z);
+    return car.offsets.every(d=>{
+      const u=x+sin(p.heading)*d,v=z-cos(p.heading)*d;
+      return !current(u,v)&&clearStep(scene,u,v,car.radius+.14);
+    });
+  }
+  if(free(p.x,p.z))return;
+  for(let r=1;r<=24;r++)for(let i=0;i<16;i++){
+    const x=p.x+r*cos(i*PI/8),z=p.z+r*sin(i*PI/8);
+    if(free(x,z)){p.x=x;p.z=z;return;}
+  }
 }
 export function resumeExplore(data){
   const s=startExplore();
@@ -669,10 +700,11 @@ export function resumeExplore(data){
   // Old saves may occupy new buildings or outdoor fixtures. Move each affected
   // wolf and escort point just clear of the nearest wall before streaming.
   s.trail=data.trail.map(p=>({...p}));
-  const additions=[...lakesideProps,...forestProps,...townProps,...roadProps,...highwayRails,lookout,beacon,outpost];
+  const additions=[...lakesideProps,...forestProps,...townProps.filter(o=>o.z> -280),...roadProps,...highwayRails,lookout,beacon,outpost];
   for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
   streamValley(s);
   s.waypoint=[...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
+  if(data.tour)s.waypoint=tourStops.find(p=>p.tour===data.tour)??s.waypoint;
   if(onMap(data.pin))s.waypoint={x:data.pin.x,z:data.pin.z,pin:true,name:'GPS pin'};
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
   s.targets.forEach((t,i)=>t.broken=i===0?s.stage>0:data.targets[i]===true);
@@ -688,6 +720,11 @@ export function resumeExplore(data){
     loadSleds(s,data.sleds);s.cx=null;
     if(!s.waypoint)s.waypoint=s.sleds.find(p=>p.source&&p.name===data.waypoint)??null;
   }
+  // Resolve a mounted save first, while rider and sled still coincide.
+  const scene={solids:s.structures.filter(o=>o.z< -266&&o.z> -393&&o.x> -65&&o.x<245)};
+  for(const p of [s.companion,...s.trail,...s.sleds.filter(p=>p.ridden)])clearDowntown(scene,p);
+  if(s.sled){s.x=s.sled.x;s.z=s.sled.z;}
+  else clearDowntown(scene,s);
   loadRoadside(s,data.roadside);
   if(!data.roadside)settleTraffic(s);
   reconcileBays(s,streamValley);streamValley(s);

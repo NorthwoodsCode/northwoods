@@ -110,7 +110,8 @@ for(const returning of [false,true])test('Walk the North Line and defeat both gu
     s=load(s);
   }else s=northernTowns(s);
   assert.equal(s.pack.chapter,9);
-  hike(s,8);assert.equal(s.boss.type,'warden');
+  // Clear the rail switch before aiming from either approach.
+  hike(s,4);assert.equal(s.boss.type,'warden');
   shoot(s,s.boss,1);shoot(s,s.boss,0);assert.ok(s.pack.warden);
   hike(s);use(s,'Send freight');
   if(!returning)s=headwaters(s);

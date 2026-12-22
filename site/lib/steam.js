@@ -3,7 +3,7 @@ import {outpost} from './frontier.js';
 // Each yard is a walkable door on an existing building. Keep the keys stable
 // across saves. The three pressure gauges each have four detents.
 export const worksites=[
-  ['clock','Wausau','Clock house',102,-362.7,[1,3,2],'The river clock ticks again.'],
+  ['clock','Wausau','Clock house',102,-366.6,[1,3,2],'The river clock ticks again.'],
   ['winch','Tomahawk','Cable winch',99,-452.4,[3,1,1],'The winch hauls the timber clear.'],
   ['ferry','Minocqua','Boathouse',36,-461.5,[2,2,3],'The ferry boiler holds pressure.'],
   ['forge','Rhinelander','Brass foundry',183,-576.8,[3,2,1],'The crucibles glow again.'],

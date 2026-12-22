@@ -3,16 +3,15 @@ import {blocks,city,distance} from './region.js';
 import {rink,musky,warming,blackout,stranded,poles} from './town-sites.js';
 import {recover,earn} from './outfit.js';
 
-// Derive counters and signs from the same seeded façades. Side is the
-// direction of the outward normal on the two east/west-facing doors.
+// Shop names and inventory survive a move to a different lot.
 export const street=[
-  ['stories','The Old Fashioned','Local stories and side trips',165,-351,0],
-  ['motors','Timberline Motors','Mechanical upgrades',123,-330,1],
-  ['badger','Badger Stop','Rations and fast travel',165,-330,-1],
-  ['trade','Pine Hollow Trading Post','Trade and craft',123,-351,0]
-].map(([store,name,tip,x,z,side])=>{
-  const block=blocks.find(p=>p.x===x&&p.z===z);
-  return {store,name,tip,block,side,x:x+side*(block.w+1.76),z:z+(side?0:block.d+1.76)};
+  ['stories','The Old Fashioned','Local stories and side trips'],
+  ['motors','Timberline Motors','Mechanical upgrades'],
+  ['badger','Badger Stop','Rations and fast travel'],
+  ['trade','Pine Hollow Trading Post','Trade and craft']
+].map(([store,name,tip])=>{
+  const block=blocks.find(p=>p.lot===store);
+  return {store,name,tip,block,side:1,x:block.x+block.w+1.76,z:block.z};
 });
 export const stops=[...street,warming,musky];
 export function closed(s,p){

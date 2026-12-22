@@ -1,3 +1,5 @@
+import {city} from '../site/lib/region.js';
+import {worksites} from '../site/lib/steam.js';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -89,6 +91,12 @@ async function townControls(page,key){
   await page.tap('#openMap');await page.tap('#townStops');
   await phones();
   assert.ok(await card(/Last Call/).isDisabled());
+  await card(/Downtown tour/).tap();
+  await page.waitForSelector('#roamGoal:has-text("Downtown · Stewart Avenue")');
+  await page.tap('#openMap');await page.tap('#townStops');
+  await card(/Stop downtown tour/).tap();
+  await page.waitForSelector('#roamGoal:visible');
+  await page.tap('#openMap');await page.tap('#townStops');
   await card(/Timberline Motors/).tap();
   await page.waitForSelector('#roamGoal:has-text("Visit Timberline Motors")');
   await page.tap('#roamPause');
@@ -678,10 +686,10 @@ async function fieldControls(){
   await alt.tap('#roamPause');await alt.tap('#roamRestore');await alt.tap('#replaceTrail');
   await alt.waitForSelector('#roamGoal:has-text("Clock house")');
   await alt.tap('#roamPause');
-  await alt.evaluate(()=>{
+  await alt.evaluate(({x,z})=>{
     const key='northwoods.valley.v1',data=JSON.parse(localStorage.getItem(key));
-    data.x=102;data.z=-362.7;localStorage.setItem(key,JSON.stringify(data));
-  });
+    data.x=x;data.z=z;localStorage.setItem(key,JSON.stringify(data));
+  },worksites[0]);
   await alt.reload();await alt.tap('#roamInteract');
   await alt.waitForSelector('#roamGoal:has-text("Pressure")');
   await alt.keyboard.down('w');
@@ -1156,13 +1164,13 @@ async function allScenes(){
   // Resume a recovered core and an unjammed generator. The companion
   // still has to walk onto its pressure plate before interaction works.
   await alt.keyboard.press('p');
-  await alt.evaluate(()=>{
+  await alt.evaluate(({x,z})=>{
     const key='northwoods.valley.v1',save=JSON.parse(localStorage.getItem(key));
-    Object.assign(save,{stage:3,x:144,z:-330,companion:{x:144,z:-328,heading:0},
-      trail:[{x:144,z:-330,lift:0}],relay:{thawed:true,lake:true,unjammed:true}});
+    Object.assign(save,{stage:3,x,z,companion:{x,z:z+2,heading:0},
+      trail:[{x,z,lift:0}],relay:{thawed:true,lake:true,unjammed:true}});
     save.targets[0]=save.targets[1]=true;
     localStorage.setItem(key,JSON.stringify(save));
-  });
+  },city);
   await alt.reload();await alt.click('#roamNow');
   await alt.waitForFunction(()=>document.getElementById('roamInteract').textContent.includes('Start generator'));
   await alt.keyboard.press('e');
@@ -1564,6 +1572,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--controls'))return fieldControls();
+  if(process.argv.includes('--scenes'))return allScenes();
   if(process.argv.includes('--takeover')){
     await takeoverControls(false);await takeoverControls(true);return;
   }

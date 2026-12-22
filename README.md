@@ -200,6 +200,8 @@ The lake and downtown repairs work in either order. If you get there early, choo
 
 ### The 400 Block and the Rusty Musky
 
+In **Explore**, choose **Map → Town stops → Downtown tour** to start on Stewart Avenue. Follow the gold line on foot or take the sedan by the curb. Turn left on First Avenue, then right onto the Scott Street bridge. Pass Dudley Tower and turn south onto Third Street for the shops. From the 400 Block, walk east across the square to the Grand Theater or drive around it via Jefferson and Fourth. For the return trip, take Jefferson west to the Washington Street bridge.
+
 Choose **Map → Town stops** in Wausau. Pin a door, turn on **Vision** and use **E**, controller **B** or the interaction button when you reach the counter. Every purchase is optional.
 
 | Stop | When it opens | What you can do |

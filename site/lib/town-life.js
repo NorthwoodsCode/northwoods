@@ -30,8 +30,9 @@ export function neighborhoodWalks(){
   return districts.flatMap(([area,x,z,end,roster,tip],i)=>roster.split(',').map((entry,k)=>{
     const [name,job]=entry.split('|'),u=x+k*2,v=end-(3-k)*1.8,side=k-1.5;
     // Keep the two busy sidewalks outside the commuter lanes.
-    const curb=z+(area==='Wausau'?(k<2?-1.55:1.35):area==='Rusty Musky'?[-.9,-1.35,1.35,1.45][k]:0);
-    const path=[[u,curb+side*.61],[(u+v)/2,curb+side*.53],[v,curb+side*.75]];
+    const curb=z+(area==='Rusty Musky'?[-.9,-1.35,1.35,1.45][k]:0);
+    const walk=offset=>area==='Wausau'?z+[-5.24,-4.53,3.83,4.11][k]:curb+side*offset;
+    const path=[[u,walk(.61)],[(u+v)/2,walk(.53)],[v,walk(.75)]];
     if(k%2)path.reverse();
     return {area,name,job,tip,coat:coats[(i+k)%coats.length],open:[5,7,9,12][k],close:[14,18,20,23][k],
       path,shop:i===2?'club':null,x:path[0][0],z:path[0][1],stride:0,yaw:0,
@@ -42,10 +43,10 @@ export function neighborhoodWalks(){
 // Home, workplace and a lunch stop along a clear street. Each driver walks
 // between the curb and the door, then returns to their own vehicle.
 const commutes=[
-  ['Rose Novak','Baker','sedan',-362,5.5,14,'Bakery','Market',[[120,120,-366],[169,169,-366.3],[143,143,-365]]],
+  ['Rose Novak','Baker','sedan',-364,5.5,14,'Bakery','Market',[[120,120,-366],[169,169,-366.3],[143,143,-365]]],
   ['Ben Vang','Mechanic','suv',-382,7,17,'Garage','Diner',[[177,181,-379.7],[122,122,-378],[146,146,-379]]],
   ['Joan Park','Cook','pickup',-109,6,21,'Rusty Musky','Bait stand',[[240,240,-113.2],[186,186,-111.65],[216,216,-113.8]]],
-  ['Pat Diaz','Clerk','sedan',-339,8,18,'Badger Stop','Warming house',[[176,181,-344],[157,157.4,-330],[146,139.5,-337.2]]],
+  ['Pat Diaz','Clerk','sedan',-359.5,8,18,'Badger Stop','Warming house',[[200,204,-350],[147,146,-331],[172,171.5,-348.5]]],
   ['Lou Beck','Farmhand','suv',-459,5,16,'Dairy','Farm stand',[[-202,-202,-465],[-115,-115,-464.8],[-133,-133,-467.2]]]
 ];
 // Each run is a reserved shoulder leading to an existing incident. Crews
