@@ -208,10 +208,14 @@
         </div>
         <h2>Trail paused</h2>
         <p id="found"></p>
-        <label class="roam-quality">Graphics <select id="roamGraphics"></select></label>
-        <p class="key-guide">B opens the field guide, M the map and N the northern towns. Move with WASD. Drag to look or use the arrow keys. Hold Shift to sprint or C to walk. Hold Q for weapons. Click Game trails to drop a GPS pin.</p>
-        <p class="touch-guide">Tap the map to set a waypoint. Steer with the left stick. Swipe to look around. Tap Aim for a closer view. Hold your weapon to choose another. Tap Game trails to drop a GPS pin. Pinch to zoom in photo mode.</p>
-        <p>Howl for a route or use Vision to track quietly. Open the map for the Journal and Forecast. After the rescue, power the signal station with a laser to start the Wausau relay.</p>
+        <div class="roam-quality">
+          <label for="roamGraphics">Graphics</label>
+          <select id="roamGraphics" aria-label="Graphics"></select>
+          <button id="roamFollow" aria-pressed="true" title="Automatically center the camera behind Timber while moving on foot">Follow camera <span aria-hidden="true">On</span></button>
+        </div>
+        <p class="key-guide">Move with WASD. Drag or use arrows to look. Hold Shift to sprint, C to walk or Q for weapons. B opens the field guide, M the map and N the northern towns.</p>
+        <p class="touch-guide">Steer with the left stick. Swipe to look. Tap Aim for a closer view. Hold your weapon to switch. Pinch to zoom in photo mode.</p>
+        <p>Follow camera centers behind Timber as he moves. Howl for a route or use Vision to track quietly. Open the map for GPS pins, the Journal and Forecast.</p>
         <div class="actions">
           <button class="primary" id="roamResume">Resume</button>
           <button class="secondary" id="toCrossing">Arcade run</button>

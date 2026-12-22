@@ -32,9 +32,19 @@
 #roamMenu{bottom:auto;max-height:min(90%,100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;width:min(442px,92%)}
 #roamMenu p+p{margin-top:12px}
 #roamMenu #found{color:var(--gold)}
-.roam-quality{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:14px;font-weight:600}
-#roamGraphics{font:inherit;color:var(--gold);background:#102638;border:1px solid var(--line);border-radius:7px;min-height:40px;padding:5px 10px}
+.roam-quality{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px;font-weight:600}
+#roamGraphics,#roamFollow{font:inherit;background:#102638;border:1px solid var(--line);border-radius:7px;min-height:44px;padding:5px 10px}
+#roamGraphics{color:var(--gold);flex:1;min-width:0}
 #roamGraphics:disabled{opacity:.6}
+#roamFollow{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#roamFollow span{font-size:12px;color:var(--dim);background:#263846;border-radius:12px;min-width:34px;padding:2px 5px}
+#roamFollow[aria-pressed=true] span{background:var(--ice);color:#05202b}
+#roamFollow:hover{border-color:var(--gold)}
+@media(max-width:450px),(max-height:420px) and (max-width:670px){
+  .roam-quality{font-size:12px;gap:6px}
+  .roam-quality label{display:none}
+  #roamGraphics,#roamFollow{padding-inline:6px}
+}
 [data-scene=explore] #fps:not(.inactive){top:calc(140px + env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left))}
 #roamCamera{top:auto;bottom:var(--bottom);transform:translateX(-50%);white-space:nowrap}
 .vitals{position:absolute;bottom:calc(var(--bottom) + 29px);left:var(--left);display:grid;grid-template-columns:auto auto;gap:7px;width:clamp(152px,17vw,240px);text-transform:uppercase;font-size:11px;letter-spacing:.12em;font-weight:700}

@@ -19,7 +19,7 @@ export function onThinIce(s){
 
 // Sample across a few strides. Small drifts tilt the rig without constantly
 // changing its speed. A jump keeps a world-space arc over uneven ground.
-export function travel(s,input,dt){
+export function travel(s,input,dt,yaw=s.yaw){
   const {x,z}=s;
   const dock=dockDistance(x,z)<=0;
   const wading=!dock&&current(x,z);
@@ -29,8 +29,8 @@ export function travel(s,input,dt){
   s.coatSnow=clamp((s.coatSnow??.21)+dt*(.017*s.sky.snow-.0035-.08*s.wet),.05,.84);
   const right=input.right||0,forward=input.forward||0;
   const mag=hypot(right,forward),scale=1/Math.max(1,mag);
-  const dx=(right*cos(s.yaw)+forward*sin(s.yaw))*scale;
-  const dz=(right*sin(s.yaw)-forward*cos(s.yaw))*scale;
+  const dx=(right*cos(yaw)+forward*sin(yaw))*scale;
+  const dz=(right*sin(yaw)-forward*cos(yaw))*scale;
   if(s.evading){
     s.evading=false;
     s.dashX=mag>.15?dx/Math.hypot(dx,dz):cos(s.yaw);

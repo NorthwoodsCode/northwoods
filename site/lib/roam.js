@@ -74,7 +74,7 @@ export function startExplore(){
   const locks=fixtures(),field=fieldTargets();
   const fixtures3d=[...cabinsAndRails,...forestProps,...townProps,...roadProps].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
-  const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,aim:false,vision:false,
+  const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,walkView:null,lookUntil:0,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
     stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,...cityFixtures,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
@@ -594,6 +594,31 @@ function follow(s,dt){
   p.lift=stride>0?point.lift:0;
   track(p,x,z,dt);
 }
+// A held direction should trace a straight line as the camera swings around.
+// Subtract only the camera's automatic turns. Manual look still steers Timber.
+function walkingYaw(s,input){
+  const right=input.right||0,forward=input.forward||0;
+  if(!input.followCamera||s.aim||hypot(right,forward)<.1){
+    s.walkView=null;
+    return s.yaw;
+  }
+  const angle=atan2(right,forward),view=s.walkView;
+  // A fresh key direction uses the current view. Small analog stick changes
+  // keep the same frame of reference, even across the +/- pi boundary.
+  if(!view||cos(angle-view.angle)<cos(PI/6))s.walkView={angle,turn:0,since:s.time};
+  else view.angle=angle;
+  return s.yaw-s.walkView.turn;
+}
+function followTimber(s,input,dt){
+  if(input.looking||input.fire||s.aim)s.lookUntil=s.time+1;
+  const view=s.walkView;
+  if(!view||s.pace<.4||s.time-view.since<.16||s.time<s.lookUntil||
+     s.time-s.fired<.6||s.time<s.dash||s.lift)return;
+  const angle=s.heading-s.yaw,limit=dt*(input.reduce?1.6:3.8);
+  const turn=clamp(atan2(sin(angle),cos(angle))*(1-exp(-dt*5)),-limit,limit);
+  s.yaw+=turn;view.turn+=turn;
+  s.pitch+=(restingPitch-s.pitch)*(1-exp(-dt*(input.reduce?1.7:3.2)));
+}
 function step(s,input,dt){
   s.time+=dt;
   advanceWinter(s,dt);
@@ -604,10 +629,11 @@ function step(s,input,dt){
   if(s.sled){
     rideStep(s,input,dt);streamValley(s);
   }else{
-    const {x,z}=s,alert=travel(s,input,dt);
+    const {x,z}=s,alert=travel(s,input,dt,walkingYaw(s,input));
     if(alert)note(s,alert,1.65);
     streamValley(s);collide(s,s);walkAroundTraffic(s);
     track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
+    followTimber(s,input,dt);
   }
   stepImpacts(s,dt);
   if(s.stage>=1)follow(s,dt);
@@ -650,6 +676,7 @@ function step(s,input,dt){
 }
 // Short substeps prevent passing through tree trunks on slow frames.
 export function advanceExplore(s,input,seconds){
+  if(s.room||s.sled)s.walkView=null;
   const count=Math.ceil(seconds*90);
   for(let i=0;i<count;i++)step(s,input,seconds/count);
 }

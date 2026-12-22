@@ -72,6 +72,48 @@ test('no automatic travel or finish, diagonal speed is bounded, and movement fol
   assert.ok(s.pace<.02);
 });
 
+test('follow camera swings behind Timber without bending a held direction',()=>{
+  for(const [right,forward] of [[1,0],[-1,1],[0,-1]]){
+    const free=startExplore(),follow=startExplore();
+    for(const s of [free,follow]){
+      s.x=s.z=0;s.pitch=.61;s.zoom=1.2;streamValley(s);
+    }
+    const move={right,forward},auto={...move,followCamera:true};
+    advanceExplore(follow,auto,.25);
+    assert.ok(Math.abs(follow.yaw)>.01&&Math.abs(follow.yaw)<.5);
+    for(let i=0;i<15;i++)advanceExplore(follow,auto,.1);
+    advanceExplore(free,move,1.75);
+    assert.ok(distance(free,follow)<.02);
+    assert.equal(free.yaw,0);assert.equal(free.pitch,.61);
+    assert.ok(Math.cos(follow.yaw-follow.heading)>.9999);
+    assert.ok(Math.abs(follow.pitch-.096)<.005);assert.equal(follow.zoom,1.2);
+    const before={...follow};
+    advanceExplore(follow,{followCamera:true,forward:1},.35);
+    // Switching to forward continues in the new direction of view.
+    assert.ok((follow.x-before.x)*Math.sin(before.yaw)-(follow.z-before.z)*Math.cos(before.yaw)>1);
+  }
+});
+
+test('follow waits for manual look, aim, shooting and idle time, then takes the short way around',()=>{
+  const s=startExplore();
+  s.x=s.z=0;s.yaw=s.heading=Math.PI-.05;s.pitch=.5;streamValley(s);
+  const input={right:1,followCamera:true},initial=s.yaw;
+  advanceExplore(s,{followCamera:true},1);
+  assert.equal(s.pitch,.5);
+  advanceExplore(s,{...input,looking:true},.55);
+  advanceExplore(s,input,.8);
+  assert.equal(s.yaw,initial);assert.equal(s.pitch,.5);
+  advanceExplore(s,input,.35);
+  assert.ok(s.yaw>initial&&s.yaw<initial+.8);
+  const {yaw,pitch}=s;
+  s.aim=true;advanceExplore(s,input,.6);
+  s.aim=false;advanceExplore(s,{...input,fire:true},.6);
+  advanceExplore(s,{followCamera:true},2);
+  assert.equal(s.yaw,yaw);assert.equal(s.pitch,pitch);
+  advanceExplore(s,{...input,followCamera:false},.5);
+  assert.equal(s.yaw,yaw);assert.equal(s.pitch,pitch);
+});
+
 test('ice carries more momentum than snow and stamina recovers when resting',()=>{
   const ice=startExplore(),snow=startExplore();
   ice.z=0;

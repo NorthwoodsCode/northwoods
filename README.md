@@ -45,6 +45,8 @@ Select **Explore** on the title screen or [start Explore locally](http://127.0.0
 
 ![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
 
+**Follow camera** is on by default in Explore. As Timber moves on foot, the camera eases behind him and returns to its usual height. Drag, use the arrow keys or move the right stick to look around. The camera waits a second after you finish looking or aiming, and stays put while you stand still. To keep manual control, pause with **P**, **Esc** or the pause button and switch **Follow camera** off. The browser remembers your choice across trails.
+
 At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
 
 Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose a place, select **Track deer** or tap anywhere on **Game trails** to drop a GPS pin. The gold line on the minimap routes around nearby obstacles and updates as you move. The arrow points along that route. The number is the straight-line distance to your destination in metres. For distant points, the dashed line on the full map shows the remaining bearing. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.

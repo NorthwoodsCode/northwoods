@@ -35,13 +35,26 @@ export function explorer({exit,save,inviteFeedback}){
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight,mapTime=-1,mapState;
   const rideHolds=new Map();
-  let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch;
+  let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch,looking=false;
   const active=()=>!section.hidden&&ready&&!paused&&!photo;
   const wheel=weaponWheel($('roamWeapon'),$('weaponWheel'),index=>{
     if(!active()||s.room||s.sled)return;
     s.weapon=index;s.message=weapons[index].name;s.until=s.time+1;
   });
   const slot='northwoods.valley.v1',backup=slot+'.previous';
+  const followKey='northwoods.followCamera',follow=$('roamFollow');
+  let followCamera=true;
+  try{followCamera=localStorage.getItem(followKey)!=='false';}catch{/* Optional preference. */}
+  function showFollow(){
+    follow.setAttribute('aria-pressed',String(followCamera));
+    text(follow.querySelector('span'),followCamera?'On':'Off');
+  }
+  showFollow();
+  follow.onclick=()=>{
+    followCamera=!followCamera;
+    showFollow();
+    try{localStorage.setItem(followKey,String(followCamera));}catch{/* Keep it for this session. */}
+  };
   let restoring=false;
   function previous(){
     try{return localStorage.getItem(backup);}catch{return null;}
@@ -61,7 +74,7 @@ export function explorer({exit,save,inviteFeedback}){
   window.addEventListener('pagehide',()=>{if(ready)saveTrail();});
   function resetInput(){
     wheel.cancel();rideHolds.clear();keys.clear();fire.clear();drag=fireDrag=pinch=null;stickId=null;axisX=axisZ=0;
-    if(s)s.aim=false;
+    if(s){s.aim=false;s.walkView=null;}
     stick.firstElementChild.style.transform='';
   }
   function display(){
@@ -338,7 +351,7 @@ export function explorer({exit,save,inviteFeedback}){
     if(s.sled&&!photo){
       if(s.sled.rear||s.sled.firstPerson)return;
       s.sled.cinematic=false;s.sled.lookUntil=s.time+1.25;
-    }
+    }else looking=true;
     s.yaw+=x;s.pitch=clamp(s.pitch+y,photo&&s.lens?-.96:-.12,.92);
   }
   function zoom(d){s.zoom=clamp(s.zoom+d,.66,1.62);}
@@ -743,11 +756,13 @@ export function explorer({exit,save,inviteFeedback}){
       if(!paused)rotate(axis('ArrowRight','ArrowLeft')*dt*2.4,axis('ArrowDown','ArrowUp')*dt*1.5);
       if(active()){
         const seals=s.boss?.hp,stage=s.events.run?.step;
-        advanceExplore(s,{reduce,right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
+        advanceExplore(s,{reduce,followCamera,looking:looking||!!drag||!!fireDrag||wheel.open,
+          right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
           rear:rear||rideHolds.has('Rear')||keys.has('KeyR'),
           drift:drift||rideHolds.has('Drift')||keys.has('KeyX'),
           brake:brake||rideHolds.has('Brake')||keys.has('ShiftLeft')||keys.has('ShiftRight'),
           sprint:sprint||run||keys.has('ShiftLeft')||keys.has('ShiftRight'),walk:keys.has('KeyC'),fire:!wheel.open&&fire.size>0},wheel.open?dt*.15:dt);
+        looking=false;
         if(s.room||s.sled||wheel.open)fire.clear();
         if(seals!==s.boss?.hp||stage!==s.events.run?.step)nextSave=s.time;
         // Wait until the landing so the final checkpoint is saved before the recap.

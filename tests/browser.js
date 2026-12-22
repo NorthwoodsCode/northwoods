@@ -421,8 +421,22 @@ async function feedbackChecks(){
   await page.keyboard.press('Escape');
   await page.waitForSelector('dialog',{state:'hidden'});
   await page.click('#roamNow');await page.waitForSelector('#roamHud:visible');
+  // Back up through the den. Let Explore autosave after the camera turns.
+  await page.keyboard.down('s');
+  await page.waitForFunction(()=>{
+    const save=JSON.parse(localStorage.getItem('northwoods.valley.v1'));
+    return save?.z>30&&Math.cos(save.yaw)<-.98;
+  });
+  await page.keyboard.up('s');
   await page.tap('#roamPause');
+  await page.getByRole('button',{name:'Follow camera',pressed:true}).tap();
+  await page.goto(pagesURL+'?camera#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#roamPause');
+  await page.waitForSelector('#roamFollow[aria-pressed=false]');
   const pad=await controller(page);
+  await pad(12);await pad(0);
+  assert.equal(await page.getAttribute('#roamFollow','aria-pressed'),'true');
   await pad(12);await pad(0);await page.waitForSelector('#feedback');
   await pad(15);await pad(15);
   assert.equal(await page.locator('.rating-star.lit').count(),2);
