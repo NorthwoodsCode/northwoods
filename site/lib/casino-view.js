@@ -1,24 +1,8 @@
 import {tables,bets,stakes,playCasino,selectTable,advanceCasino,cardLabel,handTotal,symbols} from './casino.js';
-import {logCaption} from './chatter.js';
+import {casinoCaption} from './chatter.js';
 import {drawClub,clearClub} from './casino-art.js';
 
 const $=id=>document.getElementById(id);
-const cheers=[
-  'I said “one more spin” back in November.',
-  'Another winner! Can somebody get me a bigger purse?',
-  'My lucky number? Whichever one that was.',
-  'They offered me a room. I said I already live at this table.',
-  'Tell the plow guy to take his time. I’m on a streak!',
-  'I started with ten chips and a ride home. I still have the chips.',
-  'Put it on my tab. Wait, do they owe ME a tab?',
-  'I’m up so much they just named a parking spot after me.'
-];
-const asides=[
-  'She’s been winning since I still had a warranty.',
-  'At this point I’m pretty sure she owns the wheel.',
-  'She calls it luck. The dealer calls it a shift change.',
-  'Somewhere in Michigan, a calculator just quit.'
-];
 function cardsText(h,hidden){
   const describe=cards=>cards.map(cardLabel).join(' ')+' ('+handTotal(cards)+')';
   return 'You '+describe(h.player)+' · Dealer '+(hidden?cardLabel(h.dealer[0])+' ?':describe(h.dealer));
@@ -26,7 +10,7 @@ function cardsText(h,hidden){
 export function casinoView(save,close){
   const room=$('casino'),canvas=$('clubArt'),menu=$('clubPause'),quote=$('clubQuote');
   const primary=$('clubPlay'),stand=$('clubStand'),stake=$('clubStake'),games=$('clubGames'),options=$('clubBets');
-  let s,reduce=false,nextLine=0,line=0;
+  let s,reduce=false,nextLine=0;
   function add(parent,label,choose){
     const button=document.createElement('button');
     button.textContent=label;button.onclick=()=>choose(label);parent.append(button);
@@ -110,15 +94,10 @@ export function casinoView(save,close){
   function say(requested=false,won=false){
     const c=s.casino;
     const win=c.cheer&&c.table==='Roulette'&&c.result&&!c.duration?'Wins on '+c.number:'Winner';
-    const wolf=!requested&&!won&&line%3===2&&s.chatter.timber;
-    const who=wolf?'Timber':'Megan B.';
-    const text=wolf?asides[Math.floor(line/3)%asides.length]:cheers[line%cheers.length];
-    const speaking=requested||wolf||s.chatter.ambient;
-    quote.firstElementChild.textContent=wolf?who:who+' · '+win;
-    quote.lastElementChild.textContent=speaking?text:'';
-    if(speaking)logCaption(s.chatter,who,text);
-    nextLine=c.time+6;
-    line++;
+    const {who,line}=casinoCaption(s,requested,won);
+    quote.firstElementChild.textContent=who==='Timber'?who:who+' · '+win;
+    quote.lastElementChild.textContent=line;
+    nextLine=c.time+(c.reply?4:10);
   }
   quote.onclick=()=>say(true);
   function frame(dt,reduced){
@@ -128,12 +107,12 @@ export function casinoView(save,close){
       if(c.table==='Roulette')say(false,true);
       show();if(!room.contains(document.activeElement))primary.focus({preventScroll:true});
     }
-    if(c.time>=nextLine)say();
+    if(!c.duration&&c.time>=nextLine)say();
     drawClub(canvas,c,!!s.club.hand,reduce);
   }
   return {
     open(state){
-      s=state;line=0;nextLine=0;room.hidden=false;menu.hidden=true;
+      s=state;nextLine=0;room.hidden=false;menu.hidden=true;
       show();frame(0,reduce);primary.focus({preventScroll:true});
     },
     frame,pause,leave,release(){},

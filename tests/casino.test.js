@@ -5,6 +5,8 @@ import {casinoHall,towns,watersmeet,tracks} from '../site/lib/lakeland.js';
 import {casinoExterior} from '../site/lib/casino-exterior.js';
 import {ground} from '../site/lib/region.js';
 import {clearStep} from '../site/lib/navigation.js';
+import {casinoCaption} from '../site/lib/chatter.js';
+import {roulette,casinoAsides} from '../site/lib/overheard.js';
 import {advanceCasino,casinoRecord,colorOf,handTotal,playCasino,pockets,roulettePays,selectTable,slotPays} from '../site/lib/casino.js';
 
 function visit(){
@@ -15,6 +17,28 @@ function visit(){
   return s;
 }
 const reload=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
+
+test('Megan gets a matching reply, new wins replace stale replies and a visit resumes on a new pair',()=>{
+  const s=visit();
+  assert.deepEqual(casinoCaption(s),{who:'Megan B.',line:roulette[0][0]});
+  assert.deepEqual(casinoCaption(s),{who:'Timber',line:roulette[0][1]});
+  assert.equal(casinoCaption(s,true).line,roulette[1][0]);
+  assert.equal(casinoCaption(s,false,true).line,roulette[2][0]);
+  assert.equal(casinoCaption(s).line,roulette[2][1]);
+  assert.equal(s.chatter.history[0].line,roulette[2][1]);
+  casinoCaption(s,true);
+  const r=reload(s);action(r,'interact');
+  assert.equal(casinoCaption(r).line,roulette[4][0]);
+  r.chatter.timber=false;
+  assert.equal(casinoCaption(r).who,'Megan B.');
+  r.chatter.ambient=false;
+  const count=r.chatter.history.length;
+  assert.equal(casinoCaption(r).line,'');
+  assert.equal(r.chatter.history.length,count);
+  assert.equal(casinoCaption(r,true).line,roulette[6][0]);
+  r.chatter.timber=true;
+  assert.equal(casinoCaption(r).line,casinoAsides[0]);
+});
 
 test('Watersmeet has a passable trail, a solid entrance and a separate fast travel stop',()=>{
   const s=visit();

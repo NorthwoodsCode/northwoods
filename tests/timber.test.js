@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {startExplore,advanceExplore,action,progress,resumeExplore} from '../site/lib/roam.js';
-import {chatterStep,remember,quip} from '../site/lib/chatter.js';
+import {alertRadio,chatterStep,remember,quip} from '../site/lib/chatter.js';
 import {timberLines} from '../site/lib/timber-lines.js';
 import {createWolf} from '../site/lib/wolf.js';
 import {winterWolf} from '../site/lib/pelt.js';
@@ -13,8 +13,10 @@ function pass(s,seconds){
 }
 
 test('every situation rotates distinct captions and gives longer lines more reading time',()=>{
+  const all=Object.values(timberLines).flat();
+  assert.equal(new Set(all).size,all.length);
   for(const [key,lines] of Object.entries(timberLines)){
-    assert.ok(lines.length>=2);
+    assert.ok(lines.length>=3);
     assert.equal(new Set(lines).size,lines.length);
     const s=startExplore();
     for(const line of [...lines,lines[0]]){
@@ -26,6 +28,30 @@ test('every situation rotates distinct captions and gives longer lines more read
       pass(s,23);
     }
   }
+});
+
+test('boost into a tree gets one reaction before idle radio without spending either ordinary line',()=>{
+  const s=startExplore(),c=s.chatter;
+  s.sled=s.sleds[0];s.time=12;
+  remember(s,'boost');
+  assert.equal(pass(s,1),null);
+  remember(s,'crash');remember(s,'tree');
+  assert.equal(pass(s,1).line,timberLines.boostCrash[0]);
+  assert.equal(c.next['Timber/boost'],undefined);
+  assert.equal(c.next['Timber/tree'],undefined);
+  assert.equal(c.heard.tree,c.heard.crash);
+  assert.equal(c.history.length,1);
+  assert.equal(pass(s,18).channel,'scanner');
+});
+
+test('a call beats the roast, then Timber answers before the normal quiet interval expires',()=>{
+  const s=startExplore(),call=s.calls[0];
+  s.time=6;call.active=true;
+  remember(s,'crash');alertRadio(s,call);
+  const radio=pass(s,1.2);
+  assert.equal(radio.channel,'scanner');
+  assert.equal(pass(s,radio.end-s.time+1),null);
+  assert.equal(pass(s,1.1).line,timberLines.crash[0]);
 });
 
 test('Timber lets the howl directions finish, then rotates through lines across saves',()=>{

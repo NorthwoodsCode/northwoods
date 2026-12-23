@@ -18,27 +18,27 @@ export const campBuildings={
 };
 export const hunters={
   dale:{name:'Dale Kowalski',...here(-14,-4),coat:0x97532a,lines:[
-    'Twenty-three years I’ve chased that buck. This year he sent a card.',
+    'That buck knows my truck. Last week I borrowed Barb’s. He knows hers too.',
     'Eight points when I saw him. Twelve by the time I got to the Musky.',
     'I know every inch of these woods. That’s how I know they moved the creek.']},
   gary:{name:'Uncle Gary',...here(-7.3,6.6),coat:0x4d6041,lines:[
-    'Twelve grand in gear. Best thing I bought was the heated seat.',
+    'I told my wife this stand cost eighty bucks. If I die, don’t let her sell it.',
     'I put a tracker on my keys. My keys are at home, having a great day.',
     'This jacket blocks my scent. Unfortunately I put a brat in the pocket.']},
   ron:{name:'Big Ron',...here(-2.05,1.2),coat:0xa0291c,lines:[
-    'I saw a six-pack in the brush. Sorry. Six-point. Long morning.',
+    'Told the boys, we eat what we shoot. Half an hour later I heard a shot by the brat cooler.',
     'I do the early shift. I get the slow cooker going at four.',
     'Dale has a trophy room. I have a chest freezer. Guess who gets visitors.']},
   barb:{name:'Barb Jensen',...here(9.5,-6.4),coat:0x1a615c,lines:[
-    'The buck crossed at six. Gary’s still peeling the stickers off his binoculars.',
+    'Gary spent thirty bucks to smell like a doe. Then he lit a cigar.',
     'I told them to watch the wind. Three of them pulled out their phones.',
     'See that little trail? That’s where the deer go to get around Dale.']},
   chad:{name:'Chad from Illinois',...here(8.6,2),coat:0x345c84,lines:[
-    'The salesman said all-terrain. Does Wisconsin count as terrain?',
+    'They said bring something to pass. I brought a BMW. Nobody laughed.',
     'Took me six hours to get up here. Last four were that driveway.',
     'I paid extra for the wilderness package. Apparently that’s floor mats.']},
   warden:{name:'Warden Peterson',...here(4.1,5.2),coat:0x37543e,lines:[
-    'I’m just here for coffee. Why did six of you suddenly get very busy?',
+    'Relax, I’m off duty. Gary, I didn’t say start telling me things.',
     'No, Gary. A picture of your wallet is not a picture of your license.',
     'I asked who was in charge. They gave me the number for a Crock-Pot.']}
 };
@@ -50,45 +50,45 @@ function scene(id,name,host,x,z,ask,setup,act,end,aside){
 }
 export const campStories=[
   scene('sleep','The sleeping hunter','dale',-14,-1.4,
-    'Check the snoring','I’m awake. I’m just watching the inside of my eyelids.',
-    'Wake Dale','A buck? Which way did he go? How long was I out?',
-    'He went underneath you. Twice. The second time he brought his wife.'),
+    'Check the snoring','Don’t move. I can hear a buck grunting.',
+    'Wake Dale','Wait. How long’s he been right there?',
+    'He was right underneath you. Even he got worried when the snoring stopped.'),
   scene('tree','The wrong tree','dale',-14,-1.4,
     'Count the ladders','Chad built a second stand on my tree. Says he’s got the upstairs.',
-    'Knock on the trunk','He’s asking if the heat’s included.',
-    'Congratulations, Dale. You’re a landlord.'),
+    'Knock on the trunk','He just texted. He wants me to quit walking around down here.',
+    'Charge him lakefront rent. He can see a puddle from up there.'),
   scene('truck','Where’s my truck?','gary',-7.3,6.6,
     'Help Gary','Three hours looking for that truck. I’m about ready to report it stolen.',
     'Press the key fob','Well, I’ll be. I was using the tailgate to unfold the map.',
-    'I find people in blizzards. This one’s going on my résumé.'),
+    'Gary, why do you get to carry a gun?'),
   scene('escape','The great escape','ron',-2.05,1.2,
     'Join the debate','Dale says they went east. Barb says west. I say we vote over breakfast.',
     'Point behind Ron','How many just walked past us?',
-    'Two. Three if you count the one that came back for mustard.'),
+    'Two. One had to turn sideways to get past your chair.'),
   scene('legend','The legendary buck','gary',-7.3,6.6,
     'Inspect the trophy','Hasn’t moved a muscle all morning. Look at the rack on that thing.',
     'Read the tag','Made in Manitowoc. Some assembly required.',
-    'First deer I’ve seen with a two-year warranty.'),
+    'Go ahead and field dress it. I’ll get the Allen wrench.'),
   scene('bear','Occupied','barb',10.7,-7.2,
     'Check the blind','Someone’s in my blind. I know it’s not Ron. He’d have answered to “pancakes.”',
     'Look through the gap','Well, that explains the claw marks on the thermos.',
-    'Good news. He brought his own coat.'),
+    'Tell him checkout was at eleven. I’ll wait in the truck.'),
   scene('camera','The trail camera','chad',8.6,2,
     'Check the camera','Forty-seven pictures overnight. This is going to be incredible.',
     'Scroll through photos','Forty-seven pictures of the back end of the same gray wolf.',
-    'Forty-six. One of those is a panorama.'),
+    'It blinks red, Chad. I know which end I pointed at it.'),
   scene('warden','The warden','warden',4.1,5.2,
     'Meet the warden','Funny. I get out of the truck and everybody starts talking about the weather.',
     'Ask about the forecast','Gary’s explained lake effect snow to me three times. We’re both from here.',
-    'Scattered excuses. Visibility extremely poor.'),
+    'Give him a minute. He’s about to talk himself into a ticket.'),
   scene('privy','The frozen outhouse','ron',3,-6.6,
     'Knock twice','Door’s frozen shut! I’ve been in here since the coffee was hot.',
     'Pull the latch','Thank you. Tell the guys I was out scouting.',
-    'I’ll tell them you found a very small cabin.'),
+    'Ron, I could tell where you were from the highway.'),
   scene('opener','Opening morning','barb',9.5,-6.4,
     'Compare secret spots','Everybody marked their secret spot on a separate map. Want to see something?',
     'Stack the maps','Six pins. One tree. Gary’s already numbered the parking spaces.',
-    'The middle of nowhere has a waiting list.')
+    'I know that tree. The deer use it to keep track of you guys.')
 ];
 const byId=new Map(campStories.map(p=>[p.id,p]));
 // These stories send Timber to a second spot for the punch line.
@@ -235,7 +235,7 @@ export function campStep(s){
   if(!key||key===sceneOnStage(s)?.host){c.ambientAt=s.time+1;return;}
   if(!c.greeted){
     c.greeted=true;c.ambientAt=s.time+21;
-    campCaption(s,hunters[key].name,'Who brought a wolf? And why’s he the only one wearing reflective gear?',null,'ambient');
+    campCaption(s,hunters[key].name,'Well, there goes the venison. Somebody give him a plate. He’s done more scouting than we have.',null,'ambient');
   }else if(!c.goodbye&&s.z>deerCamp.z-2&&s.vz>0){
     c.goodbye=true;c.ambientAt=s.time+21;
     campCaption(s,hunters[key].name,'Well, we’d better let you go. Say, did I ever tell you about the time Dale bought a canoe?',null,'ambient');

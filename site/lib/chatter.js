@@ -2,14 +2,14 @@ import {timberLines} from './timber-lines.js';
 import {distance} from './region.js';
 import {blackout} from './town-sites.js';
 import {voices} from './local-lines.js';
-import {exchanges,scanner} from './overheard.js';
+import {casinoAsides,exchanges,roulette,scanner} from './overheard.js';
 
 const callbacks={
   crash:[
-    'Looks like you hit something.',
-    'Same tree?',
-    'I went ahead and ordered another bumper.',
-    'We’ve named the waiting room after you.'
+    'You hit something. Want the estimate in dollars or weeks of plowing?',
+    'Same tree? I’m just trying to figure out whose insurance to call.',
+    'I ordered another bumper. You want me to put it on or just leave it by the road?',
+    'See that picture of the boat in the waiting room? You paid for that.'
   ],
   paid:[
     'You plowed my driveway shut. My in-laws were due at four. How do I tip you?',
@@ -17,19 +17,19 @@ const callbacks={
     'She bought snowshoes. I think we’re done here.'
   ],
   rescue:[
-    'Heard you got somebody moving again. Appreciate it.',
-    'Two rescues already? We’re getting you a little vest.',
-    'We ordered the vest. There’s some confusion about the armholes.'
+    'You got ’em moving again. Did they tell you that’s never happened before?',
+    'Twice now you’ve beat us there. Where do you sleep, under the truck?',
+    'Dispatch put you on the schedule. You’re on call till you learn to say no.'
   ],
   purchase:[
-    'First time I’ve seen somebody carry a receipt in their teeth.',
-    'You kept the receipt this time, right?',
-    'I’ll put your receipt straight in the glove box.'
+    'Here’s your receipt. Other end, please. I still need these fingers.',
+    'Last time you said you wanted a bag, I had to follow you outside with it.',
+    'I can’t do another return on something you buried.'
   ]
 };
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
-const decks={...voices,...exchanges,...scanner};
+const decks={...voices,...exchanges,...scanner,roulette,casinoAsides};
 for(const [key,lines] of Object.entries(timberLines))decks['Timber/'+key]=lines;
 export function loadChatter(s,data){
   const c=s.chatter={scanner:data?.scanner!==false,ambient:data?.ambient!==false,timber:data?.timber!==false,
@@ -59,15 +59,18 @@ export function remember(s,key){
   if(!c||!Object.hasOwn(c.count,key))return;
   if((key==='tree'||key==='crash')&&s.time-c.recent[key]<3)return;
   c.count[key]++;c.recent[key]=s.time;
-  if(timberLines[key])quip(s,key);
+  if(timberLines[key]){
+    const boosted=(key==='tree'||key==='crash')&&s.time-c.recent.boost<2;
+    quip(s,key,boosted?'boostCrash':key);
+  }
 }
 
 // Keep only the latest opportunity. A tree impact follows the generic
 // crash on the same tick, and should get the more specific punch line.
-export function quip(s,key){
+export function quip(s,key,deck=key){
   const c=s.chatter;
   if(!c?.timber||s.time<c.nextQuip||s.boss||s.stage===2||s.events?.run)return;
-  c.aside={key,at:s.time};
+  c.aside={key,deck,at:s.time};
 }
 function timberStep(s){
   const c=s.chatter;
@@ -77,12 +80,13 @@ function timberStep(s){
   if(scene&&scene!==c.scene&&!c.aside)quip(s,scene);
   c.scene=scene;
   const a=c.aside;
-  if(!a||s.time<a.at+.55)return;
+  // Let a bad decision on the boost button play out first.
+  if(!a||s.time<a.at+(a.key==='boost'?2:.55))return;
   c.aside=null;
   if(s.time-a.at>10||s.time<c.nextQuip)return;
   // Give a nearby listener first dibs on answering a howl.
   if(a.key==='howl'&&c.ambient&&s.people.some(p=>!p.hidden&&!s.falls?.has(p)&&distance(s,p)<13))return;
-  c.lines.push({who:'Timber',channel:'timber',line:take(c,'Timber/'+a.key)});
+  c.lines.push({who:'Timber',channel:'timber',line:take(c,'Timber/'+a.deck)});
   c.nextQuip=s.time+22;
   c.heard[a.key]=s.time;
   if(a.key==='tree')c.heard.crash=s.time;
@@ -104,6 +108,24 @@ function callback(c,p){
 export function logCaption(c,who,line){
   c.history.unshift({who,line});
   if(c.history.length>8)c.history.pop();
+}
+// A new spin or direct conversation replaces the pending reply. Keep the
+// deck positions across visits, but never resume a half-finished exchange.
+export function casinoCaption(s,requested=false,won=false){
+  const {casino,chatter:c}=s;
+  const reply=casino.reply;
+  casino.reply=null;
+  let who='Megan B.',line='';
+  if(reply&&c.timber&&!requested&&!won){
+    who='Timber';line=reply;
+  }else if(requested||c.ambient){
+    [line,casino.reply]=take(c,'roulette');
+    if(!c.timber)casino.reply=null;
+  }else if(c.timber&&!won){
+    who='Timber';line=take(c,'casinoAsides');
+  }
+  if(line)logCaption(c,who,line);
+  return {who,line};
 }
 export function talk(s,p,tip){
   const c=s.chatter;
@@ -130,24 +152,24 @@ export function talk(s,p,tip){
 // Explicit events have short windows. Weather, vehicle and location lines
 // describe the current simulation, never a forecast or a future action.
 export const reactions=[
-  ['tree','That tree’s been here since 1947. You almost missed it.'],
-  ['crash','You parking there?'],
-  ['paid','County would’ve taken three weeks to do that.'],
-  ['jump','Listen to that engine. Practically purring. Sorry, wrong crowd.'],
-  ['ice','That’s the first time I’ve seen a plow get plowed out.'],
-  ['freight','There’s a delivery confirmation I’d like to see.'],
-  ['ram','That crate had a perfectly good lid.'],
-  ['recover','Good spot to start over. I do that with my driveway every spring.'],
-  ['switch','You trading up or just trying the cup holders?'],
-  ['blade','Easy on the mailboxes. Most of those have names.'],
-  ['boost','Fish fry’s served till nine. You’ve got time.'],
-  ['park','You can leave it there. Everybody else has.'],
+  ['tree','You gotta tap ’em a lot gentler than that if you want syrup.'],
+  ['crash','Want me to say it was icy? I’ll say it was icy.'],
+  ['paid','My driveway’s buried to the roof. How much to do my ex’s?'],
+  ['jump','It started? Hurry up, shut the hood before it changes its mind.'],
+  ['ice','How long’d he sit in there trying to thaw it with the seat heater?'],
+  ['freight','Take a picture for the delivery guy. He needs one that says “porch.”'],
+  ['ram','You could’ve just gone around it, but this way we all get a souvenir.'],
+  ['recover','You want us to leave the chain on? Just till you’re out of sight?'],
+  ['switch','What was wrong with the last one? Somebody recognize it?'],
+  ['blade','My mailbox has been through three winters. I’m real attached to this one.'],
+  ['boost','Fish fry goes till nine. They’ll save you a piece.'],
+  ['park','Sure, park there. Everybody else can go single file.'],
   ['mix','Those raisins are practically antiques.'],
   ['heat','Keep one in the pocket with the zipper that still works.'],
-  ['howl','Nice. My brother had that as his ringtone.',s=>s.howl>=0&&s.time-s.howl<8],
+  ['howl','That’s my ex’s ringtone. I just threw my phone in the snow.',s=>s.howl>=0&&s.time-s.howl<8],
   ['drift','Whole road to yourself and you’re using every inch.',(s,v)=>v?.drifting],
   ['fast','There goes my insurance premium.',(s,v)=>v?.pace>17],
-  ['reverse','You’re making good time for somebody coming back.',(s,v)=>v?.speed< -2],
+  ['reverse','Look at that. Drives better when he can’t see where he’s going.',(s,v)=>v?.speed< -2],
   ['thin','My brother-in-law said it was fine. He’s on his third truck.',(s,v)=>v?.surface?.fragile],
   ['powder','Well, we found where the wind put it.',(s,v)=>v?.surface?.powder],
   ['plowing','Could you get the end of my driveway on your way back?',(s,v)=>v?.blade&&v.speed>1],
@@ -161,13 +183,13 @@ export const reactions=[
   ['pickup','I could use a hand moving a couch. Should’ve kept driving.',(s,v)=>v?.type==='pickup'],
   ['sled','My first sled had a rope and a very patient dad.',(s,v)=>v?.type==='sled'],
   ['outage','Candlelight dinners at the supper club. Two dollars extra.',s=>blackout(s)&&distance(s,{x:182,z:-109})<80],
-  ['squall','Little breezy today.',s=>s.sky.storm>.8],
+  ['squall','Little breezy. If you see a trampoline go by, I’ve got the legs.',s=>s.sky.storm>.8],
   ['wind','My hat’s two towns over by now.',s=>s.sky.wind>=20],
   ['snow','We needed the moisture.',s=>s.sky.snow>.3],
   ['aurora','I’d turn the porch light off, but I don’t think that’s mine.',s=>s.sky.aurora>.78],
   ['sunset','Pretty sky. Means I’m late for supper.',s=>s.sky.gold>.6&&s.minutes%1440>720],
   ['late','You still up, or are we calling this tomorrow?',s=>s.minutes%1440<240],
-  ['tired','Take a minute. The hill’ll be here when you get back.',s=>s.stamina<.25],
+  ['tired','You want some water? I can put it in a dish if that’s less weird.',s=>s.stamina<.25],
   ['sprint','You hear a dinner bell I missed?',s=>!s.sled&&s.pace>7],
   ['vision','That look means you found something. Please let it be my keys.',s=>s.vision],
   ['companion','I remember when you were a one-wolf operation.',s=>s.stage===3&&distance(s,s.companion)<6],
@@ -204,12 +226,12 @@ export function stuntReaction(s,success,id,trick){
   if(s.time-c.lastStunt<12)return;
   const witness=c.ambient&&s.people.find(p=>!p.hidden&&!s.falls?.has(p)&&distance(s,p)<22);
   if(!witness&&!c.scanner)return;
-  const lines=!success?['Usually those go wheels down.','I think your alignment’s off.','I’ll put you down for curbside pickup.']:
-    s.sled.type==='plow'?['County equipment. Taxpayer funded. Beautiful.']:
-    s.sled.type==='semi'?['Dispatch is going to need that in writing.']:
-    id==='rib'?['There goes the security deposit.']:
-    trick?['That counts as a tire rotation.']:
-    ['Well, that’s one way around the pothole.','You can take the road back. It’s open.','You’re cleared for landing. Little late, I know.'];
+  const lines=!success?['Looked good till Wisconsin got in the way.','Want me to tell people you hit a deer?','Let’s get the trailer before you try that part again.']:
+    s.sled.type==='plow'?['I’m gonna go scrape my roof before the county decides that’s your job too.']:
+    s.sled.type==='semi'?['Somebody call the guy at the dock. Tell him to open the top door.']:
+    id==='rib'?['Ski patrol’s gonna want to see a lift ticket.']:
+    trick?['That’s the first tire rotation I’ve seen where the driver goes too.']:
+    ['Well, that’s one way around the pothole.','You can take the road back. It’s open.','Did you wave at the guy in the deer stand?'];
   const line=lines[(c.stuntLine??0)%lines.length];
   c.stuntLine=(c.stuntLine??0)+1;c.lastStunt=s.time;
   c.stunt={who:witness?.name??'Unit 12',channel:witness?'ambient':'scanner',line,until:s.time+11};
@@ -280,10 +302,14 @@ export function chatterStep(s){
       if(c[item.channel]&&s.time<item.until)queue(c,item.channel,[item.who],item.line);
     }
     const introduction=s.sled?.type==='plow'&&c.scanner&&!c.next.plow;
-    if(!c.lines.length&&c.quiet>s.time&&!c.alert&&!introduction)return;
-    if(!c.lines.length&&c.scanner&&c.radioAt<=s.time&&(c.alert||s.sled))radio(s);
+    // A fresh reaction gets a two-second beat after other dialogue. The
+    // ordinary twelve-second pause would outlast its ten-second window.
+    const pending=c.timber&&c.aside&&!c.alert&&!introduction;
+    const quietUntil=pending&&c.history.length?c.quiet-10:c.quiet;
+    if(!c.lines.length&&quietUntil>s.time&&!c.alert&&!introduction)return;
+    if(!c.lines.length&&!pending&&c.scanner&&c.radioAt<=s.time&&(c.alert||s.sled))radio(s);
     if(!c.lines.length&&!c.alert)timberStep(s);
-    if(c.ambient&&!c.lines.length&&c.quiet<=s.time)inEarshot(s);
+    if(c.ambient&&!c.lines.length&&!c.aside&&c.quiet<=s.time)inEarshot(s);
   }
   if(!c.lines.length)return;
   showCaption(s,c.lines.shift());

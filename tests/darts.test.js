@@ -143,6 +143,17 @@ test('an opponent can check out, and the player gets no XP for a loss',()=>{
   }
   assert.equal(s.darts.phase,'over');assert.equal(s.darts.scores[1],0);
   assert.equal(s.chatter.aside.key,'lostDarts');
+  assert.equal(s.chatter.aside.deck,'rout');
   assert.deepEqual(s.dartStats,{games:1,wins:0,best:0});
   assert.equal(s.outfit.xp,0);
+});
+
+test('losing with a double left gets a close-game reaction',()=>{
+  const s=at(dartShacks[0]);beginDarts(s);
+  for(const label of ['T20','T20','T20'])throwAt(s,label);
+  otherTurn(s);
+  for(const label of ['T20','20','1'])throwAt(s,label);
+  otherTurn(s);
+  assert.deepEqual(s.darts.scores,[40,0]);
+  assert.equal(s.chatter.aside.deck,'nearMiss');
 });

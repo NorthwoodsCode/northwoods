@@ -2,34 +2,34 @@
 // Lines are short enough for a single subtitle on a phone.
 export const voices={
   'Mara Pike':[
-    'I brought two rods. The second one’s for holding my mittens.',
+    'Fish are twelve feet down. Cal’s at thirteen. Nobody tell him.',
     'I catch and release. Mostly I just release the bait.',
     'Cal keeps a photograph of the one that got away. It’s a picture of the lake.',
     'If anyone asks, I was never here. If I catch one, take a picture.'
   ],
   'Cal Gray':[
     'Mara’s got the good spot today. I can tell because she won’t look at me.',
-    'I guide people to fish. Introductions are up to them.',
+    'I guarantee you’ll see fish. We go past the Pick ’n Save on the way home.',
     'My granddad marked his best spot with an X on the boat.',
     'No bites yet. Nice to get out of the house and sit in a smaller house.'
   ],
   'Ida West':[
-    'Table for one, or are we expecting the pack?',
+    'Last time you asked for a doggy bag you sat in the parking lot and ate it.',
     'We saved your usual spot. Under the table by the radiator.',
     'Friday’s wait is twenty minutes. Has been since four.',
     'You can hang your coat right… Oh. Sorry.'
   ],
   'Jo Lam':[
-    'Coffee? I’ve got regular and the stuff we give the plow crew.',
+    'How do you take your coffee? And if you say “in a bowl” again, you’re mopping.',
     'If I leave the whole pot, will you let me sit down?',
     'The pie’s gone. I can bring you a fork and a minute to think.',
     'You want a box for that bone, or are you walking it home?'
   ],
   'Vic Hall':[
-    'The secret’s the pan. My dad left it to me in writing.',
+    'I told the cook you wanted it rare. He’s out back trying to catch it.',
     'We tried a smaller plate once. People ordered a second plate.',
     'The special is yesterday’s special. Yesterday went pretty well.',
-    'I can do the steak rare. I’m drawing the line at chasing it.'
+    'Somebody asked if the walleye was local. I said it’s been here longer than I have.'
   ],
   'Kay Cole':[
     'I trade in good tools and questionable boats.',
@@ -45,13 +45,13 @@ export const voices={
   ],
   'Luz Hill':[
     'Tell me what sound it made. Take your time. I’ve heard some good ones.',
-    'If the radio has to be that loud, bring it in.',
+    'I can get that rattle down to where only you can hear it.',
     'I found the rattle. You owe me a quarter. Actually, it’s yours.',
     'I’ll put the seat back where you had it. How long are your legs?'
   ],
   'June Ash':[
     'County wanted your license number. I gave them the one on your collar.',
-    'You’re the second wolf I’ve seen driving that truck. Starting to think the first one was you.',
+    'They asked if you were housebroken. I said I’d only seen you go in the ditch.',
     'I put up a wildlife camera. So far it’s just me going back to adjust it.',
     'If you see a loose dog, call me. Use your own judgment on the family stuff.'
   ],
@@ -243,14 +243,14 @@ export const voices={
   ],
   'Rose Novak':[
     'Ran out of day-old doughnuts. Come back tomorrow. These’ll be ready.',
-    'I shape the rolls by hand. One always comes out looking like my uncle.',
+    'I wrote “Happy Retirement, Don” on three cakes. He keeps coming back on Monday.',
     'That smell’s cardamom. Lee thinks the recipe’s a secret.',
     'I set one aside for you. It was the only one that looked like a bone.'
   ],
   'Ben Vang':[
     'Well, there’s your problem. You’ve been driving it.',
-    'Leave the keys in the drop box. We’ll work out the paw print on the form.',
-    'I fixed the heater. That smell ought to bring back some memories.',
+    'You know the little picture of a gas pump? That one’s a suggestion to stop.',
+    'Did you hit it or did it fall on you? I’ve got two different forms.',
     'My labor rate goes up a little if you hold the flashlight.'
   ],
   'Joan Park':[

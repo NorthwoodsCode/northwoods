@@ -223,7 +223,7 @@ The 67 named locals each have their own lines. Try talking to a mechanic after a
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
-- **Timber** lets your wolf weigh in on the drive, your fishing technique and your darts game. His captions are on by default. Howl with **H** near the den and give him a few seconds after the trail directions. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
+- **Timber** has opinions about your driving, especially if you hit boost right before a crash. He knows when you missed a bite, snapped the line or lost at darts with one double left. His captions are on by default. Howl with **H** near the den and give him a few seconds after the trail directions. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
 - **Overheard** shows the last eight lines from the current session so you can catch up when you stop.
 
 ### Reunite the pack and relight Wausau

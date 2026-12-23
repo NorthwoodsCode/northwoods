@@ -72,14 +72,15 @@ export function fishAction(s,secondary=false,random=Math.random){
   }
 }
 function land(s,f){
-  phase(f,'landed');quip(s,'fish');
+  phase(f,'landed');
+  quip(s,'fish',f.inches<10?'littleFish':f.inches>=30?'bigFish':'fish');
   const previous=s.catches[f.id];
   f.record=!previous||f.inches>previous.best;
   s.catches[f.id]={count:(previous?.count??0)+1,best:f.record?f.inches:previous.best};
   f.reward=earn(s,(f.deep?5:3)+(f.record?2:0));
 }
-function lose(s,f,reason){
-  quip(s,'lostFish');
+function lose(s,f,reason,deck){
+  quip(s,'lostFish',deck);
   phase(f,'lost');f.reason=reason;
 }
 export function advanceFishing(s,dt,reeling){
@@ -93,12 +94,12 @@ export function advanceFishing(s,dt,reeling){
       f.wait-=h;
       if(f.wait<=0)phase(f,'bite');
     }else if(f.phase==='bite'){
-      if(f.age>2.2)lose(s,f,'Missed the bite');
+      if(f.age>2.2)lose(s,f,'Missed the bite','missedBite');
     }else if(f.phase==='fight'){
       const pull=(1+Math.sin(3.3*f.age+f.inches))*.5;
       f.tension+=h*((reeling ? .29 : -.36)+pull*(f.deep ? .29 : .18));
-      if(f.tension>=1)lose(s,f,'Line snapped');
-      else if(f.tension<=0)lose(s,f,'Hook slipped');
+      if(f.tension>=1)lose(s,f,'Line snapped','snapped');
+      else if(f.tension<=0)lose(s,f,'Hook slipped','lostFish');
       else{
         const rate=reeling?(f.deep?-3.6:-2.25):.16*pull;
         f.line=Math.min(f.depth,f.line+h*rate);
