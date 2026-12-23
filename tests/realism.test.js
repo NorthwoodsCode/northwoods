@@ -10,7 +10,7 @@ import {openingShot,pawSpray} from '../site/lib/cinema.js';
 import {companions} from '../site/lib/trail.js';
 import {woodBuilder,rockShape} from '../site/lib/banks.js';
 
-test('the opening frames the sculpted eye and the jaws meet until the howl',()=>{
+test('the opening frames the eye, the nostrils are recessed and the jaws meet until the howl',()=>{
   for(const light of [true,false]){
     const rig=createWolf(false,true),pelt=winterWolf(rig,{},light);
     const head=pelt.skin.find(m=>m.parent===rig.head);
@@ -20,13 +20,21 @@ test('the opening frames the sculpted eye and the jaws meet until the howl',()=>
       rig.pose(t,0,0,0,t);pelt.show(t,0);rig.root.updateMatrixWorld();
     };
     // Cast in skull coordinates even when the head turns or tilts.
-    const hit=(mesh,p,d)=>{
+    const hit=(mesh,p,d,kind)=>{
       const ray=new Raycaster(rig.head.localToWorld(p),d.transformDirection(rig.head.matrixWorld));
       const [surface]=ray.intersectObject(mesh,false);
       assert.ok(surface);
+      if(kind!==undefined)assert.equal(mesh.geometry.attributes.coat.getY(surface.face.a),kind);
       return rig.head.worldToLocal(surface.point);
     };
     pose(.45);
+    // The first surface inside the inlet and side fold must still be
+    // nose leather (6). Pale fur used to protrude through the recess.
+    const nose=(y,z)=>hit(head,new Vector3(1,y,z),new Vector3(-1,0,0),6).x;
+    for(const s of [-1,1]){
+      assert.ok(nose(-.16,.025*s)-nose(-.16,.069*s)>.018);
+      nose(-.192,.085*s);
+    }
     for(const {focus,s} of rig.eyes){
       const {x,y}=focus.position;
       const eye=hit(head,new Vector3(x,y,s),new Vector3(0,0,-s));

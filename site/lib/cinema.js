@@ -110,38 +110,6 @@ export function createEffects(){
       ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
     }
     ctx.save();ctx.globalCompositeOperation='lighter';
-    for(const {anchor,side,r,delay} of rig.lights){
-      const amt=ease(delay,delay+.24,k);
-      if(!amt)continue;
-      anchor.getWorldPosition(v);
-      if(!project(v))continue;
-      axis.set(0,side?0:1,side).transformDirection(anchor.matrixWorld);
-      const facing=axis.dot(v.subVectors(cam.position,v).normalize());
-      if(facing<.16)continue;
-      const strength=clamp(facing*1.6-.28,0,1)*amt;
-      const size=clamp(p.z*r*.74,3,h*.31);
-      const optic=delay<.2,flash=optic?Math.exp(-((k-.58)**2)*13):0;
-      mist(p.x,p.y,size*2.4,'255,118,20',strength*(optic?.18:.28));
-      mist(p.x,p.y,size*.7,'255,190,70',strength*(optic?.125+.235*flash:.42));
-      if(flash>.02){
-        const flare=ctx.createLinearGradient(0,0,w,0);
-        flare.addColorStop(0,'#ff9e2900');flare.addColorStop(.5,'#ffe8a1');flare.addColorStop(1,'#ff9e2900');
-        ctx.globalAlpha=.52*flash*strength;ctx.fillStyle=flare;ctx.fillRect(0,p.y-1,w,2);
-        ctx.globalAlpha=1;
-      }
-    }
-    // Pressure vents trail each moving plate. Velocity and expansion
-    // are clocked to the same latches as the servo soundtrack.
-    for(const {anchor,side,delay} of rig.lights){
-      if(side||k<delay||k>delay+1.12)continue;
-      anchor.getWorldPosition(axis);
-      for(let j=0;j<14;j++){
-        const age=k-delay-j*.024;
-        if(age<0||age>.77)continue;
-        v.copy(axis);v.x+=age*(.22*Math.cos(j*16));v.y+=age*(.9+.37*Math.sin(j*3));v.z+=age*.52;
-        if(project(v))mist(p.x,p.y,Math.min(h*.25,(.026+.275*age)*p.z),'186,226,247',.081*(1-age/.77));
-      }
-    }
     for(const particle of flakes){
       const age=k-particle.time;
       if(age<0||age>particle.life||!particle.start)continue;

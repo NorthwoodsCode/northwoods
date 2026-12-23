@@ -4,6 +4,7 @@ import {startExplore,advanceExplore,action,progress,resumeExplore} from '../site
 import {chatterStep,remember,quip} from '../site/lib/chatter.js';
 import {timberLines} from '../site/lib/timber-lines.js';
 import {createWolf} from '../site/lib/wolf.js';
+import {winterWolf} from '../site/lib/pelt.js';
 import {roamPose} from '../site/lib/valley.js';
 
 function pass(s,seconds){
@@ -74,8 +75,11 @@ test('objectives can expire a pending joke and combat suppresses new ones',()=>{
 
 test('Timber reacts to a caption, resets between poses and respects reduced motion',()=>{
   const rig=createWolf(false),s=startExplore();
+  const pelt=winterWolf(rig,{},true);
+  const {expression}=pelt.skin[0].material.uniforms;
   const pose=reduce=>{
     roamPose(rig,s,5,undefined,reduce);
+    pelt.show(5,0);
     return [rig.head.rotation.y,rig.jaw.rotation.z,...rig.eyes.map(o=>o.socket.scale.y)];
   };
   const neutral=pose(false);
@@ -83,8 +87,23 @@ test('Timber reacts to a caption, resets between poses and respects reduced moti
   const talking=pose(false);
   assert.ok(talking[0]>neutral[0]+.5&&talking[1]<neutral[1]-.1);
   assert.notEqual(talking[2],talking[3]);
+  assert.ok(expression.value.x<0&&expression.value.y>0);
   assert.deepEqual(pose(false),talking);
   assert.deepEqual(pose(true).slice(0,2),neutral.slice(0,2));
   s.chatter.caption=null;
   assert.deepEqual(pose(false),neutral);
+  assert.deepEqual(expression.value.toArray(),[0,0]);
+});
+
+test('Timber carries his tail near his hocks at rest and lifts it to run',()=>{
+  const rig=createWolf(false),tip=rig.root.position.clone();
+  for(let frame=0;frame<90;frame++){
+    const height=speed=>{
+      rig.pose(frame/15,speed);
+      return rig.tail.at(-1).localToWorld(tip.set(-.409,0,0)).y;
+    };
+    const idle=height(0);
+    assert.ok(idle>.15&&idle<.5);
+    assert.ok(height(1)>idle+.2);
+  }
 });

@@ -2,9 +2,9 @@
 
 [**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Explore the valley](https://northwoodscode.github.io/northwoods/#explore) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
 
-A playable engineering portfolio for Brandon S. Clark. Wake Timber, a mechanical wolf with an amber eye and overlapping steel plates. Explore a snowy valley and reunite the pack. Take the arcade route to chase amber signals across the lake, discover real projects from Brandon’s résumé and inspect the mechanisms under the plates.
+A playable engineering portfolio for Brandon S. Clark. Wake Timber, a gray wolf with amber eyes and a thick winter coat. Explore a snowy valley and reunite the pack. Take the arcade route to chase amber signals across the lake, discover real projects from Brandon’s résumé and inspect the mechanisms under the plates.
 
-![Frost on Timber’s steel brow above a glowing amber eye](site/assets/awakening-clean.webp)
+![Timber resting in the snow beside the lake](site/assets/timber-winter.webp)
 
 ## Play locally
 
@@ -223,7 +223,7 @@ The 67 named locals each have their own lines. Try talking to a mechanic after a
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
-- **Timber** lets your mechanical wolf weigh in on the drive, your fishing technique and your darts game. His captions are on by default. Howl with **H** near the den and give him a few seconds after the trail directions. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
+- **Timber** lets your wolf weigh in on the drive, your fishing technique and your darts game. His captions are on by default. Howl with **H** near the den and give him a few seconds after the trail directions. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
 - **Overheard** shows the last eight lines from the current session so you can catch up when you stop.
 
 ### Reunite the pack and relight Wausau
@@ -476,11 +476,11 @@ The Node server relays call timings and a temporary sender ID. It uses no microp
 
 ## What is real
 
-The title screen, cutaway and Pack chapter use interactive illustrations. Select **Wake Timber** to see the eye ignite, eight plates lift in sequence and steam escape as Timber stands up. The camera follows him in one continuous 3D shot for about seven seconds. Turn sound on to hear the valves and latches. During inspection, press **X** to lift or refit the shields.
+The title screen, cutaway and Pack chapter use interactive illustrations. Select **Wake Timber** to follow him from his first blink to a shake and a howl in one continuous 3D shot.
 
-Timber wears the same armor on the lake, in Explore and during the Winter Lights and Journey outings. From behind, look for the paired amber vents down his back. His companions keep their winter coats.
+Timber has a dark saddle, a pale muzzle and a black-tipped tail that hangs low until he runs. In Explore, look for snow collecting on his coat and wet fur after he wades through water. In the 3D inspection, press **X** to switch between the coat and the mechanical cutaway.
 
-The arcade crossing passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. During the crossing on Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. Canvas uses a simpler landscape and flat shading on the armor. The full vision effect, arcade pack and moving inspection light require WebGL. The rescue and companion still work in Canvas. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
+The arcade crossing passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. During the crossing on Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. Canvas uses a simpler landscape and flat shading on the wolf. The full vision effect, arcade pack and moving inspection light require WebGL. The rescue and companion still work in Canvas. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
 
 - [How the scenes, renderer and pack relay work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
@@ -491,6 +491,10 @@ The arcade crossing passes through dense firs and a frozen gorge before opening 
 
 For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
 
+### Earlier gameplay captures
+
+These captures span several development builds, including the former armored appearance.
+
 | [Ignition](art/stills/iris.jpg) | [First breath](art/stills/awakening.jpg) |
 | --- | --- |
 | ![Amber light inside Timber’s mechanical iris](art/stills/iris.jpg) | ![A brass shoulder motor lighting up under Timber’s steel collar](art/stills/awakening.jpg) |
@@ -500,10 +504,6 @@ For the full lighting pass, choose High, Ultra or Cinematic. Medium and above al
 | ![Timber rising on articulated legs](art/stills/alert.jpg) | ![Timber in profile against the aurora](art/stills/profile.jpg) |
 
 [See the opening in portrait](art/stills/portrait.jpg), [follow Timber into the crossing](art/stills/crossing.jpg) or [inspect the raised plates](art/stills/inspection.jpg).
-
-### Earlier gameplay captures
-
-These captures show the course and controls across development builds. Some feature the earlier winter coat.
 
 | [Timber face-on](art/stills/front.jpg) | [Three-quarter view](art/stills/head.jpg) |
 | --- | --- |
@@ -536,10 +536,10 @@ These captures show the course and controls across development builds. Some feat
 ## Animation files
 
 - [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. The web renderer adds frost, lighting and timed amber accents.
-- [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay Timber’s ignition. The [earlier film](art/awakening.mp4) preserves the winter coat study. Run `npm run render:opening` to export the current animation at 1280 × 720 and 24 fps with stereo sound.
+- [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay Timber’s first steps. The [earlier film](art/awakening.mp4) preserves the winter coat study. Run `npm run render:opening` to export the current animation at 1280 × 720 and 24 fps with stereo sound.
 - [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 
-Timber’s extra armor and facial expressions attach to the rig at runtime. Edit [Timber’s captions](site/lib/timber-lines.js) to change his reactions. They use the same reading time and history as the other Explore captions.
+Timber’s coat and the engineering cutaway share the same animated joints. Edit [Timber’s captions](site/lib/timber-lines.js) to change his reactions. They use the same reading time and history as the other Explore captions.
 
 ## Checks
 

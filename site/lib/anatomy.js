@@ -180,11 +180,15 @@ export function anatomy(rig,paint,light,companion){
     const [x,y,z]=v;
     pos.push(x,y,z);
     influence(v);
-    const bib=smooth(x,.36,1.08)*smooth(-y,.05,.57);
-    const belly=smooth(-y,.04,.69)*(.71+.29*cos(x*3.8));
+    const bib=smooth(x,.42,1.03)*(1-smooth(abs(z),.18,.44))*smooth(-y,-.16,.29);
+    const belly=smooth(-y,.01,.61)*(.77+.23*cos(x*3.8));
     const sock=smooth(-y,.54,1.13);
-    const cape=smooth(y,-.41,.31)*(.66+.34*sin(4*x+6*abs(z)));
-    const tone=.488-.228*cape+.151*belly+.106*bib+.118*sock+.034*sin(9*x+5*y)+.039*cos(z*12-y*8);
+    // Dark saddle, grizzled flanks and a pale underside. Keep the pattern
+    // in the bind pose so it flexes with the muscles during a stride.
+    const cape=smooth(y,-.22,.44)*(.86+.14*sin(4*x+6*abs(z)));
+    const flank=smooth(abs(z),.16,.38)*(1-smooth(y,.02,.35));
+    const tone=.55-.31*cape+.165*belly+.19*bib+.108*sock+.058*flank
+      +.023*sin(9*x+5*y)+.03*cos(z*12-y*8);
     coat.push(tone,8,0);
     uv.push(x-.45*y,abs(z)*.75+y);
   }
@@ -217,7 +221,7 @@ export function anatomy(rig,paint,light,companion){
       dir.set(-1+.87*down+paw,-.28-.76*down+.21*tuft+.11*random(),.16*cos(32*z+7*x)+.1*(random()-.5));
       dir.addScaledVector(n,-dir.dot(n)+(short?.63:.32)+random()*.26).normalize();
       cross.crossVectors(dir,n).normalize().multiplyScalar((light?.0041:.0021)*(.57+random())*(1-.56*paw));
-      const tone=coat[ia*3]*wa+coat[ib*3]*wb+coat[ic*3]*wc+(random()-.5)*.24+.043*tuft;
+      const tone=coat[ia*3]*wa+coat[ib*3]*wb+coat[ic*3]*wc+(random()-.5)*.17+.034*tuft;
       const base=pos.length/3;
       const blend=vertices[ia].map((q,j)=>wa*q+wb*vertices[ib][j]+wc*vertices[ic][j]);
       influence(blend);

@@ -53,12 +53,19 @@ function wolfMeshes(root,belt){
       if(accessory){
         color.copy(m.material.color);lit=true;
       }else if(coat){
-        const u=(position.getX(j)-orbit.x)/orbit.rx,v=(position.getY(j)-orbit.y)/orbit.ry;
-        const r=coat.getY(j)===3?Math.hypot(u,v+.46*u):Infinity;
-        const tone=Math.round(coat.getX(j)*16)/16;
-        lit=r<.71;
-        if(r<1.19)color.setHex(lit?0xffb045:0x131617);
-        else color.setHex(0xe0edfc).multiplyScalar(.23+.49*tone);
+        const kind=coat.getY(j);
+        let tone=coat.getX(j);
+        if(kind===3){
+          const x=position.getX(j),y=position.getY(j);
+          const u=(x-orbit.x)/orbit.rx,v=(y-orbit.y)/orbit.ry;
+          const stripe=Math.exp(-.08*u*u-.55*(v+.43*u)**2);
+          const brow=Math.exp(-.14*u*u-.49*(v-1.45)**2);
+          tone=.68*tone+.16-.21*stripe+.18*brow;
+        }
+        tone=Math.round(tone*24)/24;
+        if(kind===6||kind===1)color.setRGB(tone,tone,tone).convertSRGBToLinear();
+        else if(m.material.uniforms.white.value)color.setHex(0xe0edfc).multiplyScalar(.23+.49*tone);
+        else color.setRGB(tone,tone*.98,tone*.94).convertSRGBToLinear();
       }else{
         color.fromBufferAttribute(alloy,j).convertSRGBToLinear();
         lit=lamp.getX(j);
@@ -76,6 +83,8 @@ function wolfMeshes(root,belt){
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
 export function createSoftwareView(canvas,wolf,maps) {
+  const mechanism=wolfMeshes(wolf.root);
+  const pelt=winterWolf(wolf,{},true,false,true);
   const meshes=wolfMeshes(wolf.root,harness(wolf));
   const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
   const v=new Vector3(),light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
@@ -841,14 +850,15 @@ export function createSoftwareView(canvas,wolf,maps) {
       const factor=Math.min(1,1100/width);
       canvas.width=w=Math.round(width*factor);canvas.height=h=Math.round(height*factor);
     },
-    draw(camera,run,inspection,_opening,_reduce) {
+    draw(camera,run,inspection,_opening,_reduce,_vision,_photo,_landing,_time,exposed) {
       ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       if(!inspection||run.time>=duration)ground(run,camera);
       if(!inspection&&_opening===null&&run.time>0)drawFire(ctx,run,point,_reduce);
-      drawWolf(wolf,meshes);
+      drawWolf(wolf,exposed>=.5?mechanism:meshes);
     }
   };
   function drawWolf(rig,parts,showBelt=false){
+    if(rig===wolf&&parts===meshes)pelt.show(0,0);
     rig.root.updateMatrixWorld();
     const faces=[];
     for(const {m,accessory,colors,vertices:p} of parts){
@@ -857,6 +867,9 @@ export function createSoftwareView(canvas,wolf,maps) {
       // Shade in joint space so the highlights stay steady as the camera orbits.
       light.copy(moon).transformDirection(mat.copy(m.matrixWorld).invert());
       mat.multiplyMatrices(vp,m.matrixWorld);
+      if(coat&&m.parent===rig.head){
+        for(const eye of rig.eyes)queueEye(eye,faces,rig.power.value);
+      }
       for(let i=0;i<positions.count;i++){
         v.fromBufferAttribute(positions,i);
         if(m.isSkinnedMesh)m.applyBoneTransform(i,v);
@@ -878,10 +891,40 @@ export function createSoftwareView(canvas,wolf,maps) {
     }
     faces.sort((a,b)=>b.z-a.z);
     ctx.lineWidth=.48;
-    for(const {p,a,b,c,color} of faces){
+    for(const {p,a,b,c,color,eye} of faces){
+      if(eye){eye();continue;}
       ctx.fillStyle=ctx.strokeStyle=color;
       ctx.beginPath();ctx.moveTo(p[a],p[a+1]);ctx.lineTo(p[b],p[b+1]);ctx.lineTo(p[c],p[c+1]);
       ctx.closePath();ctx.fill();ctx.stroke();
     }
+  }
+  // Canvas has only a few triangles across the socket. Project its tangent
+  // plane, then depth-sort the whole eye with the muzzle and cheek.
+  function queueEye({s,socket,aperture},faces,power){
+    const {x,y,z,rx,ry}=orbit;
+    const center=v.set(x,y,s*z).applyMatrix4(mat);
+    if(Math.abs(center.z)>1)return;
+    const cx=(1+center.x)*w*.5,cy=(1-center.y)*h*.5;
+    const depth=center.z;
+    v.set(x+rx,y-.42*rx,s*(z-1.2*rx)).applyMatrix4(mat);
+    const ax=(1+v.x)*w*.5-cx,ay=(1-v.y)*h*.5-cy;
+    v.set(x,y+ry,s*z).applyMatrix4(mat);
+    const bx=(1+v.x)*w*.5-cx,by=(1-v.y)*h*.5-cy;
+    if(s*(ax*by-ay*bx)>-.25)return;
+    const open=Math.max(.07,Math.min(1,(power-.05)*3))*socket.scale.y/aperture;
+    faces.push({z:3*depth-.0006,eye(){
+      ctx.save();ctx.transform(ax,ay,bx,by,cx,cy);
+      ctx.beginPath();ctx.moveTo(-1.12,0);
+      ctx.quadraticCurveTo(.18,1.16*open,1.07,0);
+      ctx.quadraticCurveTo(.05,-1.42*open,-1.12,0);
+      ctx.fillStyle='#181613';ctx.fill();ctx.clip();
+      if(open>.15){
+        for(const [r,color] of [[.49,'#bd8645'],[.27,'#121319'],[.086,'#fbf8e8']]){
+          ctx.fillStyle=color;ctx.beginPath();
+          ctx.ellipse(r<.1?.16:.06,r<.1?.14:-.02,r*.78,r,0,0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.restore();
+    }});
   }
 }

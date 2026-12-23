@@ -36,16 +36,10 @@ export function createAir(canvas,random=Math.random) {
         const img=document.getElementById('hero');
         if(img.naturalWidth){
           const phone=img.naturalHeight>img.naturalWidth;
-          const [x,y,s]=phone?cover(img,.55,.4,.624,.379):cover(img,.59,.5,.658,.438);
+          const [x,y,s]=phone?cover(img,.55,.4,.56,.35):cover(img,.59,.5,.706,.443);
           const dx=reduce?0:cursor.x*8*s,dy=reduce?0:cursor.y*6*s;
-          const core=clamp(6*s,3,12);
-          light(x+dx,y+dy,core*1.28,'255,225,137',.93);
-          light(x+dx,y+dy,core*(7+charge*12),'255,123,24',.26+.064*Math.sin(t*1.8)+charge*.57);
-          if(charge>0){
-            c.fillStyle='rgba(255,182,64,'+charge*.32+')';
-            c.fillRect(x-150*s*charge,y,300*s*charge,1.6);
-            light(x,y,w*.64,'249,145,33',.28*charge);
-          }
+          // A small reflection on the eye follows the pointer.
+          light(x+dx,y+dy,clamp(4*s,2,8),'217,233,255',.31+.19*charge);
         }
       }
       if(scene==='run'&&spark&&!reduce){

@@ -75,7 +75,7 @@ export const campStories=[
     'Good news. He brought his own coat.'),
   scene('camera','The trail camera','chad',8.6,2,
     'Check the camera','Forty-seven pictures overnight. This is going to be incredible.',
-    'Scroll through photos','Forty-seven pictures of the back end of the same mechanical wolf.',
+    'Scroll through photos','Forty-seven pictures of the back end of the same gray wolf.',
     'Forty-six. One of those is a panorama.'),
   scene('warden','The warden','warden',4.1,5.2,
     'Meet the warden','Funny. I get out of the truck and everybody starts talking about the weather.',

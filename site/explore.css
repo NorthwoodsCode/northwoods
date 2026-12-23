@@ -310,13 +310,13 @@
 #guide div button{margin:10px 5px 0 0;border-radius:10px;background:#101f29}
 #guide button:disabled{opacity:.62}
 #guide small{display:block;font-size:12px;color:#d2e1e7;font-weight:400}
-#guide .guardian{grid-column:1/-1;padding:clamp(16px,5vh,54px) 5%;border-color:#e6b26a91;background:linear-gradient(90deg,#081725 5%,#081725db 48%,#08172522),url(assets/awakening-clean.webp) center 40%/cover}
+#guide .guardian{grid-column:1/-1;padding:clamp(16px,5vh,54px) 5%;border-color:#e6b26a91;background:linear-gradient(90deg,#081725 5%,#081725db 48%,#08172522),url(assets/timber-winter.webp) center 40%/cover}
 #guide .guardian h3{font-size:clamp(24px,4vw,42px);line-height:1.08;margin:12px 0}
 #guide .guardian p{max-width:42ch}
 #guide .guardian p+p{color:var(--ice);font-weight:700;margin:12px 0}
 #guide .guardian button:first-of-type{background:var(--gold);color:#081725}
 @media(max-width:530px){
-  #guide .guardian{padding-top:126px;background:linear-gradient(transparent 62px,#081725e6 137px,#081725 208px),#081725 url(assets/awakening-clean.webp) 67% -46px/auto 260px no-repeat}
+  #guide .guardian{padding-top:126px;background:linear-gradient(transparent 62px,#081725e6 137px,#081725 208px),#081725 url(assets/timber-winter.webp) 67% -46px/auto 260px no-repeat}
 }
 @media(max-height:430px) and (orientation:landscape){
   #guide .guardian{padding:10px 4%}
@@ -375,7 +375,7 @@
 #guide .blueprints button:disabled{opacity:.75;border-color:#7697a544}
 #guide .eventBrief{display:flex;flex-direction:column;justify-content:end;background:linear-gradient(#07172415,#061420eb 54%,#071725),url(assets/03-pack.webp) center/cover;min-height:240px}
 #guide .eventBrief[data-kind=surge]{background-image:linear-gradient(#07172425,#061420e0 52%,#071725),url(assets/02-machinery.webp)}
-#guide .eventBrief[data-kind=trial]{background-image:linear-gradient(#07172425,#061420e0 52%,#071725),url(assets/awakening-clean.webp)}
+#guide .eventBrief[data-kind=trial]{background-image:linear-gradient(#07172425,#061420e0 52%,#071725),url(assets/timber-winter.webp)}
 #guide .eventBrief [role=status]{color:var(--ice);margin-bottom:0}
 #guide .dispatches button{text-align:left;padding-left:16px}
 #guide button:enabled:focus-visible{outline:2px solid var(--ice);outline-offset:2px}

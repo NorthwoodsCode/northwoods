@@ -15,7 +15,7 @@ import {winterCoat} from './coat.js';
 import {optics} from './optics.js';
 import {companions} from './trail.js';
 import {weaponEffects} from './weapons.js';
-import {bodyScale,ease,openingLength,racePose,scanPlane} from './motion.js';
+import {bodyScale,ease,openingLength,racePose} from './motion.js';
 import {createWolf} from './wolf.js';
 import {loadTextures,wilderness} from './wilderness.js';
 import {clamp,duration,gateAt,lanes} from './mechanics.js';
@@ -155,8 +155,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
   wolf.finish.metal.value=maps.alloy;
   wolf.finish.machining.value=maps.machining;
   Object.assign(wolf.finish,lens.sun);
-  // Reject hidden layers of the interleaved collar and cheek plates before
-  // the expensive material pass, especially in the opening macro shot.
+  // The depth prepass belongs to the metal in the inspection cutaway.
   const depth=new T.MeshBasicMaterial({colorWrite:false});
   const parts=[];
   if(!software)wolf.root.traverse(part=>{if(part.isMesh)parts.push(part);});
@@ -164,14 +163,8 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
     const prepass=new T.Mesh(part.geometry,depth);
     prepass.renderOrder=-10;part.add(prepass);
   }
-  const coat=winterCoat(wolf,lens.sun,software);
-  // Timber wears the articulated plates in every scene. Only the pack
-  // gets a winter pelt. Keep frost, wind and water on the metal itself.
-  function weather(time,wind,snow,wet=0){
-    wolf.finish.snow.value=snow;
-    wolf.finish.wet.value=wet;
-    coat.update(time,wind);
-  }
+  const frost=winterCoat(wolf,lens.sun,software);
+  const pelt=winterWolf(wolf,lens.sun,software,false,false,maps.mask);
   const belt=harness(wolf);
   const disk=document.createElement('canvas');disk.width=disk.height=128;
   const brush=disk.getContext('2d'),fade=brush.createRadialGradient(64,64,2,64,64,64);
@@ -218,13 +211,14 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       }
       tour.update(s,camera,reduce);
       belt.visible=false;wolf.root.visible=!s.close&&!s.firstPerson;
-      weather(s.time,0,s.season===0?.32:0);
+      wolf.finish.snow.value=s.season===0?.32:0;
       wolf.finish.damage.value=0;wolf.finish.signal.value.set(1000,1000);
       if(s.ride){
         roamPose(wolf,{x:0,z:0,heading:Math.PI,pace:0,lift:0,phase:0,turn:s.turn,impact:.5,
           floor:()=>0,vision:true},s.time,.64);
         tour.seat(wolf.root,s);
       }else roamPose(wolf,s,s.time);
+      pelt.show(s.time,0,0,quality.light);
       tour.scene.add(wolf.root);
       try{renderer.setRenderTarget(null);renderer.render(tour.scene,camera);}
       finally{scene.add(wolf.root);wolf.root.visible=true;}
@@ -253,7 +247,8 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
         tour.scene.add(tour.friend.root);
       }
       wolf.root.visible=true;belt.visible=false;
-      weather(s.time,reduce?0:.35,.38);wolf.finish.damage.value=0;
+      wolf.finish.snow.value=.38;wolf.finish.damage.value=0;
+      pelt.show(s.time,reduce?0:.35,0,quality.light);
       wolf.finish.signal.value.set(1000,1000);
       tour.update(s,reduce);
       if(tour.friend)tour.friend.root.visible=s.friend;
@@ -277,7 +272,8 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.damage.value=0;
-      weather(s.time,reduce||s.room?0:.58+s.sky.storm,s.coatSnow,s.wet);
+      wolf.finish.snow.value=s.coatSnow;
+      pelt.show(s.time,reduce||s.room?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet);
       const marker=area.draw(camera,s,reduce,wolf,photo);
       const {x,y,z}=wolf.root.position;
       lens.shadow(area.group,grid,x,y,z,s.minutes);
@@ -285,7 +281,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       lens.draw(camera,s.vision&&!photo?(s.time*11)%38:0,s.vision&&!photo);
       return marker;
     },
-    draw(camera,run,inspection,opening,reduce,vision,photo,landing,time){
+    draw(camera,run,inspection,opening,reduce,vision,photo,landing,time,exposed){
       belt.visible=false;
       if(area?.group.visible){area.group.visible=false;lens.lighting.landscape(null);}
       if(landing)run={...run,time:duration+landing*(1-.46*landing)};
@@ -298,8 +294,12 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       scene.fog.color.set(0x19364e);
       const i=run.visited;
       wolf.finish.damage.value=run.damage*.16;
-      const snow=opening!==null?1-.83*ease(4.71,5.64,opening):.17+run.wind*.09;
-      weather(opening??run.time,reduce?0:run.time?1.6+run.wind:run.wind,snow);
+      wolf.finish.snow.value=opening!==null?1-.83*ease(4.71,5.64,opening):.17+run.wind*.09;
+      const chase=!portrait&&!inspection&&!photo&&quality.tier<4&&run.time<duration-1.4;
+      const wind=reduce?0:run.time?1.25+run.wind:run.wind;
+      const clock=reduce?0:opening??(run.time?run.time+openingLength:time);
+      pelt.show(clock,wind,exposed,chase);
+      if(exposed===1)frost.update(clock,wind);
       wolf.finish.signal.value.set((lanes[i]??0)*3.1,inspection||i>=lanes.length?-100:(run.time-gateAt(i))*10);
       pads.forEach((pad,i)=>{
         wolf.limbs[i].foot.getWorldPosition(pad.position);
@@ -309,10 +309,9 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       shadow.position.set(run.position*3.1,.02,0);
       lens.shadow(route,grid,wolf.root.position.x);
       weapons(run,reduce,vision,!inspection&&opening===null);
-      const clock=reduce?0:opening??(run.time?run.time+openingLength:time);
       if(route.visible){pack(run);landscape(camera,run,opening,clock,reduce,wolf);}
       else lens.lighting.uniforms.course.value=-1;
-      const focus=opening===null?0:camera.position.distanceTo(wolf.eyes[0].iris.getWorldPosition(new T.Vector3()));
+      const focus=opening===null?0:camera.position.distanceTo(wolf.eyes[0].focus.getWorldPosition(new T.Vector3()));
       lens.draw(camera,vision&&!reduce?(run.time*19)%42:focus,vision,route.visible);
     }
   };
@@ -422,7 +421,6 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         w=host.clientWidth;h=host.clientHeight;view.resize(w,h);
         camera.aspect=w/h;
       }
-      scanPlane(wolf,1);
       if(options.journey)return view.journey?.(camera,options.journey,reduce)??false;
       if(options.landmark)return view.landmark?.(camera,options.landmark)??false;
       if(options.tour){
@@ -507,8 +505,9 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         else if(!down.has(leg)){down.add(leg);onStep?.(leg.s);}
       }
       camera.updateProjectionMatrix();camera.updateMatrixWorld();wolf.root.updateMatrixWorld();
-      if(inspection)scanPlane(wolf,ease(.028,.625,spread));
-      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing,t);
+      // The diagnostic scan is the only place that reveals the mechanism.
+      const exposed=inspection?(failed.size&&!landing?1:ease(.028,.625,spread)):0;
+      view.draw(camera,run,inspection,opening,reduce,vision,photo,landing,t,exposed);
       if(inspection)return wolf.pins.map(pin=>{
         pin.getWorldPosition(v).project(camera);
         return [(1+v.x)*w*.5,(1-v.y)*h*.5];

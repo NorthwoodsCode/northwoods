@@ -12,6 +12,8 @@ export const ease=(a,b,t)=>{
 const {sin,cos,acos,PI}=Math;
 export const gallopRate=1.42,bodyScale=.74;
 const strideLength=10*(PI/5)/(gallopRate*bodyScale);
+const tailRun=[.27,.201,.09,-.036,-.158,-.177,-.087];
+const tailRest=[.803,.291,.17,-.006,-.178,-.257,-.182];
 const radians=x=>acos(clamp(x,-1,1));
 
 // The paw is the origin of the last link. Solve in the plane of the leg so
@@ -89,16 +91,19 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,ga
     ear.rotation.x=s*(.22+.18*flick+.23*shake);
     ear.rotation.y=-s*.35+scan*.224+.12*sin(t*1.8+s);
   }
+  const relaxed=(1-speed)*(1-jump)*(1-duck);
   for(const [i,p] of tail.entries()){
     const raised=ease(3.08+i*.087,5+i*.093,k);
-    const angle=i===0?.483-.213*speed-.348*jump:[0,.201,.09,-.036,-.158,-.177,-.087][i];
+    // Let the brush hang toward the hocks at rest. The base lifts first
+    // into a run while the last few joints keep a slight upward hook.
+    const angle=mix(tailRun[i],tailRest[i],relaxed)-(i===0?.348*jump:0);
     if(!i)p.position.y=.199-.02*flex;
     const follow=k-i*.068;
     const shakeWave=ease(4.75,5.11,follow)*(1-ease(5.16,5.9,follow));
     const spring=sin(stride-.59*i-1.2)*(.032+.005*i)*speed;
     p.rotation.z=mix(i===0?.32:i===2?-.26:0,angle,raised)+.034*sin(t*3-i*.74)
       +spring+.063*sin(follow*12)*shakeWave+.025*jump*cos(i*.79);
-    p.rotation.y=(1-raised)*(i===0?.85:.19)+.083*sin(t*2.92-i*.45)+.088*shakeWave*sin(follow*15)
+    p.rotation.y=(1-raised)*(i===0?.85:.19)+(.083-.047*relaxed)*sin(t*2.92-i*.45)+.088*shakeWave*sin(follow*15)
       +speed*(.044*sin(stride-i*.54)+.026);
   }
   for(const [i,{plate,bow}] of plates.entries()){

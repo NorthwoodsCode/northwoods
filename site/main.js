@@ -619,7 +619,7 @@ function frame(now){
   if(chargeStart!==null) {
     charge=clamp((now-chargeStart)/460,0,1);
     $('charge').style.strokeDashoffset=89*(1-charge);
-    $('wakeStatus').textContent=charge<.36?'Ignition':charge<.68?'Pressure rising':'Drive engaged';
+    $('wakeStatus').textContent=charge<.36?'Listening':charge<.68?'Heartbeat detected':'Timber stirs';
     if(charge===1)wake();
   }
   poll(gamepad);
