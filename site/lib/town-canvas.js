@@ -6,14 +6,14 @@ import {fallingActors} from './pedestrian-impacts.js';
 import {lanes,mountainBay} from './roads.js';
 import {bridges,deckWidth,deckHalf} from './waystations.js';
 import {street,visitors} from './district.js';
-import {townProps,blackout,musky,rink} from './town-sites.js';
+import {clinic,townProps,blackout,musky,rink} from './town-sites.js';
 import {blocks,city,distance} from './region.js';
 
 const tower=blocks.find(p=>p.high);
 const fixtures=new Set(townProps.map(o=>o.fixture));
 export function townPads(s,t,pads,photo){
-  const person=fallingActors(s,t,(x,z,yaw,coat,step,skate,size=1,tilt=0,lift=0)=>{
-    pads.push({x,z,h:1.93*size,coat,step,skate,tilt,lift,yaw});
+  const person=fallingActors(s,t,(x,z,yaw,coat,step,skate,size=1,tilt=0,lift=0,hair)=>{
+    pads.push({x,z,h:1.93*size,coat,step,skate,tilt,lift,yaw,hair});
   });
   visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
   // The river skyline is visible before the tower's collision tile loads.
@@ -27,10 +27,16 @@ export function townPads(s,t,pads,photo){
 const snow='#dfedf4',timber='#75432c',amber='#ffbd60',ink='#1b283b',red='#c13c31';
 // Clip the painted surfaces to the terrain strip being drawn so the
 // straight edges stay straight even on the coarse software terrain mesh.
-export function townSurface(ctx,s,depth,project){
+export function townSurface(ctx,s,depth,project,lateral){
   const shapes=[];
   function patch(x,z,w,d,color){
-    const points=[{x:x-w,z:z-d},{x:x+w,z:z-d},{x:x+w,z:z+d},{x:x-w,z:z+d}];
+    const corners=[{x:x-w,z:z-d},{x:x+w,z:z-d},{x:x+w,z:z+d},{x:x-w,z:z+d}];
+    // Match the width of the terrain strips. Off-screen road corners on
+    // the hill east of Scott can otherwise project behind the camera and
+    // paint a strip across the storefronts on the opposite side.
+    const left=clip(corners,p=>2.35*depth(p)+lateral(p));
+    const points=clip(left,p=>2.35*depth(p)-lateral(p));
+    if(points.length<3)return;
     const ds=points.map(depth);
     shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds)});
   }
@@ -106,11 +112,11 @@ export function townSurface(ctx,s,depth,project){
     beam(a,b,2.18,2.18,ink,.25);beam(a,b,2.32,2.32,snow,.052);
     beam(a,b,.07,.07,'#aec0ce',.13);
   }
-  function clip(points,d,side){
+  function clip(points,inside){
     const out=[];
     let a=points.at(-1);
     for(const b of points){
-      const da=(depth(a)-d)*side,db=(depth(b)-d)*side;
+      const da=inside(a),db=inside(b);
       if((da>=0)!==(db>=0)){
         const t=da/(da-db);
         out.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
@@ -124,7 +130,7 @@ export function townSurface(ctx,s,depth,project){
     for(const {points,color,start,end} of shapes){
       if(end<near||start>far)continue;
       ctx.fillStyle=ctx.strokeStyle=color;ctx.beginPath();
-      for(const p of clip(clip(points,near,1),far,-1))ctx.lineTo(...project(p,0));
+      for(const p of clip(clip(points,p=>depth(p)-near),p=>far-depth(p)))ctx.lineTo(...project(p,0));
       ctx.closePath();ctx.fill();ctx.stroke();
     }
     for(const {a,b,low,high,color,width,start} of beams){
@@ -137,7 +143,7 @@ export function townSurface(ctx,s,depth,project){
   };
 }
 export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
-  if(!o.high&&o.lot!=='grand'&&!o.stage&&!o.squareTree&&!o.streetSign&&!o.smash&&!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
+  if(!o.high&&o.lot!=='grand'&&o.lot!=='clinic'&&!o.stage&&!o.squareTree&&!o.streetSign&&!o.smash&&!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
   ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
   function box(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x-w/2,-y-h/2,w,h);
@@ -169,6 +175,20 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
     box(0,44,w*1.3,3,'#83989b');box(0,51,.45,12,snow);
     for(let j=-3;j<=3;j++)box(j*w*.29,22,.45,44,'#c8c6b1');
     sign('DUDLEY TOWER',3,10,ink,snow);
+  }else if(o.lot==='clinic'){
+    const pine='#126247',white='#f6fbef';
+    box(0,2.8,2*w,5.6,pine);
+    for(const y of [.22,3.16,5.42])box(0,y,2*w+.2,.29,white);
+    for(const side of [-1,1]){
+      const x=side*w*.64;
+      box(x,1.69,w*.55,2.52,white);
+      box(x,1.69,w*.5,2.24,amber);box(x,1.28,w*.5,1.42,'#93c5b5');
+      box(x,1.67,.1,2.35,white);box(x,2.26,w*.51,.1,white);
+      box(side*w,2.79,.21,5.55,white);
+    }
+    box(0,1.39,1.91,2.78,white);box(0,1.48,1.4,1.95,ink);
+    box(0,2.9,2.75,.25,snow);
+    sign(clinic.name,4.18,1.72*w,'#093d32',white);
   }else if(o.lot==='grand'){
     box(0,8,w*2,16,'#bfb098');
     for(let j=-2;j<=2;j++){
@@ -263,9 +283,23 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
       ctx.strokeStyle=coat;ctx.stroke();
       oval(reach,hand,.1,.11,ink);oval(foot,.09,.17,.1,ink);
     }
-    oval(0,1.05,.31,.5,coat);oval(0,1.58,.18,.22,'#b8835d');
-    oval(0,1.72,.21,.16,coat);oval(0,1.88,.07,.07,snow);
-    box(0,1.65,.41,.09,snow);box(0,1.38,.53,.16,amber);
+    oval(0,1.05,.31,.5,coat);
+    if(o.hair){
+      const hair='#'+o.hair.toString(16).padStart(6,'0');
+      oval(0,1.55,.236,.315,hair);
+      if(dx*Math.sin(o.yaw)+dz*Math.cos(o.yaw)<0){
+        oval(0,1.56,.15,.19,'#e6a579');
+        oval(-.046,1.726,.147,.073,hair);
+        for(const side of [-1,1])oval(side*.063,1.578,.015,.018,ink);
+        oval(0,1.49,.042,.012,'#963f37');
+        box(.082,1.2,.115,.35,'#ffdf9d');
+      }
+      box(0,1.37,.391,.084,'#ffdf9d');
+    }else{
+      oval(0,1.58,.18,.22,'#b8835d');
+      oval(0,1.72,.21,.16,coat);oval(0,1.88,.07,.07,snow);
+      box(0,1.65,.41,.09,snow);box(0,1.38,.53,.16,amber);
+    }
   }else if(o.fixture==='musky'||o.fixture==='warming'){
     const club=o.fixture==='musky',lit=club?!blackout(s):s.relay.city,h=o.h*.63;
     box(0,h/2,w*2,h,timber);

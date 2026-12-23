@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Amanda, a dark-haired woman in a green winter coat and cream scarf">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#81bbae"/><stop offset="1" stop-color="#f9f0d0"/>
+    </linearGradient>
+    <linearGradient id="coat" x2=".8" y2="1">
+      <stop stop-color="#278772"/><stop offset="1" stop-color="#095447"/>
+    </linearGradient>
+    <linearGradient id="skin" x2=".2" y2="1">
+      <stop stop-color="#f9ca9e"/><stop offset="1" stop-color="#da8c68"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v240H0z"/>
+  <path fill="#4b857d" d="m0 112 19-37-5 2 11-31 13 32-6-3 17 33-8-2 11 28H0zm180 22 27-43-8 2 15-30-5 2 9-26 13 29-7-4 16 31v39z"/>
+  <path fill="#ecf6ed" d="M0 112q52 32 120 21t120-21v128H0Z"/>
+  <path fill="#281d26" d="M61 189C28 135 66 128 57 82 49 35 91 6 124 18c30-8 68 18 65 69-3 53 30 65 6 114Z"/>
+  <path fill="url(#coat)" d="M16 247q6-46 49-59l42-16h36l50 18q35 14 36 57Z"/>
+  <path fill="#b96950" d="m99 128-5 52q26 29 60 0l-8-56Z"/>
+  <path fill="#f6c06f" d="M75 165q32 24 87-1l10 20-19 28 9 36h-47l-7-36Z"/>
+  <path fill="#ffe6b6" d="M73 153q51 39 96 3l7 32q-47 34-114-3Z"/>
+  <path fill="none" stroke="#e4ae65" stroke-width="4" d="M76 176q51 25 92 0"/>
+  <path fill="#0c453f" d="m62 184 37 61H82l-36-38Zm115 0-26 61h22l24-39Z"/>
+  <path fill="url(#skin)" d="M66 92q-7-52 55-58 57-2 55 67-1 40-36 59-14 9-27 2-39-18-42-48Z"/>
+  <path fill="#35212a" d="M140 40q-8 32-61 43-6 18 6 56t-18 77q7-24-8-54C27 87 55 10 121 19q57-10 66 52c1 16-6 33 2 63q15 49-10 68 2-22-9-45-7-14-2-36l5-30q-28-5-33-51Z"/>
+  <path fill="#75413a" d="M60 99Q52 21 132 27 75 34 60 99Zm13-24q32-15 61-36-16 27-61 36Zm79-43q25 11 26 49-5-32-26-49Zm-92 83q-4 26 16 62-2-16-16-62Z"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#542f2e" stroke-width="5" d="M88 91q10-6 21-2m27 0q12-5 22 2"/>
+    <path stroke="#361f28" stroke-width="3" d="M87 105q10-9 22-2m28 0q12-7 22 2"/>
+    <path stroke="#bd7254" stroke-width="3" d="m122 104-4 16 7 1"/>
+    <path stroke="#cf7660" stroke-width="6" opacity=".6" d="m89 119 12 1m43 0 12-1"/>
+  </g>
+  <g fill="#352028">
+    <ellipse cx="99" cy="105" rx="5" ry="6"/><ellipse cx="148" cy="105" rx="5" ry="6"/>
+  </g>
+  <g fill="#fff3d8">
+    <circle cx="101" cy="103" r="1.8"/><circle cx="150" cy="103" r="1.8"/>
+  </g>
+  <path fill="#993f42" d="M105 132q16 5 38-2-18 24-38 2Z"/>
+  <path fill="#fff3df" d="M109 133q13 3 29-1-12 10-29 1Z"/>
+  <g fill="#ffd474"><circle cx="78" cy="127" r="4"/><circle cx="172" cy="127" r="4"/></g>
+</svg>

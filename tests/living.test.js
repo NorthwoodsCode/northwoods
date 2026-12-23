@@ -116,8 +116,8 @@ function tick(s,seconds){
 }
 test('named neighbors and drivers have distinct roles and commuters attend work, lunch and home',()=>{
   const s=startExplore(),actors=[...s.people,...s.traffic];
-  assert.equal(s.residents.length,40);
-  assert.equal(new Set(actors.map(o=>o.name)).size,67);
+  assert.equal(s.residents.length,41);
+  assert.equal(new Set(actors.map(o=>o.name)).size,68);
   assert.ok(actors.every(o=>o.name&&o.job));
   s.minutes=495;s.sky.storm=0;
   const first=s.life.workers[0];

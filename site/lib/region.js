@@ -2,7 +2,7 @@
 // wayfinding, scenery and collision all use these same coordinates.
 import {rampAt,along,launchLane} from './ramps.js';
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
-import {supper,roadClear,musky,pickup} from './town-sites.js';
+import {clinic,supper,roadClear,musky,pickup} from './town-sites.js';
 import {seedStream} from './seed.js';
 import {lots,signs,stage,squareTrees,streetAt,streetLamps,squareHalf} from './downtown.js';
 import {city} from './geography.js';
@@ -134,6 +134,7 @@ export function regionAt(p){
   if(abs(p.x-city.x)<=squareHalf&&abs(p.z-city.z)<=squareHalf)return 'The 400 Block';
   if(abs(p.x-78)<12&&abs(p.z+368)<8)return 'Dudley Tower';
   if(abs(p.x-208)<10&&abs(p.z-city.z)<12)return 'Grand Theater';
+  if(abs(p.x-clinic.x)<5.7&&abs(p.z-clinic.z)<1.95)return clinic.name;
   const street=streetAt(p.x,p.z,6);
   if(street)return street.name;
   if(pathDistance(p.x,p.z)<3)return 'Riverwalk';

@@ -3,7 +3,10 @@ import test from 'node:test';
 import {action,startExplore,advanceExplore,streamValley,progress,resumeExplore,prompt,destination} from '../site/lib/roam.js';
 import {voices} from '../site/lib/local-lines.js';
 import {scanner,exchanges} from '../site/lib/overheard.js';
-import {chatterStep,talk,remember,alertRadio,reactions} from '../site/lib/chatter.js';
+import {chatterStep,talk,remember,alertRadio,reactions,counterTalk} from '../site/lib/chatter.js';
+import {clinic,amanda} from '../site/lib/town-sites.js';
+import {walkTown,neighbor} from '../site/lib/traffic.js';
+import {blocks,city,regionAt} from '../site/lib/region.js';
 import {stories,boards,loadStories,availableStories} from '../site/lib/local-stories.js';
 import {storyScenes,storyDeer} from '../site/lib/story-scenes.js';
 import {clearStep} from '../site/lib/navigation.js';
@@ -20,10 +23,10 @@ function pass(s,dt){
 }
 test('every local has a personal voice and both radio and neighborhood decks are populated',()=>{
   const s=startExplore(),actors=[...s.people,...s.traffic];
-  assert.equal(actors.length,67);
+  assert.equal(actors.length,68);
   assert.deepEqual(Object.keys(voices).sort(),actors.map(p=>p.name).sort());
   const personal=Object.values(voices).flat();
-  assert.equal(personal.length,268);
+  assert.equal(personal.length,272);
   assert.equal(new Set(personal).size,personal.length);
   assert.equal(new Set(reactions.map(([id])=>id)).size,46);
   const conversations=Object.values(exchanges).flat();
@@ -31,6 +34,31 @@ test('every local has a personal voice and both radio and neighborhood decks are
   assert.ok(conversations.every(line=>line.includes('|')));
   assert.equal(Object.values(scanner).flat().length,50);
   for(const p of actors)assert.equal(voices[p.name].length,4);
+});
+
+test('Amanda walks outside her clinic and remembers her conversation after a visit and a reload',()=>{
+  const s=startExplore(),p=s.people.find(o=>o.name==='Amanda');
+  const lot=blocks.find(b=>b.lot==='clinic');
+  assert.ok(lot.z<clinic.z&&clinic.z<city.z);
+  assert.equal(lot.x,clinic.x);
+  assert.equal(p.hair,amanda.hair);
+  assert.match(p.job,/Mental health therapist.*LCSW/);
+  move(s,p.x,p.z+.9);s.minutes=720;s.sky.storm=0;
+  walkTown(s,.1);assert.equal(neighbor(s),p);
+  action(s,'interact');
+  assert.ok(s.message.includes(voices.Amanda[0]));
+  move(s,clinic.x,clinic.z);
+  s.minutes=120;
+  for(let i=0;i<100;i++)walkTown(s,.1);
+  assert.ok(p.hidden);
+  assert.equal(regionAt(s),clinic.name);
+  assert.equal(action(s,'interact'),clinic);
+  s.chatter.ambient=false;
+  assert.equal(counterTalk(s,amanda),voices.Amanda[1]);
+  assert.deepEqual(s.chatter.history[0],{who:'Amanda',line:voices.Amanda[1]});
+  const r=resumeExplore(save(s));
+  assert.equal(action(r,'interact'),clinic);
+  assert.equal(counterTalk(r,amanda),voices.Amanda[2]);
 });
 
 test('Talk keeps the rescue hint, rotates actual local lines and debounces repeated presses',()=>{

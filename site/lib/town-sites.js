@@ -1,4 +1,13 @@
 import {city} from './geography.js';
+import {lots} from './downtown.js';
+
+// South-facing entrance on the north sidewalk of Scott Street.
+const office=lots.find(p=>p.lot==='clinic');
+export const clinic={x:office.x,z:office.z+office.d+1.7,store:'clinic',
+  name:'Grounding Stone Counseling',tip:'North Wausau · Mental health clinic · Amanda, LCSW'};
+export const amanda={name:'Amanda',job:'Mental health therapist (LCSW)',area:'Wausau',
+  coat:0x187662,hair:0x2b191e,open:8,close:18,
+  tip:'I own Grounding Stone Counseling. Look for the green and white building on Scott Street.'};
 // Metres. Keep the upper edge of the rink south of the fuse. The two
 // generator pads stay dry until the player has started the generator.
 export const rink={x:city.x,z:city.z+2,w:7.35,d:5.1};

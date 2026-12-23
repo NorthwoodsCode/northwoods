@@ -43,7 +43,7 @@ test('400 Block opens in stages, pins survive saves and all counters are accessi
     assert.equal(destination(s),p);
     hike(s,p);
     assert.ok(clearStep(s,p.x,p.z));
-    if(street.includes(p)){
+    if(p!==warming&&p!==musky){
       assert.equal(prompt(s),'Visit '+p.name);
       assert.equal(interact(s),p);
     }else{
@@ -53,7 +53,7 @@ test('400 Block opens in stages, pins survive saves and all counters are accessi
     }
   }
 });
-test('a weather flare aimed at the generator leaves the plaza and all six doors clear',()=>{
+test('a weather flare aimed at the generator leaves the plaza and all town doors clear',()=>{
   const diagonal=16/Math.SQRT2;
   const s=pack({x:city.x-diagonal,z:city.z+diagonal});
   assert.ok(clearStep(s,s.x,s.z));

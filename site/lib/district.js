@@ -1,6 +1,6 @@
 import {remember} from './chatter.js';
 import {blocks,city,distance} from './region.js';
-import {rink,musky,warming,blackout,stranded,poles} from './town-sites.js';
+import {clinic,rink,musky,warming,blackout,stranded,poles} from './town-sites.js';
 import {recover,earn} from './outfit.js';
 
 // Shop names and inventory survive a move to a different lot.
@@ -13,7 +13,7 @@ export const street=[
   const block=blocks.find(p=>p.lot===store);
   return {store,name,tip,block,side:1,x:block.x+block.w+1.76,z:block.z};
 });
-export const stops=[...street,warming,musky];
+export const stops=[...street,clinic,warming,musky];
 export function closed(s,p){
   if(p.store==='motors'&&s.stage!==3)return 'Reunite the pack first';
   if((p.store==='trade'||p===warming)&&!s.relay.city)return 'Start the downtown generator';

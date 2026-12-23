@@ -112,7 +112,7 @@ export function mapLayer(){
   for(const p of cabins)c.fillRect(p.x-5,p.z-5,10,10);
   for(const p of [...lakeHuts,...barns])c.fillRect(p.x-p.w,p.z-p.d,p.w*2,p.d*2);
   for(const b of blocks){
-    c.fillStyle=b.high||b.lot==='grand'?'#ff914a':'#d7ac79';
+    c.fillStyle=b.lot==='clinic'?'#4cc799':b.high||b.lot==='grand'?'#ff914a':'#d7ac79';
     c.fillRect(b.x-b.w,b.z-b.d,b.w*2,b.d*2);
   }
   c.fillStyle='#b5efff16';

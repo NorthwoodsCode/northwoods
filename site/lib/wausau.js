@@ -181,6 +181,7 @@ function downtown(group,maps,{climate,sunRay}){
     m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrix();batch.push(m.matrix.clone());
   }
   for(const b of blocks){
+    if(b.lot==='clinic')continue; // Green siding and roof in downtownArt.
     const {x,y,z,w,h,d}=b;
     add(buildings,x,y+h/2-.8,z,2*w,h+1.6,2*d);
     add(caps,x,y+h+.2,z,2*w+.48,.4,2*d+.48);

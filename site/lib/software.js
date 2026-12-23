@@ -674,7 +674,8 @@ export function createSoftwareView(canvas,wolf,maps) {
         ctx.fillStyle='#233a4b';ctx.beginPath();ctx.ellipse(u,v,size*.89,size,0,0,Math.PI*2);ctx.fill();
       }
     }
-    const pavement=townSurface(ctx,s,depth,project);
+    const lateral=p=>(p.z-z)*dx-(p.x-x)*dz;
+    const pavement=townSurface(ctx,s,depth,project,lateral);
     let previous,next=0,far=980;
     for(let d=980;d>.4;d*=.915){
       const row=[];

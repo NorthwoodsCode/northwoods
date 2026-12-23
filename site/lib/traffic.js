@@ -4,7 +4,7 @@ import {drivers,neighbors,neighborhoodWalks} from './town-life.js';
 import {vehicles} from './fleet.js';
 import {clamp} from './mechanics.js';
 import {distance} from './region.js';
-import {blackout} from './town-sites.js';
+import {amanda,clinic,blackout} from './town-sites.js';
 import {street} from './district.js';
 import {clearStep} from './navigation.js';
 
@@ -131,10 +131,12 @@ const walks=[
   [0x6676ab,7,17,[[205,-351],[205,-338],[205,-320]]]
 ];
 export function residents(){
+  const x=clinic.x-2.9,z=clinic.z;
   return walks.map(([coat,open,close,path,shop],i)=>({
     name:neighbors[i][0],job:neighbors[i][1],coat,open,close,path,shop,x:path[0][0],z:path[0][1],yaw:0,stride:0,
     speed:1.19+.14*(i%3),index:1,dir:1,wait:i%3,hidden:true
-  })).concat(neighborhoodWalks());
+  })).concat(neighborhoodWalks(),{...amanda,x,z,path:[[x,z],[x-2.3,z]],yaw:0,stride:0,
+    speed:1.02,index:1,dir:1,wait:4,hidden:true});
 }
 export function neighbor(s){
   if(s.room||s.sled||s.lift||s.vertical||s.stage===2||s.boss||s.time-s.fired<2.5)return;

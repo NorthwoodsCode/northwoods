@@ -41,7 +41,7 @@ export function pedestrianStep(s,reduce,random=Math.random){
 export function fallingActors(s,t,draw){
   return (x,z,yaw,coat,step,skate,size,key)=>{
     const h=s.falls?.get(key);
-    if(!h)return draw(x,z,yaw,coat,step,skate,size);
+    if(!h)return draw(x,z,yaw,coat,step,skate,size,0,0,key?.hair);
     const age=s.time-h.at,stand=max(0,min(1,(age-h.air-.9)/.6));
     const back=stand<1?0:max(0,min(1,(age-h.air-1.5)/max(.01,h.back)));
     const slide=1-(1-min(1,age/h.air))**2;
@@ -59,6 +59,6 @@ export function fallingActors(s,t,draw){
     }
     const u=h.x+h.dx*slide,v=h.z+h.dz*slide;
     const angle=back>0?atan2(x-u,z-v):atan2(h.dx,h.dz);
-    draw(u+(x-u)*back,v+(z-v)*back,angle,coat,back>0?sin(t*14):.7,skate,size,tilt,lift);
+    draw(u+(x-u)*back,v+(z-v)*back,angle,coat,back>0?sin(t*14):.7,skate,size,tilt,lift,key?.hair);
   };
 }

@@ -423,6 +423,19 @@
 #district p{margin-top:12px;color:var(--ice);line-height:1.35;font-size:14px}
 #district button:is(:focus-visible,:hover,[aria-pressed=true]):enabled{border-color:var(--gold);background:#274554}
 #district button:disabled{opacity:.68}
+#district .counselor{grid-column:1/-1;display:flex;align-items:center;gap:clamp(10px,2vw,20px);padding:12px 16px;border:1px solid #75c39970;border-radius:12px;background:linear-gradient(115deg,#174e42,#0a272b)}
+#district .counselor img{width:clamp(78px,17vw,138px);aspect-ratio:1;flex:none;border-radius:50%;border:2px solid #dfedcd}
+#district .counselor strong{font-size:clamp(18px,2.4vw,24px);color:#fff4df}
+#district .counselor small{color:#bae5ce}
+#district .counselor p{color:#fff;max-width:49ch}
+#district .counselor+button:not(:hover,:focus-visible){border-color:#77b89d;background:#195044}
+@media(min-height:431px),(orientation:portrait){
+ #district .counselor+button{grid-column:1/-1}
+}
+@media(max-width:420px),(max-height:430px){
+ #district .counselor{padding:8px;gap:10px}
+ #district .counselor img{width:66px}
+}
 @media(max-width:650px),(max-height:510px){
  #district .counterHeader{margin-bottom:6px}
  #district p{font-size:12px;margin-top:7px}
@@ -433,9 +446,15 @@
 @media(max-height:430px) and (orientation:landscape){
  #district>div:not(.counterHeader){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
  #district>div:not(.counterHeader).tales{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #district>div.directory:not(.counterHeader){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #district .directory button:nth-last-child(-n+2){grid-column:span 2}
+ #district .directory button{line-height:1.14;padding:4px}
  #district .counterHeader button{min-height:28px;padding:3px 10px}
  #district button{min-height:36px;padding:4px 6px;font-size:12px}
  #district small,#district p{font-size:10px;margin-top:2px}
+}
+@media(max-height:600px) and (orientation:portrait){
+ #district .directory button{padding:5px;line-height:1.18}
 }
 
 /* Free Ride keeps the map, waypoint and thumb stick in their walking positions. */

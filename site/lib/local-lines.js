@@ -1,6 +1,12 @@
 // A name is the stable key across saves, shift changes and vehicle swaps.
 // Lines are short enough for a single subtitle on a phone.
 export const voices={
+  Amanda:[
+    'Timber, it’s good to see you. The chair by the window still has your dent in it.',
+    'You could’ve just said “the couch,” Timber. You didn’t have to drag it in here.',
+    'I put a little fountain in the waiting room. You’re the first one to bring a fishing pole.',
+    'You can have a quiet minute here. I’ll tell the squirrel you’re in a meeting.'
+  ],
   'Mara Pike':[
     'Fish are twelve feet down. Cal’s at thirteen. Nobody tell him.',
     'I catch and release. Mostly I just release the bait.',

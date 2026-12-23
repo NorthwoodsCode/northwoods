@@ -210,7 +210,7 @@ function people(parent,textures){
     part.position.copy(u).addScaledVector(v,.5);part.scale.set(r,v.length(),r);
     part.quaternion.setFromUnitVectors(up,v.normalize());add(legs,paint);
   }
-  function person(x,z,yaw,coat,step,skate=false,size=1,tilt=0,lift=0){
+  function person(x,z,yaw,coat,step,skate=false,size=1,tilt=0,lift=0,hair){
     root.rotation.set(tilt,yaw,0,'YXZ');
     root.position.set(x,ground(x,z)+lift,z);
     root.scale.setScalar(size);
@@ -224,11 +224,28 @@ function people(parent,textures){
     const lean=skate?.11:0,scarf=coat===red?cream:0xff9628;
     body(0,1.054,lean,.287,.463,.215,coat);
     body(0,.813,lean*.47,.273,.184,.201,coat);
-    body(0,1.553,lean*2,.166,.214,.158,0xba7d51);
-    body(0,1.698,lean*2,.191,.146,.18,coat);
-    body(0,1.846,lean*2,.074,.081,.074,snow);
-    body(0,1.615,lean*2,.194,.062,.179,cream);
-    body(0,1.405,lean*1.6,.207,.104,.201,scarf);
+    if(hair){
+      // Amanda wears her hair loose over the shoulders of her green coat.
+      body(0,1.53,-.075,.219,.297,.17,hair);
+      body(0,1.57,.027,.159,.202,.155,0xe6a579);
+      body(0,1.719,-.003,.19,.126,.168,hair);
+      body(-.062,1.709,.103,.122,.063,.073,hair);
+      for(const side of [-1,1]){
+        body(side*.171,1.505,.048,.062,.232,.12,hair);
+        body(side*.064,1.582,.172,.015,.019,.01,iron);
+        body(side*.154,1.482,.133,.018,.024,.018,cream);
+      }
+      body(0,1.495,.17,.038,.01,.01,0x963f37);
+      body(0,1.371,.076,.204,.072,.155,cream);
+      body(.089,1.175,.204,.065,.21,.035,cream);
+      for(const y of [.86,1.04,1.22])body(-.044,y,.213,.023,.023,.014,cream);
+    }else{
+      body(0,1.553,lean*2,.166,.214,.158,0xba7d51);
+      body(0,1.698,lean*2,.191,.146,.18,coat);
+      body(0,1.846,lean*2,.074,.081,.074,snow);
+      body(0,1.615,lean*2,.194,.062,.179,cream);
+      body(0,1.405,lean*1.6,.207,.104,.201,scarf);
+    }
     for(const side of [-1,1]){
       const f=step*side,foot=.1+Math.max(0,f)*.12;
       const knee=[side*.119,.419,.094+f*.135],end=[side*(.136+Math.abs(f)*lean),foot,f*.26];

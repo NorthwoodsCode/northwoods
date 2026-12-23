@@ -1,12 +1,83 @@
 // Architectural detail around the two ends of the downtown walk.
 // The solid shells, signs and stage footprints come from the street plan.
+import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
+import {clinic} from './town-sites.js';
 import {blocks,ground,distance,city} from './region.js';
 import {signs,stage,squareTrees} from './downtown.js';
 
 const stone=0xe0c396,cream=0xefd8ae,shade=0x896849,gold=0xca923e,glass=0x20394b,
   steel=0x172737,snow=0xc4dfed,lit=0xffd891,red=0x9f2220,wood=0x87412b;
 const {PI,cos,sin}=Math;
+
+function counseling(parent,light,textures){
+  const p=blocks.find(b=>b.lot==='clinic');
+  const b=batch(parent,light,{x:p.x,z:p.z+p.d},p.y);
+  const {box,round,rod,cone}=b;
+  const pine=0x15604a,sage=0x47966f,white=0xf5f9ec,frame=0x113c36;
+  const width=2*p.w,depth=2*p.d;
+  box(0,p.h/2-.25,-p.d,width,p.h+.5,depth,pine);
+  // Clapboard, white corner boards and a snow-capped cornice.
+  for(let i=0;i<19;i++)box(0,.49+i*.26,.024,width,.035,.054,sage);
+  for(const [y,h,overhang,tint] of [[.22,.44,.12,white],[3.2,.14,.14,white],
+    [5.14,.14,.16,white],[5.38,.33,.33,white],[5.6,.16,.41,snow]]){
+    box(0,y,-p.d,width+overhang,h,depth+overhang,tint);
+  }
+  for(const side of [-1,1]){
+    const x=side*3.49;
+    for(const z of [0,-depth])box(side*p.w,2.71,z,.28,5.43,.28,white);
+    // Paired windows with transoms, frosted panes and evergreen boxes.
+    box(x,1.69,.09,3.08,2.49,.21,white);
+    for(const offset of [-.71,.71]){
+      box(x+offset,1.7,.217,1.33,2.21,.065,frame);
+      box(x+offset,1.7,.26,1.21,2.08,.04,0xffcb88);
+      box(x+offset,1.27,.29,1.21,1.24,.04,0x9abdb3);
+      for(const y of [1.9,2.26])box(x+offset,y,.34,1.3,.065,.062,white);
+      box(x+offset,2.53,.34,.052,.53,.062,white);
+    }
+    box(x,.5,.22,3.34,.27,.59,frame);
+    box(x,.68,.22,3.41,.105,.62,snow);
+    for(let i=-3;i<=3;i++){
+      const px=x+i*.418;
+      round(px,.74,.36,.28,.135,.2,pine);
+      round(px,.83,.37,.18,.068,.15,snow);
+      round(px+.09,.77,.53,.043,.044,.043,red);
+    }
+    box(side*1.03,1.37,.18,.22,2.74,.28,white);
+    box(side*1.51,2.04,.23,.31,.64,.23,frame);
+    box(side*1.51,2.04,.36,.234,.5,.18,lit);
+    // A shallow porch keeps the walking route and the traffic lane open.
+    b.beam([side*1.06,2.17,.25],[side*1.06,2.77,1.02],.06,white);
+    const end=side*5.3;
+    rod(end,.28,.26,.27,.56,frame);
+    cone(end,.99,.26,.39,1.45,pine);
+    cone(end,1.21,.26,.31,1.1,snow);
+  }
+  box(0,1.37,.1,1.94,2.74,.26,frame);
+  box(0,1.28,.26,1.53,2.56,.14,white);
+  box(0,1.6,.35,1.27,1.64,.044,glass);
+  box(0,1.32,.38,1.27,.88,.04,0x8cb8b3);
+  rod(.57,1.14,.43,.038,.48,gold);
+  box(0,2.8,.67,2.75,.18,1.41,frame);
+  box(0,2.96,.67,2.84,.16,1.49,snow);
+  // Three balancing stones and two lines of type stay legible at street level.
+  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=300;
+  const c=canvas.getContext('2d');
+  c.fillStyle='#0c4437';c.fillRect(0,0,1536,300);
+  c.strokeStyle='#e9f4de';c.lineWidth=8;c.strokeRect(6,6,1524,288);
+  for(const [x,y,w,h,color] of [[165,215,97,25,'#e6f6db'],[181,152,73,30,'#91caa3'],[152,87,47,25,'#edbe78']]){
+    c.beginPath();c.ellipse(x,y,w,h,-.05,0,PI*2);c.fillStyle=color;c.fill();
+  }
+  c.fillStyle='#fffff4';c.textAlign='center';
+  c.font='bold 140px Georgia,serif';c.fillText('Grounding Stone',891,157,1152);
+  c.font='bold 64px sans-serif';c.fillText('C O U N S E L I N G',891,246);
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  textures.push(map);
+  const sign=new T.Mesh(new T.PlaneGeometry(7.96,1.55),new T.MeshBasicMaterial({map}));
+  sign.position.set(0,4.16,.23);b.group.add(sign);
+  box(0,4.16,.11,8.04,1.63,.2,white);
+  return b.finish();
+}
 
 function theater(parent,light,textures){
   const p=blocks.find(b=>b.lot==='grand');
@@ -148,6 +219,7 @@ function westBank(parent,light,textures){
 
 export function downtownArt(parent,light,textures){
   const grand=theater(parent,light,textures),dudley=tower(parent,light,textures);
+  const office=counseling(parent,light,textures);
   const stageRoof=bandshell(parent,light,textures),west=westBank(parent,light,textures);
   const streets=batch(parent,light,{x:0,z:0},0);
   trees(streets);
@@ -173,6 +245,7 @@ export function downtownArt(parent,light,textures){
   }
   streets.finish();
   return s=>{
+    office.visible=distance(s,clinic)<220;
     west.visible=distance(s,west.position)<117;
     grand.visible=distance(s,grand.position)<163;
     dudley.visible=distance(s,dudley.position)<520;

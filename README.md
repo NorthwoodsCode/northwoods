@@ -191,7 +191,7 @@ The last section pays you automatically. Finished routes reopen at midnight on t
 
 ### Traffic and roadside help
 
-Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 67 named characters include 40 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
+Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 68 named characters include 41 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
 
 Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing.
 
@@ -219,7 +219,7 @@ Open **Map → Fleet → Town** and pin **The snowblower dispute** near the den.
 
 There are ten scenes. Four are available at a time, with another drawn from a shuffled list whenever a spot opens. The sign finder in the same menu points to the nearest unread business sign. Walk up and choose **Read sign** to collect it. There are 20 to find.
 
-The 67 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
+The 68 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
@@ -247,10 +247,13 @@ Choose **Map → Town stops** in Wausau. Pin a door, turn on **Vision** and use 
 
 | Stop | When it opens | What you can do |
 | --- | --- | --- |
+| Grounding Stone Counseling | From the start | Meet Amanda, LCSW, the mental health therapist who owns and runs the clinic. Chat or take a seat to restore warmth and stamina. |
 | The Old Fashioned | From the start | Read a bit of Wausau history and track **River lights** or **US 51 north**. |
 | Badger Stop | From the start | Swap a berry for a ration or travel free to the den or any northern town you’ve visited. Fast travel pauses while you lead the white wolf home. |
 | Timberline Motors | Reunite the pack | Spend two patrol gears on a harness, capacitor, lining or field lens. |
 | Pine Hollow Trading Post | Restart the downtown generator | Exchange two of one material for one of another or open the crafting bench. |
+
+Look for **Grounding Stone Counseling** on the north side of Scott Street, just west of Fourth Street. The green and white building has a sign with three stacked stones. Amanda walks outside from 8 AM to 6 PM in fair weather. You can visit her at the door at any time.
 
 Restarting the generator lights up [the 400 Block](art/stills/400-block.jpg). Glide across the outdoor rink with the skaters, look for the snow bear and head to the warming house by the north end to recover warmth and stamina.
 

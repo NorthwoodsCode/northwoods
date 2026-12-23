@@ -2,13 +2,15 @@ import {dartboard} from './dartboard.js';
 import {dartShacks,dartBars,dartVenue} from './dart-venues.js';
 import {fishingSpots,fishSpecies} from './ice-fishing.js';
 import {stewart} from './downtown.js';
+import {amanda,clinic} from './town-sites.js';
+import {counterTalk} from './chatter.js';
 import {distance,den} from './region.js';
 import {stops,closed,trackCall,calling,completedCall,callHint,trade,provisions} from './district.js';
 import {towns} from './lakeland.js';
 import {deerCamp} from './roads.js';
 import {campStories,currentScene} from './deer-camp.js';
 import {directory,chooseRoad} from './highway.js';
-import {materials} from './outfit.js';
+import {materials,recover} from './outfit.js';
 import {selectField,gear,upgrade,equipped} from './patrol.js';
 import {canTravel} from './expeditions.js';
 import {earned} from './journal.js';
@@ -146,6 +148,24 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
       }
       message=s.stage===2?'Lead the white wolf home first.':s.medallion===2?'45×90 medallion fitted to Timber’s harness.':
         'Follow the compass through each turn. Use Vision to see the trail.';
+    }else if(p===clinic){
+      const profile=element(list,'div','');
+      profile.className='counselor';
+      const portrait=element(profile,'img','');
+      portrait.src='assets/amanda.svg';portrait.alt='Amanda, with dark hair and a green coat';
+      const intro=element(profile,'div','');
+      element(intro,'strong',amanda.name+', LCSW');
+      element(intro,'small','Mental health therapist · Owner and operator');
+      intro.append(status);
+      message=message||'“Welcome in, Timber. There’s a spot by the window if you want to watch the snow.”';
+      card('Talk to Amanda','Stay for a chat',()=>{
+        refresh('Talk to Amanda','“'+counterTalk(s,amanda)+'”');
+      });
+      card('Take a seat','Restore warmth and stamina',()=>{
+        recover(s);
+        refresh('Take a seat','You settle into the window seat. Warmth and stamina restored.');
+      });
+      card('Back outside','Scott Street',play);
     }else if(p.store==='motors'){
       for(const [i,[name,tip]] of gear.entries()){
         const installed=equipped(s,i);
@@ -190,7 +210,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
       lastCall();
       message='Play a round or pick a story to track its side trip.';
     }
-    list.className=p?.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
+    list.className=!p?'directory':p.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
     status.textContent=message;
     const options=[...list.querySelectorAll('button:enabled')];
     (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});

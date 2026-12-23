@@ -7,6 +7,8 @@ import {existsSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
+import {clinic} from '../site/lib/town-sites.js';
+import {voices} from '../site/lib/local-lines.js';
 import {stories} from '../site/lib/local-stories.js';
 import {campStories} from '../site/lib/deer-camp.js';
 import {timberLines} from '../site/lib/timber-lines.js';
@@ -376,6 +378,44 @@ async function mobileCanvasPage(){
     };
   });
   return page;
+}
+async function clinicControls(){
+  const page=await mobileCanvasPage(),key='northwoods.valley.v1';
+  const desk=page.locator('#district'),card=name=>desk.getByRole('button',{name});
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#townStops');
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await page.setViewportSize({width,height});await fit(page);
+    if(process.argv.includes('--clinic'))await page.screenshot({path:'test-results/clinic/stops'+width+'.jpg',quality:93});
+  }
+  await card(/Grounding Stone Counseling/).tap();
+  await page.waitForSelector('#roamGoal:has-text("Grounding Stone")');
+  await page.tap('#roamPause');
+  const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  assert.equal(saved.waypoint,clinic.name);
+  Object.assign(saved,{x:clinic.x,z:clinic.z,yaw:0,heading:0,minutes:720});
+  await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,saved]);
+  await page.reload();
+  await page.waitForSelector('#roamInteract:has-text("Visit Grounding Stone")');
+  await page.tap('#roamInteract');
+  await desk.locator('.counselor img').evaluate(img=>img.decode());
+  assert.match(await desk.textContent(),/Amanda, LCSW.*Mental health therapist.*Owner and operator/);
+  await card(/Talk to Amanda/).tap();
+  assert.ok((await desk.textContent()).includes(voices.Amanda[0]));
+  for(const [width,height] of [[320,568],[568,320],[1024,768],[390,844]]){
+    await page.setViewportSize({width,height});await fit(page);
+    if(process.argv.includes('--clinic'))await page.screenshot({path:'test-results/clinic/clinic'+width+'.jpg',quality:93});
+  }
+  await card(/Take a seat/).tap();
+  assert.match(await desk.textContent(),/Warmth and stamina restored/);
+  await card(/Back outside/).tap();
+  await page.waitForSelector('#roamHud:visible');
+  await page.keyboard.press('e');
+  await card(/Talk to Amanda/).tap();
+  assert.ok((await desk.textContent()).includes(voices.Amanda[1]));
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Clinic pin, entrance, Amanda, phone layouts, rest and return visit passed');
 }
 async function casinoControls(){
   const page=await mobileCanvasPage();
@@ -1844,6 +1884,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--clinic'))return clinicControls();
+  if(process.argv.length===2)await clinicControls();
   if(process.argv.includes('--casino'))return casinoControls();
   if(process.argv.length===2)await casinoControls();
   if(process.argv.includes('--camp'))return campControls();

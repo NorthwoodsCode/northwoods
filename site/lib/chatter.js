@@ -109,6 +109,13 @@ export function logCaption(c,who,line){
   c.history.unshift({who,line});
   if(c.history.length>8)c.history.pop();
 }
+// A requested conversation at a counter shares the speaker's street lines
+// and save position, even when automatic neighborhood chatter is off.
+export function counterTalk(s,person){
+  const c=s.chatter,line=take(c,person.name);
+  logCaption(c,person.name,line);
+  return line;
+}
 // A new spin or direct conversation replaces the pending reply. Keep the
 // deck positions across visits, but never resume a half-finished exchange.
 export function casinoCaption(s,requested=false,won=false){
