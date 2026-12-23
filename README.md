@@ -339,6 +339,20 @@ Open **Map → Town stops → WIS 29 routes** or walk up to the Wausau sign. If 
 
 Choose **Return to Wausau** at either destination or in the route menu. Selecting an active route again stops guidance. You can switch back to US 51 in the Journal with all your stamps intact.
 
+### Aurora Casino in Watersmeet, Michigan
+
+In Explore, press **N** or open **Map → Northwoods**. Choose **Travel** beside **Watersmeet, MI** to arrive at the red carpet. You can also pin Watersmeet and follow the trail northeast from Land O’ Lakes. On foot, choose **Enter casino** with **E**, controller **B** or the touch button. Watersmeet is open from the start and separate from the five expeditions.
+
+Megan B. is always celebrating at roulette, even when Timber loses. Select her caption to talk. Find recent lines in **Map → Fleet → Town → Overheard**. The Neighbors and Timber settings control automatic remarks.
+
+Start with 100 free play chips. Select **Stake** to cycle through 2, 10 and 20 chips, then choose a game.
+
+- **Roulette** pays even money on red, black, odd or even. Zero pays 35 to 1 and beats the other bets.
+- **Blackjack** pays 3 to 2 on a natural. Choose **Hit** or **Stand**. The dealer stands on all 17s. A tie returns your stake.
+- **Slots** return 2× for a pair, 6× for three alike or 35× for three sevens. These totals include your stake.
+
+Use the arrow keys or D-pad to move between controls, then **Enter** or controller **A** to select. **P**, Start or **?** pauses and shows the rules. **Escape** or **B** goes back. Chips have no cash value. Take a free refill if you have fewer than two left. Your trail saves your balance, record and unfinished blackjack hand. Re-enter the casino to resume.
+
 ### Five northern expeditions
 
 Press **N** or open **Map → Northwoods** and choose a town. Turn on **Vision** for a gold trail around obstacles. You can take any route, leave an expedition midway and return to the next objective later. The US 51 stamps and pack rescue are optional for these trips.
@@ -540,6 +554,8 @@ Use `npm run test:browser -- --feedback` to check the rating panel on desktop an
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
+
+Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, the three games, chip persistence, mobile layouts and controller support.
 
 Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
 

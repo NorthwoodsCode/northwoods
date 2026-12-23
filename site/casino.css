@@ -1,0 +1,123 @@
+/* Leave room for Watersmeet beside the five expedition stops. */
+#towns>div:last-child button{color:#ffd58f}
+@media(max-width:620px) and (orientation:portrait){
+  #regionMap:has(#northRoutes:not([hidden])){gap:6px;padding:10px}
+  #regionMap:has(#northRoutes:not([hidden])) #atlasPanel{width:min(100%,max(100px,88vh - 450px))}
+  #towns button{min-height:44px}
+  #towns button:first-child{padding:3px 0}
+  #towns span{margin:0;font-size:11px}
+}
+@media(max-height:685px) and (orientation:portrait){
+  #towns{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+  #towns button:first-child{font-size:12px}
+  #towns button+button{min-width:38px;font-size:11px}
+  #towns span{font-size:10px}
+  #regionMap:has(#northRoutes:not([hidden])) #atlasPanel{width:100%}
+}
+#casino{--cream:#fff1d4;--brass:#efc474;--seam:#e3b35e57;position:absolute;inset:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#081c24;color:var(--cream);font-size:clamp(13px,1.1vw,17px);font-weight:700;line-height:1.25}
+#casino button{min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--seam);border-radius:8px;background:#ffffff06;color:var(--cream)}
+#casino button:disabled{opacity:.54;cursor:default}
+#casino button:hover:enabled{border-color:#ffd283;background-color:#ffefbd20}
+#casino button:focus-visible{outline:3px solid #90ffed;outline-offset:2px}
+#casino small,#clubQuote b{display:block;letter-spacing:.16em;text-transform:uppercase;font:800 .7em Manrope,sans-serif;color:var(--brass)}
+.clubTop,.clubLogo,#clubGames,.clubFunds,#clubDesk,#clubActions,#clubBets{display:flex;align-items:center}
+.clubTop{gap:10px;padding:max(12px,env(safe-area-inset-top)) var(--right) 12px var(--left);border-bottom:1px solid var(--seam);background:linear-gradient(110deg,#102b30,#091822 66%,#16262e)}
+.clubLogo{gap:9px;text-transform:uppercase;font:700 clamp(18px,1.56vw,31px)/1.22 Georgia,serif;letter-spacing:.025em}
+#casino .clubLogo small{font-size:clamp(9px,.71vw,12px);letter-spacing:.23em;margin-top:4px}
+.clubLogo svg{width:2em;color:var(--brass)}
+#clubGames{margin:auto;gap:4px}
+#clubGames button{border:0;background:none;border-radius:0;color:#ccd4cf;border-bottom:2px solid transparent}
+#clubGames button[aria-pressed=true]{color:#ffe2a3;border-color:var(--brass);background:linear-gradient(transparent,#db963e20);opacity:1}
+.clubFunds{gap:10px;margin-right:12px;white-space:nowrap}
+.clubFunds i{width:1.82em;height:1.82em;border-radius:50%;border:.26em dashed #fff0c4;background:#b82339;box-shadow:inset 0 0 0 3px #b82339,inset 0 0 0 4px #f0bc77,0 0 0 1px #d88c59;transform:rotate(-14deg)}
+.clubFunds b{font-size:1.36em;font-variant-numeric:tabular-nums}
+#clubRules{border-radius:50%!important;padding:0!important;color:var(--brass)!important}
+#clubFloor{position:relative;overflow:hidden}
+#clubArt{position:absolute;inset:0;width:100%;height:100%}
+#casino #clubQuote{position:absolute;text-align:left;line-height:1.3;bottom:3%;left:76%;transform:translateX(-50%);width:min(37%,470px);background:linear-gradient(130deg,#101b27f7,#152632f5);border:1px solid #f6ce84a1;border-radius:12px;padding:12px 16px;box-shadow:0 6px 20px #070d1b55;font-size:clamp(13px,1.13vw,18px);font-weight:600}
+#clubQuote b{margin-bottom:.28em;font-size:.78em}
+#clubQuote:before{content:'Talk ›';float:right;color:var(--brass);font-size:.88em;margin-left:7px}
+#casino #clubQuote:hover{border-color:var(--cream)}
+#clubQuote b:before{content:'✦  ';color:#ffe5aa}
+#clubDesk{justify-content:center;gap:clamp(14px,4vw,70px);padding:clamp(14px,3vh,30px) var(--right) max(18px,env(safe-area-inset-bottom)) var(--left);border-top:2px solid var(--brass);background:linear-gradient(160deg,#11322f,#091c25 72%)}
+#clubInfo{display:grid;gap:3px;min-width:18em;max-width:42em}
+#clubStatus{color:#ffe3a0;font-size:clamp(18px,1.65vw,28px)}
+#clubHint{color:#d4e1de;font-size:.92em;font-weight:500}
+#clubActions{gap:12px}
+#clubActions button,#clubPause button{min-height:52px}
+#clubStake{display:flex;gap:7px;align-items:center}
+#clubStake b{font-size:1.23em}
+#clubStake b:after{content:' ↻';font-size:.84em;color:var(--brass)}
+#clubBets{gap:5px}
+#clubBets button{padding:0 13px;min-width:52px}
+#clubBets button[data-bet=Red]{background:#ac1630}
+#clubBets button[data-bet=Black]{background:#0a1017}
+#clubBets button[data-bet="0"]{background:#007359}
+#clubBets button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffcf72;border-color:#ffdf8b;color:white}
+#clubPlay,#clubResume{min-width:118px!important;color:#261609!important;background:linear-gradient(#ffe6ac,#edac4e)!important;font-size:1.14em;font-weight:800;box-shadow:inset 0 -3px #b37930}
+#clubPause{position:absolute;inset:0;display:grid;place-items:center;background:#020b15ca;z-index:2;padding:12px}
+#clubPause>div{width:min(100%,510px);max-height:100%;overflow:auto;touch-action:pan-y;border:1px solid var(--brass);border-radius:14px;padding:clamp(14px,3vh,32px);background:#0c232b;font-size:clamp(13px,2vh,16px);font-weight:500;line-height:1.45}
+#clubPause h2{font-size:32px;color:#ffe1a7}
+#clubPause p{margin:12px 0}
+#clubPause b,#clubRecord{color:var(--brass)}
+#clubPause button{margin-right:6px;font-weight:800}
+@media(max-width:1030px){
+  .clubTop{gap:6px}
+  #casino button{padding-inline:10px}
+  #clubDesk{flex-direction:column;gap:10px;padding-block:10px max(10px,env(safe-area-inset-bottom))}
+  #clubInfo{text-align:center}
+  #casino #clubQuote{padding:8px 11px}
+}
+@media(max-width:790px){
+  .clubTop{flex-wrap:wrap;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top))}
+  .clubFunds{margin-left:auto;margin-right:4px;gap:6px}
+  #clubGames{width:100%;order:2}
+  #clubGames button{flex:1}
+  #clubActions{gap:6px}
+  #clubActions button{min-height:44px}
+  #clubPlay{min-width:84px!important}
+}
+@media(max-aspect-ratio:1/1){
+  #casino #clubQuote{width:48%;left:3%;top:5%;bottom:auto;transform:none;font-size:clamp(12px,2.7vw,16px)}
+}
+@media(max-width:560px) and (orientation:portrait){
+  .clubLogo{font-size:clamp(12px,3.45vw,16px);gap:5px}
+  #casino #clubExit{padding:0 5px}
+  .clubFunds{gap:5px;margin-right:0}
+  #casino .clubFunds small{letter-spacing:.06em;font-size:8px}
+  .clubLogo svg{width:21px}
+  #casino .clubLogo small{font-size:8px}
+  #clubDesk{padding-inline:12px}
+  #clubInfo{min-width:0}
+  #clubActions{width:100%;flex-wrap:wrap}
+  #clubActions>button,#clubBets button{flex:1;justify-content:center}
+  #clubBets{width:100%;order:-1}
+  #casino #clubQuote{padding:9px}
+  #clubHint{font-size:11.5px}
+}
+@media(max-width:365px){
+  .clubLogo svg,.clubFunds i{display:none}
+  #clubBets button{min-width:0;padding-inline:4px}
+}
+@media(max-height:495px) and (orientation:landscape){
+  .clubTop{flex-wrap:nowrap;padding:3px max(6px,env(safe-area-inset-right)) 3px max(6px,env(safe-area-inset-left));gap:4px}
+  #clubGames{order:0;width:auto;gap:1px}
+  #casino button{padding-inline:6px;min-width:40px}
+  #clubActions{gap:5px}
+  #clubBets button{min-width:40px}
+  .clubLogo{font-size:15px}
+  .clubLogo svg,.clubFunds i,#clubStake small{display:none}
+  .clubFunds{margin:0 3px 0 0}
+  #clubDesk{padding:5px 7px max(5px,env(safe-area-inset-bottom));gap:5px}
+  #clubInfo{display:flex;align-items:center;justify-content:center;gap:9px}
+  #clubStatus{font-size:15px}
+  #clubHint{font-size:11px}
+  #casino #clubQuote{font-size:11px;padding:5px 8px;bottom:2%}
+  #clubQuote:before{display:none}
+  #clubQuote b{display:inline;margin-right:5px}
+  #clubPause{display:block}
+  #clubPause>div{margin:auto}
+}
+@media(max-width:640px) and (orientation:landscape){
+  .clubLogo{display:none}
+}

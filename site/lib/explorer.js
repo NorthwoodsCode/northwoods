@@ -26,7 +26,8 @@ import {dial} from './almanac.js';
 import {trails,bonusSpecies} from './habitats.js';
 import {jobs,photoCount,earned,jobHint,species,badges,denStyle,changeDen,subjectName,logPhoto} from './journal.js';
 import {northRoute} from './waystations.js';
-import {towns,townFor} from './lakeland.js';
+import {casinoView} from './casino-view.js';
+import {towns,townFor,watersmeet} from './lakeland.js';
 import {completed,finished,tripHint,canTravel,northernPhoto} from './expeditions.js';
 
 const {sin,PI,hypot}=Math;
@@ -42,7 +43,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
   let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch,looking=false;
   const returnToTrail=()=>{resetInput();display();};
   const fishing=fishingView(saveTrail,returnToTrail),darts=dartsView(saveTrail,returnToTrail,audio);
-  const activity=()=>s?.darts?darts:s?.fishing?fishing:null;
+  const casino=casinoView(saveTrail,returnToTrail);
+  const activity=()=>s?.casino?casino:s?.darts?darts:s?.fishing?fishing:null;
   const active=()=>!section.hidden&&ready&&!paused&&!photo&&!activity();
   function openActivity(fromPad=false){
     sprint=looking=mapping=paused=false;
@@ -99,7 +101,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamHud').hidden=!active();
     $('roamCamera').hidden=!photo;
     if(mapping){
-      if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint))showNorth();
+      if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
       else showPlaces();
     }else if(paused){
       text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals · '+s.sightings.size+' / '+ranges.length+' herds');
@@ -225,24 +227,26 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const list=$('towns'),count=completed(s);
     list.replaceChildren();
     text($('northProgress'),count===towns.length?'Borealis lights unlocked':'Expeditions · '+count+' / '+towns.length);
-    for(const p of towns){
+    for(const p of [...towns,watersmeet]){
+      const resort=p===watersmeet;
       const row=document.createElement('div'),button=document.createElement('button'),hint=document.createElement('span');
-      const active=s.book.track===p.id||s.waypoint===p;
+      const active=(!resort&&s.book.track===p.id)||s.waypoint===p;
       button.textContent=(active?'◆ ':'')+p.name;
       button.setAttribute('aria-pressed',String(active));
-      hint.textContent=tripHint(s,p.id);
+      hint.textContent=resort?'Aurora Casino':tripHint(s,p.id);
       button.append(hint);
       button.onclick=()=>{
+        if(resort)return pin(active?null:p);
         s.path=null;
         s.book.track=active||finished(s,p.id)?null:p.id;
         s.waypoint=!active&&finished(s,p.id)?p:null;
         saveTrail();pause(false);
       };
       row.append(button);
-      if(s.trips.visited.includes(p.id)){
+      if(resort||s.trips.visited.includes(p.id)){
         const go=document.createElement('button');
         go.textContent='Travel';go.setAttribute('aria-label','Travel to '+p.name);
-        go.disabled=!canTravel(s);go.onclick=()=>visit(p);
+        go.disabled=!canTravel(s)||resort&&!!s.boss;go.onclick=()=>visit(p);
         row.append(go);
       }
       list.append(row);
@@ -720,7 +724,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     const person=promptText==='Talk'&&neighbor(s);
-    text($('roamBearing'),person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    text($('roamBearing'),promptText==='Enter casino'?'Roulette · Blackjack · Slots':person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;

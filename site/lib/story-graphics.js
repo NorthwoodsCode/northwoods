@@ -6,19 +6,19 @@ import {storyScenes,storyDeer} from './story-scenes.js';
 // Shared hand-painted sign layout. Business signs use a narrow gold rule,
 // while encounter markers and traffic signs use the county yellow.
 function paint(c,name,line,style){
-  const marker=style==='marker',shop=style==='board';
+  const marker=style==='marker',shop=style==='board',casino=style==='casino';
   const w=marker?128:768,h=marker?152:264;
-  c.fillStyle=shop?'#103e37':'#ffbd44';
-  c.strokeStyle=shop?'#eac88d':'#31251a';
+  c.fillStyle=casino?'#48132b':shop?'#103e37':'#ffbd44';
+  c.strokeStyle=shop||casino?'#eac88d':'#31251a';
   c.lineWidth=7;
   c.beginPath();c.roundRect(6,6,w-12,h-12,marker?46:15);c.fill();c.stroke();
-  c.fillStyle=shop?'#fff2d1':'#31251a';
+  c.fillStyle=shop||casino?'#fff2d1':'#31251a';
   c.textAlign='center';c.textBaseline='middle';
   c.font=marker?'bold 107px sans-serif':'bold 84px sans-serif';
   c.fillText(name.toUpperCase(),w/2,line?82:h/2+4,w-42);
   if(!line)return;
   c.fillRect(42,133,w-84,4);
-  c.font='bold 58px sans-serif';c.fillStyle=shop?'#ffcf79':'#31251a';
+  c.font='bold 58px sans-serif';c.fillStyle=shop||casino?'#ffcf79':'#31251a';
   c.fillText(line,w/2,194,w-68);
 }
 export function sceneModels(parent,textures){

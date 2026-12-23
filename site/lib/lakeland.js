@@ -7,6 +7,9 @@ export const eagle={id:'iceRun',name:'Eagle River',x:236,z:-675};
 export const boulder={id:'tracker',name:'Boulder Junction',x:116,z:-868};
 export const conover={id:'rail',name:'Conover',x:206,z:-829};
 export const border={id:'lights',name:'Land O’ Lakes',x:250,z:-938};
+// Michigan is a free-visit destination, separate from the five expeditions.
+export const watersmeet={name:'Watersmeet, MI',x:299,z:-964};
+export const casinoHall={x:watersmeet.x,z:watersmeet.z-17,w:12,d:7,h:8.5,casino:true};
 export const towns=[rhinelander,eagle,boulder,conover,border];
 export const townFor=id=>towns.find(p=>p.id===id);
 export const clues=[{x:166,z:-552},{x:192,z:-566},rhinelander];
@@ -24,6 +27,7 @@ export const pumps=[offset(border,-38,17),offset(border,38,-10)];
 const point=p=>[p.x,p.z];
 export const tracks=[
   sledTrail,
+  [point(border),[271,-943],[288,-942],[watersmeet.x,-950],point(watersmeet)],
   [[83,-445],[136,-504],[166,-552],[179,-574],[210,-612],[236,-675]],
   [[9,-468],[-34,-558],[-74,-635],[-60,-764],[39,-805],point(boulder)],
   [point(conover),point(pawTrail[0]),point(boulder),point(pawTrail[1]),point(pawTrail[2]),point(forestBear)],
@@ -36,7 +40,7 @@ const segments=tracks.flatMap(path=>path.slice(1).map(([x,z],i)=>{
   return {a,b,u,v,sq:u*u+v*v,low:Math.min(z,b)-8,high:Math.max(z,b)+8};
 }));
 export function trailDistance(x,z){
-  if(z> -437||z< -956)return Infinity;
+  if(z> -437||z<watersmeet.z-8)return Infinity;
   let best=Infinity;
   for(const {a,b,u,v,sq,low,high} of segments){
     if(z<low||z>high)continue;
@@ -58,6 +62,7 @@ export function lakeEdge(x,z){
     abs(z+934+sin(x*.072)*8)-8+max(0,111-x,x-236),cut)+shore;
 }
 export const yards=[
+  {x:watersmeet.x,z:watersmeet.z-9,w:16,d:16,grade:3.2},
   {...rhinelander,w:16,d:20},{...boulder,w:10,d:10},{...conover,w:24,d:14}
 ];
 export const northernWildlife=[forestBear,{species:'Owl',...offset(boulder,19,-17)},{species:'Hare',...offset(boulder,-13,20)},

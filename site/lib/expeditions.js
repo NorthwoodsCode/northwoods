@@ -4,7 +4,7 @@ import {deerCamp} from './roads.js';
 import {stewart} from './downtown.js';
 import {worksites,powered} from './steam.js';
 import {den,distance} from './region.js';
-import {towns,townFor,clues,gates,pawTrail,levers,border} from './lakeland.js';
+import {towns,watersmeet,townFor,clues,gates,pawTrail,levers,border} from './lakeland.js';
 
 const titles=['The brass Hodag','Ice gates','Bear country','Switch yard','Headwaters'];
 // Pulls commute and pulling twice cancels. Search each subset once, in
@@ -122,11 +122,11 @@ export function tripPhoto(s,p){
 }
 
 export function canTravel(s){
-  return !s.darts&&!s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
+  return !s.casino&&!s.darts&&!s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
   const workshop=worksites.includes(p)&&powered(s,p);
-  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||p===stewart||p===deerCamp;
+  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||p===stewart||p===deerCamp||p===watersmeet;
   if(!canTravel(s)||outing&&s.boss||lake&&p.town&&!s.trips.visited.includes(p.town))return false;
   if(!workshop&&p!==den&&!outing&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
   // Stand beside the hole so Timber does not obscure the bobber.

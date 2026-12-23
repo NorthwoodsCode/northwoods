@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="explore.css">
   <link rel="stylesheet" href="fishing.css">
   <link rel="stylesheet" href="darts.css">
+  <link rel="stylesheet" href="casino.css">
   <link rel="stylesheet" href="winter-lights.css">
   <script type="module" src="main.js"></script>
 </head>
@@ -203,6 +204,42 @@
           <p id="wind"></p>
           <p id="waitTitle">Wait until</p>
           <div id="later"></div>
+        </div>
+      </div>
+      <div id="casino" role="dialog" aria-modal="true" aria-label="Aurora Casino" hidden>
+        <div class="clubTop">
+          <div class="clubLogo">
+            <svg viewBox="0 0 52 56" aria-hidden="true"><path d="M26 1 31 22 50 28 31 33 26 55 21 33 2 28 21 22Z" fill="currentColor"/><path d="M26 9 45 28 26 47 7 28Z M11 13 41 43 M11 43 41 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <div>Aurora Casino<small>Watersmeet, MI</small></div>
+          </div>
+          <div id="clubGames" role="group" aria-label="Casino games"></div>
+          <div class="clubFunds"><i aria-hidden="true"></i><span><b id="clubBalance"></b><small>Play chips</small></span></div>
+          <button id="clubRules" aria-label="Rules and pause">?</button>
+          <button id="clubExit" aria-label="Leave casino">Exit</button>
+        </div>
+        <div id="clubFloor">
+          <canvas id="clubArt" role="img" aria-label="Megan B. cheering beside her winning chips at the roulette table"></canvas>
+          <button id="clubQuote" aria-label="Talk to Megan B." aria-describedby="clubCaption"><b>Megan B.</b><span id="clubCaption"></span></button>
+        </div>
+        <div id="clubDesk">
+          <div id="clubInfo" role="status"><strong id="clubStatus"></strong><span id="clubHint"></span></div>
+          <div id="clubActions">
+            <button id="clubStake" aria-label="Change stake"><small>Stake</small><b></b></button>
+            <div id="clubBets" role="group" aria-label="Roulette bets"></div>
+            <button id="clubStand">Stand</button>
+            <button id="clubPlay"></button>
+          </div>
+        </div>
+        <div id="clubPause" hidden>
+          <div>
+            <h2>Aurora Casino</h2>
+            <p>Free play chips only. Change your stake before each round. If you run out, take a free refill. No purchases or cash value.</p>
+            <p><b>Roulette</b> pays even money for colors and parity, or 35 to 1 for zero. Green zero beats all other bets. Megan B. always wins her own game.</p>
+            <p><b>Blackjack</b> pays 3 to 2 for a natural. Beat the dealer without going over 21. The dealer stands on all 17s. Ties return your stake.</p>
+            <p><b>Slots</b> return 2× for a pair, 6× for three alike and 35× for three sevens, including your stake.</p>
+            <p id="clubRecord"></p>
+            <button id="clubResume">Resume</button><button id="clubLeave">Leave casino</button>
+          </div>
         </div>
       </div>
       <div id="dartGame" role="dialog" aria-modal="true" aria-label="Darts" hidden>

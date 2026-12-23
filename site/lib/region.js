@@ -7,7 +7,7 @@ import {seedStream} from './seed.js';
 import {lots,signs,stage,squareTrees,streetAt,streetLamps,squareHalf} from './downtown.js';
 import {city} from './geography.js';
 import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
-import {towns,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
+import {towns,watersmeet,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
 import {gradeRoad,roadRegion,roadClearance} from './roads.js';
 import {crossings,bridges,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
 
@@ -59,7 +59,7 @@ function naturalGround(x,z,d){
 const yards=[...cabins,...northRoute,...barns,supper,pickup,...additions.filter(p=>p.z>=-500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 const clubHeight=yards.find(p=>p.fixture==='musky').y;
 const turnoutHeight=yards.find(p=>p.fixture==='pickup').y;
-const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:p.grade??naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 export function terrainHeight(x,z,d=shoreDistance(x,z)){
   let y=naturalGround(x,z,d);
   if(z< -500){
@@ -122,6 +122,7 @@ export function runDistance(x,z){
 }
 export function regionAt(p){
   if(p.z< -500){
+    if(distance(p,watersmeet)<26)return watersmeet.name;
     for(const town of towns)if(distance(p,town)<(town.id==='iceRun'?94:64))return town.name;
     return 'Northern forest';
   }

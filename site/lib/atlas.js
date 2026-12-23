@@ -13,7 +13,7 @@ import {vehicles} from './free-ride.js';
 import {destination} from './roam.js';
 import {campCenter,highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
 import {northRoute,bridges,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
-import {towns,northEdge,tracks,gates,cracks} from './lakeland.js';
+import {towns,watersmeet,northEdge,tracks,gates,cracks} from './lakeland.js';
 import {finished} from './expeditions.js';
 import {communities,project} from './geography.js';
 
@@ -165,6 +165,9 @@ export function drawMap(canvas,s,base,full=false,north=false){
       ctx.fillText('WIS 29',x(roadBridge)-56,z(roadBridge)-20);
       ctx.fillStyle='#d1c4ff';ctx.fillText('US 51 ↑',x(northRoute[0])+48,z(northRoute[0])-48);
     }else{
+      ctx.font='bold 26px Manrope, sans-serif';
+      ctx.fillStyle='#ffc779';ctx.textAlign='right';
+      ctx.fillText(watersmeet.name,x(watersmeet)-16,z(watersmeet)-8);
       ctx.font='bold 32px Manrope, sans-serif';
       for(const p of towns){
         ctx.textAlign='right';ctx.fillStyle=finished(s,p.id)?mint:chalk;
@@ -215,6 +218,7 @@ export function drawMap(canvas,s,base,full=false,north=false){
     mark(p,full?([marathon,weston,hatley].includes(p)?9:5):4,p===marker&&s.medallion===2?mint:'#ffc175');
   mark(campCenter,full?10:6,'#ff872c');
   for(const [i,p] of northRoute.entries())mark(p,full?7:5,i<s.book.stamps?mint:'#c0affc');
+  mark(watersmeet,full?10:6,'#ffc779');
   for(const p of towns)mark(p,full?11:6,finished(s,p.id)?mint:gold);
   for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);
   for(const p of places)mark(p,full?7:4,s.found.has(p.name)?mint:'#c1dce7');

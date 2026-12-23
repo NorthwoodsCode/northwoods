@@ -101,7 +101,7 @@ function callback(c,p){
   c.answered[id]=n;
   return callbacks[key][Math.min(n,callbacks[key].length)-1];
 }
-function log(c,who,line){
+export function logCaption(c,who,line){
   c.history.unshift({who,line});
   if(c.history.length>8)c.history.pop();
 }
@@ -123,7 +123,7 @@ export function talk(s,p,tip){
   }
   c.visits[p.name]=n+1;c.lastPerson=p.name;c.talkAt=s.time+2.5;
   c.caption=null;c.lines=[];c.aside=null;c.quiet=s.time+11;
-  log(c,p.name,line);
+  logCaption(c,p.name,line);
   return p.name+' · '+p.job+' — '+line;
 }
 
@@ -297,5 +297,5 @@ function showCaption(s,item){
   }
   c.caption={...item,start:s.time,end:s.time+Math.max(3,1.2+item.line.length*.055)};
   c.quiet=c.caption.end+12;
-  log(c,item.who,item.line);
+  logCaption(c,item.who,item.line);
 }

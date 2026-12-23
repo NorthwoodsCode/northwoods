@@ -377,6 +377,53 @@ async function mobileCanvasPage(){
   });
   return page;
 }
+async function casinoControls(){
+  const page=await mobileCanvasPage();
+  const club=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')).club);
+  const sizes=async()=>{
+    for(const [width,height] of [[320,568],[568,320],[844,390],[1024,768],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+  };
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#northToggle');await sizes();
+  await page.getByRole('button',{name:/Watersmeet.*Aurora Casino/}).tap();
+  await page.waitForSelector('#roamGoal:has-text("Aurora Casino")');
+  await page.tap('#openMap');await sizes();
+  await page.getByRole('button',{name:'Travel to Watersmeet, MI'}).tap();
+  await page.waitForSelector('#roamInteract:has-text("Enter casino")');
+  await page.tap('#roamInteract');await page.waitForSelector('#casino:visible');
+  await sizes();
+  assert.match(await page.textContent('#clubQuote'),/Megan B\./);
+  const quote=await page.textContent('#clubQuote span');
+  await page.tap('#clubQuote');
+  assert.notEqual(await page.textContent('#clubQuote span'),quote);
+  await page.tap('#clubStake');
+  await page.tap('#clubBets [data-bet="Black"]');
+  await page.tap('#clubPlay');
+  await page.waitForSelector('#clubPlay:enabled');
+  await page.waitForSelector('#clubQuote:has-text("Wins on")');
+  const first=await club();
+  assert.equal(first.rounds,1);assert.ok([80,120].includes(first.chips));
+  await page.getByRole('button',{name:'Slots',exact:true}).tap();
+  await page.tap('#clubPlay');await page.waitForSelector('#clubPlay:enabled');
+  assert.equal((await club()).rounds,2);
+  await page.getByRole('button',{name:'Blackjack',exact:true}).tap();
+  await page.tap('#clubPlay');
+  if((await club()).hand)await page.tap('#clubStand');
+  const last=await club();assert.equal(last.rounds,3);
+  const tapPad=await controller(page);
+  await page.keyboard.press('p');await page.waitForSelector('#clubPause:visible');
+  await tapPad(0);await page.waitForSelector('#clubPause',{state:'hidden'});
+  await tapPad(1);await page.waitForSelector('#roamHud:visible');
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Enter casino")');
+  await page.keyboard.press('e');await page.waitForSelector('#casino:visible');
+  assert.equal(await page.textContent('#clubBalance'),String(last.chips));
+  await page.keyboard.press('Escape');await page.waitForSelector('#roamHud:visible');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Watersmeet casino, all tables, Megan’s streak, controller, phone layouts and saved chips passed');
+}
 async function campControls(){
   const page=await mobileCanvasPage();
   const saveKey='northwoods.valley.v1',card=name=>page.locator('#district').getByRole('button',{name});
@@ -1239,7 +1286,7 @@ async function allScenes(){
   await mobile.waitForSelector('#regionMap:visible');
   await fit(mobile);
   await mobile.tap('#northToggle');
-  assert.equal(await mobile.locator('#towns button').count(),5);
+  assert.equal(await mobile.locator('#towns>div').count(),6);
   for(const [width,height] of [[320,568],[568,320],[390,844]]){
     await mobile.setViewportSize({width,height});
     await fit(mobile);
@@ -1797,6 +1844,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--casino'))return casinoControls();
+  if(process.argv.length===2)await casinoControls();
   if(process.argv.includes('--camp'))return campControls();
   if(process.argv.length===2)await campControls();
   if(process.argv.includes('--timber'))return timberControls();
