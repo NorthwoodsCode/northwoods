@@ -38,7 +38,7 @@ export function playDarts(s,dt,random){
   const stats=s.dartStats;
   stats.games++;
   const left=d.scores[0];
-  if(d.side)quip(s,'lostDarts',left<=40&&left%2===0?'nearMiss':left>=200?'rout':'lostDarts');
+  if(d.side)quip(s,'lostDarts',left<=40&&left%2===0?'nearMiss':left>=200?'rout':'lostDarts',left);
   else quip(s,'wonDarts');
   if(!d.side){
     stats.wins++;

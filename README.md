@@ -223,7 +223,7 @@ The 68 named locals each have their own lines. Try talking to a mechanic after a
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
-- **Timber** has opinions about your driving, especially if you hit boost right before a crash. He knows when you missed a bite, snapped the line or lost at darts with one double left. His captions are on by default. Howl with **H** near the den and give him a few seconds after the trail directions. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
+- **Timber** remembers how long your fish was and which double you needed at darts. He also has opinions about parking immediately after a crash. For a running joke, howl once near the den, wait for Timber’s roll call, then take a vehicle out with **Radio** on. Try howling twice before the directions fade for a different reply. His captions are on by default. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
 - **Overheard** shows the last eight lines from the current session so you can catch up when you stop.
 
 ### Reunite the pack and relight Wausau
@@ -435,6 +435,8 @@ Open **Explore** in [portrait](art/stills/explore-mobile.jpg) or [landscape](art
 - Tap **Jump**, **Howl** or **Vision** on the right. Nearby interactions appear just above those buttons.
 - Tap the camera, drag to orbit and pinch to zoom. Tap **Resume** to play again.
 
+If a phone gesture interrupts steering, touch the stick again to take control. You can release either thumb while continuing to hold the other control.
+
 ## Arcade run and portfolio
 
 Tap the power switch, then choose **Start run**. Use the chapter bar to jump straight to any part. The top bar links to Brandon’s résumé. On small phones, Contact is in the settings panel.
@@ -561,6 +563,8 @@ Run `npm run test:browser -- --takeover` to check touch, controller and keyboard
 Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, the three games, chip persistence, mobile layouts and controller support.
 
 Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
+
+Run `npm run test:browser -- --touch` to check independent thumb controls and recovery after missed releases.
 
 Run `npm run test:browser -- --timber` to check Timber’s captions, the Overheard history and the saved caption setting.
 

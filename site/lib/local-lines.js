@@ -9,24 +9,24 @@ export const voices={
   ],
   'Mara Pike':[
     'Fish are twelve feet down. Cal’s at thirteen. Nobody tell him.',
-    'I catch and release. Mostly I just release the bait.',
+    'Cal thinks I’m using his lucky lure. I’m using his hole.',
     'Cal keeps a photograph of the one that got away. It’s a picture of the lake.',
     'If anyone asks, I was never here. If I catch one, take a picture.'
   ],
   'Cal Gray':[
-    'Mara’s got the good spot today. I can tell because she won’t look at me.',
+    'Mara said she wasn’t getting any bites. Had a bluegill halfway up her sleeve.',
     'I guarantee you’ll see fish. We go past the Pick ’n Save on the way home.',
     'My granddad marked his best spot with an X on the boat.',
     'No bites yet. Nice to get out of the house and sit in a smaller house.'
   ],
   'Ida West':[
-    'Last time you asked for a doggy bag you sat in the parking lot and ate it.',
+    'Last time you asked for a doggy bag you ate it. You left the fries.',
     'We saved your usual spot. Under the table by the radiator.',
     'Friday’s wait is twenty minutes. Has been since four.',
     'You can hang your coat right… Oh. Sorry.'
   ],
   'Jo Lam':[
-    'How do you take your coffee? And if you say “in a bowl” again, you’re mopping.',
+    'You want your coffee in a bowl again? Fine. Take your feet out of it this time.',
     'If I leave the whole pot, will you let me sit down?',
     'The pie’s gone. I can bring you a fork and a minute to think.',
     'You want a box for that bone, or are you walking it home?'
@@ -50,7 +50,7 @@ export const voices={
     'My husband brings me flowers from here. Pays full price, too.'
   ],
   'Luz Hill':[
-    'Tell me what sound it made. Take your time. I’ve heard some good ones.',
+    'Make that noise again. I want my apprentice to hear what three grand sounds like.',
     'I can get that rattle down to where only you can hear it.',
     'I found the rattle. You owe me a quarter. Actually, it’s yours.',
     'I’ll put the seat back where you had it. How long are your legs?'
@@ -74,7 +74,7 @@ export const voices={
     'You can take the lead. Everybody seems to follow you anyway.'
   ],
   'Bo Fox':[
-    'I groom this trail before sunrise. Then the turkeys do the finish work.',
+    'I groomed this whole trail at four. First guy on it wrote “wash me.”',
     'See those little ridges? That’s my handwriting.',
     'I traded shifts with my brother. He doesn’t work here, so we’ll see.',
     'Best compliment I ever got was a guy asleep in his sled.'
@@ -350,61 +350,61 @@ export const voices={
     'The shipping label says this side up. It was, briefly.'
   ],
   'Ed Falk':[
-    'Ice guide here. I’m by the huts with the folding chair.',
+    'Whoever drilled through my floor, you missed the lake by six feet. I’m still in my yard.',
     'I’ve got a whole bucket of minnows and one very interested gull.',
     'If anyone sees a blue auger, I’m ready to talk reward.',
     'My sled’s running again. Somebody tell my wife I’m still working.'
   ],
   'Noah Lai':[
-    'Last rider through, bring the trail map back.',
+    'Anybody seen a yellow sled? Guy on it spent all morning worried I’d slow him down.',
     'I’m making a second pass. Somebody waved with both hands.',
     'We lost a mitten on the north loop. Red, left, very important.',
     'My passenger fell asleep. Taking the long way round.'
   ],
   'Ruth Avery':[
-    'County plow on the bridge. One lane done.',
+    'Bridge is clear. If the guy in the Civic gets any closer I’m claiming him as a dependent.',
     'I can see the yellow stripe again. Missed that little guy.',
     'If anybody finds a mailbox with a loon on it, call the shop.',
     'Coffee break at the turnaround. Bring the big pot.'
   ],
   'Del Chen':[
-    'Eastbound on the bridge. Looks clear over the river.',
+    'No, Lou. You can’t write off deer camp because you talked about work once.',
     'I’ve got mileage to claim and a pen that’s frozen solid.',
     'I counted the plows. We budgeted for one fewer wolf.',
     'Traffic’s moving. I’ve got time to stop for receipts.'
   ],
   'Dale Roe':[
-    'Loaded west of town. Give me a little room at the bend.',
+    'Hauling pine through town. Anyone know why the hell I’ve got a little one on the mirror?',
     'Hauling the same amount of pine as last week. Smells better today.',
     'I found a blue strap. Anybody missing a blue strap?',
     'Mill says I’m early. Putting that over the radio for my dad.'
   ],
   'Fran Yang':[
-    'Milk truck made it through before me.',
+    'If you see a Holstein on 29, don’t chase her. Just crinkle a bag. Any bag.',
     'Headed back to the dairy. Left the porch light on for the vet.',
     'If Lou calls, tell him the gate’s shut now.',
     'I’m behind the county plow. Nicest road in Wisconsin for about ten yards.'
   ],
   'Reed Dunn':[
-    'Checking the trailhead. Fresh tracks at the east end.',
-    'Somebody turned my arrow around. Nice tour of a woodpile.',
+    'I’m standing at the trailhead. Whoever turned the arrow, I hope you enjoyed my driveway.',
+    'Found a glove with a name in it. If your name’s Carhartt, give me a call.',
     'I’ve got a spare belt if the next rider needs one.',
     'That’s the third time I’ve passed that hat. Going back for it.'
   ],
   'Emil Fox':[
-    'Mill run headed in. I’ll be at the scale in ten.',
+    'At the scales. Guy asked if I could take a little off. I’m down to my socks.',
     'Sawdust in the cab again. Smells like Monday.',
     'Somebody let Dale know his gloves are on the dashboard.',
     'That little rattle was my lunch. Fixed it at the red light.'
   ],
   'Liz Bell':[
-    'Weston plow turning back north.',
+    'Weston plow. That mailbox was leaning when I got here. I’ve got a picture this time.',
     'Shoulder’s open again. Working on the turn lane.',
     'I’ll make another pass by the stop. Kids built a pretty good fort.',
     'Somebody’s cleared the driveway I was saving for last. I owe you one.'
   ],
   'Nate Wood':[
-    'Forestry truck headed up the west road.',
+    'Forestry here. Quick reminder. If you carve your initials in a tree, we know who did it.',
     'Saw fresh tracks along the tree line. Somebody’s out early.',
     'I’ll pick up the trail signs on my way back.',
     'One of those pines is older than the road. I let it go first.'

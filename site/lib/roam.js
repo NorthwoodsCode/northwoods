@@ -236,7 +236,12 @@ export function action(s,key){
     s.weapon=(s.weapon+1)%weapons.length;note(s,weapons[s.weapon].name,1);
   }
   if(key==='vision')s.vision=!s.vision;
-  if(key==='howl'&&s.time-s.howl>2.2){
+  if(key==='howl'){
+    if(s.time-s.howl<=2.2){
+      // Timber can notice a second tap without extending scent or replaying a mission action.
+      if(s.chatter.aside?.key==='howl')quip(s,'howl');
+      return;
+    }
     s.howl=s.time;
     const encounter=eventAction(s,'howl')||calm(s)||tripHowl(s);
     if(encounter){note(s,encounter,4);return;}

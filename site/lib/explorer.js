@@ -5,6 +5,7 @@ import {fishingView} from './fishing-view.js';
 import {neighbor} from './traffic.js';
 import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
+import {explorePointers} from './explore-pointers.js';
 import {mapPin,gpsPath} from './gps.js';
 import {vehicles,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
@@ -39,8 +40,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight,mapTime=-1,mapState;
-  const rideHolds=new Map();
-  let stickId,axisX=0,axisZ=0,sprint=false,fireDrag,pinch,looking=false;
+  const pointers=explorePointers(),rideHolds=new Set();
+  let axisX=0,axisZ=0,sprint=false,fireDrag,pinch,looking=false;
   const returnToTrail=()=>{resetInput();display();};
   const fishing=fishingView(saveTrail,returnToTrail),darts=dartsView(saveTrail,returnToTrail,audio);
   const casino=casinoView(saveTrail,returnToTrail);
@@ -84,11 +85,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
   function loadTrail(){
     try{return resumeExplore(JSON.parse(localStorage.getItem(slot)));}catch{return startExplore();}
   }
-  window.addEventListener('pagehide',()=>{if(ready)saveTrail();});
+  window.addEventListener('pagehide',()=>{resetInput();if(ready)saveTrail();});
   function resetInput(){
-    wheel.cancel();rideHolds.clear();keys.clear();fire.clear();drag=fireDrag=pinch=null;stickId=null;axisX=axisZ=0;
+    pointers.clear();wheel.cancel();keys.clear();fire.clear();looking=false;
     if(s){s.aim=false;s.walkView=null;}
-    stick.firstElementChild.style.transform='';
   }
   function display(){
     $('roamWait').hidden=ready;
@@ -447,11 +447,9 @@ export function explorer({exit,save,inviteFeedback,audio}){
   const weapon=$('roamWeapon');
   weapon.onpointerdown=e=>{
     if(e.button!==0)return;
-    weapon.setPointerCapture(e.pointerId);
+    pointers.hold(e,up=>wheel.release(e.pointerId,!up));
     wheel.begin(e.pointerId,s.weapon);
   };
-  weapon.onpointerup=e=>wheel.release(e.pointerId);
-  weapon.onpointercancel=wheel.cancel;
   weapon.onclick=e=>{if(!e.detail)press('weapon');};
   window.addEventListener('blur',resetInput);
   for(const key of ['Jump','Sprint','Vision','Howl','Interact','Take','Aim','Dodge']){
@@ -470,12 +468,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     button.onpointerdown=e=>{
       if(e.button!==0||!s.sled)return;
       if(['Brake','Rear','Drift'].includes(key)){
-        rideHolds.set(key,e.pointerId);button.setPointerCapture(e.pointerId);
+        pointers.hold(e,()=>rideHolds.delete(key));
+        rideHolds.add(key);
       }
       press(key.toLowerCase());
-    };
-    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
-      if(rideHolds.get(key)===e.pointerId)rideHolds.delete(key);
     };
     button.onclick=e=>{if(!e.detail)press(key.toLowerCase());};
   }
@@ -487,17 +483,16 @@ export function explorer({exit,save,inviteFeedback,audio}){
   }
   const trigger=$('roamFire');
   trigger.onpointerdown=e=>{
-    trigger.setPointerCapture(e.pointerId);firing(e.pointerId,true);
+    if(e.button!==0)return;
+    pointers.hold(e,()=>{
+      fireDrag=null;
+      firing(e.pointerId,false);
+    },event=>{if(fireDrag)look(fireDrag,event);});
+    firing(e.pointerId,true);
     if(e.pointerType==='touch')fireDrag=contact(e);
-  };
-  trigger.onpointermove=e=>{if(fireDrag?.id===e.pointerId)look(fireDrag,e);};
-  trigger.onpointerup=trigger.onpointercancel=trigger.onlostpointercapture=e=>{
-    if(fireDrag?.id===e.pointerId)fireDrag=null;
-    firing(e.pointerId,false);
   };
   trigger.onclick=e=>{if(!e.detail&&active())fireExplore(s);};
   function moveStick(e){
-    if(e.pointerId!==stickId)return;
     const r=stick.getBoundingClientRect(),m=r.width*.34;
     const x=e.clientX-r.left-r.width/2,z=r.top+r.height/2-e.clientY;
     const d=hypot(x,z),strength=clamp((d/m-.1)/.9,0,1);
@@ -505,13 +500,11 @@ export function explorer({exit,save,inviteFeedback,audio}){
     stick.firstElementChild.style.transform='translate('+axisX*m+'px,'+-axisZ*m+'px)';
   }
   stick.onpointerdown=e=>{
-    if(stickId!=null)return;
-    stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e);
-  };
-  stick.onpointermove=moveStick;
-  stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
-    if(e.pointerId!==stickId)return;
-    stickId=null;axisX=axisZ=0;stick.firstElementChild.style.transform='';
+    if(e.button!==0)return;
+    pointers.hold(e,()=>{
+      axisX=axisZ=0;stick.firstElementChild.style.transform='';
+    },moveStick);
+    moveStick(e);
   };
   section.oncontextmenu=e=>e.preventDefault();
   section.onwheel=e=>{if(ready&&!paused&&!activity()){e.preventDefault();zoom(Math.sign(e.deltaY)*.09);}};
@@ -519,11 +512,12 @@ export function explorer({exit,save,inviteFeedback,audio}){
     if(paused||!ready||activity()||wheel.open||e.target.closest('button,#stick'))return;
     if(drag){
       if(photo&&!pinch&&e.pointerType==='touch'){
-        section.setPointerCapture(e.pointerId);pinch=contact(e);
+        pointers.hold(e,up=>endLook(e.pointerId,up),moveLook,true);
+        pinch=contact(e);
       }
       return;
     }
-    section.setPointerCapture(e.pointerId);
+    pointers.hold(e,up=>endLook(e.pointerId,up),moveLook);
     drag=contact(e);
     drag.click=e.button===0&&e.pointerType==='mouse';
     drag.aim=e.button===2&&!photo&&!s.sled;
@@ -535,21 +529,21 @@ export function explorer({exit,save,inviteFeedback,audio}){
     if(drag?.aim&&e.button===0)firing('aim',true);
   };
   section.onmouseup=e=>{if(e.button===0)firing('aim',false);};
-  section.onpointermove=e=>{
+  function moveLook(e){
     if(pinch&&(drag.id===e.pointerId||pinch.id===e.pointerId)){
       const before=hypot(drag.x-pinch.x,drag.y-pinch.y);
       const pointer=drag.id===e.pointerId?drag:pinch;
       pointer.x=e.clientX;pointer.y=e.clientY;
       zoom((before-hypot(drag.x-pinch.x,drag.y-pinch.y))*.004);
     }else if(drag?.id===e.pointerId)look(drag,e);
-  };
-  section.onpointerup=section.onlostpointercapture=section.onpointercancel=e=>{
-    if(pinch?.id===e.pointerId){pinch=null;return;}
-    if(drag?.id!==e.pointerId)return;
-    if(active()&&drag.click&&drag.travel<6&&e.type==='pointerup')fireExplore(s);
+  }
+  function endLook(id,up){
+    if(pinch?.id===id){pinch=null;return;}
+    if(drag?.id!==id)return;
+    if(active()&&drag.click&&drag.travel<6&&up)fireExplore(s);
     if(drag.aim){firing('aim',false);s.aim=false;}
     drag=pinch;pinch=null;
-  };
+  }
   window.screen.orientation?.addEventListener('change',resetInput);
   const actions={KeyT:'take',KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyV:'vision'};
   const riding={KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
@@ -780,6 +774,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     },
     frame(dt,world,reduce,air){
       if(!ready||!world)return;
+      pointers.checkCapture();
       const [x,z,run,brake,rear,drift]=gamepad(dt);
       if(activity())return activity().frame(dt,reduce);
       if(paused&&section.offsetWidth===lastWidth&&section.offsetHeight===lastHeight)return;

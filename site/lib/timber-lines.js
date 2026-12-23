@@ -1,60 +1,70 @@
 // Explore captions rotate independently for each situation.
 export const timberLines={
   howl:[
-    'I told the pack where we are. I left out how we got here.',
-    'A husky in Weston answered. Give him a minute. He’s going through a divorce.',
-    'That last one was a guy in a Packers hoodie. Pretty good, actually.',
-    'I said we’re lost. My mother wants to know if you’re still driving.',
-    'You could try following the trail. Just to see what happens.',
-    'Great. Now every dog in Wausau has an opinion.'
+    'Roll call. Two wolves, a beagle and a guy in a deer stand named Todd.',
+    'Todd’s wife just answered. Hell of a distance for “get your ass home.”',
+    'The pack voted. Todd can stay. He’s got a truck.',
+    'Somebody in Weston just howled back in a key I normally associate with a divorce.',
+    'I asked who’s a good boy. The entire Wausau Police Department keyed up.',
+    'Todd’s out. He tried to name me Smokey.'
+  ],
+  encore:[
+    'The first one means “I’m here.” The second one means “He found the button.”',
+    'They heard me. They’re doing that thing where you read it and don’t answer.',
+    'You know, I can hear a mouse under two feet of snow. Try to imagine this end of it.'
   ],
   tree:[
-    'I usually just lift a leg. You really committed.',
-    'You saw all that space on either side of it, right?',
-    'That one’s mine. I can tell by the taste.',
+    'I usually just lift a leg. You got your whole scent on there.',
+    'That tree’s been dead ten years. I think you got it.',
+    'You know how I can tell that’s a white pine? My mouth’s full of it.',
     'I said I had to go. You could’ve let me walk the last six feet.',
-    'Give it a minute. These things back out real slow.',
-    'Come on out. I want you to point to where you thought the road was.'
+    'Hang on. I know this tree. Let me do the talking.',
+    'When you said “take a little off the top,” I figured you meant the tree.'
   ],
   crash:[
+    'I like how you hit the brakes after. Really gave it time to sink in.',
+    'You turned the camera. Try that with the wheel.',
     'When they ask who’s a bad boy, you’re stepping forward.',
-    'Ope. Let me just squeeze right through this solid object.',
-    'I was gonna stick my head out. Glad I waited.',
-    'Boy, you found the brake fast afterward.',
+    'I just saw my whole life. A lot of it was waiting for you to turn.',
     'I’ve chased my own ass for twenty minutes. I still think I should drive.',
-    'You turned the camera. Try that with the wheel.'
+    'Nobody saw. Except the guy coming out in slippers. He’s gonna tell everybody.'
   ],
   boostCrash:[
-    'Thank God you hit the boost. We’d have missed that by a second.',
-    'You actually spent time lining that up.',
-    'Tell the adjuster about the part where you sped up.'
+    'Good call on the boost. It was getting away.',
+    'I’ll tell ’em the gas pedal stuck. You explain the second gas pedal.',
+    'I wish you could’ve seen how fast we got here. I had my eyes shut too.'
+  ],
+  parkCrash:[
+    'Oh, we’re calling that parking.',
+    'Right here? What a coincidence.',
+    'If you walk away whistling, I swear to God I’ll point.'
   ],
   recover:[
-    'If the insurance guy asks, I was a pedestrian.',
-    'You get a button for that? I eat one sock and it’s eight hundred bucks.',
-    'Should we let the tow guy get home before we go again?',
-    'Fixed. Go ahead and put it back in the ditch.'
+    'I eat one sock, it’s eight hundred bucks. You get a button.',
+    'That fixes the vehicle. What are we doing about you?',
+    'Tow guy says we can leave the chain on till we’re out of sight.',
+    'There. Try to get a little farther from the scene this time.'
   ],
   freed:[
-    'I was halfway through digging us out. With the feet you use for steering.',
+    'Thanks for helping me dig. Especially that part where you spun the tires in my face.',
     'We were there long enough for somebody to put up a deer stand.',
     'You want to go back and get stuck good, or was that enough?'
   ],
   boost:[
-    'Oh, good. You’ve mastered the straight part.',
-    'I’ll stick my head out. You let me know which side the ditch is on.',
-    'Somewhere up ahead, a body shop just put in a pool.',
-    'You in a hurry to get to the scene of the accident?'
+    'Oh good. Whatever happens next, we’ll get there before the ambulance.',
+    'My ears just clapped behind my head.',
+    'The guy at the body shop just unretired.',
+    'I’d stick my head out, but I’d like to bring it with us.'
   ],
   ram:[
     'I could smell what was in there. You could’ve asked.',
-    'Go ahead. Put it back how you found it.',
-    'You open Christmas presents like that too?'
+    'Whatever that was, we’ve got some.',
+    'Look at you. Unwrapping it and voiding the warranty in one motion.'
   ],
   paid:[
-    'We plowed a guy in. He came out, waved, and paid us. I love Wisconsin.',
+    'Guy at the end of the route tipped me five bucks to get his ex’s side of the street last.',
     'I did the whole route. My brother rolls over once and gets half a brat.',
-    'First paycheck. I’m getting the good stuff. The bag with the zipper.'
+    'My first job with a paycheck. Everything else has been under the table. Literally.'
   ],
   switch:[
     'Wait. There was a fry under that seat.',
@@ -62,15 +72,15 @@ export const timberLines={
     'Go ahead. Adjust all three mirrors. We know you’re not using ’em.'
   ],
   tired:[
-    'Which one of us did you think was getting the exercise here?',
-    'You hold that button down a little harder. I’ll grow two more legs.',
-    'I used to run down elk. Then I found the dumpster behind the Rusty Musky.',
-    'Go on ahead. I’ll catch up. Oh, that’s right. You’re me.'
+    'Hell of a workout. How’s your thumb?',
+    'I can taste my heartbeat. What’s it like over there on the couch?',
+    'Used to run down elk. Then I found out when the Musky empties the fryer.',
+    'Your turn. I’ll sit here and tell you when to jump.'
   ],
   thin:[
     'Hear that? That’s the lake asking what we still owe on this.',
-    'That’s the same noise my uncle’s truck made. We fish out of it now.',
-    'I’d roll the windows down if I were you.'
+    'My uncle parked right about here. In July you can see his truck.',
+    'I’m gonna unbuckle. You keep doing whatever the hell this is.'
   ],
   deer:[
     'I used to chase those. Now I sit here and wait for their dumbest friend.',
@@ -79,38 +89,39 @@ export const timberLines={
     'Go ahead, bud. We’ve only been waving you through since November.'
   ],
   fish:[
-    'I’ll hold the fish. You get way back there with the camera.',
+    inches=>inches+' inches. That’s '+(inches+6)+' at the Musky. '+(inches+10)+' if Cal’s there.',
+    'Nice fish. Look disappointed or we’ll have six shacks up our ass by noon.',
     'Tell it again. I wanna see how big it gets this time.',
-    'Nice fish. Now look sad or the whole lake’s gonna set up here.',
+    'Get the camera. I’ll hold it way out here. You tell ’em I’m a small wolf.',
     'Don’t tell Cal where we got it. Tell him it was right under his chair.'
   ],
   littleFish:[
     'Careful. The bait’s still trying to eat it.',
-    'Get a picture of me holding it. Use the small paw.',
-    'Okay, we’ve got bait. Now let’s go fishing.'
+    'For the picture, should I hold it up or just circle it?',
+    'Put him back. His mom’s here to pick him up.'
   ],
   bigFish:[
-    'Shove it down my coat. Cal’s looking over here.',
+    'Cal’s coming. Sit on it. Quit smiling.',
     'First time all winter we can tell the truth and still piss off the neighbors.',
     'I owe you an apology. I thought you were snagged on a Buick.'
   ],
   lostFish:[
     'That fish is gonna tell his buddies he almost had a wolf.',
-    'He spit it out. I’ve seen you do the same thing with a raisin.',
-    'Should’ve let me try. I’ve got forty-two hooks in my mouth.'
+    'He got a free lunch and a ride to the surface. How’d you do?',
+    'Lift my lip. Forty-two hooks. We could’ve saved a lot of money.'
   ],
   missedBite:[
     'Were you waiting for him to knock?',
     'He rang the bell, walked around back and left a note.',
-    'He had time to eat around the hook.'
+    'I’ve seen taxidermy react faster.'
   ],
   snapped:[
     'You know the hole’s already drilled, right? You don’t have to lift the lake.',
-    'A little slower next time. We’re fishing, not starting a Ski-Doo.',
-    'Got any more line or should I just stick my tail down there?'
+    'Easy. Were you reeling him in or trying to start the auger?',
+    'At least he’s got a nice long leash for the walk home.'
   ],
   wonDarts:[
-    'Oh, don’t shake my paw now. You were pretty funny about it ten minutes ago.',
+    'Go on. Tell everybody you got beat by a guy who eats off the floor.',
     'All those fingers. What do you use ’em for?',
     'Tell the guys at work who beat you. Say it slow.',
     'There. Now when you tell ’em I cheated, explain how I held the dart.'
@@ -122,13 +133,15 @@ export const timberLines={
     'You get to tell people you beat me. I get to tell ’em how long it took.'
   ],
   rout:[
-    'I didn’t know we were keeping score till I saw you trying to hide it.',
-    'If anybody asks, we were here for the fish fry.',
-    'I take it we were just helping them warm up.'
+    left=>left+' points left. Did you think we were getting cash back?',
+    'We could’ve stayed home and mailed ’em the darts.',
+    'I’ll go get the darts. Point to the ones that went in the woodwork.',
+    'I liked it better when they were laughing. Then they started helping.'
   ],
   nearMiss:[
-    'You wanna go back in and stare at that double a little longer?',
+    left=>'Double '+left/2+' says it misses you too.',
     'Right there at the end I made the mistake of believing in you.',
-    'Boy, we almost had to act humble.'
+    'We needed one double. I can still get us one at the bar.',
+    'I had a whole little victory trot picked out, too.'
   ]
 };

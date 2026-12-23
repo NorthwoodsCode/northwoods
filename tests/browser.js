@@ -368,19 +368,114 @@ async function fleetControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Fleet pins, side-by-side, airboat, town board, plow controls, route pay and supplies passed');
 }
-async function mobileCanvasPage(){
+async function mobilePage(webgl=false){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   page.on('pageerror',err=>errors.push(err.message));
-  await page.addInitScript(()=>{
+  await page.addInitScript(webgl=>{
+    if(webgl){localStorage.setItem('northwoods.quality','Low');return;}
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       return type==='webgl2'?null:get.call(this,type,...args);
     };
-  });
+  },webgl);
   return page;
 }
+async function touchRecovery(webgl=false){
+  const page=await mobilePage(webgl);
+  if(webgl)page.setDefaultTimeout(90000);
+  // Reproduce browsers losing the pointer release during a system gesture.
+  await page.addInitScript(()=>{
+    window.addEventListener('pointerdown',e=>{window.lastPointer=e.pointerId;},true);
+    for(const type of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel']){
+      window.addEventListener(type,e=>{
+        if(window.dropReleases?.includes(type))e.stopImmediatePropagation();
+      },true);
+    }
+  });
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await page.tap('#openMap');await page.tap('#northToggle');
+  await page.getByRole('button',{name:/Rhinelander/}).tap();
+  await page.waitForSelector('#roamGoal:has-text("claw marks")');
+  await page.tap('#openMap');await page.tap('#leaveTrip');
+  await page.tap('#openMap');await page.tap('#closeMap');
+  const session=await page.context().newCDPSession(page);
+  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const point=async (selector,id)=>{
+    const r=await page.locator(selector).boundingBox();
+    return {x:r.x+r.width/2,y:r.y+r.height/2,id};
+  };
+  const center=await point('#stick',1),left={...center,x:center.x-40},right={...center,x:center.x+40};
+  const fire=await point('#roamFire',2);
+  const offset=()=>page.locator('#stick i').evaluate(el=>new DOMMatrix(el.style.transform).e);
+  const drop=(...types)=>page.evaluate(types=>{window.dropReleases=types;},types);
+  const cancel=id=>page.evaluate(id=>document.dispatchEvent(new PointerEvent('pointercancel',
+    {pointerId:id,pointerType:'touch',bubbles:true})),id);
+
+  // A release outside the control affects only that finger.
+  await touch('touchStart',left);
+  const first=await page.evaluate(()=>window.lastPointer);
+  await touch('touchStart',left,fire);
+  await cancel(first);
+  assert.equal(await offset(),0);
+  // A single fireball only raises the meter to 0.56.
+  await page.waitForFunction(()=>new DOMMatrix(getComputedStyle(document.querySelector('#roamHeat')).transform).a>.6);
+  await touch('touchEnd');
+
+  // The touch stream can outlive pointer capture. A final lift must still stop both controls.
+  await drop('pointerup','lostpointercapture');
+  await touch('touchStart',right,fire);
+  assert.ok(await offset()>0);
+  await touch('touchEnd');
+  assert.equal(await offset(),0);
+  await page.waitForFunction(()=>document.querySelector('#gait').textContent==='Idle'&&
+    new DOMMatrix(getComputedStyle(document.querySelector('#roamHeat')).transform).a===0);
+
+  // Lose every end event. Capture loss alone is enough to stop movement.
+  await drop('pointerup','lostpointercapture','touchend');
+  await touch('touchStart',left);
+  assert.ok(await offset()<0);
+  await touch('touchEnd');
+  await page.waitForFunction(()=>!document.querySelector('#stick i').style.transform);
+
+  // Without capture or end events, a new thumb can still reclaim the stick.
+  await page.locator('#stick').evaluate(el=>{
+    el.setPointerCapture=()=>{throw new DOMException('Pointer inactive','NotFoundError');};
+  });
+  await touch('touchStart',left);
+  const stale=await page.evaluate(()=>window.lastPointer);
+  await touch('touchEnd');
+  await drop();
+  assert.ok(await offset()<0);
+  await page.locator('#stick').evaluate(el=>{delete el.setPointerCapture;});
+  await touch('touchStart',right);
+  await cancel(stale);
+  assert.ok(await offset()>0);
+  await touch('touchStart',right,{...left,id:3});
+  assert.ok(await offset()<0);
+  await touch('touchCancel');
+  assert.equal(await offset(),0);
+
+  // Releasing a held vehicle button must leave steering alone.
+  await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
+  await page.waitForSelector('#roamInteract:has-text("Ride snowmobile")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledRear:visible');
+  const rear=await point('#sledRear',2);
+  await touch('touchStart',left);
+  await touch('touchStart',left,rear);
+  await page.waitForSelector('#sledRear[aria-pressed=true]');
+  await cancel(await page.evaluate(()=>window.lastPointer));
+  await page.waitForSelector('#sledRear[aria-pressed=false]');
+  assert.ok(await offset()<0);
+  await touch('touchEnd');
+  assert.equal(await offset(),0);
+  await session.detach();
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Map, two thumbs and recovery from missing releases passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function clinicControls(){
-  const page=await mobileCanvasPage(),key='northwoods.valley.v1';
+  const page=await mobilePage(),key='northwoods.valley.v1';
   const desk=page.locator('#district'),card=name=>desk.getByRole('button',{name});
   await page.goto(url+'#explore');
   await page.waitForSelector('#roamHud:visible');
@@ -418,7 +513,7 @@ async function clinicControls(){
   console.log('Clinic pin, entrance, Amanda, phone layouts, rest and return visit passed');
 }
 async function casinoControls(){
-  const page=await mobileCanvasPage();
+  const page=await mobilePage();
   const club=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')).club);
   const sizes=async()=>{
     for(const [width,height] of [[320,568],[568,320],[844,390],[1024,768],[390,844]]){
@@ -465,7 +560,7 @@ async function casinoControls(){
   console.log('Watersmeet casino, all tables, Megan’s streak, controller, phone layouts and saved chips passed');
 }
 async function campControls(){
-  const page=await mobileCanvasPage();
+  const page=await mobilePage();
   const saveKey='northwoods.valley.v1',card=name=>page.locator('#district').getByRole('button',{name});
   const sizes=async()=>{
     for(const [width,height] of [[320,568],[568,320],[390,844]]){
@@ -497,7 +592,7 @@ async function campControls(){
   console.log('Hatley camp travel, compact menus, resumed encounter, hunter and Timber captions passed');
 }
 async function timberControls(){
-  const page=await mobileCanvasPage();
+  const page=await mobilePage();
   await page.goto(url+'#explore');
   await page.waitForSelector('#roamHud:visible');
   await page.tap('#roamHowl');
@@ -1884,6 +1979,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--touch')){await touchRecovery();return touchRecovery(true);}
+  if(process.argv.length===2||process.argv.includes('--controls'))await touchRecovery();
   if(process.argv.includes('--clinic'))return clinicControls();
   if(process.argv.length===2)await clinicControls();
   if(process.argv.includes('--casino'))return casinoControls();

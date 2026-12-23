@@ -32,7 +32,7 @@ test('every local has a personal voice and both radio and neighborhood decks are
   const conversations=Object.values(exchanges).flat();
   assert.equal(conversations.length,30);
   assert.ok(conversations.every(line=>line.includes('|')));
-  assert.equal(Object.values(scanner).flat().length,50);
+  assert.equal(Object.values(scanner).flat().length,51);
   for(const p of actors)assert.equal(voices[p.name].length,4);
 });
 

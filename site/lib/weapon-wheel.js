@@ -32,8 +32,9 @@ export function weaponWheel(button,overlay,equip){
     const next=overlay.hidden?(index+1)%choices.length:index;
     cancel();equip(next);
   }
-  function release(source){
+  function release(source,cancelled=false){
     if(owner!==source)return;
+    if(cancelled)return cancel();
     // Lift a thumb after a long press, then tap any sector.
     if(typeof source==='number'&&!overlay.hidden){owner='touch';return;}
     confirm();

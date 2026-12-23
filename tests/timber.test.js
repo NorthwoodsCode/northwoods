@@ -3,6 +3,7 @@ import test from 'node:test';
 import {startExplore,advanceExplore,action,progress,resumeExplore} from '../site/lib/roam.js';
 import {alertRadio,chatterStep,remember,quip} from '../site/lib/chatter.js';
 import {timberLines} from '../site/lib/timber-lines.js';
+import {scanner} from '../site/lib/overheard.js';
 import {createWolf} from '../site/lib/wolf.js';
 import {winterWolf} from '../site/lib/pelt.js';
 import {roamPose} from '../site/lib/valley.js';
@@ -19,8 +20,10 @@ test('every situation rotates distinct captions and gives longer lines more read
     assert.ok(lines.length>=3);
     assert.equal(new Set(lines).size,lines.length);
     const s=startExplore();
-    for(const line of [...lines,lines[0]]){
-      quip(s,key);
+    for(const entry of [...lines,lines[0]]){
+      const value=key==='rout'?231:16;
+      const line=typeof entry==='function'?entry(value):entry;
+      quip(s,key,key,value);
       const caption=pass(s,5);
       assert.equal(caption.channel,'timber');
       assert.equal(caption.line,line);
@@ -30,11 +33,61 @@ test('every situation rotates distinct captions and gives longer lines more read
   }
 });
 
+test('howling again during directions changes the reply without spending the roll call',()=>{
+  for(const delay of [.3,2.5]){
+    const s=startExplore();
+    action(s,'howl');advanceExplore(s,{},delay);
+    action(s,'howl');
+    if(delay<2.2)assert.equal(s.howl,0);
+    advanceExplore(s,{},4.5);
+    assert.equal(s.chatter.caption.line,timberLines.encore[0]);
+    assert.equal(s.chatter.next['Timber/rollCall'],undefined);
+    assert.equal(s.chatter.history.length,1);
+  }
+});
+
+test('Todd gets introduced before his one radio appearance, including on an older trail',()=>{
+  const data=progress(startExplore());
+  data.chatter.next['Timber/howl']=3;
+  const s=resumeExplore(data);
+  action(s,'howl');
+  assert.equal(pass(s,5).line,timberLines.howl[0]);
+  const r=resumeExplore(progress(s));
+  action(r,'interact');
+  assert.ok(r.sled);
+  let caption=pass(r,10);
+  const turns=scanner.todd[0].split('|');
+  for(const [i,line] of turns.entries()){
+    assert.equal(caption.line,line);
+    assert.equal(caption.who,i%2?'Unit 12':'Dispatch');
+    if(i===2)assert.ok(caption.end-caption.start<3);
+    if(i<turns.length-1)caption=pass(r,caption.end-r.time+.1);
+  }
+  const next=resumeExplore(progress(r));
+  assert.ok(next.sled);
+  assert.ok(!turns.includes(pass(next,10).line));
+  assert.equal(next.chatter.next.todd,1);
+});
+
+test('hopping out after a collision earns one parking comment, but ordinary parking stays quiet',()=>{
+  const s=startExplore(),c=s.chatter;
+  action(s,'interact');
+  assert.ok(s.sled);
+  remember(s,'crash');remember(s,'tree');
+  action(s,'interact');
+  assert.equal(s.sled,null);
+  assert.equal(pass(s,5).line,timberLines.parkCrash[0]);
+  assert.equal(c.heard.tree,c.heard.crash);
+  assert.equal(c.next['Timber/tree'],undefined);
+  pass(s,25);remember(s,'park');
+  assert.equal(pass(s,4),null);
+});
+
 test('boost into a tree gets one reaction before idle radio without spending either ordinary line',()=>{
   const s=startExplore(),c=s.chatter;
   s.sled=s.sleds[0];s.time=12;
   remember(s,'boost');
-  assert.equal(pass(s,1),null);
+  assert.equal(pass(s,2.7),null);
   remember(s,'crash');remember(s,'tree');
   assert.equal(pass(s,1).line,timberLines.boostCrash[0]);
   assert.equal(c.next['Timber/boost'],undefined);

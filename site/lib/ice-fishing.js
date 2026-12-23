@@ -73,7 +73,7 @@ export function fishAction(s,secondary=false,random=Math.random){
 }
 function land(s,f){
   phase(f,'landed');
-  quip(s,'fish',f.inches<10?'littleFish':f.inches>=30?'bigFish':'fish');
+  quip(s,'fish',f.inches<10?'littleFish':f.inches>=30?'bigFish':'fish',f.inches);
   const previous=s.catches[f.id];
   f.record=!previous||f.inches>previous.best;
   s.catches[f.id]={count:(previous?.count??0)+1,best:f.record?f.inches:previous.best};

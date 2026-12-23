@@ -95,6 +95,14 @@ test('jig shortens the wait, pausing freezes the bite, and missing or breaking t
   }
   assert.deepEqual(s.catches,{});assert.equal(s.outfit.xp,0);
 });
+test('a released fish gets its actual length even during a frozen trail cooldown',()=>{
+  const s=arrive();
+  s.chatter.nextQuip=s.time+20;
+  cast(s,.45);land(s);
+  assert.equal(s.fishing.inches,10);
+  fishAction(s);s.fishing=null;advanceExplore(s,{},1.5);
+  assert.match(s.chatter.caption.line,/10 inches.*16.*20/);
+});
 test('all six species can be landed at different frame rates with alternating pressure',()=>{
   const seen=new Set();
   for(const spot of fishingSpots){
