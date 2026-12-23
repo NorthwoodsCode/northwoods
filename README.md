@@ -69,6 +69,14 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 
 Hold **Q** to slow the action and open the weapon wheel. Point at a sector, use the arrows or press **1** for Laser, **2** for Tracers or **3** for Fireball. Release **Q** to equip or press **Esc** to cancel. With a controller, hold the right bumper and aim the right stick, then release the bumper. On touch, hold the weapon name, lift your finger and tap a sector. Tap the center to cancel.
 
+### Hatley deer camp
+
+In **Explore**, open **Map → Town stops → Deer camp**. Choose **Travel to camp** or **Pin camp**. If you drive from Wausau, turn left at the deer camp sign on WIS 29 just before Hatley. Park and get out to meet Dale Kowalski, Uncle Gary, Big Ron, Barb Jensen, Chad from Illinois and Warden Peterson.
+
+Follow the gold **?** and interact with **E**, controller **B** or the touch button. Follow the **!** for the second step. You might need to walk over to the trail camera or read the tag on Gary’s prize buck. Once you’ve checked the snoring under Dale’s stand, you can also howl with **H** to wake him. Give Timber a moment to weigh in.
+
+The camp menu tracks ten shuffled stories. Your save remembers the order, unfinished scenes and which stories have paid their 3 XP. The hunters still have things to say after all ten. **Map → Fleet → Town** has the caption controls and **Overheard** history. The animals in these scenes are separate from the survey herds and photo challenges. This first phase covers camp life and encounters only.
+
 ### Ice fishing
 
 Open **Map → Town stops → Ice fishing → Travel to Lake Wausau**. You can also walk to the red flag beside the green shack. On foot, choose **Ice fish** with **E**, controller **B** or the touch button. The second hole is beside the red shack at Eagle River. Pin it from **Northwoods → Ice fishing** or fast-travel there once you’ve discovered Eagle River.
@@ -139,13 +147,13 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 
 The pickup is faster than the ATV on packed roads. The ATV turns tighter and accelerates faster in powder. Drifting lets the rear slide and cuts boost. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
 
-Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. You can drive the Last Call pickup, the lakeside logging rig and both snowmobiles outside the Rusty Musky.
+Hatley deer camp has a pickup and an ATV on opposite sides of the entrance. Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. You can drive the Last Call pickup, the lakeside logging rig and both snowmobiles outside the Rusty Musky.
 
 Try the signed trail on the east side of Eagle River. Follow the diamonds around the lake and turn north toward the Conover rail yard. Packed trails grip better than ice. Deep powder slows the sled, and thin ice cuts the boost. The valley, distances and trail conditions are fictional.
 
 Glancing hits let you slide past posts, trees and walls. If you hit an obstacle head-on, back up and steer away. If you're wedged in both directions, hold forward or reverse for 1.25 seconds to free the vehicle automatically. Damage stays until you use **Recover** or **Repair** (**G** or **left bumper**). Manual recovery looks for a recent clear stretch or a nearby spot with room to drive and get out.
 
-The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 37 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 39 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
@@ -532,6 +540,8 @@ Use `npm run test:browser -- --feedback` to check the rating panel on desktop an
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
+
+Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
 
 Run `npm run test:browser -- --timber` to check Timber’s captions, the Overheard history and the saved caption setting.
 

@@ -1,14 +1,15 @@
 .dartPreview{float:right;width:42px;height:42px;margin-left:6px}
 @media(max-width:650px),(max-height:510px){.dartPreview{width:26px;height:26px}}
-#district #townDarts{color:#ffe3a7;background:#5729149c;border-color:#ca915a}
+#district #townCamp,#district #townDarts{color:#ffe3a7;background:#5729149c;border-color:#ca915a}
 @media(max-width:640px){
   #district .counterHeader:has(#townDarts){gap:5px}
   #district .counterHeader:has(#townDarts) button{padding-inline:10px}
   #district h3 span{display:none}
 }
-@media(max-width:370px){
+@media(max-width:494px){
   #district .counterHeader:has(#townDarts) h3{display:none}
   #district #townFishing{margin-left:0}
+  #district .counterHeader:has(#townCamp) button{font-size:clamp(11px,3.25vw,13px);padding-inline:clamp(5px,1.9vw,10px)}
 }
 #dartGame,#dartRoom,#dartFlight,#dartBreak{position:absolute;inset:0;width:100%;height:100%}
 #dartGame{background:#142728;color:#fff3d9;z-index:4;--golden:#ffd080;--headroom:clamp(62px,10vh,94px);--side:clamp(280px,30vw,402px);--space:clamp(24px,5vw,90px);--footroom:clamp(28px,7vh,80px);--face:min(810px,100vh - var(--headroom) - var(--footroom) - env(safe-area-inset-top) - env(safe-area-inset-bottom),100vw - var(--side) - var(--space) - var(--left) - var(--right) - 42px)}

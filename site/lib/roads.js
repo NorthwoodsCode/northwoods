@@ -7,6 +7,12 @@ const roadZ=junction.z;
 export const roadBridge={x:28,z:roadZ,name:'WIS 29 bridge'};
 export const marker={x:-267,z:-484,name:'45×90 marker'};
 export const marathon=valleyTown('marathon-city'),weston=valleyTown('weston'),hatley=valleyTown('hatley');
+// A plowed drive leads north off WIS 29. Arrival is on the open apron,
+// leaving both the highway and the Mountain-Bay Trail unobstructed.
+export const campCenter={x:hatley.x-32,z:hatley.z-28};
+export const deerCamp={name:'Hatley deer camp',x:campCenter.x+2.32,z:campCenter.z+13.5};
+const campLot={...campCenter,w:20,d:16};
+const driveway={x:campCenter.x,z:hatley.z-7,w:4,d:7};
 const bank={x:-53,z:roadZ,name:'West bank'},bend={x:bank.x,z:marathon.z,name:'WIS 29 bend'};
 const turn={x:marathon.x,z:-454,name:'Farm road'};
 const countyM={x:-337,z:turn.z,name:'County M'},countyU={x:countyM.x,z:-470,name:'County U'};
@@ -42,7 +48,7 @@ const fields=[{x:-117,z:turn.z+16},{x:-209,z:turn.z-16}];
 const yards=[{x:-115,z:turn.z-16},{x:-213,z:turn.z+16}];
 const meadow={x:warning.x+22,z:warning.z,w:11,d:13};
 const trailBed={...lane(corner,hatley),z:mountainBay.z,d:3};
-const clearings=[meadow,trailBed,...fields.map(p=>({...p,w:24,d:11})),...yards.map(p=>({...p,w:24,d:12}))];
+const clearings=[campLot,driveway,meadow,trailBed,...fields.map(p=>({...p,w:24,d:11})),...yards.map(p=>({...p,w:24,d:12}))];
 export function roadClearance(x,z){
   if(z>roadBounds.south||z<roadBounds.north)return Infinity;
   let d=roadDistance(x,z)-6;
@@ -65,6 +71,7 @@ export function gradeRoad(x,z,y,deckY,deckHalf){
 }
 export function roadRegion(p){
   if(p.z>roadBounds.south||p.z<roadBounds.north)return;
+  if(gap(p.x,p.z,campLot)<=2)return deerCamp.name;
   for(const q of roadStops)if(Math.hypot(q.x-p.x,q.z-p.z)<7)return q.name;
   if(roadClearance(p.x,p.z)>0)return;
   if(p.x<marathon.x)return 'Marathon County';
@@ -88,6 +95,7 @@ export const roadProps=[
   sign(weston.x-5,weston.z,weston.name,2),
   sign(warning.x,warning.z-5,warning.name,-1,'warning'),
   sign(trail.x,mountainBay.z+3.65,trail.name,-1,'trail'),
+  sign(campCenter.x-6,hatley.z-6,'←  Deer camp',-1,'trail'),
   sign(hatley.x+4,hatley.z,hatley.name,-1),
   ...[weston.x+10,weston.x+31,warning.x,trail.x+19,trail.x+41,hatley.x-25,hatley.x-3].map(x=>({
     x,z:mountainBay.z+2.6,w:.16,d:.16,h:1.65,road:'blaze'

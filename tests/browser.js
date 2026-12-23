@@ -8,6 +8,7 @@ import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
 import {stories} from '../site/lib/local-stories.js';
+import {campStories} from '../site/lib/deer-camp.js';
 import {timberLines} from '../site/lib/timber-lines.js';
 import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
@@ -365,7 +366,7 @@ async function fleetControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Fleet pins, side-by-side, airboat, town board, plow controls, route pay and supplies passed');
 }
-async function timberControls(){
+async function mobileCanvasPage(){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   page.on('pageerror',err=>errors.push(err.message));
   await page.addInitScript(()=>{
@@ -374,6 +375,42 @@ async function timberControls(){
       return type==='webgl2'?null:get.call(this,type,...args);
     };
   });
+  return page;
+}
+async function campControls(){
+  const page=await mobileCanvasPage();
+  const saveKey='northwoods.valley.v1',card=name=>page.locator('#district').getByRole('button',{name});
+  const sizes=async()=>{
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+  };
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#townStops');await sizes();
+  await card(/Hatley deer camp/).tap();await sizes();
+  await card(/Travel to camp/).tap();
+  await page.waitForSelector('#roamRegion:has-text("Hatley deer camp")');
+  await page.tap('#roamPause');
+  const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
+  assert.equal(saved.waypoint,'Hatley deer camp');
+  const scene=campStories.find(p=>p.id==='sleep');
+  saved.deerCamp.order.sort((a,b)=>Number(b===scene.id)-Number(a===scene.id));
+  saved.x=scene.x;saved.z=scene.z;
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[saveKey,saved]);
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Check the snoring")');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#roamToast:has-text("Dale Kowalski")');
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Wake Dale")');
+  await page.keyboard.press('e');
+  await page.waitForSelector('#roamToast.timber:has-text("underneath")');
+  const back=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
+  assert.deepEqual(back.deerCamp.done,['sleep']);
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Hatley camp travel, compact menus, resumed encounter, hunter and Timber captions passed');
+}
+async function timberControls(){
+  const page=await mobileCanvasPage();
   await page.goto(url+'#explore');
   await page.waitForSelector('#roamHud:visible');
   await page.tap('#roamHowl');
@@ -1760,6 +1797,8 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--camp'))return campControls();
+  if(process.argv.length===2)await campControls();
   if(process.argv.includes('--timber'))return timberControls();
   if(process.argv.length===2)await timberControls();
   if(process.argv.includes('--darts'))return dartsControls();

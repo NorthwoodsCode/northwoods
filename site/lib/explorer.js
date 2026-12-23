@@ -1,3 +1,4 @@
+import {deerCamp} from './roads.js';
 import {dartsView} from './darts-view.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
 import {fishingView} from './fishing-view.js';
@@ -714,7 +715,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       target&&(target.storyId||target.signId!=null)&&distance(s,target)<6?'Park to interact':
       event?eventClock(s):target?.issue==='spill'?'Ram or shoot the crates':target&&distance(s,target)<6?
       s.sleds.includes(target)?'Stop to switch':'Exit to interact':'Follow GPS';
-    const hint=s.sled?drivingHint:target?.storyId||target?.signId!=null?(distance(s,target)<3.5?'Interact':'Follow GPS'):event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
+    const hint=s.sled?drivingHint:s.waypoint===deerCamp?promptText?'Interact':'Follow the gold marker':target?.storyId||target?.signId!=null?(distance(s,target)<3.5?'Interact':'Follow GPS'):event?eventClock(s)+(vent?(valveOpen(s)?' · GREEN':' · Wait'):' · Vision'):combat||(s.boss?distance(s,s.boss)>12?'Move within 12 m':'Howl now':town&&distance(s,town)>95?town.name:guide);
     $('roamDodge').hidden=!!s.room||!!promptText||!opponent(s);
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);

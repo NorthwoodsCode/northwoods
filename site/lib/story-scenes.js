@@ -1,3 +1,4 @@
+import {campScene} from './camp-art.js';
 import {distance,ground} from './region.js';
 import {availableStories,boards,stories} from './local-stories.js';
 
@@ -19,6 +20,7 @@ export function storyDeer(s,t){
 // Geometry is in metres. Both views share the actors, moving parts and
 // post-interaction timing. Reduced motion shows the final pose directly.
 export function storyScenes(s,t,person,part,sign,photo=false){
+  campScene(s,t,person,part,sign,photo);
   if(part)for(const o of boards)if(distance(s,o)<48){
     const y=ground(o.x,o.z);
     for(const k of [-1,1])part(o.x+k*.87,y+.66,o.z,.112,1.74,.13,wood);

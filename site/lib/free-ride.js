@@ -12,7 +12,7 @@ import {bump,slideVehicles,stopShove} from './vehicle-impacts.js';
 import {ram} from './roadside.js';
 import {trailDistance} from './lakeland.js';
 import {onDeck,northPath,pathDistance} from './waystations.js';
-import {roadClearance} from './roads.js';
+import {roadClearance,campCenter} from './roads.js';
 import {onThinIce,current} from './travel.js';
 import {dockDistance} from './frontier.js';
 import {remember,quip} from './chatter.js';
@@ -41,7 +41,9 @@ const bays=[
   ['Eagle River ice',204,-713,0,'boat'],...plowBays,
   ['Last Call turnout',pickup.x,pickup.z,-PI/2,'pickup'],
   ['Lakeside logging',loggingRig.x,loggingRig.z,-PI/2,'semi','logs'],
-  ['Rusty Musky west',sleds.x-.55,sleds.z-1.3,PI],['Rusty Musky east',sleds.x+3.4,sleds.z-1.3,PI]
+  ['Rusty Musky west',sleds.x-.55,sleds.z-1.3,PI],['Rusty Musky east',sleds.x+3.4,sleds.z-1.3,PI],
+  ['Hatley deer camp',campCenter.x-10,campCenter.z+12,PI,'pickup'],
+  ['Hatley blind trail',campCenter.x+10,campCenter.z+12,PI,'atv']
 ];
 function vehicle(home,x,z,heading,type='sled',role){
   return {home,type,role,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,

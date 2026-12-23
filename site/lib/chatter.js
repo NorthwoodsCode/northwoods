@@ -82,9 +82,7 @@ function timberStep(s){
   if(s.time-a.at>10||s.time<c.nextQuip)return;
   // Give a nearby listener first dibs on answering a howl.
   if(a.key==='howl'&&c.ambient&&s.people.some(p=>!p.hidden&&!s.falls?.has(p)&&distance(s,p)<13))return;
-  // Choose a shoulder once so moving the camera mid-sentence never flips the pose.
-  const angle=s.yaw-s.heading,glance=(Math.sin(angle)<0?-1:1)*(.67+.44*Math.cos(angle));
-  c.lines.push({who:'Timber',channel:'timber',line:take(c,'Timber/'+a.key),glance});
+  c.lines.push({who:'Timber',channel:'timber',line:take(c,'Timber/'+a.key)});
   c.nextQuip=s.time+22;
   c.heard[a.key]=s.time;
   if(a.key==='tree')c.heard.crash=s.time;
@@ -240,6 +238,18 @@ function radio(s){
   }
   c.radioAt=s.time+29;
 }
+// Requested dialogue stays available with automatic conversations off.
+// Queue the wolf's response behind the hunter, respecting the Timber switch.
+export function campCaption(s,who,line,reply,channel='camp'){
+  const c=s.chatter;
+  if(channel==='camp')s.until=0;
+  c.lines=[];c.aside=null;
+  showCaption(s,{who,line,channel});
+  if(reply&&c.timber){
+    c.lines.push({who:'Timber',channel:'timber',line:reply});
+    c.nextQuip=s.time+22;
+  }
+}
 function inEarshot(s){
   const c=s.chatter;
   let p,d=s.sled?22:13;
@@ -276,7 +286,15 @@ export function chatterStep(s){
     if(c.ambient&&!c.lines.length&&c.quiet<=s.time)inEarshot(s);
   }
   if(!c.lines.length)return;
-  const item=c.lines.shift();
+  showCaption(s,c.lines.shift());
+}
+function showCaption(s,item){
+  const c=s.chatter;
+  if(item.channel==='timber'){
+    // Choose a shoulder once so moving the camera mid-sentence never flips the pose.
+    const angle=s.yaw-s.heading;
+    item.glance=(Math.sin(angle)<0?-1:1)*(.67+.44*Math.cos(angle));
+  }
   c.caption={...item,start:s.time,end:s.time+Math.max(3,1.2+item.line.length*.055)};
   c.quiet=c.caption.end+12;
   log(c,item.who,item.line);

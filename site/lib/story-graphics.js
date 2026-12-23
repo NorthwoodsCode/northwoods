@@ -1,3 +1,5 @@
+import {campLight} from './camp-light.js';
+import {campAnimals} from './camp-art.js';
 import * as T from '../vendor/three.module.min.js';
 import {storyScenes,storyDeer} from './story-scenes.js';
 
@@ -20,14 +22,19 @@ function paint(c,name,line,style){
   c.fillText(line,w/2,194,w-68);
 }
 export function sceneModels(parent,textures){
+  const lighting=campLight(parent,textures);
   const material=new T.MeshStandardMaterial({roughness:.91});
-  const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,256);
-  const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),material,96);
+  const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,512);
+  const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),material,256);
+  const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),48);
+  const windows=new T.InstancedMesh(boxes.geometry,bulbs.material,12);
+  const batches=[boxes,rounds,bulbs,windows];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
-  for(const mesh of [boxes,rounds]){mesh.frustumCulled=false;parent.add(mesh);}
-  function part(x,y,z,w,h,d,paint,round){
-    const mesh=round?rounds:boxes;
+  for(const mesh of batches){mesh.frustumCulled=false;parent.add(mesh);}
+  function part(x,y,z,w,h,d,paint,round,yaw=0,roll=0,pitch=0,lit=false){
+    const mesh=lit?(round?bulbs:windows):round?rounds:boxes;
+    pose.rotation.set(pitch,yaw,roll,'YXZ');
     pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();
     mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(paint));
   }
@@ -48,13 +55,14 @@ export function sceneModels(parent,textures){
       }
       group.position.set(x,y,z);group.scale.set(w,h,1);
     }
-    group.visible=true;
+    group.position.y=y;group.visible=true;
   }
   return (s,t,person,photo)=>{
-    boxes.count=rounds.count=0;
+    lighting(s,t);
+    for(const mesh of batches)mesh.count=0;
     for(const label of labels.values())label.visible=false;
     storyScenes(s,t,person,part,sign,photo);
-    for(const mesh of [boxes,rounds]){
+    for(const mesh of batches){
       mesh.visible=mesh.count>0;
       if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
     }
@@ -64,11 +72,12 @@ export function sceneModels(parent,textures){
 }
 
 export function scenePads(s,t,person,pads,photo){
-  const part=(x,y,z,width,h,d,col,round)=>pads.push({piece:true,x,y,z,width,h,d,col,round});
+  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch)=>pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch});
   const sign=(x,y,z,width,h,name,line,style)=>pads.push({piece:true,x,y,z,width,h,style,name,line});
   storyScenes(s,t,person,part,sign,photo);
   const deer=storyDeer(s,t);
   if(deer)pads.push(deer);
+  pads.push(...campAnimals(s,t));
 }
 export function drawPiece(ctx,o,point,yaw){
   const {x,y,z,width,h,d,style}=o;
@@ -80,7 +89,12 @@ export function drawPiece(ctx,o,point,yaw){
     ctx.translate(u,v);ctx.scale(size*width/h/(marker?128:768),size/(marker?152:264));
     ctx.translate(marker?-64:-384,marker?-76:-132);paint(ctx,o.name,o.line,style);
   }else{
-    const span=size*(width*Math.abs(Math.cos(yaw))+d*Math.abs(Math.sin(yaw)))/h;
+    const angle=yaw+(o.yaw||0);
+    const span=size*(width*Math.abs(Math.cos(angle))+d*Math.abs(Math.sin(angle)))/h;
+    // Orient beams, cabin roof, slung gear and articulated limbs in screen space.
+    if(o.roll||o.pitch){
+      ctx.translate(u,v);ctx.rotate(-o.roll*Math.cos(angle)-o.pitch*Math.sin(angle));ctx.translate(-u,-v);
+    }
     ctx.fillStyle='#'+o.col.toString(16).padStart(6,'0');
     if(o.round){
       ctx.beginPath();ctx.ellipse(u,v,span/2,size/2,0,0,Math.PI*2);ctx.fill();

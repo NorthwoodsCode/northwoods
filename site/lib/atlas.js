@@ -11,7 +11,7 @@ import {weakIce} from './travel.js';
 import {gpsPath} from './gps.js';
 import {vehicles} from './free-ride.js';
 import {destination} from './roam.js';
-import {highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
+import {campCenter,highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
 import {northRoute,bridges,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
 import {towns,northEdge,tracks,gates,cracks} from './lakeland.js';
 import {finished} from './expeditions.js';
@@ -158,6 +158,9 @@ export function drawMap(canvas,s,base,full=false,north=false){
         ctx.fillText(p.name,labelX,z(p)+45);
       }
       ctx.font='bold 24px Manrope, sans-serif';
+      ctx.textAlign='right';ctx.fillStyle='#ffbf78';
+      ctx.fillText('Deer camp',x(campCenter)-15,z(campCenter)-8);
+      ctx.textAlign='center';ctx.fillStyle='#ffd6a2';
       ctx.fillText('45×90',x(marker)+58,z(marker)+22);
       ctx.fillText('WIS 29',x(roadBridge)-56,z(roadBridge)-20);
       ctx.fillStyle='#d1c4ff';ctx.fillText('US 51 ↑',x(northRoute[0])+48,z(northRoute[0])-48);
@@ -210,6 +213,7 @@ export function drawMap(canvas,s,base,full=false,north=false){
   }
   for(const path of Object.values(highways))for(const p of path)
     mark(p,full?([marathon,weston,hatley].includes(p)?9:5):4,p===marker&&s.medallion===2?mint:'#ffc175');
+  mark(campCenter,full?10:6,'#ff872c');
   for(const [i,p] of northRoute.entries())mark(p,full?7:5,i<s.book.stamps?mint:'#c0affc');
   for(const p of towns)mark(p,full?11:6,finished(s,p.id)?mint:gold);
   for(const [i,p] of gates.entries())mark(p,5,i<s.trips.iceRun?mint:chalk);

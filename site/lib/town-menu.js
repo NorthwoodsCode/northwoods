@@ -5,6 +5,8 @@ import {stewart} from './downtown.js';
 import {distance,den} from './region.js';
 import {stops,closed,trackCall,calling,completedCall,callHint,trade,provisions} from './district.js';
 import {towns} from './lakeland.js';
+import {deerCamp} from './roads.js';
+import {campStories,currentScene} from './deer-camp.js';
 import {directory,chooseRoad} from './highway.js';
 import {materials} from './outfit.js';
 import {selectField,gear,upgrade,equipped} from './patrol.js';
@@ -31,6 +33,8 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
       element(heading,'span','The 400 Block & Lake ');heading.append('Wausau');
       const fishing=element(header,'button','Ice fishing');
       const boards=element(header,'button','Darts');
+      const camp=element(header,'button','Deer camp');
+      camp.id='townCamp';camp.setAttribute('aria-label',deerCamp.name);camp.onclick=()=>page(deerCamp);
       boards.id='townDarts';boards.onclick=()=>page(dartsGuide);
       fishing.id='townFishing';fishing.onclick=()=>page(fishingGuide);
     }
@@ -77,6 +81,22 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
         'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(p===deerCamp){
+      const story=currentScene(s),active=s.waypoint===p;
+      heading.textContent+=' · '+s.deerCamp.done.size+' / '+campStories.length;
+      card('Travel to camp','WIS 29 · North of the Mountain-Bay Trail',()=>visit(p),!canTravel(s)||!!s.boss);
+      card(active?'Unpin camp':'Pin camp',Math.round(distance(s,p))+' m · '+(story?.name??'Visit the hunters'),()=>{
+        selectField(s,null);s.waypoint=active?null:p;play();
+      },!!s.room||!!s.boss||s.stage===2,active);
+      message=s.stage===2?'Bring the white wolf home first.':s.sled?'Park and get out to travel or talk.':
+        story?'Follow the gold marker. Interact twice to finish a story.':'All ten stories complete. Drop by for more camp talk.';
+      const log=element(root,'dl','');
+      log.className='catchLog';
+      for(const o of campStories){
+        const entry=element(log,'div','');
+        element(entry,'dt',o.name);
+        element(entry,'dd',s.deerCamp.done.has(o.id)?'✓':o===story?'Next':'—');
+      }
     }else if(p===dartsGuide){
       for(const venue of dartShacks){
         const locked=venue.town&&!s.trips.visited.includes(venue.town);
@@ -170,7 +190,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
       lastCall();
       message='Play a round or pick a story to track its side trip.';
     }
-    list.className=p?.store==='stories'?'tales':p===fishingGuide||p===dartsGuide?'holes':'';
+    list.className=p?.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
     status.textContent=message;
     const options=[...list.querySelectorAll('button:enabled')];
     (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});

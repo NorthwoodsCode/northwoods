@@ -1,3 +1,4 @@
+import {campAnimals} from './camp-art.js';
 import {storyDeer} from './story-scenes.js';
 import * as T from '../vendor/three.module.min.js';
 import {ground as surface,distance} from './region.js';
@@ -265,6 +266,10 @@ export function drawWildlife(parent,ground=surface){
     }
     const local=storyDeer(s,reduce?0:s.time);
     if(local)draw(local,reduce?0:s.time,reduce);
+    for(const animal of campAnimals(s,reduce?0:s.time)){
+      if(animal.species==='Bear')mammal(animal,reduce?0:s.time,reduce);
+      else draw(animal,reduce?0:s.time,reduce);
+    }
     for(const p of s.animals)if(distance(s,p)<54&&visibleAnimal(s,p)){
       if(p.focus){
         pose(p,1,p.focus*1.65);
