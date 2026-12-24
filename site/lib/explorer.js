@@ -1,4 +1,5 @@
 import {photoRumor} from './rumors.js';
+import {driftLabel} from './drift.js';
 import {deerCamp} from './roads.js';
 import {dartsView} from './darts-view.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
@@ -679,14 +680,15 @@ export function explorer({exit,save,inviteFeedback,audio}){
     text($('vehicleName'),vehicleLabel(p)+(plow?' · $'+s.works.cash:''));
     $('sledCinema').setAttribute('aria-pressed',String(!!p.cinematic));
     $('sledRear').setAttribute('aria-pressed',String(!!p.rear));
-    $('sledDrift').setAttribute('aria-pressed',String(!!p.drifting));
+    $('sledDrift').setAttribute('aria-pressed',String(!!p.driftHeld));
+    $('sledHud').classList.toggle('sliding',!!p.slide?.metres&&p.slide.idle<.3);
     text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
     text($('sledBrake').lastElementChild,p.flight&&!p.flight.powered?'Flip':'Brake');
     text($('sledRecover').lastElementChild,p.damage?'Repair':'Recover');
-    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':p.drifting?'Drifting':p.surface?.name||'Snow');
+    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':driftLabel(p)||p.surface?.name||'Snow');
     text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
     const air=vehicles[p.type].air;
-    const ready=!p.sinking&&!p.wrecked&&!p.burning&&(air?p.mount===1:!p.flight&&canBoost(p)&&!p.surface?.fragile);
+    const ready=!p.sinking&&!p.wrecked&&!p.burning&&!p.drifting&&(air?p.mount===1:!p.flight&&canBoost(p)&&!p.surface?.fragile);
     text($('sledBoost').lastElementChild,air?p.flight?p.flight.landing?'Climb':'Land':'Take off':'Boost');
     if(air&&p.flight)text($('sledGround'),p.flight.landing?'Landing':Math.round(p.flight.y-ground(p.x,p.z))+' m up');
     text($('sledCharge'),air?p.flight?'Flying':'On ground':p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');

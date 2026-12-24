@@ -62,22 +62,23 @@ export function handlebarCamera(camera,p,reduce){
 // those crossed between frames on slower devices.
 function impressions(group){
   const geometry=new T.PlaneGeometry(1.55,.74);
-  const tires=new T.InstancedBufferAttribute(new Float32Array(640),1);
+  const tires=new T.InstancedBufferAttribute(new Float32Array(640*2),2);
   geometry.setAttribute('tires',tires);
   const tracks=new T.InstancedMesh(geometry,new T.ShaderMaterial({
     transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
-    vertexShader:`attribute float tires; varying float wheels; varying vec2 st;
+    vertexShader:`attribute vec2 tires; varying vec2 wheels; varying vec2 st;
       void main(){
         st=uv-.5; wheels=tires;
         gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);
       }`,
-    fragmentShader:`varying float wheels; varying vec2 st;
+    fragmentShader:`varying vec2 wheels; varying vec2 st;
       void main(){
         float x=abs(st.x);
         float edge=1.-smoothstep(.022,.05,abs(x-.437));
         float tread=(1.-smoothstep(.21,.26,x))*(.48+.52*step(.34,fract(st.y*6.)));
-        float track=wheels>.5?(1.-smoothstep(.05,.09,abs(x-.39)))*(.7+.3*step(.35,fract(st.y*5.))):max(edge,tread);
-        gl_FragColor=vec4(.12,.23,.32,track*.48);
+        float tire=1.-smoothstep(.05,.09+.04*wheels.y,abs(x-(wheels.x>1.5?0.:.39)));
+        float track=wheels.x>.5?tire*mix(.7+.3*step(.35,fract(st.y*5.)),1.,wheels.y):max(edge,tread);
+        gl_FragColor=vec4(.12,.23,.32,track*(.48+.35*wheels.y));
       }`
   }),640);
   tracks.count=0;tracks.frustumCulled=false;group.add(tracks);
@@ -92,8 +93,9 @@ function impressions(group){
       stamp.position.set(p.x,ground(p.x,p.z)+.029,p.z);
       stamp.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),
         new T.Vector3(ground(p.x-.5,p.z)-ground(p.x+.5,p.z),1,ground(p.x,p.z-.5)-ground(p.x,p.z+.5)).normalize());
-      stamp.scale.x=p.type==='sled'?1:vehicles[p.type].track/.61;
-      tires.setX(index%640,p.type==='sled'?0:1);
+      const kind=p.type==='sled'?0:vehicles[p.type].track?1:2;
+      stamp.scale.x=kind===1?Math.max(.52,p.width/.61):1;
+      tires.setXY(index%640,kind,p.skid);
       stamp.rotateZ(-p.heading);stamp.updateMatrix();
       tracks.setMatrixAt(index++%640,stamp.matrix);
     }
@@ -156,14 +158,15 @@ export function valleySleds(group,low){
     }
     if(!spray[0].visible)return;
     const plowing=p.type==='plow'&&p.blade&&p.speed>0;
-    const intensity=Math.min(1,p.pace/(plowing?8:18));
+    const slide=p.drifting?Math.abs(p.slip):0;
+    const intensity=Math.min(1,p.pace/(plowing?8:18)+slide*.65);
     for(const [i,o] of spray.entries()){
       const u=(s.time*2.6+i/spray.length)%1;
       const side=(i%2?1:-1)*((plowing?1.22:truck?.91:.32)+u*(.6+.6*sin(i*33)))-u*p.slip*3;
       const back=(plowing?-3.25:tail-.4)+u*p.speed*.22;
       const x=p.x-back*f+g*side,z=p.z+back*g+f*side;
       o.position.set(x,ground(x,z)+.13+u*(1-u)*(2+sin(i*3))*intensity,z);
-      o.scale.setScalar(.34+intensity*.59);
+      o.scale.setScalar(.34+intensity*.59+slide*.61);
       o.material.opacity=(1-u)*intensity*(p.surface?.powder?.95:.68);
     }
   };

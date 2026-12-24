@@ -405,6 +405,17 @@ export function createSoftwareView(canvas,wolf,maps) {
           ctx.beginPath();ctx.moveTo(...local(...a));ctx.lineTo(...local(...b));ctx.stroke();
         };
         ctx.save();ctx.lineCap='round';
+        if(o.drifting&&Math.abs(o.slip)>.16&&!reduce){
+          const {track,base}=vehicles[o.type];
+          for(let i=0;i<12;i++){
+            const u=(s.time*2.6+i/12)%1,side=(i%2?1:-1)*(track+u*.5)-u*o.slip*3;
+            ctx.fillStyle='rgba(225,244,255,'+(1-u)*Math.abs(o.slip)*.68+')';
+            ctx.beginPath();
+            ctx.arc(...local(side,.13+u*(1-u)*(2+Math.sin(i*3)),-base-u*o.speed*.22),
+              unit*(.09+u*.39),0,2*Math.PI);
+            ctx.fill();
+          }
+        }
         if(o.damage&&!reduce&&!o.flight){
           ctx.fillStyle='rgba(44,49,58,'+o.damage*.12+')';
           for(let i=0;i<7;i++){
@@ -427,8 +438,9 @@ export function createSoftwareView(canvas,wolf,maps) {
             }
           });
         }else if(o.tread){
-          const width=vehicles[o.type].track;
-          for(const side of o.type==='sled'?[-.67,0,.67]:[-width,width])stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264,'#173c523d');
+          const sides=o.type==='sled'?[-.67,0,.67]:o.width?[-o.width,o.width]:[0];
+          const ink='rgba(23,60,82,'+(.24+.35*o.skid)+')';
+          for(const side of sides)stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264+.09*o.skid,ink);
         }else if(o.type!=='sled'){
           drawOffroad(ctx,o,local,yaw,unit);
         }else{

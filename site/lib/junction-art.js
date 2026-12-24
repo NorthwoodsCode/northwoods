@@ -93,7 +93,6 @@ function mainStreet(s,part,sign){
     box(0,1.394,.142,1.95,2.786,.22,ink);
     box(0,1.694,.26,1.58,1.66,.093,glass,lit);
     box(.72,1.14,.343,.1,.42,.12,brass);
-    box(0,.046,2.01,10.94,.084,3.71,0x9aaeb9);
     if(distance(s,o)<4.1)sign(x,12.25,190.84,1.26,.47,'Open','','board');
   }
   for(const o of s.scenery){
@@ -112,17 +111,22 @@ function mainStreet(s,part,sign){
       part(x,y+1.09,z,2.35,.088,.21,snow);
     }
   }
-  // Short spans keep the tracks and runway markings inside the streamed view.
+}
+// The software renderer clips these flat surfaces against each terrain row.
+// WebGL draws the same spans as boxes, with the painted strips just above.
+export function junctionPavement(s,part){
+  if(apron(s.x,s.z)>=60)return;
+  for(const o of shops)if(distance(s,o)<64)part(o.x,10.046,192.41,10.94,.084,3.71,0x9aaeb9);
   for(let x=rail.start;x<=rail.end;x+=6){
     if(Math.abs(s.x-x)>62)continue;
+    part(x,10.011,227,6,.018,11.3,0x445466);
+    part(x,10.025,201,6,.047,7,0x596571);
+    for(let i=0;i<4;i++)part(x-2.25+i*1.5,10.04,rail.z,.27,.079,2.54,cedar);
     for(const k of sides){
       part(x,10.091,rail.z+k*.74,6,.13,.109,ink);
       part(x,10.041,227+k*5.4,5.98,.074,.16,snow);
     }
-    for(let i=0;i<4;i++)part(x-2.25+i*1.5,10.04,rail.z,.27,.079,2.54,cedar);
-    part(x,10.011,227,6,.018,11.3,0x445466);
     part(x,10.03,227,2.7,.045,.139,snow);
-    part(x,10.025,201,6,.047,7,0x596571);
     part(x,10.06,201,3,.045,.118,brass);
   }
   if(distance(s,{x:198,z:218})<52){

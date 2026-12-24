@@ -496,6 +496,8 @@
 #vehicleName{grid-column:1/-1;font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--ice)}
 #sledSwap{position:absolute;right:var(--right);bottom:calc(var(--bottom) + 134px);display:flex;align-items:center;gap:8px;min-height:44px;background:#102d43ed}
 .sled-controls [aria-pressed=true]{border-color:var(--ice);background:#15596f}
+.sliding #sledGround{color:#ffcc78;font-weight:800}
+.sliding #sledDrift[aria-pressed=true]{color:#271805;background:#ffbf65;border-color:#ffda91}
 @media(min-width:811px) and (max-width:1120px){
   .sled-controls button{font-size:12px;padding:6px 9px}
   .sled-controls kbd{display:none}

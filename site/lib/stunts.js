@@ -67,7 +67,7 @@ export function takeOff(s,p,r){
   p.flight={ramp:r,x:p.x,z:p.z,y,drop,
     vx:sin(direction)*p.speed,vz:-cos(direction)*p.speed,vy:speed*sin(angle),
     age:0,pitch:angle,bank:0,spin:0,roll:0,rate:0};
-  p.braking=p.drifting=false;
+  p.braking=p.drifting=p.driftHeld=false;p.slide=null;
   p.compression=-.08;
   if(drop)return;
   s.message=r.name+' · Flip with Shift, LT or tap';s.until=s.time+1.6;

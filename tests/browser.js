@@ -13,6 +13,7 @@ import {stories} from '../site/lib/local-stories.js';
 import {campStories} from '../site/lib/deer-camp.js';
 import {timberLines} from '../site/lib/timber-lines.js';
 import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
+import {mountSled} from '../site/lib/free-ride.js';
 import {northwoodsServer} from '../server.js';
 
 const services={};
@@ -512,6 +513,76 @@ async function clinicControls(){
   assert.ok((await desk.textContent()).includes(voices.Amanda[1]));
   await page.close();assert.deepEqual(errors,[]);
   console.log('Clinic pin, entrance, Amanda, phone layouts, rest and return visit passed');
+}
+async function driftControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore();
+  if(webgl)page.setDefaultTimeout(90000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  const p=s.sleds.find(v=>v.type==='pickup');
+  Object.assign(p,{x:302,z:219,heading:Math.PI/2});
+  mountSled(s,p);
+  await page.addInitScript(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),progress(s));
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#sledDrift:visible');
+  const session=await page.context().newCDPSession(page);
+  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const stick=await page.locator('#stick').boundingBox(),button=await page.locator('#sledDrift').boundingBox();
+  const forward={x:stick.x+stick.width/2,y:stick.y+stick.height*.12,id:1};
+  const diagonal={...forward,x:forward.x+stick.width*.32,y:forward.y+stick.height*.06};
+  const drift={x:button.x+button.width/2,y:button.y+button.height/2,id:2};
+  const upToSpeed=()=>page.waitForFunction(()=>Number(document.querySelector('#sledSpeed').textContent)>=18);
+  const sliding=()=>page.waitForFunction(()=>/° · [1-9]/.test(document.querySelector('#sledGround').textContent));
+  await touch('touchStart',forward);await upToSpeed();
+  await touch('touchStart',forward,drift);await touch('touchMove',diagonal,drift);
+  await page.waitForFunction(()=>{
+    const label=document.querySelector('#sledGround').textContent;
+    return parseInt(label)>19&&parseInt(label.split(' · ')[1])>=5;
+  });
+  await page.evaluate(()=>{
+    // A slow WebGL frame can span several round trips to the browser.
+    const label=document.querySelector('#sledGround');
+    window.slideLabels=[];
+    new MutationObserver(()=>window.slideLabels.push(label.textContent)).observe(label,{childList:true});
+    if(!document.querySelector('#sledDrift[aria-pressed=true]')||!document.querySelector('#sledBoost:disabled'))
+      throw new Error('Expected the drift button to be held and boost to be disabled');
+  });
+  await fit(page);
+  if(!webgl)await page.locator('#world canvas').evaluate(canvas=>{
+    // A runway slab crossing the camera used to obscure the entire pickup.
+    const {width:w,height:h}=canvas;
+    const pixels=canvas.getContext('2d').getImageData(w*.2,h*.32,w*.6,h*.42).data;
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i]>160&&pixels[i+1]<120&&pixels[i+2]<100)return;
+    throw new Error('The red pickup disappeared during the turn');
+  });
+  if(process.env.NORTHWOODS_DRIFT_SHOTS)await page.screenshot({path:process.env.NORTHWOODS_DRIFT_SHOTS+'/'+(webgl?'webgl':'canvas')+'.jpg'});
+  await touch('touchEnd');
+  await page.waitForSelector('#sledDrift[aria-pressed=false]');
+  assert.equal(await page.locator('#stick i').evaluate(el=>el.style.transform),'');
+  await page.waitForFunction(()=>window.slideLabels.some(text=>/^Drift \d+ m$/.test(text))).catch(async e=>{
+    console.error('Drift labels after slide',await page.evaluate(()=>window.slideLabels.slice(-20)));throw e;
+  });
+  await page.tap('#sledBrake');
+  await page.waitForFunction(()=>document.querySelector('#sledSpeed').textContent==='0');
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await session.detach();
+  if(!webgl){
+    for(const pad of [false,true]){
+      await page.reload();await page.waitForSelector('#sledDrift:visible');
+      if(pad){
+        await controller(page);
+        await page.evaluate(()=>{window.pad.buttons[7].pressed=true;});
+      }else await page.keyboard.down('w');
+      await upToSpeed();
+      if(pad)await page.evaluate(()=>{window.pad.axes[0]=1;window.pad.buttons[0].pressed=true;});
+      else{await page.keyboard.down('d');await page.keyboard.down('x');}
+      await sliding();
+      if(pad)await page.evaluate(()=>{window.pad.axes[0]=0;window.pad.buttons.forEach(b=>b.pressed=false);});
+      else for(const k of ['x','d','w'])await page.keyboard.up(k);
+      await page.waitForSelector('#sledDrift[aria-pressed=false]');
+    }
+  }
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Drift entry, slide readout and release passed',webgl?'WebGL touch':'Canvas touch, keyboard and gamepad');
 }
 async function junctionControls(webgl=false){
   const page=await mobilePage(webgl);
@@ -2209,6 +2280,9 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--drift-webgl'))return driftControls(true);
+  if(process.argv.includes('--drift'))return driftControls();
+  if(process.argv.length===2)await driftControls();
   if(process.argv.includes('--junction'))return junctionControls();
   if(process.argv.includes('--junction-webgl'))return junctionControls(true);
   if(process.argv.includes('--flight'))return flightControls();

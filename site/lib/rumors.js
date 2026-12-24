@@ -6,8 +6,8 @@ import {enterCasino} from './casino.js';
 // other two or resetting a half-finished encounter.
 export const rumors=[
   ['saucer','Cattle class',300,216,'Investigate the lights','A beam grabs Bessie. The farmer asks you to howl. “She thinks it’s the milking bell.”','Howl for Bessie','They sent her back. She ate the upholstery.'],
-  ['hodag','Black tie optional',181,-574,'Check the guest list','A Hodag in a tuxedo holds out his paw. “The gentleman at the door needs a tie.”','Straighten his tie','“I meant you.” He slips a bow tie over your collar.'],
-  ['shack','Where’d I park?',-36,-95,'Wake the angler','“Half a case of beer and I lost the whole shack.” His line is pulling pretty hard.','Reel in the shack','His shanty slides back. Somebody inside yells “Quit moving the house!”'],
+  ['hodag','Black tie optional',191,-574,'Check the guest list','A Hodag in a tuxedo holds out his paw. “The gentleman at the door needs a tie.”','Straighten his tie','“I meant you.” He slips a bow tie over your collar.'],
+  ['shack','Where’d I park?',-40,-95,'Wake the angler','“Half a case of beer and I lost the whole shack.” His line is pulling pretty hard.','Reel in the shack','His shanty slides back. Somebody inside yells “Quit moving the house!”'],
   ['lab','Federal ice reserve',laboratory.x,laboratory.z,'Read the clearance tag','A steel hatch marked TOP SECRET. The keypad has one button.','Open the hatch','You found the Department of Frozen Water. Their only classified document is a recipe for ice.'],
   ['foot','Camera shy',191,185,'Track Bigfoot','Bigfoot wants a headshot. Back up, aim Photo mode at him and save a picture.','Frame Bigfoot','Bigfoot asks you to tag him. He’s been trying to get verified for eleven years.'],
   ['house','Below the bar',cellar.x,cellar.z,'Listen at the hatch','“Password?” A voice downstairs whispers, “It’s password.”','Say “password”','Door unlocked · A private table under the tavern.'],

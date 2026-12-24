@@ -48,6 +48,7 @@ function endBoost(s){
 export function parkRide(s){
   endBoost(s);
   s.speed=s.pace=s.slip=s.turn=0;s.cruise=false;
+  s.drifting=s.driftHeld=false;s.slide=null;
 }
 export function advanceMotor(s,dt,drive,brake,boostPressed,limit=1,traction=1){
   // A single press spends one charge. Use ride time even with reduced motion.

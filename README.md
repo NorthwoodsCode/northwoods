@@ -166,7 +166,11 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 | Snowplow | West of the den, Wausau, Marathon farms, Hatley | Lower the blade to clear snow. Speed drops and the blade control replaces drift |
 | Airboat | Wausau inlet, Wisconsin River, Eagle River ice | Propeller-driven hull glides over ice and open water. Stop at shorelines, docks and bridges |
 
-The pickup is faster than the ATV on packed roads. The ATV turns tighter and accelerates faster in powder. Drifting lets the rear slide and cuts boost. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
+The pickup is faster than the ATV on packed roads. The ATV turns tighter and accelerates faster in powder. In third person the camera follows again after you stop looking around and start moving. The cinematic view follows from a low angle and swings with distance travelled. Reduced motion keeps that angle fixed.
+
+**Drifting** works best with some room to turn. Try the open end of the Pine Junction runway. Reach about 12 mph, hold **Drift** and steer into the turn. Keep the throttle on to carry speed. On a phone, push the stick diagonally forward while holding **Drift** with your other thumb. Starting a slide cuts boost.
+
+The speed display shows your slide angle and distance in metres. Steer briefly the other way to catch the rear, or hold the opposite turn to link two bends. Center the steering and release **Drift** to straighten out. Ice takes longer to grip than packed snow. After a slide of at least 3 metres, the display briefly shows the final distance.
 
 Hatley deer camp has a pickup and an ATV on opposite sides of the entrance. Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. You can drive the Last Call pickup, the lakeside logging rig and both snowmobiles outside the Rusty Musky.
 
@@ -605,6 +609,8 @@ Use `npm run test:browser -- --loading` to simulate a failed module, a stalled i
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
 
 Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet pages, UFO and flight checks. Use `--junction-webgl` for the same route with WebGL or `--flight` to isolate the helicopter controls.
+
+Run `npm run test:browser -- --drift` to check a two-thumb slide, keyboard and gamepad controls on the runway. Use `--drift-webgl` for the WebGL touch test.
 
 Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, all seven games, chip and round persistence, mobile layouts and controller support.
 

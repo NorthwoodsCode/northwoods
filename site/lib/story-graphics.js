@@ -2,6 +2,7 @@ import {campLight} from './camp-light.js';
 import {campAnimals} from './camp-art.js';
 import * as T from '../vendor/three.module.min.js';
 import {storyScenes,storyDeer} from './story-scenes.js';
+import {junctionPavement} from './junction-art.js';
 
 // Shared hand-painted sign layout. Business signs use a narrow gold rule,
 // while encounter markers and traffic signs use the county yellow.
@@ -64,6 +65,7 @@ export function sceneModels(parent,textures){
     for(const mesh of batches)mesh.count=0;
     for(const label of labels.values())label.visible=false;
     storyScenes(s,t,person,part,sign,photo);
+    junctionPavement(s,part);
     for(const mesh of batches){
       mesh.visible=mesh.count>0;
       if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
@@ -84,16 +86,6 @@ export function scenePads(s,t,person,pads,photo){
 export function drawPiece(ctx,o,point,yaw){
   const {x,y,z,width,h,d,style}=o;
   const [u,v]=point(x,y,z),size=point(x,y-h/2,z)[1]-point(x,y+h/2,z)[1];
-  if(z>=170&&x>=165&&h<.16&&d>1&&o.yaw==null&&!o.round){
-    ctx.fillStyle='#'+o.col.toString(16).padStart(6,'0');
-    ctx.beginPath();
-    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-      const [sx,sy]=point(x+a*width/2,y+h/2,z+b*d/2);
-      if(!Number.isFinite(sx)||!Number.isFinite(sy)||Math.abs(sx)>ctx.canvas.width*5)return;
-      ctx.lineTo(sx,sy);
-    }
-    ctx.closePath();ctx.fill();return;
-  }
   if(size<.35)return;
   ctx.save();
   if(style){

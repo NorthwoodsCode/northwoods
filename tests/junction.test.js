@@ -2,7 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {action,advanceExplore,fireExplore,prompt,startExplore,streamValley,progress,resumeExplore,travelToTown,ground} from '../site/lib/roam.js';
 import {junction,shops,laboratory,rail,newBays} from '../site/lib/junction.js';
+import {junctionPavement} from '../site/lib/junction-art.js';
 import {leads,photoRumor,rumors} from '../site/lib/rumors.js';
+import {worksites} from '../site/lib/steam.js';
+import {fishingSpots} from '../site/lib/ice-fishing.js';
 import {incident,ignite,incidentStep} from '../site/lib/incidents.js';
 import {mountSled} from '../site/lib/free-ride.js';
 import {fleetShapes} from '../site/lib/fleet-shapes.js';
@@ -57,6 +60,16 @@ test('bank keeps job cash separate from casino chips, refuses overdrafts and sur
   assert.equal(prompt(s),'Withdraw $10');
   action(s,'interact');action(s,'interact');
   assert.deepEqual([s.junction.bank,s.works.cash,s.club.chips],[0,10,100]);
+});
+test('active sightings leave room to enter the foundry and fish on Lake Wausau',()=>{
+  const s=startExplore();
+  s.rumors.order=['saucer','hodag','shack'];
+  const forge=worksites.find(o=>o.key==='forge'),hole=fishingSpots[0];
+  place(s,forge.x-1,forge.z+1.4);assert.match(prompt(s),/Enter works/);
+  place(s,hole.x-3,hole.z);assert.equal(prompt(s),'Ice fish');
+  for(const o of leads(s)){
+    place(s,o.x,o.z);assert.equal(prompt(s),o.ask);
+  }
 });
 test('all nine shuffled encounters persist, pay once, and unlock both underground entrances',()=>{
   let s=startExplore();
@@ -194,9 +207,11 @@ test('Junction scene geometry stays within shared render budgets',()=>{
   for(const x of [210,276,300,350]){
     place(s,x,205);
     const counts=[0,0,0,0];
-    storyScenes(s,1,()=>{},(x,y,z,w,h,d,col,round,yaw,roll,pitch,lit)=>{
+    const part=(x,y,z,w,h,d,col,round,yaw,roll,pitch,lit)=>{
       assert.ok([x,y,z,w,h,d,col].every(Number.isFinite));counts[(lit?2:0)+(round?1:0)]++;
-    },()=>{});
+    };
+    storyScenes(s,1,()=>{},part,()=>{});
+    junctionPavement(s,part);
     for(const [i,limit] of [1024,256,80,192].entries())assert.ok(counts[i]<=limit);
   }
 });

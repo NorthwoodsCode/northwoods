@@ -2,6 +2,7 @@ import {streetAt} from './downtown.js';
 // Explore retains its original sleds save key and stable home IDs for all vehicles.
 // Positive offsets run forward from the centre, in metres.
 import {advanceMotor,canBoost,parkRide,rechargeDuration} from './snowmobile.js';
+import {driftDrive,steerRide,measureDrift} from './drift.js';
 import {clamp} from './mechanics.js';
 import {rampAt,along} from './ramps.js';
 import {takeOff,fly,flip,dent} from './stunts.js';
@@ -404,9 +405,16 @@ function handling(p){
 }
 function recordTrack(s,p){
   const tracks=s.snowTracks,prev=tracks.at(-1);
-  if(prev&&prev.id===p.home&&distance(prev,p)<.41)return;
   if(!floats(p)){
-    tracks.push({x:p.x,z:p.z,heading:p.heading,id:p.home,type:p.type});
+    // Follow the rear contact patch. A sliding car points across its tracks.
+    const spec=vehicles[p.type],rear=p.type==='sled'?0:spec.base;
+    const x=p.x-sin(p.heading)*rear,z=p.z+cos(p.heading)*rear;
+    const gap=prev?.id===p.home?Math.hypot(x-prev.x,z-prev.z):Infinity;
+    if(gap<.41)return;
+    const heading=gap<1.6?atan2(x-prev.x,prev.z-z):p.heading+p.slip;
+    const width=spec.track*Math.abs(cos(heading-p.heading));
+    const skid=p.slide&&p.slide.idle<.32?clamp((Math.abs(p.slip)-.12)*2,0,1):0;
+    tracks.push({x,z,heading,width,skid,id:p.home,type:p.type});
     if(tracks.length>640)tracks.shift();
   }
   if(s.time>=p.checkAt){
@@ -449,22 +457,19 @@ export function rideStep(s,input,dt){
   const f=sin(p.heading),g=cos(p.heading),h=ground(s.x,s.z);
   const grade=ramp?0:clamp((ground(s.x+f,s.z-g)-ground(s.x-f,s.z+g))*.5,-.65,.65);
   const {limit,traction,grip}=handling(p);
-  p.drifting=p.type!=='train'&&!vehicles[p.type].air&&!specialControl(p)&&!!input.drift&&!input.brake&&p.pace>2;
+  const held=input.drift&&!input.brake&&p.type!=='train'&&!vehicles[p.type].air&&!specialControl(p)&&p.surface!==thin;
+  const throttle=driftDrive(p,held,drive,turn);
   p.braking=p.drifting||!!input.brake||drive<0&&p.speed>0||s.time<p.brakeUntil;
   if(p.drifting&&p.boost){p.boost=0;p.recharge=rechargeDuration;}
-  advanceMotor(p,dt,p.drifting?0:drive,!!input.brake,p.pulse&&!p.drifting&&p.surface!==thin,limit*(1-Math.max(0,grade)*.57)*(1-.12*p.damage)*(p.damage>=2&&vehicles[p.type].wheel?.62:1),
-    traction*(1-grade*.58));
+  advanceMotor(p,dt,throttle,!!input.brake,p.pulse&&!p.drifting&&p.surface!==thin,limit*(1-Math.max(0,grade)*.57)*(1-.12*p.damage)*(p.damage>=2&&vehicles[p.type].wheel?.62:1),
+    traction*(1-grade*.58)*(p.drifting&&throttle>0?.6:1));
   if(p.pulse&&p.boost&&p.surface!==thin)remember(s,'boost');
   p.pulse=false;
   if(p.surface===thin){
     if(p.boost){p.boost=0;p.recharge=rechargeDuration;}
     p.speed=clamp(p.speed,-4,5);p.pace=Math.abs(p.speed);
   }
-  p.turn+=(turn-p.turn)*(1-exp(-dt*8));
-  const yaw=p.turn*Math.sign(p.speed)*Math.min(1,p.pace/3)*vehicles[p.type].turn*(p.drifting?1.4:1)/(1+.043*p.pace);
-  const heading=p.heading+yaw*dt;
-  // Velocity catches up with the skis more slowly on ice.
-  p.slip=clamp((p.slip-yaw*dt)*exp(-dt*(p.drifting?1.2:grip)),-.83,.83);
+  const heading=steerRide(p,turn,grip,dt);
   const dx=sin(heading+p.slip)*p.speed*dt,dz=-cos(heading+p.slip)*p.speed*dt;
   const ramming=p.pace>=(vehicles[p.type].ramSpeed??7);
   let hit;
@@ -524,6 +529,7 @@ export function rideStep(s,input,dt){
   const rise=ramp?0:ground(p.x,p.z)-h;
   p.compression=clamp(p.compression*exp(-dt*8)+rise-grade*p.speed*dt,-.09,.15);
   p.travel+=p.speed*dt;p.pace=Math.abs(p.speed);
+  if(p.slide)measureDrift(p,distance(p,s),dt);
   s.vx=(p.x-s.x)/dt;s.vz=(p.z-s.z)/dt;
   s.x=p.x;s.z=p.z;s.pace=p.pace;s.heading=p.heading;s.turn=p.turn;
   s.skid=Math.abs(p.slip);
@@ -539,7 +545,7 @@ export function rideStep(s,input,dt){
     const delta=p.heading+offset-s.yaw;
     s.yaw+=atan2(sin(delta),cos(delta))*(input.reduce?1:1-exp(-dt*4.6));
   }else if(p.pace>.1&&s.time>p.lookUntil){
-    const delta=p.heading-s.yaw;
+    const delta=p.heading+(p.slide&&p.slide.idle<.32?p.slip*.4:0)-s.yaw;
     s.yaw+=atan2(sin(delta),cos(delta))*(1-exp(-dt*5));
   }
   p.rear=rear;

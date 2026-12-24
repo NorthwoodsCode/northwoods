@@ -1,4 +1,5 @@
 import {cityStreets} from './downtown.js';
+import {junctionPavement} from './junction-art.js';
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
 import {scenePads} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
@@ -40,6 +41,7 @@ export function townSurface(ctx,s,depth,project,lateral){
     const ds=points.map(depth);
     shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds)});
   }
+  junctionPavement(s,(x,y,z,w,h,d,col)=>patch(x,z,w/2,d/2,'#'+col.toString(16).padStart(6,'0')));
   if(s.relay.city&&distance(s,rink)<52){
     patch(rink.x,rink.z,rink.w,rink.d,red);
     patch(rink.x,rink.z,rink.w-.13,rink.d-.13,'#68a4bf');
