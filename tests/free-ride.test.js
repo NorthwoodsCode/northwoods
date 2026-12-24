@@ -20,10 +20,11 @@ function mounted(){
 test('all parked machines are reachable, clear of scenery and usable',()=>{
   const s=startExplore();
   assert.equal(s.sleds.filter(p=>p.type==='sled').length,14);
-  assert.equal(s.sleds.length,51);
-  assert.equal(new Set(s.sleds.map(p=>p.home)).size,51);
+  assert.equal(s.sleds.length,52);
+  assert.equal(new Set(s.sleds.map(p=>p.home)).size,52);
   for(const p of s.sleds){
-    s.x=p.x+1.9*Math.cos(p.heading);s.z=p.z+1.9*Math.sin(p.heading);streamValley(s);
+    const side=Math.max(1.9,vehicles[p.type].radius+.7);
+    s.x=p.x+side*Math.cos(p.heading);s.z=p.z+side*Math.sin(p.heading);streamValley(s);
     assert.ok(clearStep(s,s.x,s.z),p.home);
     assert.equal(nearbySled(s),p,p.home);
     assert.ok(!clearStep(s,p.x,p.z),p.home);
@@ -31,8 +32,10 @@ test('all parked machines are reachable, clear of scenery and usable',()=>{
     assert.equal(s.sled,p,p.home);
     assert.ok(clearStep(s,p.x,p.z),p.home);
     const start={x:p.x,z:p.z};
+    if(p.type==='ufo'){advanceExplore(s,{},.4);action(s,'boost');}
     advanceExplore(s,{forward:1},1.22);
     assert.ok(distance(s,start)>1,p.home);
+    if(p.type==='ufo'){action(s,'boost');advanceExplore(s,{},2.5);}
     action(s,'interact');
     assert.equal(s.sled,null,p.home);
     assert.ok(clearStep(s,s.x,s.z),p.home);
@@ -207,7 +210,7 @@ test('on-foot and old saves stay playable and malformed parking coordinates are 
   const s=startExplore(),data=save(s);
   delete data.sleds;
   const legacy=resumeExplore(data);
-  assert.equal(legacy.sleds.length,51);
+  assert.equal(legacy.sleds.length,52);
   data.sleds=[{home:'Pack den',x:9999,z:0,heading:0,riding:true}];
   assert.deepEqual(resumeExplore(data).sleds,s.sleds);
   action(s,'jump');

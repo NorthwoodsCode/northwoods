@@ -671,9 +671,42 @@ async function junctionControls(webgl=false){
   assert.equal((await saved()).works.cash,25);
   await page.tap('#roamPause');await move(199.9,218);
   await flyHelicopter(page,shot);
+  await page.tap('#roamPause');await move(185,222);
+  await page.tap('#openMap');await page.tap('#allVehicles');
+  await page.tap('#fleetNext');await page.tap('#fleetNext');
+  await page.tap('#track-ufo');await page.waitForSelector('#roamGoal:has-text("UFO")');
+  await flyUfo(page,shot);
   assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
   await page.close();assert.deepEqual(errors,[]);
-  console.log('Pine Junction, storefront, saved room, vehicle pages, UFO and flight passed',webgl?'WebGL':'Canvas');
+  console.log('Pine Junction, storefront, saved room, vehicle pages, sightings, helicopter and UFO flight passed',webgl?'WebGL':'Canvas');
+}
+async function flyUfo(page,shot){
+  await page.waitForSelector('#roamInteract:has-text("Board UFO")');
+  await shot('saucer');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledBoost:enabled');
+  await shot('boarded');
+  await page.tap('#sledBoost');await page.waitForSelector('#sledBoost:has-text("Land")');
+  await page.tap('#shiftUp');await page.waitForSelector('#gearNumber:has-text("35 m")');
+  await page.keyboard.press('Minus');await page.waitForSelector('#gearNumber:has-text("30 m")');
+  await page.tap('#shiftDown');await page.waitForSelector('#gearNumber:has-text("25 m")');
+  await page.waitForSelector('#sledGround:has-text("25 m up · Clear")');
+  assert.ok(await page.isHidden('#roamInteract'));
+  await shot('hover');
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await page.setViewportSize({width,height});await fit(page);
+  }
+  const tapPad=await controller(page);
+  await tapPad(12);await page.waitForSelector('#gearNumber:has-text("30 m")');
+  await page.keyboard.down('w');
+  await page.waitForFunction(()=>Number(document.querySelector('#sledSpeed').textContent)>=5);
+  await page.keyboard.up('w');await tapPad(6);
+  await page.waitForSelector('#sledSpeed:text-is("0")');
+  await tapPad(2);await page.waitForSelector('#sledBoost:has-text("Climb")');
+  await tapPad(2);await page.waitForSelector('#sledBoost:has-text("Land")');
+  await page.keyboard.press('Space');
+  await page.waitForSelector('#sledBoost:has-text("Take off")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledHud',{state:'hidden'});
+  await page.waitForSelector('#roamInteract:has-text("Board UFO")');
 }
 async function flightControls(){
   const page=await mobilePage(true);

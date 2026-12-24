@@ -15,6 +15,7 @@ import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
 import {explorePointers} from './explore-pointers.js';
 import {mapPin,gpsPath} from './gps.js';
+import {hoverMin,hoverMax} from './airfield.js';
 import {ridingTrail} from './sled-trails.js';
 import {vehicles,specialControl,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
@@ -224,7 +225,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       button.setAttribute('aria-pressed',String(s.waypoint===p));
       button.append(name,detail,range);
       button.onclick=()=>pin(p);
-      groups[!profile.speed?0:['plane','heli','jetski','train','dozer','monster'].includes(type)?2:1].push(button);
+      groups[!profile.speed?0:profile.air||['jetski','train','dozer','monster'].includes(type)?2:1].push(button);
     }
     let group=0;
     function rides(){
@@ -730,13 +731,22 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamHud').classList.toggle('riding',!!p);
     $('sledHud').hidden=!p;
     if(!p)return;
+    const ufo=p.type==='ufo',hover=ufo&&p.flight;
+    for(const id of ['sledCinema','sledView','sledRear'])$(id).hidden=ufo;
+    text($('rideHelp'),ufo?'W / S fly · A / D turn · + / − altitude · Shift brake · Space take off / land':
+      'W / S drive · A / D steer · V cinematic · Drag to look · M map');
     for(const id of ['sledCinema','sledView','sledRear','sledDrift','sledBlade'])$(id).disabled=!!p.flight;
     $('sledBrake').disabled=!!(p.flight?.rate||p.flight?.crash||p.flight?.drop);
     const next=p.pace<=1&&nearbySled(s,true);
     $('sledSwap').hidden=!next;
     if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicleLabel(next));
-    $('shiftGear').hidden=!p.kit?.manual||!!p.flight;
-    if(p.kit?.manual){
+    $('shiftGear').hidden=hover?hover.landing:!p.kit?.manual||!!p.flight;
+    $('shiftDown').setAttribute('aria-label',hover?'Lower altitude':'Downshift');
+    $('shiftUp').setAttribute('aria-label',hover?'Raise altitude':'Upshift');
+    if(hover){
+      text($('gearNumber'),hover.height+' m');
+      $('shiftDown').disabled=hover.height===hoverMin;$('shiftUp').disabled=hover.height===hoverMax;
+    }else if(p.kit?.manual){
       const gear=p.gear??1;
       text($('gearNumber'),'M'+gear);
       $('shiftDown').disabled=gear===1;$('shiftUp').disabled=gear===3;
@@ -758,7 +768,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const air=vehicles[p.type].air;
     const ready=!p.sinking&&!p.wrecked&&!p.burning&&!p.drifting&&(air?p.mount===1:!p.flight&&canBoost(p)&&!p.surface?.fragile);
     text($('sledBoost').lastElementChild,air?p.flight?p.flight.landing?'Climb':'Land':'Take off':'Boost');
-    if(air&&p.flight)text($('sledGround'),p.flight.landing?'Landing':Math.round(p.flight.y-ground(p.x,p.z))+' m up');
+    const site=hover&&!hover.landing?(hover.clear?'Clear':'Blocked'):'';
+    $('sledGround').classList.toggle('blocked',site==='Blocked');
+    if(air&&p.flight)text($('sledGround'),p.flight.landing?'Landing':Math.round(p.flight.y-ground(p.x,p.z))+' m up'+(site?' · '+site:''));
+    if(ufo&&!p.flight&&!p.damage)text($('sledGround'),'Parked');
     text($('sledCharge'),air?p.flight?'Flying':'On ground':p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');
     $('sledHud').classList.toggle('aircraft',!!air);
     $('sledMeter').value=p.boost?p.boost/boostDuration:1-p.recharge/rechargeDuration;
@@ -778,13 +791,14 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('iceStress').hidden=!thin;
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
     const touring=s.sled&&!s.waypoint&&!s.book.track;
-    text($('roamGoal'),touring?ridingTrail(s)||'Free ride':objective(s));
+    text($('roamGoal'),touring?s.sled.type==='ufo'?'UFO':ridingTrail(s)||'Free ride':objective(s));
     const path=touring?[]:gpsPath(s,target);
     const ahead=path[Math.min(path.length-1,s.sled?11:5)]??target;
     const bearing=ahead?Math.atan2(ahead.x-s.x,s.z-ahead.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
     const chapter=s.stage!==2&&activeLine(s)&&lineStops[s.pack.chapter]?.[0];
-    const guide=river.includes(s.waypoint)&&distance(s,s.waypoint)<15?'Photo mode · Look north':
+    const guide=target?.type==='ufo'?(promptText==='Board UFO'?promptText:'Follow GPS'):
+      river.includes(s.waypoint)&&distance(s,s.waypoint)<15?'Photo mode · Look north':
       target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
       target&&(s.book.track==='rail'||chapter==='rail')&&distance(s,target)<25?'Switches flip neighbors':
       s.vision?'Scent trail active':s.waypoint?.buck||s.waypoint?.branch||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
@@ -792,7 +806,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const combat=warning(s);
     const event=activeEvent(s);
     const vent=event&&current(s).action==='vent';
-    const drivingHint=s.waypoint?.snowJob&&s.sled?.type==='plow'?(s.sled.blade?'Clear the markers':'Lower blade'):
+    const drivingHint=s.sled?.type==='ufo'?(s.sled.flight?'Fly direct':'Take off to fly'):
+      s.waypoint?.snowJob&&s.sled?.type==='plow'?(s.sled.blade?'Clear the markers':'Lower blade'):
       target&&(target.storyId||target.signId!=null)&&distance(s,target)<6?'Park to interact':
       event?eventClock(s):target?.issue==='spill'?'Ram or shoot the crates':target&&distance(s,target)<6?
       s.sleds.includes(target)?'Stop to switch':'Exit to interact':'Follow GPS';
@@ -801,7 +816,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     const person=promptText==='Talk'&&neighbor(s);
-    const rideHint=s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
+    const rideHint=s.sled?.type==='ufo'?(s.sled.flight?'Release to hover · + / − altitude':'Take off to fly'):
+      s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
       (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Follow the trails · Map for stops';
     // Free ride has no compass target. On foot keep the arrow under the
     // objective pointing to that objective even when an encounter appears.

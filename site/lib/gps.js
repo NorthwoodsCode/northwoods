@@ -53,6 +53,7 @@ function localWeight(s){
 // the companion's scent trail and discard it when switching vehicles.
 export function gpsPath(s,goal){
   if(!goal||s.room)return [];
+  if(s.sled?.type==='ufo')return [goal];
   const path=s.gps;
   if(path&&path.vehicle===s.sled&&distance(path.end,goal)<1&&distance(path,s)<1.6&&path.until>s.time)
     return path.points;

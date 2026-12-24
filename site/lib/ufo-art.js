@@ -1,8 +1,17 @@
 import * as T from '../vendor/three.module.min.js';
 import {glow} from './weapons.js';
+import {ground} from './region.js';
 
 const {sin,cos,PI}=Math;
 const lights=18,cyan=0x70ffec,amber=0xffbb56;
+
+// Keep the pilot's hull separate from the temporary photographic subject.
+export function pilotSaucer(p,time,reduce){
+  const {x,z,heading,flight}=p,floor=ground(x,z);
+  const lift=(flight?.y??floor)-floor,t=reduce?0:time;
+  return {x,z,heading,floor,y:floor+lift+1.23+.08*sin(t*2.6),spin:t*(flight?1.65:.53),
+    pitch:flight?.pitch??0,bank:flight?.bank??0,beam:Math.max(0,1-lift/9)*(flight?.95:.42)};
+}
 
 export function flyingSaucer(parent){
   const ship=new T.Group(),disc=new T.Group();
@@ -58,7 +67,10 @@ export function flyingSaucer(parent){
     ship.visible=!!p;
     if(!p)return;
     ship.position.set(p.x,p.y,p.z);
-    disc.rotation.set(.039*sin(2*p.spin),p.spin,.078*sin(p.spin),'YXZ');
+    if(p.heading!=null){
+      ship.rotation.set(p.pitch,-p.heading,p.bank,'YXZ');
+      disc.rotation.set(0,p.spin,0);
+    }else disc.rotation.set(.039*sin(2*p.spin),p.spin,.078*sin(p.spin),'YXZ');
     halo(0,-.79,0,2.2,cyan,.44+p.beam*.61,1.8);
     shaft.visible=p.beam>0;
     shaft.scale.y=p.y-p.floor+.5;
@@ -85,6 +97,24 @@ export function drawSaucer(ctx,p,point,yaw){
     ctx.globalAlpha=p.beam;ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(-.65,.5);
     ctx.lineTo(u-2.6,v);ctx.lineTo(u+2.6,v);ctx.lineTo(.65,.5);ctx.fill();
     oval(u,v,2.6,.48,'#67ffdb88');ctx.globalAlpha=1;
+  }
+  if(p.heading!=null){
+    // In chase view we see the top of the disc, including the far rim.
+    ctx.rotate(-p.bank);
+    const tilt=p.y>p.floor+1.5?.5-p.pitch:.24;
+    oval(0,.36,2.87,2.76*tilt,'#14253a');
+    oval(0,.17,3.15,3.12*tilt,'#70ffec');
+    oval(0,.07,3.18,3.16*tilt,'#15293f');
+    oval(0,-.15,3.15,3.08*tilt,'#90aabe');
+    oval(0,-.26,2.64,2.58*tilt,'#5b7892');
+    for(let i=0;i<lights;i++){
+      const a=p.spin+yaw-p.heading+i*2*PI/lights;
+      oval(sin(a)*3.06,-.08+3.03*tilt*cos(a),.14,.094,i%3?'#81fff2':'#ffbd61');
+    }
+    oval(0,-.49,1.66,1.5*tilt+.24,'#15293f');
+    oval(0,-.83,1.32,.64+.59*tilt,'#48c6d8');
+    oval(-.27,-1.12,.77,.23+.22*tilt,'#a6fcff');
+    ctx.restore();return;
   }
   ctx.rotate(.072*sin(p.spin));
   oval(0,-.72,1.36,.74,'#73f2fd');

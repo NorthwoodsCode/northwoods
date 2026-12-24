@@ -21,7 +21,7 @@ import {dockDistance} from './frontier.js';
 import {remember,quip} from './chatter.js';
 import {plowBays,jobTarget,bladeAction,plowStep,plowed} from './snow-jobs.js';
 import {incident,ignite} from './incidents.js';
-import {flightControl,cruise} from './airfield.js';
+import {flightControl,cruise,adjustHeight} from './airfield.js';
 import {westonStreet} from './weston.js';
 import {rail,newBays,apron} from './junction.js';
 import {vehicles,floats} from './fleet.js';
@@ -50,7 +50,8 @@ const bays=[
   ['Lakeside logging',loggingRig.x,loggingRig.z,-PI/2,'semi','logs'],
   ['Rusty Musky west',sleds.x-.55,sleds.z-1.3,PI],['Rusty Musky east',sleds.x+3.4,sleds.z-1.3,PI],
   ['Hatley deer camp',campCenter.x-10,campCenter.z+12,PI,'pickup'],
-  ['Hatley blind trail',campCenter.x+10,campCenter.z+12,PI,'atv'],...newBays
+  ['Hatley blind trail',campCenter.x+10,campCenter.z+12,PI,'atv'],...newBays,
+  ['Pine Junction · West of helipad',185,218,0,'ufo']
 ];
 function vehicle(home,x,z,heading,type='sled',role){
   return {home,type,role,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,
@@ -258,6 +259,7 @@ function clearRun(s,p,{x,z,heading},direction=1){
 }
 function recoverySpot(s,p,direction){
   const a=p.anchor;
+  if(p.type==='ufo'&&p.flight)return a;
   if((p.flight||distance(p,a)<36)&&clearRun(s,p,a,direction))return a;
   // On a reload the only known position can be the jam itself. Try turning
   // in place first, then search outwards without reaching through walls.
@@ -339,6 +341,8 @@ export function rideAction(s,key){
   const p=s.sled;
   if(key==='boost'&&vehicles[p.type].air&&!p.burning&&!p.wrecked&&!p.sinking)return flightControl(s,p);
   if(p.flight){
+    if(p.type==='ufo'&&(key==='shiftUp'||key==='shiftDown'))return adjustHeight(p.flight,key==='shiftUp'?1:-1);
+    if(p.type==='ufo'&&key==='brake')p.flight.braking=true;
     if(key==='brake'&&!p.flight.powered)flip(p);
     if(key!=='recover')return;
   }
@@ -347,6 +351,7 @@ export function rideAction(s,key){
     return;
   }
   if(key==='interact')return dismountSled(s);
+  if(p.type==='ufo'&&(key==='view'||key==='cinema'))return;
   if(key==='blade'){
     if(p.type==='plow')return bladeAction(s);
     if(p.type==='tow'||p.kit?.winch)return winch(s,p);
@@ -436,7 +441,7 @@ function recordTrack(s,p){
 }
 export function rideStep(s,input,dt){
   const p=s.sled;
-  if(vehicles[p.type].air)p.rotor=((p.rotor||0)+dt*21)%(2*PI);
+  if(p.type==='heli'||p.type==='plane')p.rotor=((p.rotor||0)+dt*21)%(2*PI);
   if(p.flight?.powered){
     cruise(s,p,input,dt,()=>fits(s,p.x,p.z,p.heading,p,.35)&&exitSpot(s,p));
     return;
@@ -454,6 +459,8 @@ export function rideStep(s,input,dt){
     p.mount=input.reduce?1:Math.min(1,p.mount+dt/.38);
     return;
   }
+  // The saucer lifts vertically from a parked position. No wheels or ground drive.
+  if(p.type==='ufo')return;
   if(p.surface===thin||p.sinking){
     s.stress=Math.min(1,s.stress+dt*.22);
     if(s.stress===1){

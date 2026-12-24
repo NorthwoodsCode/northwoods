@@ -176,7 +176,7 @@ export function valleySleds(group,low){
     for(const pool of Object.values(pools))for(const model of pool)model.sled.visible=false;
     roads(s,reduce,photo);
     for(const p of [...s.sleds,...s.motorists]){
-      if(p.hidden)continue;
+      if(p.hidden||p.type==='ufo')continue;
       if(distance(s,p)>68)continue;
       const role=p.type==='plow'?'plow':p.role;
       const pool=pools[role?p.type+'-'+role:p.type]??=[];
@@ -192,7 +192,7 @@ export function valleySleds(group,low){
       fit(model.sled,p,reduce,model.body);if(p.sinking)model.sled.position.y-=Math.min(1.5,p.sinking);model.update(p,reduce,p.firstPerson&&!p.flight&&!p.rear&&!photo);
     }
     marks(s);
-    const p=s.sled;
+    const p=s.sled?.type==='ufo'?null:s.sled;
     beam.set(0,0,0,0);
     for(const o of spray)o.visible=!!p&&!p.flight&&!reduce&&p.pace>1;
     for(const o of glow)o.visible=!!p&&!p.flight&&!!p.boost;

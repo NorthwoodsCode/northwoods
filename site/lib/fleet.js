@@ -35,11 +35,13 @@ export const vehicles={
   dozer:chassis('Bulldozer','Drive bulldozer',0xffba2f,1.21,2.43,2.57,1.24,.86,.49,1.21,[0,2.07,-.39],{speed:.62,mass:6.3,ramSpeed:2}),
   heli:chassis('Helicopter','Pilot helicopter',0x3dadde,1.07,3.14,2.69,1.12,.8,0,1.5,[.36,1.47,.68],{air:true,speed:.5,mass:1.7}),
   plane:chassis('Bush plane','Pilot plane',0xf4512d,1,3.13,2.48,1.06,.75,.295,1.16,[.32,1.65,.46],{air:true,speed:1.38,mass:1.45}),
+  ufo:{label:'UFO',action:'Board UFO',color:'#70ffec',radius:3.18,tail:3.18,offsets:[0],height:2.8,
+    air:true,cab:true,speed:1.5,mass:3,turn:2.15,eye:[0,2.05,.3],wheel:0,axles:[],track:0,base:0},
   train:chassis('Freight train','Drive locomotive',0xe99542,1.24,4.02,3.54,0,.74,.438,2.78,[.48,2.71,1.85],{speed:1.44,mass:18,ramSpeed:2,axles:[2.78,1.75,-1.75,-2.78]}),
   jetski:chassis('Jet ski','Ride jet ski',0x46e2e5,.72,1.53,1.08,2.43,.48,0,.96,[0,1.78,-.21],{water:true,speed:1.4,mass:.52,cab:false,seat:.81})
 };
 export const floats=p=>p?.type==='boat'||p?.type==='jetski';
 export function vehicleName(p){
   const name=vehicles[p.type].label;
-  return name==='ATV'||name==='SUV'?name:name.toLowerCase();
+  return name==='ATV'||name==='SUV'||name==='UFO'?name:name.toLowerCase();
 }

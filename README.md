@@ -86,7 +86,14 @@ Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings*
 
 **Random UFO sightings** can happen outdoors on foot or while riding, even after you finish Cattle class. Watch for a saucer crossing a gap in the trees or scanning the snow with a turquoise beam. It can keep pace with your sled for a few seconds. Press **F** or tap the camera to freeze the scene, frame the ship until the viewfinder says **UFO**, then choose **Save PNG** to earn the **Close encounter** badge in your Journal. Your GPS pin stays in place.
 
-**Map → Fleet → More** shows the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
+**Map → Fleet → More** shows the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, UFO, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
+
+**Fly the UFO** from the snow just west of the Pine Junction helipad. It’s available from the start. The **Close encounter** badge still requires a photo of a random sighting.
+
+1. Walk up and use **Board UFO** (**E** or controller **B**). Press **Space**, controller **X** or **Take off** for vertical lift.
+2. Use **W/S** to fly forward or reverse and **A/D** to turn, or use the left stick. Release to coast to a hover. **Shift**, left trigger or **Brake** stops you faster. Top speed is 120 mph.
+3. Use **+ / −**, D-pad up/down or the on-screen buttons to set a height of 10–60 m above terrain. The UFO starts at 30 m. Pin a destination to fly straight toward it.
+4. Look for **Clear** on the altitude display over flat, open land. Press **Space**, controller **X** or **Land** to descend in place. Press again to cancel. Once down, **Exit UFO** and use Fleet to find it again. **Recover** or a reload during flight returns you to your takeoff spot.
 
 * The patrol lights and tow winch use **X**, controller **A**, or the labeled button. Stop within 14 m of a parked land vehicle with a clear path to pull it toward the tow truck.
 * Cross the street for the helipad and runway. Press **Space**, controller **X** or **Take off** to fly. The helicopter lifts from a standstill. Accelerate the plane to 20 mph first. Steer and adjust speed with the driving controls. Use the same takeoff control to land on clear ground or cancel a descent. Saving midflight returns you to the departure point.
@@ -205,7 +212,7 @@ Try the signed trail on the east side of Eagle River. Follow the diamonds around
 
 Glancing hits let you slide past posts, trees and walls. If you hit an obstacle head-on, back up and steer away. If you're wedged in both directions, hold forward or reverse for 1.25 seconds to free the vehicle automatically. Damage stays until you use **Recover** or **Repair** (**G** or **left bumper**). Manual recovery looks for a recent clear stretch or a nearby spot with room to drive and get out.
 
-The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 51 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 52 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
@@ -673,7 +680,7 @@ Use `npm run test:browser -- --loading` to simulate a failed module, a stalled i
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
 
-Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet pages, UFO and flight checks. Use `--junction-webgl` for the same route with WebGL or `--flight` to isolate the helicopter controls.
+Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet pages, Cattle class, helicopter and UFO flight checks. Use `--junction-webgl` for the same route with WebGL or `--flight` to isolate the helicopter controls.
 
 Run `npm run test:browser -- --garage` to check mobile registration, upgrades, cargo, shifting, a saved rescue and a conversation. Use `--garage-webgl` to check the same vehicle and rescue in WebGL.
 

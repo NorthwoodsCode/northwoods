@@ -8,7 +8,7 @@ import {counter} from './shop-art.js';
 import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {accessories,paintCSS} from './garage.js';
-import {drawSaucer} from './ufo-art.js';
+import {drawSaucer,pilotSaucer} from './ufo-art.js';
 import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
@@ -324,7 +324,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     townPads(s,reduce?0:s.time,pads,photo);
     if(s.ufo)pads.push(s.ufo);
     for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
-    if(s.sled&&!s.sled.flight){
+    if(s.sled&&!s.sled.flight&&s.sled.type!=='ufo'){
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
       const reach=s.sled.kit?.lights?11:6;
       pads.push({x:s.x+reach*f,z:s.z-reach*g,h:1,beam:true,f,g,reach});
@@ -333,6 +333,10 @@ export function createSoftwareView(canvas,wolf,maps) {
     snowSections(s,(o,snow)=>pads.push({...o,snow,h:1}));
     for(const p of [...s.sleds,...s.motorists]){
       if(p.hidden)continue;
+      if(p.type==='ufo'){
+        if(distance(s,p)<68)pads.push({...pilotSaucer(p,s.time,reduce),saucer:true});
+        continue;
+      }
       if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,lift:p.flight?p.flight.y-height(p.x,p.z):-Math.min(1.5,p.sinking||0),machine:true,h:p.role?2.24:vehicles[p.type].height,
         rotor:reduce?0:p.rotor,flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
     }
@@ -372,7 +376,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
-      if(o===s.ufo){drawSaucer(ctx,o,point,yaw);return;}
+      if(o===s.ufo||o.saucer){drawSaucer(ctx,o,point,yaw);return;}
       if(o.rampRow){paintRamp(ctx,o,point);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;

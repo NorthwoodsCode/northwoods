@@ -54,8 +54,12 @@ export function contact(s,x,z,r,ignore){
   for(const p of s.motorists){
     if(p.hidden||p===ignore)continue;
     const dx=x-p.x,dz=z-p.z;
-    if(abs(dx)>5||abs(dz)>5)continue;
-    const f=sin(p.heading),g=cos(p.heading),{radius,offsets}=vehicles[p.role==='plow'?'plow':p.type];
+    // A long truck can reach a wide landing footprint with its nose
+    // while its centre is still several metres outside the disc.
+    const {radius,offsets}=vehicles[p.role==='plow'?'plow':p.type];
+    const reach=r+radius+max(-offsets[0],offsets.at(-1));
+    if(abs(dx)>reach||abs(dz)>reach)continue;
+    const f=sin(p.heading),g=cos(p.heading);
     const along=clamp(dx*f-dz*g,offsets[0],offsets.at(-1));
     const u=dx-along*f,v=dz+along*g,d=hypot(u,v),width=r+radius;
     if(d<width)return {motorist:p,x:x+(d>1e-6?u/d:g)*(width-d),z:z+(d>1e-6?v/d:f)*(width-d)};
