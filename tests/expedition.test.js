@@ -7,7 +7,7 @@ import {lakeHuts,lakesideProps,sledMarks} from '../site/lib/waystations.js';
 import {nearestHerd} from '../site/lib/deer.js';
 import {scentTrail,route,clearStep} from '../site/lib/navigation.js';
 import {paired,restoredCount} from '../site/lib/relay.js';
-import {weakIce,onThinIce,travel} from '../site/lib/travel.js';
+import {weakIce,onThinIce,thinZones,thinRadius,travel} from '../site/lib/travel.js';
 
 const restore=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
 function rescued(){
@@ -171,13 +171,25 @@ test('quiet approach logs a herd once, sudden movement and shots scatter it',()=
   assert.equal(fast.deer[0].mode,'flee');
 });
 
+test('the Lake Wausau pin and former ice hazards stay safe and the two small patches respect the relay',()=>{
+  const s=startExplore();
+  for(const p of [lake,{x:77,z:-225},{x:226,z:-699}])assert.ok(!onThinIce({...p,relay:s.relay}));
+  assert.equal(thinZones.length,2);
+  assert.equal(thinRadius,8);
+  for(const p of thinZones){
+    assert.ok(onThinIce({...p,relay:s.relay}));
+    assert.ok(!onThinIce({...p,x:p.x+thinRadius,relay:s.relay}));
+    assert.equal(onThinIce({...p,relay:{lake:true}}),p.z< -500);
+  }
+});
+
 test('ice stress responds to load, a jump lands, and tree impacts dislodge snow',()=>{
   const ice=startExplore();
-  ice.x=weakIce[1].x;ice.z=weakIce[1].z+14;
+  ice.x=weakIce[0].x;ice.z=weakIce[0].z+thinRadius-1;
   advanceExplore(ice,{forward:1,sprint:true},1.4);
   assert.ok(ice.fracture);assert.ok(ice.stamina<.7);
   const normal=startExplore();
-  normal.x=weakIce[1].x;normal.z=weakIce[1].z+14;
+  normal.x=weakIce[0].x;normal.z=weakIce[0].z+thinRadius-1;
   advanceExplore(normal,{forward:1},2);
   assert.equal(normal.stress,0);
   action(normal,'jump');advanceExplore(normal,{},.72);

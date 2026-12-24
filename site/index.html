@@ -80,7 +80,22 @@
       <div id="roamWait" class="mono" role="status">Entering the valley…</div>
       <div id="roamHud" hidden>
         <div class="quest">
-          <button id="openMap" aria-label="Open Wausau map (M)" title="Wausau map (M)"><canvas id="minimap" width="220" height="220"></canvas><span>Map</span></button>
+          <div id="miniDock">
+            <button id="openMap" aria-label="Open Wausau map (M)" title="Wausau map (M)"><canvas id="minimap" width="220" height="220"></canvas><span>Map</span></button>
+            <div class="mini-controls">
+              <button id="miniExpand" aria-controls="minimap miniTools" aria-expanded="false" aria-label="Expand minimap" title="Expand minimap (Z)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M14 20h6v-6M4 4l6 6m4 4 6 6"/></svg>
+              </button>
+              <div id="miniTools" hidden>
+                <button id="miniIn" aria-label="Zoom minimap in" title="Zoom in (])">+</button>
+                <button id="miniAuto" aria-pressed="true" aria-label="Automatic minimap zoom" title="Automatic zoom (0)">Auto</button>
+                <button id="miniOut" aria-label="Zoom minimap out" title="Zoom out ([)">−</button>
+                <button id="miniOrient" aria-pressed="false" aria-label="Rotate minimap with heading" title="Rotate with heading (O)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m12 5 5 13-5-3-5 3Z" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
           <div><p class="overline"><span id="roamRegion"></span><span id="roamWeather"></span></p><h2 id="roamGoal"></h2><p id="roamBearing"></p><p id="roamDetour"></p></div>
         </div>
         <div id="reticle" aria-hidden="true"></div>

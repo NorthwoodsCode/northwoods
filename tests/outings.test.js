@@ -6,7 +6,7 @@ import {clearStep} from '../site/lib/navigation.js';
 import {surface,mountSled} from '../site/lib/free-ride.js';
 import {tales,hideaway,fishRoute,river,backwater} from '../site/lib/outing-sites.js';
 import {outingGoal,recorded,riverAnimal,riverPhoto} from '../site/lib/outings.js';
-import {westonTour,westonArrival,westonLots,westonPavement,westonStreet,greeters} from '../site/lib/weston.js';
+import {westonTour,westonArrival,westonLots,westonPavement,westonStreet,greeters,westSpruces} from '../site/lib/weston.js';
 import {drivewayScene} from '../site/lib/annabelle-art.js';
 import {storyScenes,storyDeer} from '../site/lib/story-scenes.js';
 import {conditions} from '../site/lib/winter.js';
@@ -152,6 +152,18 @@ test('Weston turn prompts, road grip, clearance, scenery and both bulbs use the 
     const restored=reload(s);
     assert.ok(clearStep(restored,restored.x,restored.z));
   }
+});
+test('west Annabelle has a wooded, unobstructed turning circle and no houses or driveways',()=>{
+  const s=startExplore();
+  move(s,{x:249,z:-238.6});
+  assert.ok(!westonLots.some(p=>p.x<274&&p.z> -250));
+  assert.ok(westSpruces.length>10);
+  for(const p of westSpruces)assert.ok(s.solids.some(o=>o.tree&&o.x===p.x&&o.z===p.z));
+  for(let i=0;i<24;i++){
+    const x=s.x+3.7*Math.cos(i*Math.PI/12),z=s.z+3.7*Math.sin(i*Math.PI/12);
+    assert.ok(westonStreet(x,z)&&clearStep(s,x,z,2.25));
+  }
+  westonPavement(s,(x,y,z,w,h,d,color)=>assert.ok(color!==0x83949c||x>=274||z< -250));
 });
 test('the last north-side driveway has three waving greeters, with clean photos and a clear road',()=>{
   const s=startExplore(),turn=westonTour.at(-1);

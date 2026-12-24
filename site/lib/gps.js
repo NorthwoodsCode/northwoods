@@ -1,7 +1,13 @@
 import {route} from './navigation.js';
 import {vehicles,current,boatBlocked} from './free-ride.js';
+import {floats} from './fleet.js';
+import {streetAt} from './downtown.js';
+import {westonStreet} from './weston.js';
+import {lanes,roadBounds} from './roads.js';
+import {trailHalfWidth,sledDistance,trailApproach} from './sled-trails.js';
+import {thinZones,thinIceAt} from './travel.js';
 import {distance,radius} from './region.js';
-import {northEdge} from './lakeland.js';
+import {northEdge,trailDistance} from './lakeland.js';
 import {bridges,deckHalf,riverX} from './waystations.js';
 
 // Invert the two atlas projections. The real Wisconsin reference has no pins.
@@ -29,6 +35,20 @@ function crossing(s,goal){
   return next;
 }
 
+const onRoad=(x,z)=>streetAt(x,z)||westonStreet(x,z)||
+  (z>=roadBounds.north&&z<=roadBounds.south&&lanes.some(p=>Math.abs(x-p.x)<=p.w+3&&Math.abs(z-p.z)<=p.d+3));
+const onTrail=(x,z)=>sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3;
+// Prefer the route the player joined. It remains possible to leave a road
+// for a driveway, cut around a parked truck or reach an off-trail pin.
+function localWeight(s){
+  if(floats(s.sled)||s.sled?.flight)return null;
+  const follow=s.sled?.type==='sled'&&onTrail(s.x,s.z)?onTrail:
+    s.sled&&onRoad(s.x,s.z)?onRoad:null;
+  const ice=thinZones.some(p=>distance(s,p)<80);
+  if(!follow&&!ice)return null;
+  return (x,z)=>ice&&thinIceAt(x,z,s.relay.lake)?8:follow&&!follow(x,z)?2.4:1;
+}
+
 // Route only through loaded collision tiles. Keep this cache separate from
 // the companion's scent trail and discard it when switching vehicles.
 export function gpsPath(s,goal){
@@ -37,12 +57,14 @@ export function gpsPath(s,goal){
   if(path&&path.vehicle===s.sled&&distance(path.end,goal)<1&&distance(path,s)<1.6&&path.until>s.time)
     return path.points;
   const padding=s.sled?vehicles[s.sled.type].radius+.48:.95;
-  const boat=s.sled?.type==='boat'||s.sled?.type==='jetski';
+  const boat=floats(s.sled);
   const avoid=boat?boatBlocked:s.sled&&s.z< -249&&s.z> -543?current:null;
-  const target=s.sled&&!boat?crossing(s,goal):goal;
+  let target=s.sled&&!boat?crossing(s,goal):goal;
+  if(target===goal&&s.sled?.type==='sled'&&sledDistance(s.x,s.z)<trailHalfWidth&&sledDistance(goal.x,goal.z)<trailHalfWidth)
+    target=trailApproach(s,goal);
   // Approach a parked machine from the near side, inside interaction range.
   const arrival=target===goal&&s.sleds.includes(goal)?Math.max(3.1,vehicles[goal.type].tail+.8):.8;
-  const points=route(s,s,target,{padding,avoid,arrival});
+  const points=route(s,s,target,{padding,avoid,arrival,weight:localWeight(s)});
   s.gps={vehicle:s.sled,x:s.x,z:s.z,end:{x:goal.x,z:goal.z},points,until:s.time+.9};
   return points;
 }

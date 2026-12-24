@@ -16,7 +16,7 @@ export const clues=[{x:166,z:-552},{x:192,z:-566},rhinelander];
 export const gates=[{x:236,z:-675},{x:251,z:-706},{x:218,z:-734},{x:236,z:-762}];
 export const shanty=(x,z,paint)=>({x,z,w:2,d:1.7,h:3.3,fixture:'shanty',paint});
 export const shanties=[shanty(263,-682,0xaa4224),shanty(195,-728,0x206359),shanty(251,-754,0x365c78)];
-export const cracks=[{x:226,z:-699},{x:249,z:-738}];
+export const cracks=[{x:249,z:-738}];
 const offset=(p,dx,dz)=>({x:p.x+dx,z:p.z+dz});
 export const pawTrail=[offset(boulder,12,15),offset(boulder,-10,-3),offset(boulder,-26,-21)];
 export const forestBear={...offset(boulder,-38,-34),species:'Bear',reserve:true};

@@ -1,7 +1,8 @@
 import {detourGoal} from './detours.js';
 import {paintCSS} from './garage.js';
 import {pool} from './outing-sites.js';
-import {westonLots,westonTour,streets} from './weston.js';
+import {westonLots,westonTour,streets,westSpruces} from './weston.js';
+import {storefronts} from './junction.js';
 import {fishingSpots} from './ice-fishing.js';
 import {cityStreets,downtownRoute,squareHalf} from './downtown.js';
 import {services} from './town-life.js';
@@ -11,10 +12,13 @@ import {visibleAnimal} from './sightings.js';
 import {barns} from './habitats.js';
 import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
-import {weakIce} from './travel.js';
+import {thinZones,thinRadius} from './travel.js';
+import {autoRange} from './minimap.js';
+import {miniDetails} from './minimap-art.js';
 import {gpsPath} from './gps.js';
 import {sledTrails} from './sled-trails.js';
 import {vehicles} from './free-ride.js';
+import {floats} from './fleet.js';
 import {destination} from './roam.js';
 import {campCenter,highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
 import {northRoute,bridges,deckHalf,pathX,liftLine,cabins,lakeHuts} from './waystations.js';
@@ -69,7 +73,7 @@ export function drawTowns(canvas){
   ctx.restore();
   canvas.setAttribute('aria-label','Wisconsin town locations, north up. Weston and Hatley are southeast of Wausau. Marathon City is southwest. Source: USGS GNIS.');
 }
-// North is always up. Cache the terrain once and crop a moving window for
+// Cache the terrain north up and crop a moving window for
 // the compass and the overlapping Wausau and northern chart views.
 export function mapLayer(){
   const base=document.createElement('canvas');
@@ -89,7 +93,18 @@ export function mapLayer(){
     k+=4;
   }
   c.putImageData(image,0,0);
-  c.translate(radius/2,-northEdge/2);c.scale(.5,.5);
+  const chart=document.createElement('canvas');
+  chart.width=base.width;chart.height=base.height;
+  const ctx=chart.getContext('2d');
+  ctx.drawImage(base,0,0);
+  ctx.translate(radius/2,-northEdge/2);ctx.scale(.5,.5);
+  streetsAndTrails(ctx);
+  return {terrain:base,chart};
+}
+
+// Redraw the street geometry at the live zoom so individual houses, sharp
+// bends and narrow trails stay legible on the larger map.
+function streetsAndTrails(c){
   function line(points,color,width){
     c.strokeStyle=color;c.lineWidth=width;c.beginPath();
     for(const p of points)c.lineTo(p.x,p.z);
@@ -108,8 +123,13 @@ export function mapLayer(){
   c.fillStyle='#548e79';c.fillRect(city.x-squareHalf,city.z-squareHalf,2*squareHalf,2*squareHalf);
   c.fillStyle='#93acbb';
   for(const p of streets)c.fillRect(p.x-p.w/2,p.z-p.d/2,p.w,p.d);
+  c.fillStyle='#377762';
+  for(const p of westSpruces){
+    c.beginPath();c.arc(p.x,p.z,1.6,0,2*Math.PI);c.fill();
+  }
   c.fillStyle='#d7ac79';
   for(const p of westonLots)c.fillRect(p.x-p.w,p.z-p.d,2*p.w,2*p.d);
+  for(const p of storefronts)c.fillRect(p.x-p.w,p.z-p.d,2*p.w,2*p.d);
   line(roadLine,'#f4ab68',6);
   line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),mint,3);
   line(northRoute,'#c0affc',5);
@@ -129,18 +149,36 @@ export function mapLayer(){
   c.fillStyle='#b5efff16';
   for(let i=-radius;i<radius;i+=100)c.fillRect(i,northEdge,2,radius-northEdge);
   for(let i=northEdge;i<radius;i+=100)c.fillRect(-radius,i,radius*2,2);
-  return base;
 }
 
-export function drawMap(canvas,s,base,full=false,north=false){
-  const ctx=canvas.getContext('2d'),w=canvas.width;
+function remainingStops(s,target){
+  if(target?.outing==='weston')return westonTour.slice(target.index+1);
+  if(target?.tour!=null){
+    const tour=downtownRoute(s);
+    return tour.slice(tour.indexOf(target)+1);
+  }
+  if(target?.branch){
+    const road=highways[target.branch];
+    return target.back?road.slice(0,target.index).reverse():road.slice(target.index+1);
+  }
+  return [];
+}
+
+export function drawMap(canvas,s,base,full=false,north=false,view={}){
+  const ctx=canvas.getContext('2d'),w=view.expanded?Math.max(194,canvas.clientWidth):canvas.width;
   const target=s.sled&&!s.waypoint&&!s.book.track?null:destination(s);
-  const finding=s.sleds.includes(target);
-  const scale=full?w/(north?720:radius*2):finding?Math.max(1.25,Math.min(5,100/distance(s,target))):1.25;
+  if(!full)view.range=view.manual??autoRange(s,target);
+  const scale=full?w/(north?720:radius*2):w/(2*view.range);
+  const angle=!full&&view.headingUp?s.heading:0;
   const centerX=full?0:s.x,centerZ=full?(north?-660:0):s.z;
   const x=p=>(p.x-centerX)*scale,z=p=>(p.z-centerZ)*scale;
-  ctx.save();ctx.clearRect(0,0,w,w);ctx.translate(w/2,w/2);
-  ctx.drawImage(base,(-radius-centerX)*scale,(northEdge-centerZ)*scale,radius*2*scale,(radius-northEdge)*scale);
+  ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.scale(canvas.width/w,canvas.height/w);ctx.translate(w/2,w/2);ctx.rotate(-angle);
+  ctx.save();
+  ctx.scale(scale,scale);ctx.translate(-centerX,-centerZ);
+  ctx.drawImage(view.expanded?base.terrain:base.chart,-radius,northEdge,radius*2,radius-northEdge);
+  if(view.expanded)streetsAndTrails(ctx);
+  ctx.restore();
   function mark(p,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p),z(p),r,0,2*Math.PI);ctx.fill();
   }
@@ -149,13 +187,22 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.ellipse(x(pool),z(pool),4.8*scale,(1.5+s.outings.logs*.85)*scale,0,0,2*Math.PI);ctx.fill();
     ctx.fillStyle='#bc8854';ctx.fillRect(x(pool)-s.outings.logs*scale,z(pool)+3.4*scale,2*s.outings.logs*scale,1.5*scale);
   }
+  // Keep danger visible while driving, including without Vision.
+  const water=floats(s.sled);
+  if(full||!s.sled?.flight&&!water){
+    ctx.save();ctx.strokeStyle='#ff9051';ctx.lineWidth=full?2:1.5;
+    for(const p of s.relay.lake?cracks:thinZones){
+      mark(p,thinRadius*scale,'#ff78397d');ctx.stroke();
+    }
+    ctx.restore();
+  }
   const route=gpsPath(s,target);
   if(route.length){
     ctx.save();ctx.lineJoin=ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(x(s),z(s));
     for(const point of route)ctx.lineTo(x(point),z(point));
     ctx.strokeStyle='#081c2c';ctx.lineWidth=full?9:8;ctx.stroke();
-    ctx.strokeStyle=gold;ctx.lineWidth=full?5:4;ctx.stroke();
+    ctx.strokeStyle=water?'#69cdff':gold;ctx.lineWidth=full?5:4;ctx.stroke();
     ctx.restore();
   }
   if(full){
@@ -207,18 +254,25 @@ export function drawMap(canvas,s,base,full=false,north=false){
       ctx.beginPath();ctx.moveTo(x(end),z(end));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
   }
-  if(target?.outing==='weston'){
-    ctx.strokeStyle=gold;ctx.lineWidth=full?3:2;
+  const stopsAhead=remainingStops(s,target);
+  if(stopsAhead.length){
+    ctx.save();ctx.lineJoin='round';
     ctx.beginPath();ctx.moveTo(x(target),z(target));
-    for(const p of westonTour.slice(target.index+1))ctx.lineTo(x(p),z(p));
-    ctx.stroke();mark(westonTour.at(-1),full?7:4,mint);
-  }
-  if(target?.tour!=null){
-    ctx.strokeStyle=gold;ctx.lineWidth=full?3:2;
-    ctx.beginPath();ctx.moveTo(x(target),z(target));
-    const tour=downtownRoute(s);
-    for(const p of tour.slice(tour.indexOf(target)+1))ctx.lineTo(x(p),z(p));
-    ctx.stroke();mark(tour.at(-1),full?7:4,mint);
+    for(const p of stopsAhead)ctx.lineTo(x(p),z(p));
+    ctx.strokeStyle='#081c2c';ctx.lineWidth=6;ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.stroke();
+    mark(stopsAhead.at(-1),full?7:4,mint);
+    if(!full){
+      // Arrow on the outgoing leg. Keep it clear of the waypoint ring.
+      const next=stopsAhead[0],length=scale*distance(target,next);
+      ctx.translate(x(target),z(target));
+      ctx.rotate(Math.atan2(next.x-target.x,target.z-next.z));
+      ctx.translate(0,-Math.min(24,length*.8));
+      ctx.beginPath();ctx.moveTo(-6,4);ctx.lineTo(0,-4);ctx.lineTo(6,4);
+      ctx.lineWidth=7;ctx.strokeStyle='#081c2c';ctx.stroke();
+      ctx.lineWidth=3;ctx.strokeStyle=gold;ctx.stroke();
+    }
+    ctx.restore();
   }
   const detour=detourGoal(s.detours?.active);
   if(detour){
@@ -234,10 +288,6 @@ export function drawMap(canvas,s,base,full=false,north=false){
   }
   if(s.vision&&!full)for(const p of s.animals){
     if(p.focus&&distance(s,p)<42&&visibleAnimal(s,p))mark(p,3,s.book.photos.includes(p.species)?mint:chalk);
-  }
-  if(s.vision||full){
-    if(!s.relay.lake)for(const p of weakIce)mark(p,16*scale,'#fda85c50');
-    for(const p of cracks)mark(p,16*scale,'#fda85c50');
   }
   if(s.vision||full)for(const p of s.deer){
     if(!p.buck||!full&&distance(p,s)>76)continue;
@@ -266,18 +316,16 @@ export function drawMap(canvas,s,base,full=false,north=false){
   if(!full||calling(s))for(const p of stops)if(distance(s,p)<86||p===musky&&calling(s))
     mark(p,4,closed(s,p)?'#ae9b85':mint);
   if(calling(s))for(const p of poles)mark(p,3,p.number<s.lastCall.step?mint:chalk);
-  if(target){
-    const reach=full?1:Math.min(1,95/(scale*distance(s,target)));
-    const ring=full?15:9;
-    ctx.strokeStyle=gold;ctx.lineWidth=full?4:2;
-    ctx.beginPath();ctx.arc(x(target)*reach,z(target)*reach,ring,0,2*Math.PI);ctx.stroke();
-    ctx.fillStyle=gold;ctx.beginPath();ctx.arc(x(target)*reach,z(target)*reach,ring*.46,0,2*Math.PI);ctx.fill();
+  if(full&&target){
+    ctx.strokeStyle=gold;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(x(target),z(target),15,0,2*Math.PI);ctx.stroke();
+    mark(target,7,gold);
   }
   if(s.mission&&(!s.boss&&(full||s.vision||distance(s,s.mission)<(s.pack.kit&8?70:35)))){
     mark(s.mission,full?10:6,s.mission.enemy?'#ff7050':'#e6bcf6');
   }
   for(const p of s.sleds){
-    if(p===s.sled||!full&&distance(s,p)>84)continue;
+    if(p===s.sled||!full&&distance(s,p)>view.range*(view.expanded?1.45:1))continue;
     ctx.save();ctx.translate(x(p),z(p));ctx.rotate(Math.PI/4);
     const r=full?9:5;
     ctx.fillStyle=p.kit?'#fff3b8':'#052d43';ctx.fillRect(-r-2,-r-2,2*r+4,2*r+4);
@@ -298,14 +346,12 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.fillRect(x(c)-r*.16,z(c)+r*.31,r*.32,r*.32);
   }
   if(s.stage>=2)mark(s.companion,full?7:5,mint);
+  if(!full)miniDetails(ctx,x,z,w,angle,view.expanded,scale,target);
   ctx.save();ctx.translate(x(s),z(s));ctx.rotate(s.yaw);
   if(full)ctx.scale(1.8,1.8);
   ctx.fillStyle='#b9faff55';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,30,-2.16,-.98);ctx.fill();
   ctx.rotate(s.heading-s.yaw);ctx.strokeStyle='#051925';ctx.lineWidth=2;
   ctx.fillStyle=chalk;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,7);ctx.lineTo(0,5);
   ctx.lineTo(-7,7);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-  if(!full){
-    ctx.fillStyle=chalk;ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('N',0,-86);
-  }
   ctx.restore();
 }

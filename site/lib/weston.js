@@ -37,10 +37,18 @@ export const westonLots=[
   [290,-278,10,4,4,0x9b5b43,'Everest Market','GROCERY • DELI',1],
   [248,-258,6.5,3,4,0x805441,'County Hardware','TOOLS • SALT',-1],
   [264,-258,5,3,3.4,0xad533a,'JJ Diner','BREAKFAST',-1],
-  ...[[256,-245,1],[266,-245,1],[282,-244.6,1],[292,-244.6,1],
-      [256,-231.2,-1],[266,-231.2,-1],[292,-230.6,-1],[284,-258,-1],[295,-258,-1]]
-    .map(([x,z,side],i)=>[x,z,3.9,2.6,4.4,[0x6c8580,0x986046,0x637489,0xb8a880][i%4],null,null,side])
+  ...[[282,-244.6,1,0x637489],[292,-244.6,1,0xb8a880],[292,-230.6,-1,0x637489],
+      [284,-258,-1,0xb8a880],[295,-258,-1,0x6c8580]]
+    .map(([x,z,side,paint])=>[x,z,3.9,2.6,4.4,paint,null,null,side])
 ].map(([x,z,w,d,h,paint,title,line,side])=>({x,z,w,d,h,paint,title,line,side,weston:true}));
+
+// West of Von Kanel the court ends in woods. Keep the bulb and shoulders open.
+export const westSpruces=[
+  [241,-238,10],[242,-243,8],[245,-246,11],[250,-247,9],[254,-245,7],
+  [257,-247,12],[261,-245,9],[265,-247,10],[268,-244,7],
+  [243,-232,8],[247,-230,11],[252,-230,8],[256,-232,9],[260,-229,12],
+  [263,-231,7],[267,-229,11],[270,-231,8]
+].map(([x,z,h])=>({x,z,h,r:.2+h*.02}));
 
 // The last north-side driveway before the east turning circle. Keep the
 // greeters between the garage door and the curb, clear of the driving lane.

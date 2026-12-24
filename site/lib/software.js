@@ -26,9 +26,9 @@ import {duration,gateAt,lanes,crossings} from './mechanics.js';
 import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
 import {scentTrail} from './navigation.js';
 import {onPlate,secondPlate} from './relay.js';
-import {weakIce,current} from './travel.js';
+import {thinIceAt,current} from './travel.js';
 import {onDeck,northPath,pathDistance,cache,lakeHuts,sledMarks} from './waystations.js';
-import {clues,pawTrail,gates,cracks,shanties,trailDistance} from './lakeland.js';
+import {clues,pawTrail,gates,shanties,trailDistance} from './lakeland.js';
 import {denStyle,scentDuration} from './journal.js';
 import {mast,posts,runDistance,city} from './region.js';
 import {roamPose} from './valley.js';
@@ -715,7 +715,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         if(previous&&i>-25){
           const deck=onDeck(u,v),ice=!deck&&shoreDistance(u,v)<=0;
           const path=deck||northPath(u,v)<2.4||pathDistance(u,v)<2.4||(!ice&&trailDistance(u,v)<2.4);
-          const fragile=ice&&(v< -500||!s.relay.lake)&&(v< -500?cracks:weakIce).some(p=>(p.x-u)**2+(p.z-v)**2<256);
+          const fragile=ice&&thinIceAt(u,v,s.relay.lake);
           const water=ice&&current(u,v);
           ctx.fillStyle=ctx.strokeStyle=water?'#11465b':fragile?'#197680':path?'#92a5af':ice?iceColor:runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':snowColor;
           ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);

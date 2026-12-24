@@ -15,8 +15,7 @@ import {northernSites} from './northern-sites.js';
 import {scentDuration} from './journal.js';
 import {fieldRepairs} from './machinery.js';
 import {looseSnow,winterBreath} from './powder.js';
-import {weakIce} from './travel.js';
-import {cracks} from './lakeland.js';
+import {thinZones,thinRadius} from './travel.js';
 import {trailHalfWidth} from './sled-trails.js';
 import {flyingSaucer} from './ufo-art.js';
 import {scentTrail} from './navigation.js';
@@ -207,7 +206,7 @@ function terrain(maps,low,sun,reflection,focus){
     uniforms:{...sun,focus:{value:focus},horizon:{value:maps.horizon},lake:{value:maps.lake},rock:{value:maps.granite},
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
-      weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
+      weak:{value:thinZones.map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
       lightBar:{value:0},headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},scan:{value:V()},
       stress:{value:0},wake:{value:0},stabilized:{value:false},rinkOpen:{value:false},
       rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
@@ -242,7 +241,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform sampler2D rock,grains;
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
-      uniform vec2 denArch,weak[5];
+      uniform vec2 denArch,weak[${thinZones.length}];
       uniform vec4 camp,headlight;
       uniform float lightBar;
       uniform vec3 fieldLight,scan;
@@ -314,9 +313,9 @@ function terrain(maps,low,sun,reflection,focus){
           ice+=vec3(.015,.082,.074)*northernLight(world);
           ice+=vec3(.18,.24,.29)*open*pow(max(0.,dot(reflectedRay,lightRay)),83.)*(.56+slab.r+frost*.6);
           if(!stabilized||q.y< -500.){
-            float radius=q.y< -500.?min(distance(q,weak[3]),distance(q,weak[4])):
-              min(distance(q,weak[0]),min(distance(q,weak[1]),distance(q,weak[2])));
-            float thin=1.-smoothstep(13.,17.,radius+powder*3.);
+            float radius=distance(q,weak[0]);
+            for(int i=1;i<${thinZones.length};i++)radius=min(radius,distance(q,weak[i]));
+            float thin=1.-smoothstep(-1.5,1.5,radius-${thinRadius.toFixed(1)}+powder);
             if(thin>0.){
               float seams=texture2D(inclusions,q*.054+scratches*.028).r;
               ice=mix(ice,ice*vec3(.42,.81,.83)+vec3(.02,.105,.102),thin*.81);

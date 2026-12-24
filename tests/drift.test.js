@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {startExplore,advanceExplore,action,progress,resumeExplore,streamValley} from '../site/lib/roam.js';
 import {mountSled} from '../site/lib/free-ride.js';
 import {driftLabel} from '../site/lib/drift.js';
+import {weakIce} from '../site/lib/travel.js';
 
 const corner={forward:1,right:1,drift:true};
 function rolling(type='pickup',speed=13,x=320,z=222){
@@ -85,7 +86,7 @@ test('aircraft, rails, thin ice and vehicles with dedicated equipment keep their
     advanceExplore(s,corner,.35);
     assert.ok(!s.sled.drifting&&!s.sled.driftHeld&&!s.sled.slide,type);
   }
-  const s=rolling('pickup',8,9,-158);
+  const s=rolling('pickup',8,weakIce[0].x,weakIce[0].z);
   advanceExplore(s,corner,.1);assert.equal(s.sled.surface.name,'Thin ice');
   assert.ok(!s.sled.drifting&&s.sled.speed<=5);
 });

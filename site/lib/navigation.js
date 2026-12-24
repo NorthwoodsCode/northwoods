@@ -72,6 +72,7 @@ export function obstacle(s,x,z,padding,ignoreSled,ramming,altitude){
 // destination (e.g. a crystal) resolves to the nearest reachable approach.
 const span=97,half=48,center=half*span+half;
 const blocked=new Uint8Array(span*span),cost=new Float32Array(span*span);
+const weights=new Float32Array(span*span);
 const parent=new Int16Array(span*span),heap=[];
 function push(id,value){
   let i=heap.length;
@@ -97,10 +98,11 @@ function pop(){
   return top.id;
 }
 const offsets=[1,-1,span,-span,span+1,span-1,-span+1,-span-1];
-export function route(s,from,goal,{padding=.95,avoid=null,arrival=.8}={}){
+export function route(s,from,goal,{padding=.95,avoid=null,arrival=.8,weight=null}={}){
   const left=from.x-half,top=from.z-half;
   const X=goal.x-left,Z=goal.z-top;
   blocked.fill(0);cost.fill(Infinity);heap.length=0;
+  if(weight)weights.fill(0);
   for(const o of s.solids){
     if(!solid(o))continue;
     const x=o.x-left,z=o.z-top,w=(o.w??o.r)+padding,d=(o.d??o.r)+padding;
@@ -135,7 +137,9 @@ export function route(s,from,goal,{padding=.95,avoid=null,arrival=.8}={}){
       }
       const u=next%span,v=Math.floor(next/span);
       if(!inBounds(u+left,v+top))continue;
-      const nextCost=cost[id]+(diagonal?Math.SQRT2:1);
+      // Surface weights are at least one. Evaluate only the cells we visit.
+      const factor=weight?(weights[next]||=weight(u+left,v+top)):1;
+      const nextCost=cost[id]+(diagonal?Math.SQRT2:1)*factor;
       if(nextCost>=cost[next]-.0001)continue;
       cost[next]=nextCost;parent[next]=id;
       push(next,nextCost+Math.hypot(u-X,v-Z));

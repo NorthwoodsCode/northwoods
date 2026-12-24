@@ -8,6 +8,7 @@ import {worksites} from '../site/lib/steam.js';
 import {fishingSpots} from '../site/lib/ice-fishing.js';
 import {incident,ignite,incidentStep} from '../site/lib/incidents.js';
 import {mountSled} from '../site/lib/free-ride.js';
+import {weakIce} from '../site/lib/travel.js';
 import {fleetShapes} from '../site/lib/fleet-shapes.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {storyScenes} from '../site/lib/story-scenes.js';
@@ -170,7 +171,7 @@ test('a shunt propagates through parked vehicles and the new glass, lights and f
 test('weak ice gives way under a truck and recovers it to its last stable ground',()=>{
   const s=drive('pickup'),p=s.sled;
   const {x,z}=p.anchor;
-  p.x=9;p.z=-158;place(s,p.x,p.z);advanceExplore(s,{},4.9);
+  Object.assign(p,weakIce[0]);place(s,p.x,p.z);advanceExplore(s,{},4.9);
   assert.ok(p.sinking);assert.equal(reload(s).sled.x,x);
   advanceExplore(s,{},2);
   assert.deepEqual([p.x,p.z,p.damage],[x,z,1]);

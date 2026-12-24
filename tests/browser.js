@@ -378,6 +378,42 @@ async function mobilePage(webgl=false){
   },webgl);
   return page;
 }
+async function minimapChecks(page){
+  const size=()=>page.locator('#minimap').evaluate(el=>el.clientWidth);
+  const compact=await size();
+  await page.tap('#miniExpand');
+  assert.ok(await size()>compact*2);
+  assert.ok(await page.isHidden('#regionMap'));
+  await page.tap('#miniIn');
+  const range=async()=>parseInt(await page.textContent('#miniAuto'),10);
+  const zoomed=await range();
+  await page.tap('#miniOut');
+  assert.ok(await range()>zoomed);
+  await page.tap('#miniOrient');
+  assert.equal(await page.getAttribute('#miniOrient','aria-pressed'),'true');
+  await page.keyboard.press('o');
+  assert.equal(await page.getAttribute('#miniOrient','aria-pressed'),'false');
+  await page.keyboard.press(']');
+  assert.equal(await range(),zoomed);
+  await page.tap('#miniAuto');
+  assert.equal(await page.getAttribute('#miniAuto','aria-pressed'),'true');
+  for(const [width,height] of [[320,568],[568,320],[844,390],[1100,690],[390,844]]){
+    await page.setViewportSize({width,height});
+    await fit(page);
+    assert.ok(await page.evaluate(()=>{
+      const map=document.querySelector('#miniDock').getBoundingClientRect();
+      return [...document.querySelectorAll('.quest>div+div,#stick,.vitals,.roam-nav button,.roam-tools button')].every(el=>{
+        const r=el.getBoundingClientRect();
+        return !r.width||r.left>=map.right||r.right<=map.left||r.bottom<=map.top||r.top>=map.bottom;
+      });
+    }),'Expanded map covers controls at '+width+' × '+height);
+  }
+  await page.tap('#openMap');await page.waitForSelector('#regionMap:visible');
+  await page.tap('#closeMap');
+  await page.keyboard.press('z');
+  assert.equal(await size(),compact);
+  assert.ok(await page.isHidden('#miniTools'));
+}
 async function touchRecovery(webgl=false){
   const page=await mobilePage(webgl);
   if(webgl)page.setDefaultTimeout(90000);
@@ -393,6 +429,7 @@ async function touchRecovery(webgl=false){
   await page.goto(url+'#explore');
   await page.waitForSelector('#roamHud:visible');
   assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await minimapChecks(page);
   await page.tap('#openMap');await page.tap('#northToggle');
   await page.getByRole('button',{name:/Rhinelander/}).tap();
   await page.waitForSelector('#roamGoal:has-text("claw marks")');

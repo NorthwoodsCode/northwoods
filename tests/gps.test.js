@@ -5,6 +5,10 @@ import {mapPin,gpsPath} from '../site/lib/gps.js';
 import {current,nearestVehicle} from '../site/lib/free-ride.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {distance} from '../site/lib/region.js';
+import {onThinIce} from '../site/lib/travel.js';
+import {westonStreet} from '../site/lib/weston.js';
+import {ridingTrail} from '../site/lib/sled-trails.js';
+import {autoRange,zoomRange,minRange,maxRange} from '../site/lib/minimap.js';
 
 test('both atlas projections drop pins that survive a reload and clear on arrival',()=>{
   const s=startExplore();
@@ -53,4 +57,38 @@ test('vehicle GPS avoids the river current and replans after taking the bridge',
   assert.ok(over.some(p=>p.x>40));
   assert.ok(over.every(p=>!current(p.x,p.z)&&clearStep(s,p.x,p.z,1.1)));
   assert.deepEqual(gpsPath(s,null),[]);
+});
+
+test('minimap widens at speed, tightens near parked vehicles and limits manual zoom',()=>{
+  const s=startExplore(),pickup=nearestVehicle(s,'pickup');
+  assert.ok(autoRange(s,pickup)<autoRange(s,null));
+  action(s,'interact');
+  const stopped=autoRange(s,null);
+  s.pace=25;
+  assert.ok(autoRange(s,null)>stopped);
+  assert.ok(zoomRange(stopped,1)<stopped);
+  assert.ok(zoomRange(stopped,-1)>stopped);
+  assert.equal(zoomRange(minRange,1),minRange);
+  assert.equal(zoomRange(maxRange,-1),maxRange);
+});
+
+test('live directions follow Spruce Loop, Weston streets and detour around thin ice',()=>{
+  const s=startExplore();action(s,'interact');
+  function move(p){
+    Object.assign(s,p);Object.assign(s.sled,p);streamValley(s);
+  }
+  for(const [from,goal,check] of [
+    [{x:0,z:27},{x:10,z:151},p=>ridingTrail(p)],
+    [{x:10,z:151},{x:0,z:27},p=>ridingTrail(p)],
+    [{x:242,z:-267},{x:300,z:-237},p=>westonStreet(p.x,p.z)],
+    [{x:-63,z:-82},{x:-63,z:-116},p=>!onThinIce({...p,relay:s.relay})]
+  ]){
+    move(from);
+    for(let i=0;i<50&&distance(s,goal)>4;i++){
+      const leg=gpsPath(s,goal).slice(0,7);
+      assert.ok(leg.length&&leg.every(check),JSON.stringify(leg));
+      move(leg.at(-1));
+    }
+    assert.ok(distance(s,goal)<=4);
+  }
 });

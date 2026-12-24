@@ -1,5 +1,5 @@
 import {backwater} from './outing-sites.js';
-import {ground,shoreDistance,distance,lake} from './region.js';
+import {ground,shoreDistance} from './region.js';
 import {clamp} from './mechanics.js';
 import {onDeck,riverX} from './waystations.js';
 import {dockDistance} from './frontier.js';
@@ -12,11 +12,13 @@ const {sin,cos,hypot,exp}=Math;
 export function current(x,z){
   return z< -297&&z> -495&&!onDeck(x,z)&&Math.abs(x-riverX(z)-2.8*sin(z*.33))<3.8;
 }
-export const weakIce=[lake,{x:-63,z:-99},{x:77,z:-225}];
-export function onThinIce(s){
-  if(s.z< -500)return cracks.some(p=>distance(s,p)<16);
-  return !s.relay.lake&&weakIce.some(p=>distance(s,p)<16);
+// Keep the Lake Wausau waypoint and the approaches to the ice gates clear.
+export const weakIce=[{x:-63,z:-99}],thinRadius=8;
+export const thinZones=[...weakIce,...cracks];
+export function thinIceAt(x,z,stabilized){
+  return (z< -500||!stabilized)&&(z< -500?cracks:weakIce).some(p=>(p.x-x)**2+(p.z-z)**2<thinRadius**2);
 }
+export const onThinIce=s=>thinIceAt(s.x,s.z,s.relay?.lake);
 
 // Sample across a few strides. Small drifts tilt the rig without constantly
 // changing its speed. A jump keeps a world-space arc over uneven ground.

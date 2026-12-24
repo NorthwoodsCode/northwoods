@@ -160,7 +160,7 @@
 /* Keep the illuminated summit visible between the compass and objective. */
 @media(min-width:720px) and (orientation:landscape){
   .quest{right:var(--right)}
-  .quest>div{position:absolute;left:50%;width:62%;transform:translateX(-50%);text-align:center}
+  .quest:not(:has(.expanded))>div+div{position:absolute;left:50%;width:62%;transform:translateX(-50%);text-align:center}
   .quest .overline{justify-content:center}
 }
 .map-actions{display:flex;justify-content:space-between;align-items:center;gap:9px}
@@ -553,7 +553,7 @@
 @media(max-height:420px){
   #sledCinema{top:var(--top);right:calc(var(--right) + 110px)}
   #roamHud.riding .quest{right:calc(var(--right) + 161px)}
-  #roamHud.riding .quest>div{position:static;transform:none;text-align:left;width:auto}
+  #roamHud.riding .quest>div+div{position:static;transform:none;text-align:left;width:auto}
   #roamHud.riding .quest .overline{justify-content:flex-start}
 }
 #destinations .roadside{color:#ffba4b}
@@ -669,3 +669,55 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 #fleetDesk.garage button{scroll-margin-top:32px}
 .cargo-row small{flex:2.7;font-size:12px;color:#cde7ec}
 .cargo-row button{padding:3px;min-height:36px}
+
+/* The live map stays above the steering controls. Its centre still opens the atlas. */
+.quest #miniDock{position:relative;flex:none;display:flex;align-items:center;gap:6px;z-index:1}
+#miniDock .mini-controls{display:grid;gap:2px;justify-items:center}
+#miniDock .mini-controls button{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;font-size:25px;font-weight:700;line-height:1;background:#051b2beb;border:1px solid #a8dcf456}
+#miniDock .mini-controls button:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--ice);background:#123f4b;border-color:#86e2dc}
+#miniDock #miniAuto{font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+#miniTools{display:contents}
+#miniDock:not(.expanded){margin-right:16px}
+#miniDock:not(.expanded) .mini-controls{position:absolute;right:-25px;top:-10px}
+#miniDock:not(.expanded) #miniExpand{background:none;border:none}
+#miniDock:not(.expanded) #miniExpand svg{width:29px;height:29px;background:#061e2fee;border:1px solid #b3d9e6ad;border-radius:50%;padding:5px}
+#miniDock.expanded #minimap{width:clamp(230px,min(34vw,44vh),350px);border-radius:21px;background:#071c29;box-shadow:0 0 0 4px #01142164,0 8px 22px #0005}
+#miniDock.expanded #openMap{border-radius:21px}
+#miniDock.expanded #openMap span{bottom:6px}
+#miniDock.expanded .mini-controls{background:#03131b77;border-radius:14px}
+.quest:has(.expanded){align-items:flex-start;right:calc(var(--right) + 113px)}
+#roamHud.riding .quest:has(.expanded){right:calc(var(--right) + 161px)}
+.quest:has(.expanded) .overline{justify-content:flex-start;flex-wrap:wrap}
+.quest:has(.expanded)>div+div{margin-top:4px}
+#roamHud:has(.expanded) #roamToast:not(.sky,.greeting){left:67%;max-width:54%}
+@media(max-width:620px) and (min-height:501px){
+  #roamHud .quest:has(.expanded),#roamHud.riding .quest:has(.expanded){flex-direction:column;right:calc(var(--right) + 53px)}
+  #miniDock.expanded #minimap{width:min(100vw - var(--left) - var(--right) - 107px,32vh,265px)}
+  #miniDock.expanded{align-items:flex-start}
+  .quest:has(.expanded) h2{font-size:18px}
+  #roamHud:has(.expanded) #roamToast:not(.sky,.greeting){left:50%;top:55%;max-width:90%}
+}
+@media(max-height:500px){
+  #miniDock.expanded #minimap{width:clamp(118px,calc(100vh - 236px),210px)}
+  #miniDock.expanded .mini-controls{grid-template-columns:repeat(2,44px)}
+  #miniExpand[aria-expanded=true]{grid-column:1}
+  #miniDock #miniIn{grid-row:1;grid-column:2}
+  #miniDock #miniOut{grid-row:2;grid-column:2}
+  #miniDock #miniOrient{grid-row:3;grid-column:1}
+  #miniDock.expanded #openMap span{display:none}
+  .quest:has(.expanded){gap:8px}
+  .quest:has(.expanded) h2{font-size:17px}
+  .quest:has(.expanded) .overline{font-size:10px;flex-wrap:wrap;gap:2px}
+  .quest:has(.expanded) :is(#roamDetour,#roamBearing){font-size:10px}
+  #roamHud:has(.expanded) #roamToast:not(.sky,.greeting){top:40%;left:62%;max-width:43%}
+}
+@media(max-height:370px){
+  #roamHud:has(.expanded) .vitals{bottom:calc(var(--bottom) + var(--stick) + 56px);gap:2px}
+  #roamHud:has(.expanded) .vitals .track{margin:0}
+  #roamHud:has(.expanded) .vitals span{display:none}
+  #roamHud:has(.expanded) #miniDock{align-items:flex-start}
+  #roamHud:has(.expanded) .sled-dial{padding:3px 6px;gap:1px;font-size:10px}
+  #roamHud:has(.expanded) .sled-dial #sledGround{margin-left:4px}
+  #roamHud:has(.expanded) .sled-dial :is(#vehicleName,#sledMeter,div:last-of-type){display:none}
+  #roamHud:has(.expanded) .sled-dial strong{font-size:14px}
+}

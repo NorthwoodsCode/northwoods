@@ -49,7 +49,9 @@ Select **Explore** on the title screen or [start Explore locally](http://127.0.0
 
 At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
 
-Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose a place, select **Track deer** or tap anywhere on **Game trails** to drop a GPS pin. The gold line on the minimap routes around nearby obstacles and updates as you move. The arrow points along that route. The number is the straight-line distance to your destination in metres. For distant points, the dashed line on the full map shows the remaining bearing. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
+Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose a place, select **Track deer** or tap anywhere on **Game trails** to drop a GPS pin. The gold line skirts nearby obstacles and favors roads while driving and groomed trails when snowmobiling. Watercraft use a blue route. A gold arrow marks the next leg of guided routes in Weston, downtown Wausau and on WIS 29. The distance beside the compass arrow is measured in a straight line to the current target. For distant points, the dashed line on the full map shows the remaining bearing. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
+
+**Live minimap** — Tap the diagonal arrows beside the map or press **Z** to expand it while moving. Use **+** and **−**, the mouse wheel over the map or **]** and **[** to zoom. Tap the range between the buttons or press **0** for automatic zoom, which shows more ground at speed and closes in on a parked vehicle. The compass button or **O** switches between north up and heading up. The browser remembers the orientation. Look for street and trail names, nearby services and the edge marker for a distant destination. Orange circles warn of thin ice.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |
@@ -89,7 +91,7 @@ Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings*
 * The patrol lights and tow winch use **X**, controller **A**, or the labeled button. Stop within 14 m of a parked land vehicle with a clear path to pull it toward the tow truck.
 * Cross the street for the helipad and runway. Press **Space**, controller **X** or **Take off** to fly. The helicopter lifts from a standstill. Accelerate the plane to 20 mph first. Steer and adjust speed with the driving controls. Use the same takeoff control to land on clear ground or cancel a descent. Saving midflight returns you to the departure point.
 * The train runs in both directions along the spur south of the runway. Find the jet ski on Lake Wausau northeast of the den. It rides on ice and water.
-* Repeated impacts can cause a flat tire or engine fire. Fire crews try to save the engine. A further hit can cause a blast and damage nearby vehicles. Use **Repair** to get moving again. When thin ice collapses under a land vehicle, it sinks briefly and returns to its last stable position with damage.
+* Repeated impacts can cause a flat tire or engine fire. Fire crews try to save the engine. A further hit can cause a blast and damage nearby vehicles. Use **Repair** to get moving again. The Lake Wausau destination is safe to park on. Two small thin-ice patches remain, one west of the Lake Wausau fishing hole and one at Eagle River. When thin ice collapses under a land vehicle, it sinks briefly and returns to its last stable position with damage.
 * Breakable shop windows, fences and streetlights stay broken in your save. Knocking out a streetlight cuts power to the counters for 45 seconds. Bystanders can flee, gather, record a crash or recall how you treated their neighbors. Drivers can honk and medics respond to pedestrians who get knocked down.
 
 ### Hatley deer camp
@@ -107,7 +109,7 @@ In **Explore**, open **Map → Journal → Outings** or press **J** and choose *
 - **Fish On!** After reuniting the pack, check the south hut at Northwoods Bait & Tackle. Turn on Vision, follow the ripples to the abandoned gear and look east for an orange parka. Walk the angler to the blue hut and light the shelter for 60 XP. If you get ahead, the compass points back to the angler.
 - **Bald eagle and beaver.** Follow either river marker on foot. Open Photo mode at the marker to frame the animal and select **Save PNG** to log its portrait. Watch the beaver carry branches and the pool spread behind the dam. These photos are separate from the original wildlife album.
 - **Folklore.** Follow a lead from the Hodag Hideaway board in Rhinelander or choose any of the seven sightings. Follow the White Buck slowly and stop near the birches. Watch for the Jackalope by standing still. Every encounter adds an ink sketch. Return to the board with all seven for the brass scale. These are fictional stories in Timber’s world. The North Line has its own ending.
-- **Travel to Weston** starts on Schofield Avenue. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. Both ends have a turning circle. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The game compresses the distances and uses fictional houses and storefronts. Look for the blue glass crown on Dudley Tower across the river in Wausau.
+- **Travel to Weston** starts on Schofield Avenue. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. The west turning circle is surrounded by spruce trees. The houses are on the east end. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The game compresses the distances and uses fictional houses and storefronts. Look for the blue glass crown on Dudley Tower across the river in Wausau.
 - **Say hi** to Brandon, Amanda and Maple, the yellow Lab, outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Walk up to the driveway to hear all three greetings. Photo mode hides the speech bubbles.
 
 ### Ice fishing
@@ -685,7 +687,7 @@ Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dia
 
 Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
 
-Run `npm run test:browser -- --touch` to check independent thumb controls and recovery after missed releases.
+Run `npm run test:browser -- --touch` to check live minimap controls, small-screen layouts, independent thumb controls and recovery after missed releases.
 
 Run `npm run test:browser -- --timber` to check Timber’s captions, the Overheard history and the saved caption setting.
 

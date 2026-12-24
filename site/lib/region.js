@@ -2,7 +2,7 @@
 // wayfinding, scenery and collision all use these same coordinates.
 import {outingClearings} from './outing-sites.js';
 import {sledDistance,trailHalfWidth} from './sled-trails.js';
-import {westonStreet,westonEdge} from './weston.js';
+import {westonStreet,westonEdge,westSpruces} from './weston.js';
 import {apron,junction} from './junction.js';
 import {rampAt,along,launchLane} from './ramps.js';
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
@@ -177,6 +177,7 @@ export const mast={x:mountain.x-5,z:mountain.z-3,h:28,r:1.65};
 mast.y=ground(mast.x,mast.z);
 export const crystals=[[-12,9],[14,-7],[-33,27],[-39,-36],[29,34],[33,-42]];
 const clearings=[...places,...newClearings,...crystals.map(([x,z])=>({x,z}))];
+const fixedTrees=[drumTree,climbTree,...westSpruces];
 
 // Each jittered grid belongs to exactly one tile. The border margin keeps
 // trees in adjacent tiles apart without depending on generation order.
@@ -238,7 +239,7 @@ export function createTile(cx,cz){
     // and sizing ledges. Keep a shoulder clear for the chase camera.
     if(sledDistance(p.x,p.z)>trailHalfWidth+1.4+p.r)props.push(p);
   }
-  for(const p of [drumTree,climbTree])if(Math.round(p.x/cellSize)===cx&&Math.round(p.z/cellSize)===cz)
+  for(const p of fixedTrees)if(Math.round(p.x/cellSize)===cx&&Math.round(p.z/cellSize)===cz)
     props.push({...p,tree:true,type:1,angle:0,y:ground(p.x,p.z)});
   // Ground cover has no collision footprint and never consumes a tree draw.
   if(sites.some(p=>['hardwood','cedar','tamarack'].includes(p.habitat))){

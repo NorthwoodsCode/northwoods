@@ -31,6 +31,7 @@ import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
 import {mapLayer,drawMap,drawTowns} from './atlas.js';
+import {minimapControls} from './minimap.js';
 import {canWait,clockText,forecast,waitUntil} from './winter.js';
 import {dial} from './almanac.js';
 import {trails,bonusSpecies} from './habitats.js';
@@ -49,6 +50,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   let lastSave='';
   let s,base,nextSave=0,ready=false,paused=false,photo=false,drag,padButtons=[],capture=false;
   let lastWidth,lastHeight,mapTime=-1,mapState;
+  const mini=minimapControls();
   const pointers=explorePointers(),rideHolds=new Set();
   let axisX=0,axisZ=0,sprint=false,fireDrag,pinch,looking=false;
   const returnToTrail=()=>{resetInput();display();};
@@ -618,6 +620,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   function key(e){
     if(activity())return activity().key(e);
     if(wheel.key(e)){e.preventDefault();return;}
+    if(active()&&!wheel.open&&mini.key(e))return;
     if(e.code==='KeyQ'&&active()&&!s.sled&&!s.room){
       e.preventDefault();if(!e.repeat)wheel.begin('keyboard',s.weapon);return;
     }
@@ -840,7 +843,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
     if(mapState!==s||s.time>=mapTime){
-      drawMap($('minimap'),s,base);
+      drawMap($('minimap'),s,base,false,false,mini.view);
       mapState=s;mapTime=s.time+.066;
     }
   }

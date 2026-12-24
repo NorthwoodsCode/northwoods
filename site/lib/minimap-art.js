@@ -1,0 +1,107 @@
+import {shops} from './junction.js';
+import {street} from './district.js';
+import {musky,clinic} from './town-sites.js';
+import {watersmeet} from './lakeland.js';
+import {cityStreets} from './downtown.js';
+import {streets,westonLots} from './weston.js';
+import {sledTrails} from './sled-trails.js';
+import {roadBridge,deerCamp} from './roads.js';
+
+const gold='#ffc175',ice='#90ffed',ink='#041826';
+const symbols={
+  fuel:'M-5 5V-5H1V5M-6 5H2M-5 -1H1M1 0Q4 0 3 2Q3 5 5 4V-2L3 -4',
+  repair:'M-5 4L0 -1Q-1 -5 3 -5L1 -3L3 -1L5 -3Q6 1 2 1L-3 6Z',
+  food:'M-5 -5V-2Q-5 1 -1 -1V-5M-3 -5V5M4 5V-5Q1 -3 2 1H4',
+  health:'M-5 0H5M0 -5V5',
+  inn:'M-6 -4V5M6 5V-1H-1V3M-6 2H6M-4 -1H-3',
+  casino:'M0 -6L5 0L0 6L-5 0Z',
+  camp:'M-6 5L1 -5M6 5L-1 -5M-5 4H5M0 1V4'
+};
+const services=[
+  [musky,'food'],[watersmeet,'casino'],[clinic,'health'],[deerCamp,'camp'],
+  [street.find(p=>p.store==='motors'),'repair'],[westonLots.find(p=>p.title==='JJ Diner'),'food'],
+  ...shops.filter(p=>['fuel','grocer','hospital','motel','bar'].includes(p.id)).map(p=>
+    [p,({grocer:'food',hospital:'health',motel:'inn',bar:'food'})[p.id]??p.id])
+];
+const paths=new Map();
+const names=[
+  ...sledTrails.map(t=>({name:t.name,points:t.points.filter((_,i)=>i%2===0),trail:true})),
+  ...[...streets.slice(0,4),...cityStreets,roadBridge].map(p=>({
+    name:p.name.replace('Street','St').replace('Avenue','Ave').replace('Court','Ct'),
+    points:p.w||p.d?[0,-.25,.25,-.44,.44].map(t=>({
+      x:p.x+(p.w>p.d?t*p.w:0),z:p.z+(p.d>p.w?t*p.d:0)
+    })):[p]
+  }))
+];
+
+// This layer is drawn in screen space so the compass and type stay upright.
+export function miniDetails(ctx,x,z,w,angle,expanded,scale,target){
+  const sin=Math.sin(angle),cos=Math.cos(angle),half=w/2;
+  const project=p=>[cos*x(p)+sin*z(p),cos*z(p)-sin*x(p)];
+  const inside=(a,b,r)=>expanded?Math.max(Math.abs(a),Math.abs(b))+r<half-4:Math.hypot(a,b)+r<half;
+  const taken=[[0,0,17,17]];
+  const fits=(a,b,dx,dy)=>taken.every(([u,v,h,k])=>Math.abs(a-u)>dx+h||Math.abs(b-v)>dy+k);
+  const n=half-13,nx=-sin*n,ny=-cos*n;
+  let pin;
+  if(target){
+    const [a,b]=project(target);
+    let reach=Math.min(1,(half-17)/(expanded?Math.max(Math.abs(a),Math.abs(b)):Math.hypot(a,b)));
+    // Keep the off-screen pointer clear of the compass and atlas shortcut.
+    if(Math.hypot(a*reach-nx,b*reach-ny)<22||b*reach>half-38&&Math.abs(a*reach)<35)
+      reach=Math.min(reach,(half-39)/Math.hypot(a,b));
+    pin={a:a*reach,b:b*reach,far:reach<1};
+    taken.push([pin.a,pin.b,13,13]);
+  }
+  ctx.save();ctx.rotate(angle);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const [p,icon] of services){
+    const [a,b]=project(p),r=expanded?10:12;
+    if(!inside(a,b,r)||!fits(a,b,r,r))continue;
+    taken.push([a,b,r,r]);
+    ctx.save();ctx.translate(a,b);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=icon==='health'?'#ff9897':ice;ctx.lineWidth=1.3;ctx.stroke();
+    if(!paths.has(icon))paths.set(icon,new Path2D(symbols[icon]));
+    ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=icon==='health'?3.4:1.65;
+    ctx.stroke(paths.get(icon));ctx.restore();
+  }
+  if(expanded){
+    // Reserve space for the scale and the atlas shortcut.
+    taken.push([0,half-15,half,17],[nx,ny,13,13]);
+    ctx.font='bold 12px Manrope, sans-serif';
+    for(const {name,points,trail} of names){
+      if(!trail&&scale<1.6)continue;
+      const dx=ctx.measureText(name).width/2+5;
+      for(const p of points){
+        const [a,y]=project(p),b=y+(y>0?15:-15);
+        if(Math.abs(a)+dx>half-6||Math.abs(b)>half-17||!fits(a,b,dx,11))continue;
+        taken.push([a,b,dx,11]);
+        ctx.fillStyle='#041826de';ctx.beginPath();ctx.roundRect(a-dx,b-9,dx*2,18,5);ctx.fill();
+        ctx.fillStyle=trail?ice:'#f3f9ff';ctx.fillText(name,a,b);
+        break;
+      }
+    }
+    const metres=[100,50,25,10,5,2,1].find(d=>d*scale<=w*.26);
+    const left=-half+12,right=left+metres*scale;
+    ctx.fillStyle='#f3f9ff';ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.textAlign='left';
+    ctx.strokeText(metres+' m',left,half-25);ctx.fillText(metres+' m',left,half-25);
+    ctx.beginPath();ctx.moveTo(left,half-17);ctx.lineTo(left,half-13);ctx.lineTo(right,half-13);ctx.lineTo(right,half-17);
+    ctx.stroke();ctx.lineWidth=1.5;ctx.strokeStyle=ice;ctx.stroke();
+  }
+  ctx.textAlign='center';
+  ctx.font='bold '+(expanded?13:20)+'px Manrope, sans-serif';
+  ctx.fillStyle='#f3f9ff';ctx.strokeStyle=ink;ctx.lineWidth=4;
+  ctx.strokeText('N',nx,ny);ctx.fillText('N',nx,ny);
+  if(pin){
+    ctx.translate(pin.a,pin.b);
+    ctx.strokeStyle=gold;ctx.lineWidth=2.4;ctx.fillStyle=ink;
+    ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=gold;ctx.beginPath();
+    if(pin.far){
+      ctx.rotate(Math.atan2(pin.a,-pin.b));
+      ctx.moveTo(0,-6);ctx.lineTo(5,4);ctx.lineTo(0,2);ctx.lineTo(-5,4);
+    }else ctx.arc(0,0,4,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}

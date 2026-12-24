@@ -87,5 +87,33 @@ function nearest(x,z,byName){
 }
 export const sledDistance=(x,z)=>nearest(x,z,false);
 export const ridingTrail=s=>nearest(s.x,s.z,true);
+
+// Two pins on a loop can be separated by a long bend outside the local GPS
+// grid. Aim down the shorter side of that loop before checking obstacles.
+export function trailApproach(s,goal){
+  const closest=(points,p)=>{
+    let best=25,index=-1;
+    for(let i=0;i<points.length;i++){
+      const d=(points[i].x-p.x)**2+(points[i].z-p.z)**2;
+      if(d<best){best=d;index=i;}
+    }
+    return index;
+  };
+  for(const {points,loop} of sledTrails){
+    const from=closest(points,s);
+    if(from<0)continue;
+    const to=closest(points,goal);
+    if(to<0)continue;
+    const count=points.length-Number(loop);
+    let steps=to-from;
+    if(loop&&Math.abs(steps)>count/2)steps-=Math.sign(steps)*count;
+    for(let i=1;i<Math.abs(steps);i++){
+      const p=points[(from+i*Math.sign(steps)+count)%count];
+      if(hypot(p.x-s.x,p.z-s.z)>35)return p;
+    }
+    return goal;
+  }
+  return goal;
+}
 // Omit posts where another groomed lane crosses the shoulder.
 export const trailStakes=stakes.filter(p=>sledDistance(p.x,p.z)>trailHalfWidth);

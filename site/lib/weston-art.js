@@ -82,8 +82,8 @@ export function westonScene(s,t,part,sign,photo){
       part(x-2.6,10.84,front+k*.64,2.64,.66,1.14,snow,true);
     }
   }
-  // Spruce screen between the turning bulbs and the highway.
-  for(const [x,z] of [[241,-238],[245,-245],[252,-230],[261,-245],[306,-243],[308,-238],[306,-232],[280,-231],[290,-258],[301,-245],[315,-258]]){
+  // The west end uses the same streamed spruce trees as the rest of the woods.
+  for(const [x,z] of [[306,-243],[308,-238],[306,-232],[280,-231],[290,-258],[301,-245],[315,-258]]){
     if(!near(x,z,58))continue;
     box(x,2.4,z,.31,4.8,.31,0x543a2b);
     for(let j=0;j<5;j++){
