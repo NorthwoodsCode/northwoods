@@ -1,4 +1,6 @@
 import {timberLines} from './timber-lines.js';
+import {ghostLines} from './ghost-lines.js';
+import {seesGhost,visibleGhost} from './ghosts.js';
 import {distance} from './region.js';
 import {boostDuration} from './snowmobile.js';
 import {blackout} from './town-sites.js';
@@ -52,7 +54,7 @@ const neighborTalk={
 };
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
-const decks={...neighborTalk,...voices,...exchanges,...scanner,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
+const decks={...neighborTalk,...voices,...exchanges,...scanner,...ghostLines,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
 // Give the new roll call its own saved position. Old howl counts would
 // skip Todd's introduction and send his follow-up straight to the radio.
 const timberDeck=key=>key==='howl'?'Timber/rollCall':'Timber/'+key;
@@ -358,6 +360,35 @@ export function sayHi(s,greeters){
   c.lines=greeters.map(({name,line})=>({who:name,line,channel:'greeting'}));
   showCaption(s,c.lines.shift());
 }
+function ghostTalk(s){
+  const c=s.chatter;
+  if(!s.ghosts?.active.length||s.time<(c.ghostAt??0)||c.aside||c.alert)return;
+  const p=visibleGhost(s);
+  if(!p)return;
+  const witness=c.ambient&&s.people.find(o=>!o.hidden&&!o.responding&&!s.falls?.has(o)&&
+    distance(s,o)<14&&distance(o,p)<23&&seesGhost(s,o,p));
+  const timber=c.timber&&s.time>=c.nextQuip;
+  const radio=s.sled&&c.scanner&&s.time>=c.radioAt;
+  // Let Timber call the first phantom sled. Alternate with dispatch on the road.
+  const timberTurn=c.ghostWasRadio??(p.kind==='rider');
+  if(radio&&!witness&&(!timber||!timberTurn)){
+    queue(c,'scanner',['Dispatch','Unit 12'],take(c,'ghost_radio'));
+    c.radioAt=s.time+29;c.ghostWasRadio=true;
+  }else{
+    if(witness)queue(c,'ambient',[witness.name],take(c,'ghost_witness'));
+    if(timber){
+      const sky=s.ghosts.saucer&&!s.ghosts.mentioned;
+      c.lines.push({who:'Timber',channel:'timber',line:take(c,sky?'ghost_sky':'ghost_'+p.kind)});
+      if(sky)s.ghosts.mentioned=true;
+      if(s.sled)c.ghostWasRadio=false;
+      c.nextQuip=s.time+22;
+    }
+  }
+  if(c.lines.length){
+    for(const line of c.lines)line.sighting=true;
+    p.noticed=true;c.ghostAt=s.time+24;
+  }
+}
 function inEarshot(s){
   const c=s.chatter;
   let p,d=s.sled?22:13;
@@ -406,6 +437,7 @@ export function chatterStep(s){
     const pending=c.timber&&c.aside&&!c.alert&&!introduction;
     const quietUntil=pending&&c.history.length?c.quiet-10:c.quiet;
     if(!c.lines.length&&quietUntil>s.time&&!c.alert&&!introduction)return;
+    if(!c.lines.length&&!introduction)ghostTalk(s);
     if(!c.lines.length&&!pending&&c.scanner&&c.radioAt<=s.time&&(c.alert||s.sled))radio(s);
     if(!c.lines.length&&!c.alert)timberStep(s);
     if(c.ambient&&!c.lines.length&&!c.aside&&c.quiet<=s.time)inEarshot(s);

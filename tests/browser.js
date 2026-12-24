@@ -12,6 +12,7 @@ import {voices,comebacks} from '../site/lib/local-lines.js';
 import {stories} from '../site/lib/local-stories.js';
 import {campStories} from '../site/lib/deer-camp.js';
 import {timberLines} from '../site/lib/timber-lines.js';
+import {ghostLines} from '../site/lib/ghost-lines.js';
 import {detourGoal,detourStep} from '../site/lib/detours.js';
 import {startExplore,progress,advanceExplore,streamValley} from '../site/lib/roam.js';
 import {mountSled} from '../site/lib/free-ride.js';
@@ -2554,6 +2555,41 @@ async function garageControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Mobile garage, shifting, stranded rider, trust and reload passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function ghostControls(webgl=false){
+  async function arrive({x,z},yaw){
+    const page=await mobilePage(webgl),s=startExplore();
+    if(webgl)page.setDefaultTimeout(180000);
+    page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+    Object.assign(s,{x,z,yaw,heading:yaw,minutes:1440});
+    s.events.ufoWait=210;
+    await page.addInitScript(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),progress(s));
+    await page.setViewportSize({width:1120,height:720});
+    await page.goto(url+'#explore');
+    return page;
+  }
+  const shot=async (page,name)=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.png'});
+  };
+  const page=await arrive({x:196,z:-336},Math.PI/2);
+  await page.waitForSelector('#roamToast.lowCaption:has-text("ticket")');
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await shot(page,'usher');
+  await page.tap('#roamVision');
+  await page.waitForSelector('#roamVision[aria-pressed="true"]');
+  await shot(page,'vision');
+  await page.close();
+
+  const trail=sledTrails[0].points,a=trail[24],b=trail[26];
+  const woods=await arrive(a,Math.atan2(b.x-a.x,a.z-b.z));
+  const reactions=['lumberjack','hiker','watcher','apparition','wolf'].flatMap(id=>ghostLines['ghost_'+id]);
+  await woods.waitForFunction(lines=>lines.some(line=>document.querySelector('#roamToast').textContent.includes(line)),reactions);
+  assert.equal(await woods.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  const caption=await woods.locator('#roamToast').boundingBox();
+  assert.ok(caption.y>woods.viewportSize().height/2);
+  await shot(woods,'woods');
+  await woods.close();assert.deepEqual(errors,[]);
+  console.log('Midnight theater and woodland sightings and Vision passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function annabelleControls(webgl=false){
   const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
   if(webgl)page.setDefaultTimeout(90000);
@@ -2604,6 +2640,7 @@ export function selectChecks(args){
   const webgl=check=>check.bind(null,true);
   const both=check=>[check,webgl(check)];
   const targeted={
+    '--ghosts':[ghostControls],'--ghosts-webgl':[webgl(ghostControls)],
     '--annabelle':[annabelleControls],'--annabelle-webgl':[webgl(annabelleControls)],
     '--garage':[garageControls],'--garage-webgl':[webgl(garageControls)],
     '--trails':[sledTrailControls],'--trails-webgl':[webgl(sledTrailControls)],

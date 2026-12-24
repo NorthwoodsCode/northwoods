@@ -18,6 +18,7 @@ import {looseSnow,winterBreath} from './powder.js';
 import {thinZones,thinRadius} from './travel.js';
 import {trailHalfWidth} from './sled-trails.js';
 import {flyingSaucer,pilotSaucer} from './ufo-art.js';
+import {haunting} from './ghost-art.js';
 import {scentTrail} from './navigation.js';
 import {ravenFlock} from './wildlife.js';
 import {winterSky} from './wilderness.js';
@@ -735,6 +736,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const village=settlement(group,sun),north=northernSites(group,sun);
   const sleds=valleySleds(group,low);
   const saucer=flyingSaucer(group);
+  const ghosts=haunting(group);
   let playerShip;
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
@@ -787,6 +789,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     lake.lightBar.value=s.sled?.kit?.lights?1:0;
     sleds(s,reduce,lake.headlight.value,photo);
     saucer(s.ufo);
+    ghosts(s,camera,reduce);
     const ship=s.sleds.find(p=>p.type==='ufo'&&distance(s,p)<68);
     const pose=ship&&pilotSaucer(ship,s.time,reduce);
     if(ship&&!playerShip)playerShip=flyingSaucer(group);

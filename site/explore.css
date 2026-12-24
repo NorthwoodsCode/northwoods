@@ -635,12 +635,12 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 @media(max-height:410px) and (orientation:landscape){
   #roamHud #roamToast{top:36%;max-width:59%;line-height:1.26}
 }
-/* Keep the upper half of the view clear during a flyby. */
-#roamHud #roamToast.greeting{top:71%;max-width:min(52%,440px)}
+/* Keep the upper half clear for greetings, ghosts and flybys. */
+#roamHud #roamToast.lowCaption{top:71%;max-width:min(52%,440px)}
 #roamHud #roamToast.sky{top:69%;max-width:55%;color:#a7fff0}
 @media(max-width:600px) and (orientation:portrait){
   #roamHud #roamToast.sky{top:60%;max-width:85%}
-  #roamHud #roamToast.greeting{top:64%;max-width:87%}
+  #roamHud #roamToast.lowCaption{top:64%;max-width:87%}
 }
 
 /* Timberline Motors and the optional three-speed gearbox */
@@ -689,13 +689,13 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 #roamHud.riding .quest:has(.expanded){right:calc(var(--right) + 161px)}
 .quest:has(.expanded) .overline{justify-content:flex-start;flex-wrap:wrap}
 .quest:has(.expanded)>div+div{margin-top:4px}
-#roamHud:has(.expanded) #roamToast:not(.sky,.greeting){left:67%;max-width:54%}
+#roamHud:has(.expanded) #roamToast:not(.sky,.lowCaption){left:67%;max-width:54%}
 @media(max-width:620px) and (min-height:501px){
   #roamHud .quest:has(.expanded),#roamHud.riding .quest:has(.expanded){flex-direction:column;right:calc(var(--right) + 53px)}
   #miniDock.expanded #minimap{width:min(100vw - var(--left) - var(--right) - 107px,32vh,265px)}
   #miniDock.expanded{align-items:flex-start}
   .quest:has(.expanded) h2{font-size:18px}
-  #roamHud:has(.expanded) #roamToast:not(.sky,.greeting){left:50%;top:55%;max-width:90%}
+  #roamHud:has(.expanded) #roamToast:not(.sky,.lowCaption){left:50%;top:55%;max-width:90%}
 }
 @media(max-height:500px){
   #miniDock.expanded #minimap{width:clamp(118px,calc(100vh - 236px),210px)}
@@ -709,7 +709,7 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
   .quest:has(.expanded) h2{font-size:17px}
   .quest:has(.expanded) .overline{font-size:10px;flex-wrap:wrap;gap:2px}
   .quest:has(.expanded) :is(#roamDetour,#roamBearing){font-size:10px}
-  #roamHud:has(.expanded) #roamToast:not(.sky,.greeting){top:40%;left:62%;max-width:43%}
+  #roamHud:has(.expanded) #roamToast:not(.sky,.lowCaption){top:40%;left:62%;max-width:43%}
 }
 @media(max-height:370px){
   #roamHud:has(.expanded) .vitals{bottom:calc(var(--bottom) + var(--stick) + 56px);gap:2px}

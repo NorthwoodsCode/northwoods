@@ -101,6 +101,15 @@ Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings*
 * Repeated impacts can cause a flat tire or engine fire. Fire crews try to save the engine. A further hit can cause a blast and damage nearby vehicles. Use **Repair** to get moving again. The Lake Wausau destination is safe to park on. Two small thin-ice patches remain, one west of the Lake Wausau fishing hole and one at Eagle River. When thin ice collapses under a land vehicle, it sinks briefly and returns to its last stable position with damage.
 * Breakable shop windows, fences and streetlights stay broken in your save. Knocking out a streetlight cuts power to the counters for 45 seconds. Bystanders can flee, gather, record a crash or recall how you treated their neighbors. Drivers can honk and medics respond to pedestrians who get knocked down.
 
+### Ghosts in Wausau and the woods
+
+In Explore, choose **Map → Forecast → Night** and face the Grand Theater from across Fourth Street. Watch the usher check a ticket and drift through the wall. Sightings are most frequent from midnight to 3 AM. **Vision** (**V** on foot) makes a faint figure easier to see.
+
+- In Wausau, look for a skater tracing figure eights on the 400 Block, a lantern crossing the Scott Street bridge and a pedestrian slipping into a storefront on Third Street. A fisherman floats over Lake Wausau and a skier glides down Rib Mountain.
+- On wooded trails, watch for a lumberjack, a lost hiker, a silent watcher or a white apparition. Closing the distance can scare off the hiker or watcher. A spirit wolf may follow you, especially under the aurora. On a snowmobile, a phantom rider can pull alongside and race ahead.
+
+You can walk or drive through any of them. Ghosts leave your waypoint, mission and vehicle alone. Timber, nearby witnesses and radio dispatch may comment on a sighting. Their switches are under **Map → Fleet → Town → Captions**.
+
 ### Hatley deer camp
 
 In **Explore**, open **Map → Town stops → Deer camp**. Choose **Travel to camp** or **Pin camp**. If you drive from Wausau, turn left at the deer camp sign on WIS 29 just before Hatley. Park and get out to meet Dale Kowalski, Uncle Gary, Big Ron, Barb Jensen, Chad from Illinois and Warden Peterson.
@@ -685,6 +694,8 @@ Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet 
 Run `npm run test:browser -- --garage` to check mobile registration, upgrades, cargo, shifting, a saved rescue and a conversation. Use `--garage-webgl` to check the same vehicle and rescue in WebGL.
 
 Run `npm run test:browser -- --annabelle` or `--annabelle-webgl` to check the driveway greeting and photo mode on Annabelle Court.
+
+Run `npm run test:browser -- --ghosts` or `--ghosts-webgl` for the midnight Grand Theater and Spruce Loop sightings, Vision and captions.
 
 Run `npm run test:browser -- --trails` for the Canvas sled trail and UFO photo checks with reduced motion. Use `--trails-webgl` for the animated WebGL encounter. Both checks verify the badge after a reload.
 

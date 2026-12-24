@@ -9,6 +9,7 @@ import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {accessories,paintCSS} from './garage.js';
 import {drawSaucer,pilotSaucer} from './ufo-art.js';
+import {drawGhost} from './ghost-art.js';
 import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
@@ -323,6 +324,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
     townPads(s,reduce?0:s.time,pads,photo);
     if(s.ufo)pads.push(s.ufo);
+    if(s.ghosts)for(const ghost of s.ghosts.active)pads.push({x:ghost.x,z:ghost.z,ghost});
     for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
     if(s.sled&&!s.sled.flight&&s.sled.type!=='ufo'){
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
@@ -376,6 +378,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
+      if(o.ghost){drawGhost(ctx,o.ghost,point,camera,s.vision,reduce);return;}
       if(o===s.ufo||o.saucer){drawSaucer(ctx,o,point,yaw);return;}
       if(o.rampRow){paintRamp(ctx,o,point);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}

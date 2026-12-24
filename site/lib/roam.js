@@ -2,6 +2,7 @@ import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './deto
 import {loadGarage,saveGarage} from './garage.js';
 import {loadReputation,saveReputation} from './reputation.js';
 import {ufoStep} from './ufo.js';
+import {ghostStep} from './ghosts.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
 import {dartRecord} from './darts.js';
 import {beginFishing,catchLog,fishingSpotAt,fishingSpots} from './ice-fishing.js';
@@ -117,6 +118,7 @@ export function travelToTown(s,p){
   const line=activeLine(s);
   if(!travelTo(s,p))return false;
   s.ufo=null;
+  s.ghosts=null;
   if(p===westonArrival){
     s.waypoint=westonTour[0];
     s.heading=s.yaw=PI/2;
@@ -720,6 +722,7 @@ function step(s,input,dt){
   if(s.room&&s.junction.outage)s.junction.outage=Math.max(0,s.junction.outage-dt);
   if(dispatch)note(s,dispatch,4);
   ufoStep(s,dt,input.reduce);
+  ghostStep(s,dt,input.reduce);
   if(s.room){moveInside(s,input,dt);patrolStep(s,dt);return;}
   if(s.sled){
     rideStep(s,input,dt);streamValley(s);

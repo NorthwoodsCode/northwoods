@@ -98,6 +98,7 @@ export function waitUntil(s,at){
   if(!canWait(s)||!Number.isFinite(at)||at<=s.minutes||at>s.minutes+1440)return false;
   // Do not fast-forward projectiles, mission timers or the trailing wolf.
   winterTime(s,at);
+  s.ghosts=null;
   s.vx=s.vz=s.pace=s.skid=s.stress=s.impact=0;
   s.message=clockText(at)+' · '+s.sky.label;
   s.until=s.time+2.5;

@@ -830,7 +830,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const notice=s.stuntNotice?.end>s.time&&s.sled?s.stuntNotice.text:null;
     const speaking=!notice&&s.time>=s.until&&sub&&sub.end>s.time&&!s.room;
     const toast=$('roamToast');
-    toast.classList.toggle('greeting',!!speaking&&sub.channel==='greeting');
+    toast.classList.toggle('lowCaption',!!speaking&&(sub.channel==='greeting'||!!sub.sighting));
     toast.classList.toggle('sky',!!s.ufo&&!speaking&&!notice&&s.message===s.ufo.notice);
     toast.classList.toggle('timber',!!speaking&&sub.channel==='timber');
     toast.classList.toggle('overheard',!!speaking);
