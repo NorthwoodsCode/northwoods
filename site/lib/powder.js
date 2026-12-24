@@ -34,6 +34,7 @@ export function looseSnow(group){
     }
     flakes.count=0;
     if(reduce)return;
+    flakes.material.color.setHex(s.season?0xa77b46:0xc9ecff);
     if(s.flush&&s.flush!==flush){flush=s.flush;emit(s,flush,42,1.1);}
     if(s.shake&&s.shake!==shake){shake=s.shake;emit(s,shake,68,.87);}
     if(s.landed!==landed){landed=s.landed;emit(s,s,28,1.15);}

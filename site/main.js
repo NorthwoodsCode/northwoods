@@ -1,5 +1,6 @@
 import {feedback} from './lib/feedback.js';
 import {explorer} from './lib/explorer.js';
+import {seasonPicker} from './lib/season-picker.js';
 import {winterTour} from './lib/winter-tour.js';
 import {fieldLog} from './lib/field-log.js';
 import {controller,saveFrame} from './lib/controller.js';
@@ -38,6 +39,7 @@ let outcome='',lastModel=0;
 let opening=null,filmPaused=false,filmClock=0,readyTime=0;
 document.body.classList.toggle('reduced',reduce);
 const pack=createPack($,air,audio,openPanel,()=>scene==='pack'&&!changing&&!dialog.open);
+const season=seasonPicker();
 const explore=explorer({
   audio,
   inviteFeedback:ratings.invite,
@@ -48,7 +50,7 @@ const explore=explorer({
   save:()=>saveFrame($('world').querySelector('canvas'),$('air'))
 });
 $('roamNow').onclick=$('roamStart').onclick=()=>go('explore');
-const lights=winterTour({loadWorld,home:()=>go('wake'),reduce,inviteFeedback:ratings.invite});
+const lights=winterTour({loadWorld,home:()=>go('wake'),reduce,inviteFeedback:ratings.invite,preference:season.preference});
 $('rateExplore').onclick=$('rateRun').onclick=()=>ratings.open(scene);
 $('startLights').onclick=()=>go('lights');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -124,6 +126,7 @@ $('options').onclick=()=>{
     '<small>Auto measures frame times during play. Manual settings keep a fixed quality level.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
     '<button class="secondary" id="rateSettings" aria-haspopup="dialog"><span aria-hidden="true">★</span> Rate Northwoods</button>'+
+    '<p><strong>Seasons.</strong> Pick a season on the home page or follow the Wisconsin calendar. On a controller, use left and right to choose, Y to toggle the calendar and X to Explore. The lake crossings and winter missions stay available year-round.</p>'+
     '<p><strong>Wake.</strong> Tap the power switch or press Space or Enter. Press P to pause it or Escape to skip. Choose Replay intro at the lake to watch it again.</p>'+
     '<p><strong>Explore.</strong> Move with WASD or the stick. Drag or use the arrows to look around. Shift sprints, C walks, Space jumps and E interacts. Use Map → Fleet to find a parked vehicle and press E nearby. Open Fleet → Town for local stories, signs and radio subtitles. Pick Snow jobs for a plow route. Tap X to lower or raise the blade. Press T to switch when stopped beside another vehicle. While riding, W/S drive, A/D steer, C switches view, Space boosts, Shift brakes, G recovers and E parks. H reveals the trail and V toggles vision. Click to fire, right click to aim and use Q to switch. F opens the camera. P or Esc pauses.</p>'+
     '<p><strong>Run.</strong> Use ← and → to shift lanes, or touch a lane. Jump anytime with ↑, W or Jump. Duck with ↓ at a fallen cedar. Cross a gate in midair for a secret. Pause to read your field log. V switches vision, F opens photo mode, P pauses and Esc skips.</p>'+
@@ -221,6 +224,7 @@ async function go(next,showOpening=false,flight=false) {
   $(scene).hidden=true;
   scene=next;document.body.dataset.scene=scene;document.body.classList.remove('model');
   $(next).hidden=false;
+  if(scene==='wake')season.show();
   if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur();
   chapters.forEach(b=>{
     if(b.dataset.go===scene)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
@@ -231,7 +235,7 @@ async function go(next,showOpening=false,flight=false) {
     lights.enter(route,stop==='guest'?guestStop:stop,stop==='guest');
   }
   if(scene==='explore'){
-    air.clear();explore.enter();
+    air.clear();explore.enter(season.show());
     loadWorld().then(()=>{if(scene==='explore')explore.ready(!!world);});
   }
   if(scene==='run'){
@@ -582,6 +586,9 @@ document.addEventListener('visibilitychange',()=>{
 
 function gamepad(key){
   if(dialog.open||changing)return;
+  if(scene==='wake'&&(key==='left'||key==='right')){season.step(key==='left'?-1:1);return;}
+  if(scene==='wake'&&key==='vision'){go('explore');return;}
+  if(scene==='wake'&&key==='photo'){$('seasonAuto').click();return;}
   if(scene==='wake'&&key==='start'){go('lights');return;}
   if(scene==='wake'&&key==='jump'){wake();return;}
   if(scene!=='run')return;

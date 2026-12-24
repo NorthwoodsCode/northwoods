@@ -48,6 +48,7 @@ export const landscapeColor=`
   vec3 foothills(vec3 p,vec3 n,float edge,float ski,float lamp,float d){
     float key=max(0.,dot(normalize(n),winterKey()));
     vec3 snow=vec3(.153,.254,.315)*(.68+.69*key);
+    if(season>0.)snow=(season==3.?vec3(.32,.212,.085):season==1.?vec3(.2,.335,.103):vec3(.069,.27,.095))*(.45+.66*key);
     snow+=(vec3(.32,.243,.138)*ski+vec3(.89,.4,.1)*lamp)*lamplight();
     float frost=texture2D(lake,p.xz*.021).g;
     snow*=.8+frost*.72;
@@ -94,7 +95,7 @@ export function relief(x,z,span,n,distant=false,depth=span){
 }
 
 export function background(group,maps,focus,low,water){
-  const sky={climate:water.climate,sunRay:water.sunRay};
+  const sky={climate:water.climate,sunRay:water.sunRay,season:water.season};
   const distant=new T.Mesh(relief(0,-252,1152,low?192:288,true,1656),new T.ShaderMaterial({
     uniforms:{...sky,focus:{value:focus},lake:water.lake,mirror:water.mirror,mirrorWeight:water.mirrorWeight,resolution:water.resolution},
     vertexShader:`
@@ -143,6 +144,7 @@ export function background(group,maps,focus,low,water){
         vec4 c=texture2D(fir,st);
         if(c.a<.28)discard;
         vec3 leaf=vec3(.021,.066,.096)+vec3(.153,.22,.268)*c.g;
+        if(season>0.)leaf=vec3(.024,.084,.065)+vec3(.065,.18,.043)*c.g;
         gl_FragColor=vec4(winterColor(mix(leaf,vec3(.136,.234,.298),haze*.85),range),1.);
       }`
   });
@@ -179,7 +181,7 @@ function trim(climate,color){
       void main(){gl_FragColor=vec4(winterColor(paint,range),1.);}`
   });
 }
-function downtown(group,maps,{climate,sunRay}){
+function downtown(group,maps,{climate,sunRay,season}){
   const buildings=[],caps=[],m=new T.Object3D();
   function add(batch,x,y,z,w,h,d){
     m.position.set(x,y,z);m.scale.set(w,h,d);m.updateMatrix();batch.push(m.matrix.clone());
@@ -193,7 +195,7 @@ function downtown(group,maps,{climate,sunRay}){
   }
   const box=new T.BoxGeometry();
   const facade=new T.ShaderMaterial({
-    uniforms:{stone:{value:maps.granite},restored:{value:0},climate,sunRay},
+    uniforms:{stone:{value:maps.granite},restored:{value:0},climate,sunRay,season},
     vertexShader:`
       varying vec3 n,p,size;
       varying vec2 st;
@@ -249,7 +251,11 @@ function downtown(group,maps,{climate,sunRay}){
       }`
   });
   instances(group,box,facade,buildings);
-  instances(group,box,trim(climate,0x789ab1),caps);
+  const roof=trim(climate,0x789ab1);
+  roof.uniforms.season=season;
+  const slate=new T.Color(0x444950),snow=new T.Color(0x789ab1);
+  roof.onBeforeRender=()=>roof.uniforms.paint.value.copy(season.value?slate:snow);
+  instances(group,box,roof,caps);
   return facade.uniforms.restored;
 }
 

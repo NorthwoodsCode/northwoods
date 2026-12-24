@@ -1,4 +1,5 @@
 import {cityPaint} from './city-paint.js';
+import {seasonalTree} from './seasons.js';
 import {maple} from './weston.js';
 import {vehicles} from './fleet.js';
 import {valleySleds,riderPose,handlebarCamera} from './valley-sleds.js';
@@ -284,7 +285,23 @@ function terrain(maps,low,sun,reflection,focus){
         vec2 court=q-rink.xy;
         bool skating=rinkOpen&&all(lessThan(abs(court),rink.zw));
         if(skating)rim=-3.;
-        vec3 color=snow;
+        // Keep pale markings and sidewalks independent from the meadow.
+        vec3 field=snow;
+        if(season>0.){
+          vec3 grass=season==1.?vec3(.275,.486,.126):season==2.?vec3(.088,.337,.079):vec3(.247,.265,.066);
+          vec3 soil=vec3(.239,.147,.074);
+          float tuft=smoothstep(.11,.48,powder+.19*dust+.1*ripple);
+          field=mix(soil,grass,.54+.46*tuft)*light*(.61+.49*dust+.53*pale+.21*slab.g);
+          if(season==3.){
+            float litter=smoothstep(.13,.32,powder+.046*sin(q.y*.87+sin(q.x)));
+            field=mix(field,vec3(.47,.155,.021)*light*(.65+dust),litter);
+            field+=vec3(.26,.109,.006)*step(.34,pale)*litter;
+          }
+          if(season==1.)field+=vec3(.23,.177,.14)*smoothstep(.68,.86,pale)*tuft;
+          field*=1.-climate.z*.2;
+          snow=vec3(.395,.454,.521)*light*(.91+.53*dust);
+        }
+        vec3 color=field;
         if(rim<.82){
           vec2 scratches=vec2(slab.g-.175,powder-.17)*.71;
           vec3 reflectedRay=reflect(ray,normalize(vec3(.28*scratches.x,1.,.31*scratches.y)));
@@ -356,7 +373,8 @@ function terrain(maps,low,sun,reflection,focus){
             ice=mix(ice,vec3(.76,.91,.96),.75*(1.-smoothstep(.036,.082,line)));
             ice+=vec3(.44,.22,.08)*exp(-border*1.6);
           }
-          color=mix(ice,snow,smoothstep(-.48,.82,rim));
+          if(season>0.&&!skating)ice=ice*vec3(.53,.86,.83)+vec3(.005,.037,.012);
+          color=mix(ice,field,smoothstep(-.48,.82,rim));
         }
         // A packed blue bed with pairs of ski grooves and raised edges.
         if(trail<4. && edge>0.){
@@ -364,8 +382,13 @@ function terrain(maps,low,sun,reflection,focus){
           float bed=1.-smoothstep(-.23,.16,lip);
           float grooves=1.-smoothstep(.048,.15,abs(abs(trail-1.46)-.53));
           float bank=1.-smoothstep(.03,.42,abs(lip-.19));
-          color*=1.-bed*(.16+.19*grooves+.04*powder);
-          color+=vec3(.027,.08,.113)*bed+vec3(.14,.167,.18)*bank;
+          if(season>0.){
+            vec3 earth=vec3(.322,.222,.132)*light*(.88+.57*dust-.29*grooves-.26*climate.z);
+            color=mix(color,earth,bed);
+          }else{
+            color*=1.-bed*(.16+.19*grooves+.04*powder);
+            color+=vec3(.027,.08,.113)*bed+vec3(.14,.167,.18)*bank;
+          }
         }
         ${roadPaint}
         ${cityPaint}
@@ -451,11 +474,12 @@ function streamScene(group,land,material,maps,low,lighting,focus){
     vertexShader:`varying vec2 st; varying float strength; void main(){st=uv;vec4 p=instanceMatrix*vec4(position,1.);strength=1.-smoothstep(18.,44.,distance(cameraPosition,p.xyz));gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:`varying vec2 st; varying float strength; void main(){gl_FragColor=vec4(.006,.046,.087,.54*strength*(1.-smoothstep(.0,.48,length(st-.5))));}`
   });
-  function build(tile){
-    const {x,z,props}=tile;
+  function build(tile,season){
+    const {x,z}=tile;
+    const props=season?tile.props.map(p=>seasonalTree(p,season)):tile.props;
     const groundMesh=mesh(land,relief(x,z,cellSize,low?32:56),material);
     const stand=new T.Group();group.add(stand);
-    stems(stand,tile);
+    stems(stand,{props,cover:tile.cover});
     const rock=[[],[],[]],shelves=[],clusters=new Map(),shadows=[];
     for(const p of props){
       if(p.tree){
@@ -497,13 +521,17 @@ function streamScene(group,land,material,maps,low,lighting,focus){
       }
     };
   }
-  let active,pending=[];
+  let active,pending=[],leafy=false;
   function nearest(tile,s){
     const dx=Math.max(0,Math.abs(tile.x-s.x)-cellSize/2);
     const dz=Math.max(0,Math.abs(tile.z-s.z)-cellSize/2);
     return Math.hypot(dx,dz);
   }
   return (s,tier,update=false)=>{
+    if(leafy!==!!s.season){
+      for(const tile of tiles.values())tile.dispose();
+      tiles.clear();active=null;leafy=!!s.season;
+    }
     if(active!==s.tiles){
       active=s.tiles;
       for(const [key,tile] of tiles)if(!active.has(key)){tile.dispose();tiles.delete(key);}
@@ -516,9 +544,10 @@ function streamScene(group,land,material,maps,low,lighting,focus){
       pending.sort((a,b)=>nearest(a[1],s)-nearest(b[1],s));
       do{
         const [key,tile]=pending.shift();
-        tiles.set(key,build(tile));
+        tiles.set(key,build(tile,s.season));
       }while(pending.length&&nearest(pending[0][1],s)<63);
     }
+    stems.foliage(s.season);
     focus.set(s.x,s.z);
     if(s.shake&&lighting.uniforms.weather.value.x>0)shake.set(s.shake.x,s.shake.z,s.time-s.shake.time);
     else shake.set(0,0,100);
@@ -819,10 +848,10 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     const p=s.companion;
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){
-      friend.finish.snow.value=.21+s.sky.snow*.52;
+      friend.finish.snow.value=s.season?0:.21+s.sky.snow*.52;
       roamPose(friend,p,s.time,.61);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12);
     }
-    breath(s,wolf,friend,reduce);
+    breath(s,wolf,friend,reduce||!!s.season);
     contacts(0,s,wolf);
     if(friend.root.visible)contacts(1,p,friend);
     else{

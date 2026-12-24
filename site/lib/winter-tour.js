@@ -10,14 +10,14 @@ const stamp=id=>'<svg class="wl-stamp" viewBox="0 0 88 88" aria-hidden="true"><c
   (id==='conover'?'<path d="M21 60h37q11 0 11-13M28 60V46m24 14V46M22 46h38M26 41h28M21 72q20-9 38-5M32 75q13-6 25-4M48 34V17m-6 6 6 5 6-5"/>':
   '<path d="M19 60V30h6v6h6v-6h5v15h16V30h5v6h6v-6h6v30H49v-6a5 5 0 0 0-10 0v6ZM27 44v6m34-6v6M44 18v18m-7-13 14 9m0-9-14 9"/>')+'</svg>';
 
-export function winterTour({loadWorld,home,reduce,inviteFeedback}){
+export function winterTour({loadWorld,home,reduce,inviteFeedback,preference}){
   const root=document.getElementById('lights'),content=document.getElementById('lightContent');
   const {book,update}=passport(),held=new Set();
   const path=location.pathname+location.search;
   let s,page,ready=false,failed=false,session=false,friend=false,walking=false,hint=false;
   let padState=[],drag,picture=null,capture=false,step=0,split=50,selected,drawn=false,slide=0;
   let street;
-  const journey=journeyTour({root,content,show,loadWorld,reduce,leave:id=>{
+  const journey=journeyTour({root,content,show,loadWorld,reduce,preference,leave:id=>{
     if(id)begin(id);
     else if(s&&failed){url(s.id);note(s.id);}
     else if(s)comeBack();

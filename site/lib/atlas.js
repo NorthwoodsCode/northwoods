@@ -75,7 +75,8 @@ export function drawTowns(canvas){
 }
 // Cache the terrain north up and crop a moving window for
 // the compass and the overlapping Wausau and northern chart views.
-export function mapLayer(){
+export function mapLayer(season=0){
+  const land=[[11,40,52],[41,73,49],[15,63,48],[83,52,37]][season];
   const base=document.createElement('canvas');
   base.width=radius;base.height=(radius-northEdge)/2;
   const c=base.getContext('2d'),image=c.createImageData(base.width,base.height);
@@ -88,7 +89,7 @@ export function mapLayer(){
     }else{
       const light=Math.floor(h/6)*3+Math.min(20,4*(h-ground(x+3,z+3)))+
         (runDistance(x,z)<0?21:0)+(h%8<.41?9:0);
-      image.data.set([11+light,40+light,52+light,255],k);
+      image.data.set([land[0]+light,land[1]+light,land[2]+light,255],k);
     }
     k+=4;
   }

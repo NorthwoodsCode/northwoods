@@ -2555,6 +2555,98 @@ async function garageControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Mobile garage, shifting, stranded rider, trust and reload passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function journeySeasonControls(){
+  const page=await mobilePage(true);
+  page.setDefaultTimeout(90000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  await page.goto(url);
+  await page.tap('#seasonPicker [data-season=summer]');
+  await page.tap('#startLights');await page.tap('[data-light=journey]');
+  await page.waitForSelector('button[data-j=season]:has-text("Summer")');
+  await page.tap('button[data-j=map]');await page.tap('button[data-j=go-st-germain]');
+  await page.waitForSelector('button[data-j=season]:has-text("Summer")');
+  assert.ok(await page.isHidden('button[data-j=ride]'));
+  await page.tap('button[data-j=season]');
+  await page.waitForSelector('button[data-j=season]:has-text("Autumn")');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('northwoods.season')),'summer');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Journey honors the home season across towns and keeps tour adjustments local');
+}
+async function seasonControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(120000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  const path=sledTrails[0].points,a=path[24],b=path[26],yaw=Math.atan2(b.x-a.x,a.z-b.z);
+  Object.assign(s,{x:a.x,z:a.z,yaw,heading:yaw,minutes:720});
+  await page.addInitScript(([key,data])=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
+  },[key,progress(s)]);
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.png'});
+  };
+  const pick=id=>page.tap('#seasonPicker [data-season="'+id+'"]');
+  const selected=id=>page.waitForSelector('#seasonPicker [data-season="'+id+'"][aria-pressed="true"]');
+  await page.goto(url);
+  await selected('winter');
+  await pick('summer');
+  await page.reload();await selected('summer');
+  if(!webgl){
+    for(const [width,height] of [[390,844],[320,568],[568,320],[844,390],[1280,720]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>document.fonts.ready);
+      await shot('home-'+width);
+      for(const el of await page.locator('#seasonPicker button,#roamNow,#firstMission,#startLights').all()){
+        assert.ok(await el.evaluate(e=>{
+          const r=e.getBoundingClientRect();
+          return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }),width+' / '+await el.textContent());
+      }
+    }
+    await page.tap('#seasonAuto');assert.equal(await page.getAttribute('#seasonAuto','aria-pressed'),'true');
+    const press=await controller(page);
+    await press(3);
+    assert.equal(await page.getAttribute('#seasonAuto','aria-pressed'),'false');
+    await pick('winter');await press(15);await selected('spring');
+    await page.keyboard.press('ArrowRight');await selected('summer');
+  }
+  await page.setViewportSize({width:1080,height:680});
+  for(const [id,dawn] of [['fall','06:45'],['spring','06:00'],['summer','05:15'],['winter','07:30']]){
+    await pick(id);await selected(id);
+    await page.waitForFunction(id=>{
+      const hero=document.querySelector('#hero');
+      return hero.complete&&hero.naturalWidth>0&&hero.currentSrc.endsWith('timber-'+id+'.webp');
+    },id);
+    await shot('title-'+id);
+    await page.tap('#roamNow');await page.waitForSelector('#roamHud:visible');
+    await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
+    assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+    assert.deepEqual(errors,[]);
+    await shot('forest-'+id);
+    await page.tap('#openMap');await page.tap('#forecastToggle');
+    assert.ok((await page.textContent('#later')).includes(dawn),id);
+    if(!webgl&&id==='summer'){
+      await page.tap('#later button:has-text("Thunderstorm")');
+      await page.waitForSelector('#roamWeather:has-text("Thunderstorm"),#roamWeather:has-text("Sheltered")');
+      await shot('summer-rain');
+    }else await page.keyboard.press('m');
+    await page.waitForSelector('#regionMap',{state:'hidden'});
+    await page.tap('#roamPause');await page.tap('#roamExit');await selected(id);
+    assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).x,key),a.x);
+  }
+  await page.close();
+  if(!webgl){
+    const guest=await mobilePage();
+    await guest.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked storage');}}));
+    await guest.goto(url);await guest.tap('#seasonPicker [data-season=spring]');
+    const press=await controller(guest);
+    await press(2);await guest.waitForSelector('#roamHud:visible');
+    await guest.tap('#openMap');await guest.tap('#forecastToggle');
+    assert.match(await guest.textContent('#wind'),/Spring/);
+    await guest.close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Four home selections, retained trail and seasonal forecasts passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function ghostControls(webgl=false){
   async function arrive({x,z},yaw){
     const page=await mobilePage(webgl),s=startExplore();
@@ -2640,6 +2732,8 @@ export function selectChecks(args){
   const webgl=check=>check.bind(null,true);
   const both=check=>[check,webgl(check)];
   const targeted={
+    '--seasons':[seasonControls],'--seasons-webgl':[webgl(seasonControls)],
+    '--season-journey':[journeySeasonControls],
     '--ghosts':[ghostControls],'--ghosts-webgl':[webgl(ghostControls)],
     '--annabelle':[annabelleControls],'--annabelle-webgl':[webgl(annabelleControls)],
     '--garage':[garageControls],'--garage-webgl':[webgl(garageControls)],

@@ -65,7 +65,7 @@ function mapPanel(s,book){
       '<img src="'+picture(p)+'" alt=""><span>'+number(i)+' &nbsp; '+p.name+'</span>','')).join('')+'</div>';
 }
 
-export function journeyTour({root,content,show,loadWorld,leave,reduce}){
+export function journeyTour({root,content,show,loadWorld,leave,reduce,preference}){
   let s,log,personal,mode,waiting,still=false,drag,previous,sceneKey,photo,held=new Set();
   const base=location.pathname+location.search;
   let onFoot,boostPressed=false;
@@ -199,7 +199,7 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
       '<div class="wl-row">'+button('guest',log.guest?'Reset for next guest':'Start guest tour','primary')+(log.guest?button('personal','End guest tour'):'')+'</div>');
   }
   function move(p,instant=false){
-    if(p.town!==s.place.town){
+    if(!s.chosenSeason&&p.town!==s.place.town){
       if(['phelps','boulder-junction'].includes(p.id)&&s.season===0)s.season=2;
       if(['st-germain','eagle-river'].includes(p.id))s.season=0;
     }
@@ -213,9 +213,9 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     if(!still&&gap(s,p)>=5)return;
     arriveAt(s,p);s.effect=true;
     if(!still){
-      if(['mart','hill','eagle-river','st-germain'].includes(p.id))s.season=0;
+      if(!s.chosenSeason&&['mart','hill','eagle-river','st-germain'].includes(p.id))s.season=0;
       if(p.id==='hill')s.light=2;
-      if(['phelps','boulder-junction'].includes(p.id))s.season=2;
+      if(!s.chosenSeason&&['phelps','boulder-junction'].includes(p.id))s.season=2;
       s.close=['phelps','hardware','boulder-junction','hall'].includes(p.id);
     }
     log.record('finds',p.id);sync();
@@ -263,7 +263,7 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
       }
       case 'photo':download(photo||picture(current()),'Northwoods-'+current().id+(photo?'.jpg':'.webp'));break;
       case 'field':field();break;
-      case 'season':s.season=(s.season+1)%4;s.effect=false;s.close=false;sync();break;
+      case 'season':s.season=(s.season+1)%4;s.chosenSeason=true;s.effect=false;s.close=false;sync();break;
       case 'time':s.light=(s.light+1)%3;sync();break;
       case 'zoom':s.close=!s.close;sync();break;
       case 'find':discover();break;
@@ -319,7 +319,9 @@ export function journeyTour({root,content,show,loadWorld,leave,reduce}){
     if(!guest&&!personal?.temporary)personal=journal();
     log=guest?journal(true):personal;
     onFoot=photo=null;s=journey(id);const origin=s;
-    if(['phelps','boulder-junction'].includes(current().id))s.season=2;
+    const selected=guest?null:preference?.();
+    if(selected!=null){s.season=selected;s.chosenSeason=true;}
+    else if(['phelps','boulder-junction'].includes(current().id))s.season=2;
     reset();waiting=!illustrated;still=illustrated;
     if(still)return field();
     mode='loading';

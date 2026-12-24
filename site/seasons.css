@@ -1,0 +1,59 @@
+#seasonPicker{max-width:calc(100vw - 2 * var(--edge));width:clamp(326px,30vw,412px);margin:0 0 18px}
+#seasonPicker output{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.seasonHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;color:#eef6ff}
+.seasonHeading>span{text-transform:uppercase;font-size:11px;letter-spacing:.15em}
+#seasonAuto{display:flex;align-items:center;gap:7px;min-height:34px;text-shadow:0 1px 4px #031323}
+#seasonAuto i{width:24px;height:14px;background:#081b29a8;box-shadow:inset 0 0 0 1px #bcced7;border-radius:10px}
+#seasonAuto i:before{content:"";display:block;width:8px;height:8px;border-radius:100%;background:currentColor;margin:3px}
+#seasonAuto[aria-pressed=true]{color:var(--gold)}
+#seasonAuto[aria-pressed=true] i{box-shadow:inset 0 0 0 1px currentColor}
+#seasonAuto[aria-pressed=true] i:before{transform:translateX(10px)}
+.seasonChoices{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.seasonChoices button{position:relative;display:grid;align-items:end;min-height:66px;border:1px solid #ebfcff57;border-radius:10px;overflow:hidden;
+  color:#fff;font-size:13px;font-weight:750;line-height:1.2;padding:7px 0;text-shadow:0 1px 5px #081321;
+  background:linear-gradient(#04152200 28%,#030f1de6 97%),var(--scene) 15% top/220% auto no-repeat,#092035}
+.seasonChoices [data-season=winter]{--scene:url(assets/timber-winter.webp)}
+.seasonChoices [data-season=spring]{--scene:url(assets/timber-spring.webp)}
+.seasonChoices [data-season=summer]{--scene:url(assets/timber-summer.webp)}
+.seasonChoices [data-season=fall]{--scene:url(assets/timber-fall.webp)}
+.seasonChoices button:hover{border-color:#fff}
+.seasonChoices button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
+.seasonChoices button[aria-pressed=true]:before{content:"✓";position:absolute;right:4px;top:4px;width:16px;line-height:16px;font-size:12px;color:#10202b;background:var(--gold);border-radius:50%;text-shadow:none}
+@media(min-aspect-ratio:4/5){
+  #wake .hero-copy{top:50%;transform:translateY(-50%)}
+}
+@media(max-aspect-ratio:4/5){
+  body:not([data-season=winter]) #hero{object-position:71% 50%;height:76%}
+  body:not([data-season=winter])[data-scene=wake] #set:after{background:linear-gradient(#010812bd,transparent 18%,transparent 31%,#04121ad1 59%,#040f18 76%)}
+  #seasonPicker{margin-bottom:14px}
+  #wake .hero-copy{bottom:calc(var(--foot) + 3vh + env(safe-area-inset-bottom))}
+  .seasonChoices button{min-height:56px}
+}
+@media(max-height:670px){
+  #seasonPicker{margin-bottom:8px}
+  .seasonChoices button{min-height:45px;padding:4px 0;font-size:12px}
+  .seasonHeading>span{font-size:10px}
+  #seasonAuto{min-height:28px;font-size:11px}
+  #wake h1{margin:2px 0 6px}
+  #wake #firstMission{margin-bottom:4px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #wake .hero-copy{display:grid;grid-template-columns:auto minmax(204px,270px);column-gap:20px;align-items:center;max-width:calc(100vw - 2 * var(--edge));left:var(--edge)}
+  #wake :is(.overline,h1,#firstMission,.launch,#startLights){grid-column:1}
+  #seasonPicker{grid-column:2;grid-row:1/6;align-self:end;width:100%;border-radius:13px;background:#05121cc4;padding:3px 7px 8px}
+  .seasonHeading>span{display:none}
+  .seasonChoices{gap:4px}
+  .seasonChoices button{min-height:47px;font-size:11px}
+  #wake h1{font-size:min(8vw,13vh)}
+  #wake #startLights{margin-top:0}
+  #wake #startLights span{font-size:11px}
+  #wake #startLights{gap:6px}
+  #seasonAuto{font-size:11px}
+  #seasonPicker .seasonHeading{justify-content:flex-end}
+}
+@media(max-height:360px) and (orientation:landscape){
+  #wake .overline{display:none}
+  #wake #firstMission{min-height:34px}
+  #wake .launch{margin:0}
+  #wake #startLights{min-height:30px}
+}

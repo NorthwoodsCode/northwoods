@@ -10,6 +10,16 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, a gray wolf 
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
+## Choose a season
+
+Pick **Winter**, **Spring**, **Summer** or **Fall** on the home page. The artwork changes immediately. Choose **Explore** to continue your trail. To change seasons later, pause and choose **Home**. The choice also sets the starting season for your personal **Northwoods Journey**. Guest tours, Winter Lights missions and the arcade run keep their own settings.
+
+- Turn on **Wisconsin calendar** to use local time in Wisconsin. Spring starts March 1, summer June 1, fall September 1 and winter December 1. Selecting a season switches back to manual control.
+- Use the left and right arrows while a season button is focused. On a controller, use the D-pad or left stick, **Y** for the calendar and **X** to Explore.
+- Under **Map → Forecast**, choose dawn for spring mist or a summer storm front for rain. In fall, look for copper maples and drifting leaves. Reduced motion disables the moving particles and storm lighting effects.
+
+Winter is the default. Your browser remembers the choice independently of the trail and its backup. When browser storage is unavailable, the choice lasts for the current page session. Seasons change the scenery, daylight and weather. Existing lake crossings, vehicle handling, ice hazards and winter activities remain available in every season.
+
 ## Northwoods Journey · Nine towns
 
 Start **Mission 1** and choose **Continue at the hill** after lighting the trail, skipping or riding down. In **Field note**, choose **Save Conover Town Park**. **My trip** keeps the view you chose and includes the park guide and a return link in the download.
@@ -696,6 +706,8 @@ Run `npm run test:browser -- --garage` to check mobile registration, upgrades, c
 Run `npm run test:browser -- --annabelle` or `--annabelle-webgl` to check the driveway greeting and photo mode on Annabelle Court.
 
 Run `npm run test:browser -- --ghosts` or `--ghosts-webgl` for the midnight Grand Theater and Spruce Loop sightings, Vision and captions.
+
+Run `npm run test:browser -- --seasons` or `--seasons-webgl` to switch through all four seasons, check the forecast and resume a saved trail.
 
 Run `npm run test:browser -- --trails` for the Canvas sled trail and UFO photo checks with reduced motion. Use `--trails-webgl` for the animated WebGL encounter. Both checks verify the badge after a reload.
 

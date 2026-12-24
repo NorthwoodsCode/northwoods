@@ -128,11 +128,13 @@ export function conifers(maps,low,light,focus=null,shake=null){
           shade=vec3(.15,.329,.42)*(.19+leaf.g)*part.y;
           shade+=vec3(.146,.247,.292)*pow(1.-coverage,2.)*nearLight;
         }else{
+          if(season>0.)discard;
           float frost=texture2D(clouds,coursePoint(point)*.59+point.y*.47).r;
           float gaps=texture2D(mask,st).r;
           if(frost+.31*gaps<.47)discard;
           shade=vec3(.67,.81,.92)*part.y*(.25+.68*frost+.19*gaps);
         }
+        if(season>0.&&part.x>.5)shade*=vec3(.79,1.43,.46);
         float range=distance(point,cameraPosition);
         shade*=.49+.62*nearLight;
         shade+=vec3(.001,.062,.052)*northernLight(point)*part.x;
@@ -165,6 +167,7 @@ export function conifers(maps,low,light,focus=null,shake=null){
         if(leaf.a<.37)discard;
         float range=distance(point,cameraPosition);
         vec3 color=leaf.rgb*vec3(.38,.54,.66)*(.65+.35*st.y);
+        if(season>0.)color=vec3(.042,.17,.068)*(.48+leaf.g*1.36)*(.61+st.y*.65);
         gl_FragColor=vec4(winterColor(mix(color,vec3(.108,.203,.289),1.-exp(-.00038*range*range)),range),1.);
       }`
   });

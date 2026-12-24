@@ -71,6 +71,13 @@ export function dial(canvas,s){
     c.lineTo(140,12);c.fillStyle=['#446274','#244456','#0d2632'][row];c.fill();
   }
   if(s.sky.snow>.13)for(let j=0;j<47;j++)circle((j*37)%240-120,-220+(j*17)%145,3,'#ffffffc4');
+  if(s.sky.rain>.13){
+    c.strokeStyle='#9adfff';c.lineWidth=2;
+    for(let i=0;i<34;i++){
+      const x=i*43%220-110,y=-235+i*19%176;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x-4,y+12);c.stroke();
+    }
+  }
   c.restore();
   c.save();circle(0,152,124,steel,brass,8);c.clip();
   gear(-34,127,78,21,s.minutes*.037);gear(62,190,46,13,-s.minutes*.06);

@@ -272,7 +272,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       scene.fog.density=.024;scene.fog.color.set(0x203b53);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.damage.value=0;
-      wolf.finish.snow.value=s.coatSnow;
+      wolf.finish.snow.value=s.season?0:s.coatSnow;
       pelt.show(s.time,reduce||s.room?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet);
       const marker=area.draw(camera,s,reduce,wolf,photo);
       const {x,y,z}=wolf.root.position;

@@ -33,7 +33,8 @@ import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
 import {mapLayer,drawMap,drawTowns} from './atlas.js';
 import {minimapControls} from './minimap.js';
-import {canWait,clockText,forecast,waitUntil} from './winter.js';
+import {canWait,clockText,forecast,waitUntil,winterTime} from './winter.js';
+import {seasons} from './seasons.js';
 import {dial} from './almanac.js';
 import {trails,bonusSpecies} from './habitats.js';
 import {jobs,photoCount,earned,jobHint,species,badges,denStyle,changeDen,subjectName,logPhoto} from './journal.js';
@@ -140,13 +141,13 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const {wind,storm,label,sheltered}=s.sky;
     text($('localTime'),clockText(s.minutes)+' · '+label);
     const tip=storm>.35?sheltered?'Sheltered from gusts':'Sprint east to save stamina':
-      s.sky.snow>.13?'Snow muffles your steps':'Squalls make westward sprints harder';
-    text($('wind'),'West wind '+wind+' km/h · '+tip);
+      s.sky.snow>.13?'Snow muffles your steps':s.sky.mist>.36?'Morning mist':s.season?'Look for a rain front':'Squalls make westward sprints harder';
+    text($('wind'),seasons[s.season].name+' · West wind '+wind+' km/h · '+tip);
     const enabled=canWait(s);
     text($('waitTitle'),enabled?'Wait until':'Land and let shots finish to wait');
     const times=$('later');
     times.replaceChildren();
-    for(const t of forecast(s.minutes)){
+    for(const t of forecast(s.minutes,s.season)){
       const button=document.createElement('button'),at=document.createElement('b'),weather=document.createElement('span');
       at.textContent=clockText(t.at);weather.textContent=t.label;
       button.append(at,t.name,weather);
@@ -490,6 +491,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       localStorage.setItem(backup,s.lift&&lastSave?lastSave:JSON.stringify(progress(s)));
       wroteBackup=true;
       localStorage.setItem(slot,data);
+      next.season=s.season;winterTime(next,next.minutes);
       lastSave=data;s=next;nextSave=s.time+3;sprint=false;pause(false);
     }catch{
       if(wroteBackup){
@@ -866,8 +868,12 @@ export function explorer({exit,save,inviteFeedback,audio}){
   return {key,pause,active,
     locationName:()=>s?(s.room?.door.name??regionAt(s)):'Trailhead',
     refresh(){lastWidth=0;},
-    enter(){
-      s??=loadTrail();base??=mapLayer();
+    enter(season=0){
+      s??=loadTrail();
+      if(s.season!==season||!base){
+        s.season=season;winterTime(s,s.minutes);
+        base=mapLayer(season);mapState=null;
+      }
       ready=paused=mapping=photo=capture=sprint=false;
       text($('roamWait'),'Entering the valley…');display();
     },
@@ -910,7 +916,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       if(s.time>=nextSave||s.works.paid||s.stuntSave){s.stuntSave=s.works.paid=false;saveTrail();}
       const marker=world.draw(null,false,s.time,false,reduce,null,{explore:s,photo});
       const canvas=$('world').dataset.renderer==='software';
-      air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow,world.quality.light,s);
+      air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow+s.sky.rain,world.quality.light,s);
       if(active())hud(marker);
       if(photo){
         const {subject}=marker,name=subject&&subjectName(subject);

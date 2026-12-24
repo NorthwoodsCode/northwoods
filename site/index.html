@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="darts.css">
   <link rel="stylesheet" href="casino.css">
   <link rel="stylesheet" href="winter-lights.css">
+  <link rel="stylesheet" href="seasons.css">
   <script type="module" src="main.js"></script>
 </head>
 <body data-scene="wake">
@@ -56,6 +57,19 @@
         <p class="overline"><i></i> Wausau, Wisconsin</p>
         <h1>Northwoods</h1>
         <a class="primary" id="firstMission" href="#winter-lights/conover"><span>Mission 1</span>Help Conover Fire &amp; Rescue</a>
+        <div id="seasonPicker" role="group" aria-label="Season for Explore and Northwoods Journey">
+          <div class="seasonHeading">
+            <span>Explore season</span>
+            <button id="seasonAuto" aria-pressed="false"><i></i>Wisconsin calendar</button>
+          </div>
+          <div class="seasonChoices">
+            <button data-season="winter" aria-pressed="true"><span>Winter</span></button>
+            <button data-season="spring" aria-pressed="false"><span>Spring</span></button>
+            <button data-season="summer" aria-pressed="false"><span>Summer</span></button>
+            <button data-season="fall" aria-pressed="false"><span>Fall</span></button>
+          </div>
+          <output aria-live="polite"></output>
+        </div>
         <div class="launch">
         <button class="secondary" id="roamNow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 7-2.6 6.6L7 17l3-7z"/></svg>Explore</button>
         <button id="ignite" class="hold" aria-label="Wake the wolf, or press Enter">

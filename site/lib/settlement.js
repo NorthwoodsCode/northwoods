@@ -40,7 +40,7 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
     const shapes=[()=>new T.BoxGeometry(),()=>new T.CylinderGeometry(1,1,1,10),
       ()=>new T.SphereGeometry(1,10,7),()=>new T.ConeGeometry(1,1,12)];
     const paint=new T.ShaderMaterial({
-      uniforms:{climate:light.climate,sunRay:light.sunRay,shadowDepth:light.shadowDepth,
+      uniforms:{climate:light.climate,season:light.season,sunRay:light.sunRay,shadowDepth:light.shadowDepth,
         sunMatrix:light.sunMatrix,texel:light.texel},
       vertexShader:`
         varying vec3 n,p,albedo;
@@ -61,6 +61,9 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
           float wear=fract(sin(dot(floor(p*vec3(24.,52.,21.)),vec3(43.6,9.83,18.3)))*941.43);
           float stain=sin(6.*p.x+4.*p.z+sin(p.y*1.36));
           vec3 c=albedo*(.48+.18*n.y+.36*key+.043*wood+.064*(wear-.5)+.024*stain)*vec3(.81,.92,1.);
+          if(season>0.&&albedo.b>albedo.r&&albedo.b>.65&&albedo.g>.54&&albedo.r>.4&&n.y>.25){
+            c=vec3(.085,.122,.136)*(.52+.51*key+.13*wear+.057*stain);
+          }
           if(albedo.r>.97)c+=albedo*vec3(.62,.45,.29)*lamplight()*(.91+.09*sin(3.7*p.y+p.x*.4));
           else c*=mix(sunlight(p+vec3(0.,.035,0.)),1.,.69*climate.z);
           if(abs(p.x)<4.3&&p.z<4.2&&p.z> -14.1&&p.y<4.1){

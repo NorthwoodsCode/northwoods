@@ -127,7 +127,7 @@ export function optics(renderer,scene,quality){
       if(!size)return;
       shadow.setSize(size,size);
       if(minutes!=null){
-        const ray=shadowRay(minutes);
+        const ray=shadowRay(minutes,sun.season.value);
         light.position.set(ray.x,1,ray.z).setLength(8);
         light.position.x+=x;light.position.y+=y+1;light.position.z+=z;
       }else light.position.set(x+3.9,y+6.3,z-4.1);

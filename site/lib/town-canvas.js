@@ -46,7 +46,9 @@ export function townSurface(ctx,s,depth,project,lateral){
     shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds)});
   }
   // Join the banks and runner marks on the bisector at each bend.
-  const bed=s.sky.day>.5?'#b3cfe1':'#7196af',rut=s.sky.day>.5?'#8eaec6':'#4a708a';
+  const day=s.sky.day>.5,wet=s.sky.rain>.4;
+  const bed=s.season?(day&&!wet?'#a5825c':'#614939'):(day?'#b3cfe1':'#7196af');
+  const rut=s.season?(day&&!wet?'#886342':'#463125'):(day?'#8eaec6':'#4a708a');
   for(const {points,loop} of sledTrails){
     const last=points.length-1;
     let prev;
@@ -60,7 +62,7 @@ export function townSurface(ctx,s,depth,project,lateral){
         const strip=(u,v,color)=>polygon([prev(u),prev(v),edge(v),edge(u)],color);
         strip(-trailHalfWidth,trailHalfWidth,bed);
         for(const k of [-1,1]){
-          strip(k*trailHalfWidth,k*(trailHalfWidth+.16),'#bbd3e1');
+          strip(k*trailHalfWidth,k*(trailHalfWidth+.16),s.season?rut:'#bbd3e1');
           for(const d of [.93,1.99])strip(k*d-.052,k*d+.052,rut);
         }
       }
@@ -88,7 +90,7 @@ export function townSurface(ctx,s,depth,project,lateral){
     for(let i=start;i<end;i+=7){
       const n=Math.min(end-i,7)*.5;
       const x=p.x+(alongX?i+n:0),z=p.z+(alongX?0:i+n);
-      patch(x,z,alongX?n:2.65,alongX?2.65:n,'#8fa4b3');
+      patch(x,z,alongX?n:2.65,alongX?2.65:n,s.season?(wet?'#353942':'#585b5e'):'#8fa4b3');
       for(const side of [-.92,.92])patch(x+(alongX?0:side),z+(alongX?side:0),alongX?n:.12,alongX?.12:n,'#677d91');
       patch(x,z,alongX?n*.41:.05,alongX?.05:n*.41,'#e2b461');
     }
@@ -228,12 +230,12 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
       box(x,8,2.2,3.5,amber);box(x,8,.12,4,ink);
       box(x,1.6,2.6,3.2,'#542e29');
     }
-    box(0,15,w*2+.3,.6,snow);
+    box(0,15,w*2+.3,.6,s.season?'#434343':snow);
     box(0,4.1,14,1.9,red);sign('G R A N D',4.1,13,'#821b25','#ffeba2');
   }else if(o.stage){
     box(0,.33,14,.66,timber);
     for(const side of [-1,1])box(6*side,2.6,.28,5,ink);
-    box(0,5,15,.52,snow);sign('WAUSAU  •  400 BLOCK',4.48,9,ink,amber);
+    box(0,5,15,.52,s.season?'#515558':snow);sign('WAUSAU  •  400 BLOCK',4.48,9,ink,amber);
   }else if(o.smash==='ice'){
     for(let i=-2;i<=2;i++){
       ctx.fillStyle=i%2?'#63cbeb':'#b2edff';ctx.strokeStyle='#348daf';ctx.lineWidth=.035;

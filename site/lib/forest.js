@@ -87,7 +87,29 @@ function template(kind,low){
       }
     }
   }
+  // Keep the bare branches and summer crowns in one buffer. A draw range
+  // change also removes the leaves from the winter shadow pass.
+  const bare=faces.length;
+  if(['maple','birch','oak','tamarack'].includes(kind)){
+    const larch=kind==='tamarack';
+    for(let i=0;i<(low?26:49);i++){
+      const t=i/(low?26:49),a=i*2.4,r=(larch?1.68:2.06)*(.68+random()*.42)*(1-.78*t);
+      const x=sin(a)*r,z=cos(a)*r,y=(larch?2.45:4.15)+(larch?7.42:5.9)*t;
+      const radius=(larch?.94:1.48)*(.72+random()*.43)*(1-.35*t);
+      const start=pos.length/3,n=low?5:8;
+      for(let j=0;j<n+2;j++){
+        const theta=j*2*PI/n,extent=j<n?radius*(.76+.36*random()):0;
+        pos.push(x+extent*sin(theta),y+radius*(j<n?random()*.41:j===n?1.04:-.59),z+extent*cos(theta));
+        colors.push(.68+random()*.32,2,larch?1:0);
+      }
+      for(let j=0;j<n;j++){
+        const a=start+j,b=start+(j+1)%n;
+        faces.push(start+n,a,b,start+n+1,b,a);
+      }
+    }
+  }
   const geo=new T.BufferGeometry();
+  geo.userData.bare=bare;
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   const spread=kind==='leaves'||kind==='cattails'?0:kind==='pine'||kind==='cedar'?1.24:2.31;
@@ -102,12 +124,16 @@ export function forestStands(uniforms,low,focus){
     uniforms:{...uniforms,focus:{value:focus}},vertexColors:true,side:T.DoubleSide,
     vertexShader:`
       varying vec3 base,n,p;
+      varying float tint;
+      uniform vec2 weather;
       uniform vec2 focus;
       attribute float spread;
       void main(){
         ${clearCamera('spread*length(instanceMatrix[0].xyz)')}
         base=color;
         p=(instanceMatrix*vec4(position,1.)).xyz;
+        tint=fract(sin(dot(instanceMatrix[3].xz,vec2(7.1,13.5)))*198.76);
+        if(base.g>1.)p.x+=sin(weather.x*1.6+p.z*.42)*.08*weather.y;
         mat3 basis=mat3(instanceMatrix);
         n=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -115,12 +141,23 @@ export function forestStands(uniforms,low,focus){
     fragmentShader:`
       ${winterLight}
       varying vec3 base,n,p;
+      varying float tint;
       float hash(vec2 v){return fract(sin(dot(v,vec2(13.42,47.83)))*43758.545);}
       void main(){
         vec3 N=normalize(n),paint=base;
         vec2 uv=vec2(p.x+p.z*.71,p.y);
         float grain=hash(floor(uv*vec2(92.,43.)));
-        if(base.r>.89){
+        if(base.g>1.){
+          float fleck=hash(floor(uv*6.));
+          if(fleck<.11)discard;
+          paint=mix(vec3(.22,.46,.042),vec3(.5,.67,.121),tint);
+          if(season==1.&&tint<.22)paint=vec3(.89,.52,.56);
+          if(season==2.)paint=mix(vec3(.035,.249,.058),vec3(.212,.445,.044),tint);
+          if(season==3.)paint=mix(vec3(.54,.041,.008),vec3(.93,.45,.025),base.b>.5?1.:tint);
+          paint*=base.r*(.7+fleck*.48+.14*grain);
+        }else if(season>0.&&base.b>.83&&base.b>base.r){
+          paint=vec3(.266,.174,.098);
+        }else if(base.r>.89){
           // Narrow horizontal lenticels and wider scars on paper birch.
           float y=uv.y*16.+.15*sin(uv.x*15.)+.28*grain;
           float pen=hash(vec2(floor(uv.x*6.+hash(vec2(floor(y)))+.33*grain),floor(y)));
@@ -133,7 +170,7 @@ export function forestStands(uniforms,low,focus){
         gl_FragColor=vec4(winterColor(mix(c,vec3(.1,.19,.26),1.-exp(-.00034*d*d)),d),1.);
       }`
   });
-  return (group,tile)=>{
+  function plant(group,tile){
     const lists=new Map();
     function add(p,tree){
       if(!shapes.has(p.kind))shapes.set(p.kind,template(p.kind,low));
@@ -146,7 +183,11 @@ export function forestStands(uniforms,low,focus){
     for(const p of tile.props)if(p.tree&&p.kind&&p.kind!=='sapling')add(p,true);
     for(const p of tile.cover)add(p,false);
     for(const [kind,list] of lists)instances(group,shapes.get(kind),material,list);
+  }
+  plant.foliage=season=>{
+    for(const geo of shapes.values())geo.setDrawRange(0,season?geo.index.count:geo.userData.bare);
   };
+  return plant;
 }
 
 function dairy(b){

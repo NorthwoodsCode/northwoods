@@ -81,14 +81,16 @@ export function woodsLight(){
   const route=canopyMap(32,576,64,640),clouds=billows();
   let valley,next;
   const uniforms={canopy:{value:route.texture},canopyBounds:{value:route.bounds},clouds:{value:clouds},
-    climate:{value:new T.Vector4(0,0,0,0)},sunRay:{value:new T.Vector3()},aurora:{value:0},
+    climate:{value:new T.Vector4(0,0,0,0)},season:{value:0},sunRay:{value:new T.Vector3()},aurora:{value:0},
     canopyNext:{value:route.texture},shadowMix:{value:0},
     exploring:{value:false},course:{value:-1},weather:{value:new T.Vector2(0,.5)}};
   // The rig, terrain and mist all sample the active landscape's light map.
   // Reuse the texture and recenter its projected bounds as tiles change.
   function project(map,props,x,z,at){
-    if(map.props===props&&map.at===at&&map.bounds.x===112-x&&map.bounds.y===112-z)return;
-    const ray=shadowRay(at);
+    const season=uniforms.season.value;
+    if(map.props===props&&map.at===at&&map.season===season&&map.bounds.x===112-x&&map.bounds.y===112-z)return;
+    const ray=shadowRay(at,season);
+    map.season=season;
     map.props=props;map.at=at;
     map.texture.image.data.fill(255);
     map.bounds.set(112-x,112-z,224,224);
@@ -99,7 +101,7 @@ export function woodsLight(){
   }
   function landscape(props,x=0,z=0,minutes=0){
     // Blend two half-hour projections. At night the moon is stationary.
-    const t=minutes%1440,moving=props&&t>=360&&t<1080;
+    const t=minutes%1440,moving=props&&t>=240&&t<1320;
     const at=moving?Math.floor(t/30)*30:0;
     if(props){
       valley??=canopyMap(112,112,224,224);
@@ -113,7 +115,7 @@ export function woodsLight(){
     uniforms.shadowMix.value=moving?(t-at)/30:0;
     uniforms.canopyNext.value=moving?next.texture:route.texture;
     uniforms.exploring.value=!!props;
-    if(!props)uniforms.climate.value.set(0,0,0,0);
+    if(!props){uniforms.climate.value.set(0,0,0,0);uniforms.season.value=0;}
     const map=props?valley:route;
     uniforms.canopy.value=map.texture;uniforms.canopyBounds.value=map.bounds;
   }

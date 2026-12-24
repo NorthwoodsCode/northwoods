@@ -6,10 +6,12 @@ export const winterLight=`
   #ifndef WINTER_LIGHT
   #define WINTER_LIGHT
   uniform vec4 climate;
+  uniform float season;
   uniform vec3 sunRay;
   uniform float aurora;
   vec3 winterHaze(){
     vec3 haze=mix(vec3(.146,.259,.318),vec3(.677,.808,.91),climate.x);
+    if(season>0.)haze+=climate.x*(season==3.?vec3(.13,.016,-.11):vec3(-.066,.045,.03));
     haze+=vec3(.34,.098,.042)*climate.y;
     return mix(haze,vec3(.346,.449,.548)+vec3(.21,.199,.192)*climate.x,climate.z*.88);
   }
@@ -30,17 +32,18 @@ export const winterLight=`
 `;
 
 export function illuminate(uniforms,s,reduce){
-  const {day,gold,snow,storm,aurora,sunX,sunY,sunZ}=s.sky;
-  uniforms.climate.value.set(day,gold,snow,storm);
+  const {day,gold,snow,rain=0,mist=0,storm,aurora,sunX,sunY,sunZ}=s.sky;
+  uniforms.season.value=s.season||0;
+  uniforms.climate.value.set(day,gold,snow+rain,Math.max(storm,mist*.91));
   uniforms.aurora.value=aurora;
   uniforms.sunRay.value.set(sunX,sunY,sunZ).normalize();
-  uniforms.weather.value.set(reduce?0:s.time,reduce?0:.52+.22*Math.sin(s.time*.14)+.48*snow+1.02*storm);
+  uniforms.weather.value.set(reduce?0:s.time,reduce?0:.52+.22*Math.sin(s.time*.14)+.48*(snow+rain)+1.02*storm);
 }
 
 // Keep the projected canopy and the moving wolf's shadow aligned. The
 // minimum elevation caps shadow length at very low solar angles.
-export function shadowRay(minutes){
-  const {day,sunX,sunY,sunZ}=conditions(minutes);
+export function shadowRay(minutes,season=0){
+  const {day,sunX,sunY,sunZ}=conditions(minutes,{},season);
   const t=Math.min(1,day/.38),d=t*t*(3-2*t);
   const size=Math.hypot(sunX,sunY,sunZ);
   const y=Math.max(.31,.314*(1-d)+sunY*d/size);
@@ -82,6 +85,10 @@ export const winterSkyLight=`
     cloud*=.69+.65*small-.29*snow;
     cloud+=warm*(.24+.83*exp(-solar*3.7))*sunshine*(.2+climate.y)*(.9-cover);
     sky=mix(sky,cloud,veil*(.68+.31*snow));
+    if(season==2.&&t>0.){
+      float glow=pow(max(0.,cos(.47*t+.4*sin(.7*t))),42.);
+      sky+=vec3(.25,.28,.32)*glow*climate.w*veil;
+    }
     sky+=(1.-.93*veil)*horizon*(vec3(.74,.89,1.)*(1.-smoothstep(.021,.025,moon))*(1.-day)
       +vec3(2.1,1.72,1.29)*sunshine*(1.-smoothstep(.022,.028,solar)));
     return mix(sky,winterHaze(),snow*(.28+.65*exp(-abs(v)*6.)));

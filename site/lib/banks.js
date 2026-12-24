@@ -82,7 +82,7 @@ export function stoneAndSnow(maps,light,kind='rock'){
         vec3 shade=albedo*vec3(.24,.34,.47)*(.41+.69*wrap+1.53*d*open);
         vec3 cap=vec3(.67,.84,.97)*(.21+.25*wrap+.72*d*open)*(.74+.77*grain+.69*dust);
         cap+=vec3(.016,.093,.09)*northernLight(vPoint);
-        vec3 color=mix(shade,cap,snow);
+        vec3 color=mix(shade,cap,season>0.?0.:snow);
         color*=.28+.72*smoothstep(-.05,.57,vPoint.y);
         #ifdef SOIL
           float rim=1.-smoothstep(.03,.19,vPoint.y+.19*bump.x);
