@@ -1,3 +1,5 @@
+import {pool} from './outing-sites.js';
+import {westonLots,westonTour,streets} from './weston.js';
 import {fishingSpots} from './ice-fishing.js';
 import {cityStreets,downtownRoute,squareHalf} from './downtown.js';
 import {services} from './town-life.js';
@@ -101,6 +103,10 @@ export function mapLayer(){
     c.fillStyle='#87979b';c.fillRect(p.x-p.w-4,p.z-p.d-4,2*p.w+8,2*p.d+8);
   }
   c.fillStyle='#548e79';c.fillRect(city.x-squareHalf,city.z-squareHalf,2*squareHalf,2*squareHalf);
+  c.fillStyle='#93acbb';
+  for(const p of streets)c.fillRect(p.x-p.w/2,p.z-p.d/2,p.w,p.d);
+  c.fillStyle='#d7ac79';
+  for(const p of westonLots)c.fillRect(p.x-p.w,p.z-p.d,2*p.w,2*p.d);
   line(roadLine,'#f4ab68',6);
   line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),mint,3);
   line(northRoute,'#c0affc',5);
@@ -132,6 +138,11 @@ export function drawMap(canvas,s,base,full=false,north=false){
   ctx.drawImage(base,(-radius-centerX)*scale,(northEdge-centerZ)*scale,radius*2*scale,(radius-northEdge)*scale);
   function mark(p,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p),z(p),r,0,2*Math.PI);ctx.fill();
+  }
+  if(s.outings){
+    ctx.fillStyle='#44a5be';ctx.beginPath();
+    ctx.ellipse(x(pool),z(pool),4.8*scale,(1.5+s.outings.logs*.85)*scale,0,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#bc8854';ctx.fillRect(x(pool)-s.outings.logs*scale,z(pool)+3.4*scale,2*s.outings.logs*scale,1.5*scale);
   }
   const route=gpsPath(s,target);
   if(route.length){
@@ -187,6 +198,12 @@ export function drawMap(canvas,s,base,full=false,north=false){
       const end=route.at(-1)??s;
       ctx.beginPath();ctx.moveTo(x(end),z(end));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
     }
+  }
+  if(target?.outing==='weston'){
+    ctx.strokeStyle=gold;ctx.lineWidth=full?3:2;
+    ctx.beginPath();ctx.moveTo(x(target),z(target));
+    for(const p of westonTour.slice(target.index+1))ctx.lineTo(x(p),z(p));
+    ctx.stroke();mark(westonTour.at(-1),full?7:4,mint);
   }
   if(target?.tour!=null){
     ctx.strokeStyle=gold;ctx.lineWidth=full?3:2;

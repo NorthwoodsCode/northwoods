@@ -1,3 +1,7 @@
+import {sketch} from './field-sketches.js';
+import {outingGoal,recorded,riverPhoto,riverAnimal} from './outings.js';
+import {tales,river} from './outing-sites.js';
+import {westonArrival} from './weston.js';
 import {photoRumor} from './rumors.js';
 import {driftLabel} from './drift.js';
 import {deerCamp} from './roads.js';
@@ -180,7 +184,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   $('trailView').onclick=()=>atlasView(false);
   $('townView').onclick=()=>atlasView(true);
   function pin(point){
-    s.book.track=s.path=null;s.waypoint=point;
+    s.book.track=s.path=s.gps=null;s.waypoint=point;
     saveTrail();pause(false);
   }
   $('atlas').onclick=e=>{
@@ -277,7 +281,50 @@ export function explorer({exit,save,inviteFeedback,audio}){
   }
   $('townStops').onclick=()=>showTown();
   $('northFishing').onclick=()=>showTown(fishingGuide);
+  function showOutings(folklore=false){
+    const o=s.outings,list=$('jobs'),button=$('outingsToggle');
+    list.replaceChildren();
+    text($('journal').querySelector('.overline'),folklore?'The seven sightings · '+recorded(s)+' / 7':'Choose an outing');
+    text(button,folklore?'Outings':'Side trips');
+    button.setAttribute('aria-pressed','true');
+    button.onclick=()=>folklore?showOutings():showJournal();
+    text($('wildlifeToggle'),'Wildlife');
+    $('wildlifeToggle').setAttribute('aria-pressed','false');
+    $('wildlifeToggle').onclick=()=>showJournal(true);
+    $('stamps').hidden=$('journal').querySelector('.journal-footer').hidden=true;
+    function entry(name,tip,id,click,disabled=false){
+      const goal=outingGoal(s,id),active=id&&goal?.outing===s.waypoint?.outing&&!!goal;
+      const b=document.createElement('button'),hint=document.createElement('span');
+      b.textContent=(active?'◆ ':'')+name;
+      hint.textContent=active?'Stop tracking':tip;
+      if(o.pages[id]===2)b.prepend(sketch(id));
+      b.append(hint);b.disabled=disabled||(!click&&(!goal||s.stage===2||!!s.room||!!s.boss));
+      b.setAttribute('aria-pressed',String(!!active));
+      b.onclick=click??(()=>pin(active?null:goal));
+      list.append(b);
+    }
+    if(folklore){
+      entry('Hodag Hideaway',o.scale?'✓ Brass scale':recorded(s)===7?'Return to the board':'Rhinelander · Leads','board');
+      for(const p of tales){
+        const done=o.pages[p.id]===2;
+        const review=done&&p.id!=='buck'?()=>text($('portraits'),p.end):null;
+        entry(p.name,done?(p.id==='buck'?'Revisit sanctuary':'Read sketch'):o.pages[p.id]?'Resume sighting':p.habitat,p.id,review);
+      }
+      text($('portraits'),'Collect seven sketches. Return to the sightings board in Rhinelander.');
+    }else{
+      entry('Fish On!',s.stage===3?['South hut · Rescue','West hut · Gear','Find the angler','Escort to shelter','✓ Shelter lit'][o.fish]:'Reunite the pack','fish');
+      entry('Folklore',o.scale?'✓ Brass scale':recorded(s)+' / 7 sketches  ›',null,()=>showOutings(true));
+      for(const p of river)entry(p.name,(o.photos.includes(p.outing)?'✓ ':'')+'River portrait',p.outing);
+      entry('Travel to Weston','Schofield Avenue',null,()=>visit(westonArrival),!canTravel(s)||!!s.boss);
+      entry('Annabelle Court','Pin the route · Weston','weston');
+      text($('portraits'),'Use Photo mode at the river. Select a tracked outing again to unpin it.');
+    }
+    button.focus({preventScroll:true});
+  }
   function showJournal(wild=false){
+    text($('outingsToggle'),'Outings');
+    $('outingsToggle').setAttribute('aria-pressed','false');
+    $('outingsToggle').onclick=()=>showOutings();
     outlook(false,true);
     const list=$('jobs'),toggle=$('wildlifeToggle');
     list.replaceChildren();
@@ -368,7 +415,13 @@ export function explorer({exit,save,inviteFeedback,audio}){
   }
   function camera(value){
     if(!ready||paused)return;
-    photo=value;capture=false;photoNote='';s.lens=value&&!s.room&&(s.book.track==='album'||s.book.track==='tracker'||activeLine(s)&&lineStops[s.pack.chapter]?.[0]==='tracker');
+    photo=value;capture=false;photoNote='';s.lens=value&&!s.room&&(river.includes(s.waypoint)||s.book.track==='album'||s.book.track==='tracker'||activeLine(s)&&lineStops[s.pack.chapter]?.[0]==='tracker');
+    // Bring the tracked subject into the mobile viewfinder from its shore marker.
+    if(s.lens&&river.includes(s.waypoint)&&distance(s,s.waypoint)<3){
+      const p=riverAnimal(s,s.waypoint.outing);
+      s.yaw=Math.atan2(p.x-s.x,s.z-p.z);
+      s.pitch=Math.atan2(ground(s.x,s.z)+1.45-p.y,distance(s,p));
+    }
     if(!s.lens)s.pitch=Math.max(-.12,s.pitch);
     $('photoView').setAttribute('aria-pressed',String(s.lens));
     resetInput();display();
@@ -716,7 +769,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const bearing=ahead?Math.atan2(ahead.x-s.x,s.z-ahead.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
     const chapter=s.stage!==2&&activeLine(s)&&lineStops[s.pack.chapter]?.[0];
-    const guide=target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
+    const guide=river.includes(s.waypoint)&&distance(s,s.waypoint)<15?'Photo mode · Look north':
+      target&&(s.book.track==='album'||(s.book.track==='tracker'||chapter==='tracker')&&northernPhoto(s))&&distance(s,target)<22?'Open photo mode':
       target&&(s.book.track==='rail'||chapter==='rail')&&distance(s,target)<25?'Switches flip neighbors':
       s.vision?'Scent trail active':s.waypoint?.buck||s.waypoint?.branch||s.book.track?'Use Vision':s.stage===3&&!s.waypoint?'Relay '+restoredCount(s)+' / 4':'Howl to track';
     const town=townFor(chapter||s.book.track);
@@ -824,11 +878,11 @@ export function explorer({exit,save,inviteFeedback,audio}){
         if(lastSubject!==marker.animal){photoNote='';lastSubject=marker.animal;}
         if(capture){
           save();capture=false;
-          photoNote=photoRumor(s,true)||logPhoto(s,marker.animal);
+          photoNote=riverPhoto(s,true)||photoRumor(s,true)||logPhoto(s,marker.animal);
           if(photoNote)saveTrail();
         }
         const logged=s.book.photos.includes(name)&&!(marker.animal?.reserve&&northernPhoto(s));
-        text($('photoSubject'),photoNote||photoRumor(s)||(name?name+(logged?' · Logged':' · Save PNG to log'):'Frame wildlife within 26 m'));
+        text($('photoSubject'),photoNote||riverPhoto(s)||photoRumor(s)||(name?name+(logged?' · Logged':' · Save PNG to log'):'Frame wildlife within 26 m'));
       }
     }
   };

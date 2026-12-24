@@ -1,3 +1,4 @@
+import {westonArrival} from './weston.js';
 import {junction} from './junction.js';
 import {dartboard} from './dartboard.js';
 import {dartShacks,dartBars,dartVenue} from './dart-venues.js';
@@ -148,6 +149,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
           play();
         },!!s.room||!!s.boss||s.stage===2,!!active);
       }
+      card('Travel to Weston','Schofield Ave → Von Kanel St → Annabelle Ct',()=>visit(westonArrival),!canTravel(s)||!!s.boss);
       message=s.stage===2?'Lead the white wolf home first.':s.medallion===2?'45×90 medallion fitted to Timber’s harness.':
         'Follow the compass through each turn. Use Vision to see the trail.';
     }else if(p===clinic){

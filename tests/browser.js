@@ -2279,7 +2279,86 @@ async function winterLightsGraphics(){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
+async function outingControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(90000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  Object.assign(s,{x:-17,z:-76,stage:3,minutes:720,trail:[{x:-17,z:-76,lift:0}]});
+  s.targets[1].broken=true;
+  await page.addInitScript(([key,data])=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
+  },[key,progress(s)]);
+  const hud=()=>page.waitForSelector('#roamHud:visible');
+  const card=re=>page.locator('#jobs').getByRole('button',{name:re});
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.jpg',quality:90});
+  };
+  const sizes=async()=>{
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+  };
+  await page.goto(url+'#explore');await hud();await shot('hut');
+  await page.keyboard.press('j');if(!webgl)await sizes();
+  if(!webgl){await page.tap('#wildlifeToggle');await sizes();}
+  await page.tap('#outingsToggle');if(!webgl)await sizes();await shot('outings');
+  await card(/Folklore/).tap();if(!webgl)await sizes();await shot('folklore');
+  await card(/White Buck/).tap();await hud();
+  assert.match(await page.textContent('#roamGoal'),/White Buck/);
+  await page.tap('#openMap');await page.tap('#journalToggle');await page.tap('#outingsToggle');
+  await card(/Fish On/).tap();await hud();await page.tap('#roamInteract');
+  await page.waitForSelector('#roamGoal:has-text("ripples")');
+  await page.tap('#roamPause');await page.reload();await hud();
+  assert.match(await page.textContent('#roamGoal'),/ripples/);
+  await page.keyboard.press('j');await page.tap('#outingsToggle');
+  await card(/Travel to Weston/).tap();await hud();
+  await page.waitForSelector('#roamGoal:has-text("Schofield")');
+  await page.setViewportSize({width:844,height:390});await shot('weston');
+  if(webgl){
+    await page.close();assert.deepEqual(errors,[]);
+    console.log('WebGL journal, rescue reload and Weston arrival passed');return;
+  }
+  await page.tap('#openMap');await page.tap('#townStops');
+  const district=page.locator('#district');
+  await district.getByRole('button',{name:/WIS 29 routes/}).tap();
+  await sizes();
+  await district.getByRole('button',{name:/Travel to Weston/}).tap();await hud();
+  await page.tap('#roamPause');
+  const data=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  assert.equal(data.outings.fish,1);assert.equal(data.outings.pin,'weston');
+  const scene=async(x,z,yaw,name,pin)=>{
+    if(await page.isVisible('#roamHud'))await page.tap('#roamPause');
+    Object.assign(data,{x,z,yaw,heading:yaw,minutes:720});
+    Object.assign(data.outings,{pin,turn:3});
+    await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,data]);
+    await page.reload();await hud();
+    await page.waitForFunction(()=>document.getElementById('roamGoal').textContent.length>0);
+    await shot(name);
+  };
+  await page.setViewportSize({width:844,height:390});
+  await scene(274,-244,Math.PI,'court-sign','weston');
+  await scene(280,-237,Math.PI/2,'court','weston');
+  assert.match(await page.textContent('#roamRegion'),/Annabelle Court/);
+  await scene(65,-437,0,'river','beaver');
+  await page.tap('#roamPhoto');await page.waitForSelector('#roamCamera:visible');
+  assert.equal(await page.getAttribute('#photoView','aria-pressed'),'true');
+  await page.waitForSelector('#photoSubject:has-text("Beaver")');
+  await shot('wildlife');
+  await page.tap('#roamBack');await page.tap('#roamPause');
+  for(const id of Object.keys(data.outings.pages))data.outings.pages[id]=2;
+  await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,data]);
+  await page.reload();await hud();await page.keyboard.press('j');
+  await page.tap('#outingsToggle');await card(/Folklore/).tap();await sizes();
+  assert.equal(await page.locator('#jobs canvas.sketch').count(),7);
+  await card(/Jackalope/).tap();
+  assert.match(await page.textContent('#portraits'),/rabbit/);
+  await shot('sketches');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Journal, rescue reload, Weston streets and river lens passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function suite(){
+  if(process.argv.includes('--outings'))return outingControls();
+  if(process.argv.includes('--outings-webgl'))return outingControls(true);
   if(process.argv.includes('--drift-webgl'))return driftControls(true);
   if(process.argv.includes('--drift'))return driftControls();
   if(process.argv.length===2)await driftControls();

@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startExplore,advanceExplore,progress,resumeExplore,action,destination,objective,prompt,
+  streamValley,regionAt,travelToTown,distance,ground} from '../site/lib/roam.js';
+import {clearStep} from '../site/lib/navigation.js';
+import {surface,mountSled} from '../site/lib/free-ride.js';
+import {tales,hideaway,fishRoute,river,backwater} from '../site/lib/outing-sites.js';
+import {outingGoal,recorded,riverAnimal,riverPhoto} from '../site/lib/outings.js';
+import {westonTour,westonArrival,westonLots,westonPavement} from '../site/lib/weston.js';
+import {storyScenes,storyDeer} from '../site/lib/story-scenes.js';
+import {conditions} from '../site/lib/winter.js';
+
+const reload=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
+function move(s,p){
+  Object.assign(s,{x:p.x,z:p.z,vx:0,vz:0,pace:0,yaw:Math.PI/2,heading:Math.PI/2});
+  streamValley(s);
+}
+function hike(s,p){
+  for(let i=0;i<120&&distance(s,p)>1.2;i++){
+    s.yaw=Math.atan2(p.x-s.x,s.z-p.z);
+    advanceExplore(s,{forward:1,looking:true},.08);
+  }
+  advanceExplore(s,{},.9);
+  assert.ok(distance(s,p)<2,p.name);
+}
+function render(s,t=s.time){
+  const count=[0,0,0,0],actors=[],labels=[];
+  const part=(x,y,z,w,h,d,c,round,a,b,r,lit)=>{
+    assert.ok([x,y,z,w,h,d,c].every(Number.isFinite)&&w>0&&h>0&&d>0);
+    count[(lit?2:0)+(round?1:0)]++;
+  };
+  storyScenes(s,t,(...p)=>actors.push(p.at(-1)),part,(...p)=>labels.push(p[5]));
+  westonPavement(s,part);
+  assert.ok(count.every((n,i)=>n<=[1024,256,160,192][i]),count.join('/'));
+  return {count,actors,labels};
+}
+test('Fish On! survives tracking changes, reload and a real walk across Lake Wausau',()=>{
+  let s=startExplore();
+  move(s,fishRoute[0]);assert.equal(outingGoal(s,'fish'),null);
+  assert.doesNotMatch(prompt(s),/Tackle/);
+  Object.assign(s,{stage:3,trail:[{x:s.x,z:s.z,lift:0}]});
+  s.pack.survival=false;
+  assert.match(prompt(s),/Bait/);
+  action(s,'interact');s=reload(s);
+  assert.equal(s.outings.fish,1);assert.equal(destination(s),fishRoute[1]);
+  const plain=render(s).count;
+  action(s,'vision');assert.ok(render(s,0).count[2]>plain[2]);
+  hike(s,fishRoute[1]);action(s,'interact');s=reload(s);advanceExplore(s,{},.1);
+  assert.equal(s.sky.label,'Whiteout');
+  assert.equal(s.outings.fish,2);
+  s.waypoint=null;s=reload(s);advanceExplore(s,{},.1);
+  assert.equal(s.sky.label,conditions(s.minutes).label);
+  assert.equal(s.outings.fish,2);
+  s.waypoint=outingGoal(s,'fish');
+  hike(s,fishRoute[2]);assert.match(prompt(s),/Help/);action(s,'interact');
+  assert.equal(s.outings.fish,3);
+  const start={...s.outings.angler};
+  hike(s,{x:-11,z:-101});
+  assert.ok(distance(s.outings.angler,start)>3);
+  const halfway={...s.outings.angler};
+  s=reload(s);assert.equal(distance(halfway,s.outings.angler),0);
+  move(s,{x:0,z:0});advanceExplore(s,{},.2);
+  assert.equal(destination(s),s.outings.angler);
+  assert.notEqual(s.sky.label,'Whiteout');
+  assert.equal(distance(s.outings.angler,halfway),0);
+  move(s,halfway);hike(s,fishRoute[3]);advanceExplore(s,{},1);
+  assert.equal(prompt(s),'Light the shelter');
+  const before=s.outfit.xp;action(s,'interact');s=reload(s);
+  assert.equal(s.outings.fish,4);assert.equal(s.outfit.xp,before+60);
+  assert.equal(s.waypoint,null);assert.equal(outingGoal(s,'fish'),null);
+  assert.ok(render(s).labels.includes('Shelter'));
+  assert.ok(!render(s).actors.includes('ice-angler'));
+  assert.notEqual(s.sky.label,'Whiteout');
+  move(s,fishRoute[0]);assert.doesNotMatch(prompt(s),/Bait/);
+});
+test('seven independent sightings lead to a single brass scale and a permanent sanctuary',()=>{
+  let s=startExplore();
+  const before=s.pack.chapter;
+  move(s,hideaway);assert.equal(prompt(s),'Read sightings');
+  action(s,'interact');assert.equal(s.waypoint.outing,'buck');
+  for(const [i,p] of [...tales].reverse().entries()){
+    s.waypoint=outingGoal(s,p.id);move(s,p);
+    assert.equal(prompt(s),p.ask);
+    action(s,'interact');s=reload(s);
+    assert.equal(s.outings.pages[p.id],1);assert.equal(s.waypoint.outing,p.id);
+    assert.equal(recorded(s),i);
+    advanceExplore(s,{},.1);
+    if(p.id==='light')assert.equal(s.sky.label,'Midnight');
+    if(p.id==='train')assert.equal(s.sky.label,'Rail fog');
+    if(p.id==='buck')assert.equal(storyDeer(s,s.time).type,'stag');
+    render(s);render(s,0);
+    hike(s,destination(s));advanceExplore(s,{},5.5);
+    if(prompt(s)==='Use Vision')action(s,'interact');
+    assert.equal(prompt(s),p.act,p.id);
+    action(s,'interact');s=reload(s);
+    assert.equal(recorded(s),i+1);
+  }
+  assert.equal(destination(s),hideaway);
+  move(s,hideaway);assert.equal(prompt(s),'Fit the brass scale');
+  action(s,'interact');s=reload(s);
+  assert.equal(s.pack.chapter,before);assert.equal(s.outings.scale,true);
+  assert.equal(s.outfit.xp,275);
+  assert.equal(outingGoal(s,'board'),null);
+  const sanctuary=outingGoal(s,'buck');
+  move(s,sanctuary);assert.equal(storyDeer(s,0).type,'stag');
+});
+test('a working beaver dam floods the shallows and both river portraits require aiming',()=>{
+  let s=startExplore();
+  move(s,river[1]);assert.equal(backwater(s,64,-449),false);
+  advanceExplore(s,{},16);s=reload(s);
+  assert.equal(s.outings.logs,3);assert.equal(backwater(s,64,-449),true);
+  render(s);
+  for(const p of river){
+    move(s,p);s.waypoint=p;s.lens=true;
+    const animal=riverAnimal(s,p.outing);
+    s.yaw=Math.PI;assert.equal(riverPhoto(s,true),undefined);
+    s.yaw=Math.atan2(animal.x-s.x,s.z-animal.z);
+    s.pitch=Math.atan2(ground(s.x,s.z)+1.45-animal.y,distance(s,animal));
+    assert.match(riverPhoto(s),/Save PNG/);
+    riverPhoto(s,true);riverPhoto(s,true);
+    assert.equal(s.waypoint,null);
+  }
+  s=reload(s);assert.equal(s.outfit.xp,40);assert.deepEqual(s.outings.photos,['eagle','beaver']);
+});
+test('Weston turn prompts, road grip, clearance, scenery and both bulbs use the same layout',()=>{
+  let s=startExplore();
+  assert.ok(travelToTown(s,westonArrival));
+  assert.match(objective(s),/Schofield/);
+  const pickup=s.sleds.find(p=>p.type==='pickup');
+  Object.assign(pickup,{x:s.x,z:s.z,heading:s.heading});mountSled(s,pickup);
+  advanceExplore(s,{forward:1},1.1);
+  assert.ok(s.x>westonArrival.x+1);
+  assert.equal(s.sled.surface.name,'Packed trail');
+  s=startExplore();travelToTown(s,westonArrival);
+  for(const [i,p] of westonTour.entries()){
+    assert.equal(s.waypoint,p);
+    hike(s,p);s=reload(s);
+    assert.equal(s.waypoint,westonTour[i+1]??null);
+    assert.ok(render(s).labels.includes('Annabelle Ct'));
+  }
+  for(let x=249;x<=300;x++){
+    const z=x<264?-238.6:-237;
+    move(s,{x,z});
+    assert.equal(surface(s).name,'Packed trail');
+    assert.ok(clearStep(s,x,z,2.25));
+    assert.equal(ground(x,z),10.6);
+    if(x===249||x===300)assert.equal(regionAt(s),'Annabelle Court');
+  }
+  for(const p of westonLots){
+    move(s,p);
+    const restored=reload(s);
+    assert.ok(clearStep(restored,restored.x,restored.z));
+  }
+});
+test('absent and corrupt records cannot award discoveries, rescue or a waypoint',()=>{
+  const data=progress(startExplore());
+  delete data.outings;assert.equal(resumeExplore(data).outings.fish,0);
+  data.outings={fish:44,angler:{x:Infinity},pages:{giant:-1,buck:3},photos:['robot'],pin:'fish',scale:true,logs:3.5};
+  const s=resumeExplore(data);
+  assert.equal(s.outings.fish,0);assert.equal(s.outings.scale,false);assert.equal(recorded(s),0);
+  assert.deepEqual(s.outings.photos,[]);assert.equal(s.outings.logs,0);assert.equal(s.waypoint,null);
+});

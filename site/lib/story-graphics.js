@@ -2,6 +2,7 @@ import {campLight} from './camp-light.js';
 import {campAnimals} from './camp-art.js';
 import * as T from '../vendor/three.module.min.js';
 import {storyScenes,storyDeer} from './story-scenes.js';
+import {westonPavement} from './weston.js';
 import {junctionPavement} from './junction-art.js';
 
 // Shared hand-painted sign layout. Business signs use a narrow gold rule,
@@ -28,7 +29,7 @@ export function sceneModels(parent,textures){
   const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,1024);
   const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),material,256);
   const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),192);
-  const windows=new T.InstancedMesh(boxes.geometry,bulbs.material,80);
+  const windows=new T.InstancedMesh(boxes.geometry,bulbs.material,160);
   const batches=[boxes,rounds,bulbs,windows];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
@@ -40,7 +41,7 @@ export function sceneModels(parent,textures){
     mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(paint));
   }
   let motion=0;
-  function sign(x,y,z,w,h,name,line,style){
+  function sign(x,y,z,w,h,name,line,style,yaw=0){
     const moving=name==='HONK'||name==='REC'||name==='FIRE';
     const id=moving?name+'/'+motion++:name+'/'+x+'/'+z;
     let group=labels.get(id);
@@ -56,7 +57,7 @@ export function sceneModels(parent,textures){
         const panel=new T.Mesh(plane,face);
         panel.rotation.y=k<0?Math.PI:0;panel.position.z=k*(style==='board'?.056:.016);group.add(panel);
       }
-      group.position.set(x,y,z);group.scale.set(w,h,1);
+      group.rotation.y=yaw;group.position.set(x,y,z);group.scale.set(w,h,1);
     }
     group.position.set(x,y,z);group.visible=true;
   }
@@ -66,6 +67,7 @@ export function sceneModels(parent,textures){
     for(const label of labels.values())label.visible=false;
     storyScenes(s,t,person,part,sign,photo);
     junctionPavement(s,part);
+    westonPavement(s,part);
     for(const mesh of batches){
       mesh.visible=mesh.count>0;
       if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;

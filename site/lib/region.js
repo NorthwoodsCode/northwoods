@@ -1,5 +1,7 @@
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
+import {outingClearings} from './outing-sites.js';
+import {westonStreet,westonEdge} from './weston.js';
 import {apron,junction} from './junction.js';
 import {rampAt,along,launchLane} from './ramps.js';
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
@@ -101,6 +103,8 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
     const weight=(1-smooth(edge/apron))*smooth(d/5);
     y+=(flat-y)*weight;
   }
+  const edge=westonEdge(x,z);
+  if(edge<11)y+=(deckY+6.8-y)*(1-smooth(edge/11));
   const gap=dockDistance(x,z);
   if(gap<4&&y>dockY-.18)y+=(dockY-.18-y)*(1-smooth(gap/4));
   const pad=apron(x,z);
@@ -133,6 +137,8 @@ export function regionAt(p){
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
   if(apron(p.x,p.z)<0)return junction.name;
+  const weston=westonStreet(p.x,p.z);
+  if(weston)return weston.name;
   const road=roadRegion(p);
   if(road)return road;
   if(abs(p.x-city.x)<=squareHalf&&abs(p.z-city.z)<=squareHalf)return 'The 400 Block';
@@ -183,7 +189,8 @@ export function createTile(cx,cz){
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
-    if(apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
+    if(westonEdge(px,pz)<r+1||apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
+    if(outingClearings.some(o=>abs(px-o.x)<o.w+r&&abs(pz-o.z)<o.d+r))continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
     if(additions.some(p=>abs(px-p.x)<p.w+3+r&&abs(pz-p.z)<p.d+4+r))continue;

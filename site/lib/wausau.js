@@ -185,13 +185,7 @@ function downtown(group,maps,{climate,sunRay}){
     const {x,y,z,w,h,d}=b;
     add(buildings,x,y+h/2-.8,z,2*w,h+1.6,2*d);
     add(caps,x,y+h+.2,z,2*w+.48,.4,2*d+.48);
-    add(buildings,x+1,y+h+1,z,6,2,5);
-    if(b.high){
-      add(buildings,x,y+h+2,z,14,4,9);
-      add(caps,x,y+h+4,z,14.4,.48,9.4);
-      add(buildings,x,y+h+5,z,8,2,7);
-      add(caps,x,y+h+6,z,8.4,.4,7.4);
-    }
+    if(!b.high)add(buildings,x+1,y+h+1,z,6,2,5);
   }
   const box=new T.BoxGeometry();
   const facade=new T.ShaderMaterial({
@@ -238,6 +232,7 @@ function downtown(group,maps,{climate,sunRay}){
         windowColor*=.56+.44*cell.y;
         windowColor+=vec3(.03,.06,.09)*step(room,.53)*(.52+.28*sin(9.*cell.y+room));
         vec3 daylight=vec3(.09,.199,.28)+vec3(.19,.253,.312)*st.y+.059*room;
+        daylight=mix(daylight,vec3(.035,.15,.27)+vec3(.19,.34,.43)*st.y+.036*room,glass);
         windowColor=mix(daylight,windowColor,.12+.88*lamplight());
         wall+=vec3(.169,.148,.119)*climate.x*max(dot(n,sunRay),0.);
         vec3 color=mix(wall,windowColor,glassArea*step(3.,size.y));

@@ -1,4 +1,5 @@
 import {cityStreets} from './downtown.js';
+import {westonPavement} from './weston.js';
 import {junctionPavement} from './junction-art.js';
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
 import {scenePads} from './story-graphics.js';
@@ -41,7 +42,7 @@ export function townSurface(ctx,s,depth,project,lateral){
     const ds=points.map(depth);
     shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds)});
   }
-  junctionPavement(s,(x,y,z,w,h,d,col)=>patch(x,z,w/2,d/2,'#'+col.toString(16).padStart(6,'0')));
+  for(const paving of [junctionPavement,westonPavement])paving(s,(x,y,z,w,h,d,col)=>patch(x,z,w/2,d/2,'#'+col.toString(16).padStart(6,'0')));
   if(s.relay.city&&distance(s,rink)<52){
     patch(rink.x,rink.z,rink.w,rink.d,red);
     patch(rink.x,rink.z,rink.w-.13,rink.d-.13,'#68a4bf');
@@ -174,7 +175,10 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
       box(0,5.6+i*3.8,2*w,1.53,'#152b40');
       for(let j=-3;j<=3;j++)if((i+j*3)%4)box(j*w*.26,5.6+i*3.8,w*.19,1.2,amber);
     }
-    box(0,44,w*1.3,3,'#83989b');box(0,51,.45,12,snow);
+    ctx.beginPath();ctx.moveTo(-w,-43);ctx.lineTo(0,-52.5);ctx.lineTo(w,-43);
+    ctx.fillStyle='#35739b';ctx.fill();ctx.strokeStyle='#c1cfcd';ctx.lineWidth=.14;
+    for(let i=-3;i<=3;i++){ctx.moveTo(w*i/3,-43);ctx.lineTo(0,-52.5);}
+    ctx.stroke();box(0,54,.24,3.5,snow);
     for(let j=-3;j<=3;j++)box(j*w*.29,22,.45,44,'#c8c6b1');
     sign('DUDLEY TOWER',3,10,ink,snow);
   }else if(o.lot==='clinic'){

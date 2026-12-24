@@ -1,3 +1,4 @@
+import {westonArrival} from './weston.js';
 import {junction} from './junction.js';
 import {dartShacks} from './dart-venues.js';
 import {fishingSpots} from './ice-fishing.js';
@@ -127,7 +128,7 @@ export function canTravel(s){
 }
 export function travelTo(s,p){
   const workshop=worksites.includes(p)&&powered(s,p);
-  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||p===junction||p===stewart||p===deerCamp||p===watersmeet;
+  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||p===westonArrival||p===junction||p===stewart||p===deerCamp||p===watersmeet;
   if(!canTravel(s)||outing&&s.boss||lake&&p.town&&!s.trips.visited.includes(p.town))return false;
   if(!workshop&&p!==den&&!outing&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
   // Stand beside the hole so Timber does not obscure the bobber.

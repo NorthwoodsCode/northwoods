@@ -20,6 +20,7 @@ import {remember,quip} from './chatter.js';
 import {plowBays,jobTarget,bladeAction,plowStep,plowed} from './snow-jobs.js';
 import {incident,ignite} from './incidents.js';
 import {flightControl,cruise} from './airfield.js';
+import {westonStreet} from './weston.js';
 import {rail,newBays,apron} from './junction.js';
 import {vehicles,floats} from './fleet.js';
 import {pickup,loggingRig,sleds} from './town-sites.js';
@@ -377,7 +378,7 @@ const powder={name:'Deep powder',powder:true,limit:.7,traction:.64,grip:5};
 export function surface(s){
   const {x,z}=s;
   if(floats(s.sled))return current(x,z)?water:glide;
-  if(apron(x,z)<0||onDeck(x,z)||dockDistance(x,z)<=0)return trail;
+  if(westonStreet(x,z)||apron(x,z)<0||onDeck(x,z)||dockDistance(x,z)<=0)return trail;
   if(shoreDistance(x,z)<0)return onThinIce(s)?thin:ice;
   if(streetAt(x,z)||plowed(s)||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
     roadClearance(x,z)<0||runDistance(x,z)<3)return trail;

@@ -1,5 +1,6 @@
 // Two valley minutes per second. The light and snow fronts share a
 // three-day cycle, independent of frame time, time zones and the network.
+import {outingSky} from './outings.js';
 import {musky,stranded} from './town-sites.js';
 import {den,distance} from './region.js';
 import {refreshJobs} from './snow-jobs.js';
@@ -68,6 +69,7 @@ function localSky(s){
       if(storm>.5){sky.label='Blizzard';sky.aurora=0;}
     }
   }
+  outingSky(s,sky);
   return sky;
 }
 export function winterTime(s,minutes){

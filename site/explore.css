@@ -185,20 +185,24 @@
 #journal{grid-column:1/-1;width:100%;font-size:14px;line-height:1.5;color:#cedfe9}
 #jobs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0 20px}
 #jobs button{border:1px solid #accddd45;background:#102c3d;text-align:left;border-radius:10px;padding:14px;font-size:17px;color:#fff1dc;font-weight:700;min-height:54px;touch-action:pan-y}
+#jobs .sketch{float:right;width:32px;height:32px;border-radius:3px;background:#efd3a1;transform:rotate(3deg)}
+@media(max-width:480px),(max-height:480px){#jobs .sketch{width:23px;height:23px}}
 #jobs button[aria-pressed=true]{border-color:var(--gold);background:#483225}
 #jobs button:disabled{opacity:1;color:var(--ice);background:#123337}
 #jobs span{display:block;font-size:13px;font-weight:500;color:#c1d8e5;margin-top:3px}
 .journal-footer{margin-top:14px;padding-top:10px;border-top:1px solid #accddd45;display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--gold)}
 .album{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#wildlifeToggle,#denStyle{min-height:44px;white-space:nowrap;border:1px solid #8ce6e188;border-radius:24px;font-weight:700;color:var(--ice);padding:4px 12px}
+#outingsToggle,#wildlifeToggle,#denStyle{min-height:44px;white-space:nowrap;border:1px solid #8ce6e188;border-radius:24px;font-weight:700;color:var(--ice);padding:4px 12px}
 .viewfinder{position:absolute;bottom:calc(100% + 8px);width:max-content;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;border-radius:25px;background:#071a2ce6;padding-right:14px;font-size:12px}
 @media(max-width:730px),(max-height:520px){
   #mapTitle span{display:none}
   #jobs{gap:6px;margin:8px 0 12px}
   #jobs button{font-size:14px;padding:9px;line-height:1.27}
   #jobs span,#journal{font-size:12px}
-  #wildlifeToggle,#denStyle{padding-inline:8px}
-  #wildlifeToggle{min-height:36px}
+  #outingsToggle,#wildlifeToggle,#denStyle{padding-inline:8px}
+  #outingsToggle,#wildlifeToggle{min-height:36px}
+  .album{gap:4px;flex-wrap:wrap}
+  .album p{flex:1 1 130px}
   .journal-footer{margin-top:6px;padding-top:5px}
 }
 @media(max-width:430px){

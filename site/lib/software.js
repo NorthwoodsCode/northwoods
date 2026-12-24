@@ -364,7 +364,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     // Sort a long vehicle by its nearest tire, otherwise the next row
     // of snow paints over the bumper and rear axle.
     const sortDepth=p=>p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
-    const visible=[...s.solids.filter(o=>!o.sled&&!o.junction&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
+    const visible=[...s.solids.filter(o=>!o.sled&&!o.weston&&!o.junction&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
@@ -638,7 +638,7 @@ export function createSoftwareView(canvas,wolf,maps) {
           const a=.27*end,step=sign*end*Math.sin(o.phase)*Math.min(.16,o.pace*.06);
           ctx.beginPath();ctx.moveTo(a,-.53);ctx.lineTo(a+.04*sign+step,-.02);ctx.stroke();
         }
-        ctx.fillStyle='#946d54';ctx.beginPath();ctx.ellipse(0,-.56,.44,.18,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=o.type==='stag'?'#f6ffff':'#946d54';ctx.beginPath();ctx.ellipse(0,-.56,.44,.18,0,0,Math.PI*2);ctx.fill();
         ctx.translate(.29,-.62);ctx.rotate(o.mode==='graze'?1.7:0);
         ctx.beginPath();ctx.ellipse(.12,-.16,.088,.28,.61,0,Math.PI*2);ctx.fill();
         ctx.beginPath();ctx.ellipse(.32,-.35,.157,.08,.3,0,Math.PI*2);ctx.fill();

@@ -98,6 +98,15 @@ Follow the gold **?** and interact with **E**, controller **B** or the touch but
 
 The camp menu tracks ten shuffled stories. Your save remembers the order, unfinished scenes and which stories have paid their 3 XP. The hunters still have things to say after all ten. **Map → Fleet → Town** has the caption controls and **Overheard** history. The animals in these scenes are separate from the survey herds and photo challenges. This first phase covers camp life and encounters only.
 
+### Journal outings
+
+In **Explore**, open **Map → Journal → Outings** or press **J** and choose **Outings**. Select a tracked trip again to pause it. You can resume it after reloading.
+
+- **Fish On!** After reuniting the pack, check the south hut at Northwoods Bait & Tackle. Turn on Vision, follow the ripples to the abandoned gear and look east for an orange parka. Walk the angler to the blue hut and light the shelter for 60 XP. If you get ahead, the compass points back to the angler.
+- **Bald eagle and beaver.** Follow either river marker on foot. Open Photo mode at the marker to frame the animal and select **Save PNG** to log its portrait. Watch the beaver carry branches and the pool spread behind the dam. These photos are separate from the original wildlife album.
+- **Folklore.** Follow a lead from the Hodag Hideaway board in Rhinelander or choose any of the seven sightings. Follow the White Buck slowly and stop near the birches. Watch for the Jackalope by standing still. Every encounter adds an ink sketch. Return to the board with all seven for the brass scale. These are fictional stories in Timber’s world. The North Line has its own ending.
+- **Travel to Weston** starts on Schofield Avenue. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. Both ends have a turning circle. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The game compresses the distances and uses fictional houses and storefronts. Look for the blue glass crown on Dudley Tower across the river in Wausau.
+
 ### Ice fishing
 
 Open **Map → Town stops → Ice fishing → Travel to Lake Wausau**. You can also walk to the red flag beside the green shack. On foot, choose **Ice fish** with **E**, controller **B** or the touch button. The second hole is beside the red shack at Eagle River. Pin it from **Northwoods → Ice fishing** or fast-travel there once you’ve discovered Eagle River.

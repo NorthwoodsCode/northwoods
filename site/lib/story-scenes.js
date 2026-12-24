@@ -1,3 +1,5 @@
+import {outingScene,whiteBuck} from './outings-art.js';
+import {westonScene} from './weston-art.js';
 import {junctionScene} from './junction-art.js';
 import {casinoExterior} from './casino-exterior.js';
 import {campScene} from './camp-art.js';
@@ -11,7 +13,7 @@ const {sin,cos,PI}=Math;
 // An extra buck uses the normal deer rig without joining the survey herds.
 const crossing=stories.find(o=>o.storyId==='deer');
 export function storyDeer(s,t){
-  if(distance(s,crossing)>48)return;
+  if(distance(s,crossing)>48)return whiteBuck(s,t);
   const elapsed=s.time-s.stories.ending.get('deer');
   if(!(elapsed<12)&&!availableStories(s).includes(crossing))return;
   const step=elapsed>=0?(t?Math.min(1,elapsed/3):1):0;
@@ -23,6 +25,8 @@ export function storyDeer(s,t){
 // post-interaction timing. Reduced motion shows the final pose directly.
 export function storyScenes(s,t,person,part,sign,photo=false){
   junctionScene(s,t,person,part,sign,photo);
+  outingScene(s,t,person,part,sign,photo);
+  if(part)westonScene(s,part,sign);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);
   if(part)for(const o of boards)if(distance(s,o)<48){

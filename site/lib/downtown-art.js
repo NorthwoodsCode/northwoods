@@ -156,10 +156,20 @@ function tower(parent,light,textures){
   }
   box(0,3.32,6.5,11.6,.41,2.72,steel);
   textures.push(label(b.group,'DUDLEY TOWER',0,4.78,5.96,8.61));
-  for(let j=0;j<14;j++){
-    box(0,49+j*.38,0,8-j*.54,.44,7-j*.46,j%3?0x466072:steel);
+  // Four planes of blue glass meet above the limestone cornice.
+  const roof=new T.Mesh(new T.ConeGeometry(Math.SQRT2,9,4,1,false,PI/4),
+    new T.MeshStandardMaterial({color:0x32678a,emissive:0x0d2338,roughness:.38,flatShading:true}));
+  roof.scale.set(9.8,1,5.43);roof.position.y=48;b.group.add(roof);
+  for(const k of [-1,1]){
+    for(let i=-3;i<=3;i++)b.beam([3.26*i,43.5,k*5.43],[0,52.5,0],.075,stone);
+    for(let i=-1;i<=1;i++)b.beam([9.8*k,43.5,i*2.71],[0,52.5,0],.068,stone);
+    for(let j=1;j<5;j++){
+      const a=1-j/5;
+      box(0,43.5+j*1.8,k*5.43*a,19.65*a,.1,.14,steel);
+      box(k*9.8*a,43.5+j*1.8,0,.14,.1,10.9*a,steel);
+    }
   }
-  rod(0,57,0,.12,9.4,cream);b.round(0,61.8,0,.22,.22,.22,0xff3019);
+  rod(0,54,0,.1,3.5,cream);b.round(0,55.8,0,.18,.18,.18,0xff3019);
   return b.finish();
 }
 function bandshell(parent,light,textures){

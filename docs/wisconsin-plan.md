@@ -1,6 +1,6 @@
 # Building Wisconsin into Northwoods
 
-Start in **Explore** at 5:30 a.m. From the den, a player sees three warm windows to the left of the trapped wolf. Snowmobile tracks curve between the shacks. In the proposed second milestone, one of those windows guides the pack home through a whiteout.
+Start in **Explore** at 5:30 a.m. From the den, a player sees three warm windows to the left of the trapped wolf. Snowmobile tracks curve between the shacks. After the pack reunites, the north hut guides an angler home through a whiteout.
 
 The [feature checklist](../todo.md) tracks scope and completion. This plan proposes ten milestones. Each ends with something a player can try. Keep the opening, arcade crossing, portfolio and shared howls working independently of Explore.
 
@@ -8,7 +8,7 @@ For future Explore builds, use the [Explore to learn checklist](todo.md). Design
 
 ## 1. Lake Wausau at first light
 
-**Implemented in Explore.** Lake Wausau shares Eagle River's shanty model. The three shacks and Spruce cabin rack are scenery. The mission remains in milestone 2. This milestone leaves audio and the save format unchanged.
+**Implemented in Explore.** Lake Wausau shares Eagle River's shanty model. The three shacks also host the rescue in milestone 2. This milestone leaves audio and the save format unchanged.
 
 | Work | Implementation | How to check it |
 | --- | --- | --- |
@@ -33,14 +33,14 @@ The [movement tests](../tests/roam.test.js) check both screen sizes, camera clea
 
 ## 2. Fish On!
 
-Finish the [fishing village](../todo.md#lake-wausau-ice-fishing-village) with parked pickups and trailers, buckets, auger holes, sprung tip-ups and pike and walleye beneath the ice. Open Northwoods Bait & Tackle for supplies and a rumor about an overdue angler.
+**Implemented in Explore.** Choose [Journal → Outings → Fish On!](../README.md#journal-outings) or check the south hut flag on foot after reuniting the pack. Northwoods Bait & Tackle offers trail supplies and a lead on an overdue angler. The existing ice fishing and darts games remain available at the green hut.
 
 1. **Discover.** Let anyone visit. Offer the side trip after the pack reunites so the two escorts cannot compete. A flag at the south hut or the Journal can start it.
 2. **Track.** Vision reveals concentric ripples leading to the gear at the west hut. Interact to inspect it. Keep a readable clue available with sound off and reduced motion on.
 3. **Rescue.** A local whiteout obscures the lake. Find the angler near (−9, −94), then escort them to the north hut. Leave the global forecast intact. Clear the local effect when the trip is untracked, completed or left behind.
 4. **Return.** Record the rescue once, light the shelter permanently and release the compass. Let players revisit without repeating the reward.
 
-Use a fixed [Journal side trip](../site/lib/journal.js). [Events](../site/lib/events.js) currently generate nearby routes, which could put clues far from these huts. Add a validated, optional journal stage. Derive the next destination, hint and shelter state from it. Separate den themes from non-theme rewards before adding this job. Wire prompts into [Explore actions](../site/lib/roam.js) and the [Journal menu](../site/lib/explorer.js).
+The [outing state](../site/lib/outings.js) stores a rescue phase and the escort position. That phase determines the next destination, hint and shelter lights. Awarding XP keeps the original den themes separate. [Outing tests](../tests/outings.test.js) walk the route and reload at each stage.
 
 **Ready when** a player can untrack, reload and resume at each step, finish with Survival off and sound muted, then continue a relay or the North Line. Verify invalid data grants no rescue and a completed save never spawns a second angler.
 
@@ -49,7 +49,7 @@ Use a fixed [Journal side trip](../site/lib/journal.js). [Events](../site/lib/ev
 **Implemented in Explore without new audio.** Open **Journal → Wildlife** to pin a [wildlife trail](../README.md#wildlife-trails). Follow the scent trail into the [birch grove](../art/stills/paper-birch.jpg), watch for bark chips and use the Wildlife lens to photograph the woodpecker. Try **Forecast → Night** in the red pine rows to find the fisher.
 
 - [Habitat details](../site/lib/region.js) use a separate seed stream. The cedar swamp and tamarack marsh follow Raven Creek. The farm clearings contain abandoned barns and young trees. Ground cover, footing and forage vary by site.
-- [Wildlife encounters](../site/lib/sightings.js) add eight species. A burst of powder marks a startled grouse. A coyote raises its muzzle in reply to Timber’s howl. Eagles and working beaver dams stay with the waterways in milestone 9.
+- [Wildlife encounters](../site/lib/sightings.js) add eight species. A burst of powder marks a startled grouse. A coyote raises its muzzle in reply to Timber’s howl. Journal → Outings adds two river portraits by the weir. A bald eagle circles the channel while a beaver builds a dam over three trips. The pond expands on the map and slows both wolves.
 - [Wild portraits](../site/lib/journal.js) checks for deer, fox, hare, owl and bear by name. Bonus photos have their own counter. They cannot unlock or revoke Naturalist or the Aurora den lights.
 
 The [habitat tests](../tests/habitats.test.js) walk all eight routes from the den, reload pins, check animal behavior and framing, and revisit evicted tiles in the 25-tile window. The [browser test](../tests/browser.js) saves a woodpecker PNG and checks the Journal after a reload.
@@ -83,7 +83,7 @@ At Rib Mountain, take the player down stone steps to the quartzite quarry. Reuse
 
 ## 7. Logging camp and folklore
 
-Use the [encounter designs](todo.md#milestone-7--logging-camp-and-folklore) to distinguish documented history, regional tales and Timber's fictional backstory.
+**Playable in Explore.** The seven [fictional encounters](todo.md#milestone-7--logging-camp-and-folklore) use existing habitats. Each awards a sketch. A sightings board at the Hodag Hideaway in Rhinelander connects the stories and awards a brass scale. The North Line finale stays separate. A full stop interior and historical logging camp remain future work.
 
 Use the [Lost Logging Camp](../todo.md#the-lost-logging-camp) to tell the story of Timber's parts. Let players piece together a journal from the log sleds, frozen machinery and riverworks. Open the Hodag Hideaway in Rhinelander for rumors and collectibles.
 

@@ -1,3 +1,4 @@
+import {backwater} from './outing-sites.js';
 import {ground,shoreDistance,distance,lake} from './region.js';
 import {clamp} from './mechanics.js';
 import {onDeck,riverX} from './waystations.js';
@@ -22,7 +23,7 @@ export function onThinIce(s){
 export function travel(s,input,dt,yaw=s.yaw){
   const {x,z}=s;
   const dock=dockDistance(x,z)<=0;
-  const wading=!dock&&current(x,z);
+  const wading=!dock&&(current(x,z)||backwater(s,x,z));
   const ice=skating(s,x,z)||!dock&&!wading&&shoreDistance(x,z)<0&&!onDeck(x,z),thin=ice&&onThinIce(s);
   if(wading&&!s.lift)s.wet=1;
   else s.wet=Math.max(0,(s.wet??0)-dt*.025);
