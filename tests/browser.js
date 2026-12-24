@@ -4,7 +4,7 @@ import {city} from '../site/lib/region.js';
 import {worksites} from '../site/lib/steam.js';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {chromium} from 'playwright';
+import {pathToFileURL} from 'node:url';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
 import {clinic} from '../site/lib/town-sites.js';
@@ -18,15 +18,9 @@ import {mountSled} from '../site/lib/free-ride.js';
 import {sledTrails} from '../site/lib/sled-trails.js';
 import {northwoodsServer} from '../server.js';
 
-const services={};
-const server=northwoodsServer(services);
-await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-server.unref();
-const url='http://127.0.0.1:'+server.address().port+'/';
-const executablePath=process.env.CHROME_PATH||(existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined);
-const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader']});
-const errors=[];
-const pagesURL=url+'northwoods/';
+const services={},errors=[];
+let browser,url,pagesURL;
+
 async function visit(options={},path=url,staticOnly=false,context=null) {
   const page=context?await context.newPage():await browser.newPage(options);
   page.on('console',message=>{
@@ -1189,7 +1183,7 @@ async function feedbackFlow(service){
   console.log('Feedback, controller, offline retry, lost receipt, D1, private review and CSV passed');
 }
 
-async function takeoverControls(webgl){
+async function takeoverControls(webgl=false){
   const s=startExplore(),v=s.traffic.find(p=>p.id==='county');
   const data={...progress(s),x:v.x+4,z:v.z,yaw:-Math.PI/2,heading:-Math.PI/2};
   const page=await browser.newPage({viewport:webgl?{width:768,height:480}:{width:390,height:844},hasTouch:true});
@@ -1244,7 +1238,7 @@ async function takeoverControls(webgl){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Traffic takeover, blade, reload, drive and park passed in '+(webgl?'WebGL':'Canvas'));
 }
-async function stuntControls(webgl){
+async function stuntControls(webgl=false){
   const s=startExplore(),vehicle=s.sleds.find(p=>p.type==='pickup');
   const start={x:42,z:-99,heading:0};
   const data={...progress(s),...start,sleds:[{...start,home:vehicle.home,riding:true}]};
@@ -2490,7 +2484,7 @@ async function garageControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Mobile garage, shifting, stranded rider, trust and reload passed in '+(webgl?'WebGL':'Canvas'));
 }
-async function annabelleControls(webgl){
+async function annabelleControls(webgl=false){
   const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
   if(webgl)page.setDefaultTimeout(90000);
   page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
@@ -2520,65 +2514,65 @@ async function annabelleControls(webgl){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Annabelle Court greetings and photo mode passed in '+(webgl?'WebGL':'Canvas'));
 }
-async function suite(){
-  if(process.argv.includes('--annabelle'))return annabelleControls(false);
-  if(process.argv.includes('--annabelle-webgl'))return annabelleControls(true);
-  if(process.argv.includes('--garage'))return garageControls();
-  if(process.argv.includes('--garage-webgl'))return garageControls(true);
-  if(process.argv.includes('--trails'))return sledTrailControls();
-  if(process.argv.includes('--trails-webgl'))return sledTrailControls(true);
-  if(process.argv.includes('--outings'))return outingControls();
-  if(process.argv.includes('--outings-webgl'))return outingControls(true);
-  if(process.argv.includes('--drift-webgl'))return driftControls(true);
-  if(process.argv.includes('--drift'))return driftControls();
-  if(process.argv.length===2)await driftControls();
-  if(process.argv.includes('--junction'))return junctionControls();
-  if(process.argv.includes('--junction-webgl'))return junctionControls(true);
-  if(process.argv.includes('--flight'))return flightControls();
-  if(process.argv.length===2)await junctionControls();
-  if(process.argv.includes('--touch')){await touchRecovery();return touchRecovery(true);}
-  if(process.argv.length===2||process.argv.includes('--controls'))await touchRecovery();
-  if(process.argv.includes('--clinic'))return clinicControls();
-  if(process.argv.length===2)await clinicControls();
-  if(process.argv.includes('--casino'))return casinoControls();
-  if(process.argv.length===2)await casinoControls();
-  if(process.argv.includes('--camp'))return campControls();
-  if(process.argv.length===2)await campControls();
-  if(process.argv.includes('--timber'))return timberControls();
-  if(process.argv.length===2)await timberControls();
-  if(process.argv.includes('--darts'))return dartsControls();
-  if(process.argv.includes('--field')||process.argv.length===2)await dartsControls();
-  if(process.argv.includes('--fishing'))return fishingControls();
-  if(process.argv.includes('--field')||process.argv.length===2)await fishingControls();
-  if(process.argv.includes('--controls'))return fieldControls();
-  if(process.argv.includes('--scenes'))return allScenes();
-  if(process.argv.includes('--takeover')){
-    await takeoverControls(false);await takeoverControls(true);return;
+// Keep the local full run and the three CI jobs on the same list. Each
+// group starts its own server and browser when run in a separate process.
+export function selectChecks(args){
+  const activities=[dartsControls,fishingControls,takeoverControls,stuntControls];
+  const tours=[conoverReview,journeyChecks,winterLights];
+  const groups={
+    gameplay:[driftControls,junctionControls,touchRecovery,clinicControls,casinoControls,
+      campControls,timberControls,...activities,feedbackChecks,winterLoadingRecovery,loadingRecovery,...tours],
+    explore:[winterLightsGraphics,fieldControls],
+    scenes:[allScenes]
+  };
+  if(!args.length)return Object.values(groups).flat();
+  if(args[0]==='--group'){
+    if(args.length!==2||!Object.hasOwn(groups,args[1]))throw new Error('Expected --group gameplay, explore or scenes');
+    return groups[args[1]];
   }
-  if(process.argv.includes('--field')||process.argv.length===2)await takeoverControls(false);
-  if(process.argv.includes('--stunts')){
-    await stuntControls(false);await stuntControls(true);return;
+  const webgl=check=>check.bind(null,true);
+  const both=check=>[check,webgl(check)];
+  const targeted={
+    '--annabelle':[annabelleControls],'--annabelle-webgl':[webgl(annabelleControls)],
+    '--garage':[garageControls],'--garage-webgl':[webgl(garageControls)],
+    '--trails':[sledTrailControls],'--trails-webgl':[webgl(sledTrailControls)],
+    '--outings':[outingControls],'--outings-webgl':[webgl(outingControls)],
+    '--drift':[driftControls],'--drift-webgl':[webgl(driftControls)],
+    '--junction':[junctionControls],'--junction-webgl':[webgl(junctionControls)],
+    '--flight':[flightControls],'--touch':both(touchRecovery),'--clinic':[clinicControls],
+    '--casino':[casinoControls],'--camp':[campControls],'--timber':[timberControls],
+    '--darts':[dartsControls],'--fishing':[fishingControls],'--controls':[touchRecovery,fieldControls],
+    '--scenes':groups.scenes,'--takeover':both(takeoverControls),'--stunts':both(stuntControls),
+    '--loading':[winterLoadingRecovery,loadingRecovery],'--feedback':[feedbackChecks],
+    '--lights':[feedbackChecks,winterLoadingRecovery,...tours,winterLightsGraphics],
+    '--field':[...activities,feedbackChecks,...tours,fieldControls]
+  };
+  if(args.length!==1||!Object.hasOwn(targeted,args[0]))throw new Error('Unknown browser selection '+args.join(' '));
+  return targeted[args[0]];
+}
+
+async function run(args){
+  const checks=selectChecks(args.filter(arg=>arg!=='--list'));
+  if(args.includes('--list')){
+    for(const check of checks)console.log(check.name.replace(/^bound /,'WebGL '));
+    return;
   }
-  if(process.argv.includes('--field')||process.argv.length===2)await stuntControls(false);
-  if(!process.argv.includes('--loading'))await feedbackChecks();
-  if(process.argv.includes('--feedback'))return;
-  if(!process.argv.includes('--field'))await winterLoadingRecovery();
-  if(!process.argv.includes('--field')&&!process.argv.includes('--lights'))await loadingRecovery();
-  if(!process.argv.includes('--loading')){
-    await conoverReview();
-    await journeyChecks();
-    await winterLights();
-    if(!process.argv.includes('--field'))await winterLightsGraphics();
-    if(!process.argv.includes('--lights')){
-      await fieldControls();
-      if(!process.argv.includes('--field'))await allScenes();
-    }
+  const {chromium}=await import('playwright');
+  const server=northwoodsServer(services);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  server.unref();
+  url='http://127.0.0.1:'+server.address().port+'/';
+  pagesURL=url+'northwoods/';
+  const executablePath=process.env.CHROME_PATH||(existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined);
+  try{
+    browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader']});
+    for(const check of checks)await check();
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser?.close();
+    await new Promise(done=>{server.close(done);server.closeAllConnections();});
+    console.log('Closed browser and test server');
   }
 }
-try{
-  await suite();
-}finally {
-  await browser.close();
-  await new Promise(done=>{server.close(done);server.closeAllConnections();});
-  console.log('Closed browser and test server');
-}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await run(process.argv.slice(2));

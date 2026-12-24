@@ -15,9 +15,48 @@ permissions:
   contents: read
 
 jobs:
+  # A publish request can arrive while the push for this commit is still
+  # queued. Follow that run before deciding whether to start another matrix.
+  push-checks:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    concurrency:
+      group: northwoods-publish-request-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      source: ${{ steps.select.outputs.source }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - id: select
+        name: Follow matching push checks or request fresh tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/push-checks.mjs
+
   check:
+    needs: push-checks
+    if: >-
+      !cancelled() &&
+      (needs.push-checks.result == 'skipped' ||
+       (needs.push-checks.result == 'success' && needs.push-checks.outputs.source == 'fresh'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, gameplay, explore, scenes]
+    # Supersede each test on this branch or PR independently. A manual
+    # request following a push never enters these groups or cancels that push.
+    concurrency:
+      group: northwoods-check-${{ github.ref }}-${{ matrix.suite }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -27,21 +66,42 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Stamp the public build number for player feedback
         run: sed -i "/northwoods-build/s/local/${GITHUB_SHA:0:7}/" site/index.html
-      - run: npm test
-      - run: npm run test:browser
-      - name: Connect the release to the production feedback service
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+      - if: matrix.suite == 'unit'
+        run: npm test
+      - if: matrix.suite != 'unit'
+        run: npm run test:browser -- --group ${{ matrix.suite }}
+
+  package:
+    needs: [push-checks, check]
+    # Only one path can succeed. A cancelled or failed test never qualifies.
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish &&
+      needs.push-checks.result == 'success' &&
+      ((needs.push-checks.outputs.source == 'push' && needs.check.result == 'skipped') ||
+       (needs.push-checks.outputs.source == 'fresh' && needs.check.result == 'success'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify the requested revision and configure production feedback
         run: |
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            head=$(git ls-remote --exit-code origin "$GITHUB_REF" | cut -f1)
+            [[ "$head" == "$GITHUB_SHA" ]] || { echo "::error::Branch moved during checks. Publish its new revision."; exit 1; }
+          fi
+          sed -i "/northwoods-build/s/local/${GITHUB_SHA:0:7}/" site/index.html
           sed -i '/name="northwoods-build"/a\  <meta name="northwoods-feedback" content="https://northwoods-feedback.northwoodscode.workers.dev/api/feedback">' site/index.html
           grep -Fq 'name="northwoods-feedback"' site/index.html
-      - if: github.event_name == 'workflow_dispatch' && inputs.publish
-        uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
   pages:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
-    needs: check
+    needs: package
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish &&
+      needs.package.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

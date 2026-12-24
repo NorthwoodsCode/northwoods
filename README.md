@@ -663,6 +663,8 @@ npm test
 npm run test:browser
 ```
 
+GitHub Actions runs `npm test` and three browser groups in parallel. The full local browser command runs the same checks in sequence. To run one group, use `npm run test:browser -- --group gameplay`, replacing `gameplay` with `explore` or `scenes` as needed. Append `--list` to see the selected checks without launching Chrome.
+
 Use `npm run test:browser -- --feedback` for desktop, touch and controller submissions, offline recovery, duplicate prevention, private review and CSV export. Both test suites use temporary local D1 databases.
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
@@ -699,4 +701,8 @@ Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehic
 
 The static edition is the entire `site/` directory, served over HTTP. Relative paths work at the root or under a project path. Source PNGs, tests and development packages stay outside the published directory.
 
-The included GitHub Actions workflow checks pushes and pull requests. To publish the static edition on GitHub Pages, configure Pages to use GitHub Actions and manually run **Check Northwoods** with **Publish to Pages** selected. Pushes alone do not publish. For a shared network edition, use the Node server and review the [relay deployment notes](docs/architecture.md#hosting-the-relay) first.
+The **Check Northwoods** workflow checks pushes and pull requests. New checks cancel superseded checks on the same branch or pull request. Publishing stays manual. Configure GitHub Pages to use GitHub Actions, then run **Check Northwoods** with **Publish to Pages** selected.
+
+You can request publication immediately after pushing. If checks for that branch and commit are queued or running in this repository, the release waits for them to pass. A failure or cancellation blocks that release. If no matching push is active, the workflow runs fresh checks. Before packaging the site, it verifies that the branch still points to the requested commit.
+
+For a shared network edition, use the Node server and review the [relay deployment notes](docs/architecture.md#hosting-the-relay) first.
