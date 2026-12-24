@@ -346,7 +346,7 @@ Choose **Return to Wausau** at either destination or in the route menu. Selectin
 
 In Explore, press **N** or open **Map → Northwoods**. Choose **Travel** beside **Watersmeet, MI** to arrive at the red carpet. You can also pin Watersmeet and follow the trail northeast from Land O’ Lakes. On foot, choose **Enter casino** with **E**, controller **B** or the touch button. Watersmeet is open from the start and separate from the five expeditions.
 
-Megan B. is always celebrating at roulette, even when Timber loses. Select her caption to talk. Find recent lines in **Map → Fleet → Town → Overheard**. The Neighbors and Timber settings control automatic remarks.
+Megan B. keeps winning on green zero at her own roulette wheel. She’ll tell Timber to try it even when he’s playing cards. Bet on **0** to hear his reply when her advice pays off or backfires. Select her caption to talk. Find recent lines in **Map → Fleet → Town → Overheard**. The Neighbors and Timber settings control automatic remarks.
 
 Start with 100 free play chips. Select **Stake** to cycle through 2, 10 and 20 chips, then choose a game.
 

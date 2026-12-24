@@ -1,39 +1,59 @@
-// Each win gives Megan the first word. Timber gets the last one.
+// Megan always wins on green zero at her own wheel. Timber plays his own spin.
 export const roulette=[
-  ['I play till I lose. Then I go home.','Megan, your mail’s coming here.'],
-  ['I won again! Go ahead, Timber. Pick a number.','What’s the one you punch in at the ATM?'],
-  ['They offered me a free room.','Did they say which casino?'],
-  ['Ope, sorry! Did I just win your chips?','You’ve apologized your way into a three-bedroom ranch.'],
-  ['I promised I’d be home for the second half.','Megan, they’ve had the draft.'],
-  ['Another one! I swear I’ve got a system.','I’ve been watching. You set your drink down and they pay you.'],
-  ['I’m only staying for the free drinks.','Megan, you could buy the bar.'],
-  ['They want my picture for the wall!','Look up. They’ve got about six hundred.']
+  ['Timber, bet green zero. I win every damn time.','I tried. The dealer said, “That’s Megan’s.”'],
+  ['Green zero again! Just put your paw where I put my hand.','Last time I did that, he said “shake” and took my chips.'],
+  ['Put two on green zero. I just got seventy-two back.','I put two down and got a very sincere “ope.”'],
+  ['Bet green zero, Timber. They know my bet before I sit down.','The pit boss just said “She’s here” into his sleeve.'],
+  ['Green zero just paid my bar tab, Timber.','Wow. I thought it only paid thirty-five to one.'],
+  ['See? Green zero. I didn’t even watch it land.','I did. That ball took the exit for your house.'],
+  ['Try green zero. The dealer calls me Lucky.','He calls you other things when you go to the bathroom.'],
+  ['Green zero paid again! I think they like me here.','They just offered you a free weekend at the other casino.']
+];
+export const zeroHit=[
+  ['See, Timber? Green zero! Now we BOTH won!','Oh, hell. Now I have to hear about this the whole ride home.'],
+  ['You took my advice and green zero paid! What do you say?','Thank you, Megan. No, you can’t put the recording on Facebook.'],
+  ['Green zero! Who taught you that trick, good boy?','I just won thirty-five to one and I’m still getting paid in treats.']
+];
+export const zeroMiss=[
+  ['You put it on green zero, right? Mine won again.','Yep. Apparently the second step is being Megan.'],
+  ['Green zero won for me. You sure your chips were on it?','Right up till the guy with the little rake came by.'],
+  ['Timber, I SAID green zero. Look at my stack!','Look at my balance. I got the zero part.']
 ];
 export const casinoAsides=[
-  'I can hear the dealer grinding his teeth from here.',
-  'Megan’s winning so much the pit boss just took his own blood pressure.',
-  'I sniffed the wheel. All I got was her perfume and a little bit of fear.'
+  'Megan won on green zero again. The dealer’s taking a little walk.',
+  'I can hear “bet green zero” through two walls and a hand dryer.',
+  'They’re changing the felt. Megan wore a hole right through the zero.'
 ];
 export const tableTalk={
+  Blackjack:[
+    ['Timber, skip the math. I keep winning on green zero.','I asked for a zero. The dealer pointed at my balance.'],
+    ['Come bet green zero with me. I just won another stack.','Can you give me a minute? I’m counting to twenty-one on four paws.'],
+    ['I’d stand, Timber. Then walk over here. Green zero paid again.','That’s the third time you’ve said “stand.” I’m starting to think it’s a command.']
+  ],
+  Slots:[
+    ['Forget the sevens, Timber. Green zero just paid me again.','I know. I’m trying to line up three Megans.'],
+    ['Bet green zero! Hear that? That’s me winning again.','I thought somebody dropped a socket set down the stairs.'],
+    ['I won on green zero again. What’d you get on that spin?','Two cherries and a pretty good look at myself in the glass.']
+  ],
   'Texas Hold’em':[
-    ['You’ve got a hell of a poker face, Timber.','Thanks. Could you sit on my tail?'],
-    ['How can you tell Lou’s bluffing?','He’s praying out loud for a card he says he has.'],
-    ['Lou taught me everything I know about poker.','He still owes you the ten chips he borrowed to demonstrate.']
+    ['Timber, bet green zero. I won again. Think I’m bluffing?','Megan, the dealer’s crying. I believe you.'],
+    ['Fold ’em. Green zero just paid for my whole weekend.','Lou folded when you walked in. We hadn’t dealt yet.'],
+    ['Green zero paid again. How’s my poker face?','Pretty good. The victory lap gave you away.']
   ],
   'Video Poker':[
-    ['I’ve been holding a pair of jacks for twenty minutes.','Megan. Those are the instructions.'],
-    ['I held all five and got the exact same hand.','I’ll get the manager.'],
-    ['It says to hold the queen.','Last time I did that she made me get off the couch.']
+    ['You know what I’d hold, Timber? Green zero. I keep winning.','I’m holding the door. Go tell the guys at bingo.'],
+    ['Green zero paid again! Did you save me a seat?','I hit Hold. You’re gonna have to take that up with the machine.'],
+    ['Bet green zero. I just won another stack.','I hit Discard and you’re still here.']
   ],
   Craps:[
-    ['Blow on these for luck.','You saw what I dragged out of the lake. You sure?'],
-    ['Lou got down on one knee right here.','Oh my God. Which die did he lose?'],
-    ['I need a hard eight.','I’d settle for six hours and nobody starting a leaf blower.']
+    ['I keep winning on green zero. Can you roll me one, Timber?','Sure. Hand me those dice and a belt sander.'],
+    ['Try green zero! I just won again. What’s your point?','That you’ve told me five times and I haven’t rolled yet.'],
+    ['Green zero paid again! You should come play at my table.','I did. You’ve got my chair stacked full of chips.']
   ],
   'Wisconsin Pull-Tabs':[
-    ['I keep the losers in my purse.','You’ve got two guys from my bowling league in there.'],
-    ['There’s still a big winner in this box.','Yeah. He owns the tavern.'],
-    ['That little fish is worth eighty chips!','Take a picture now. By the time we get home he’ll be worth two hundred.']
+    ['Bet green zero, Timber. I won enough to buy the whole box.','Great. A hundred tiny chores.'],
+    ['I hit green zero again! How many winners have you pulled?','Just you. Away from the wheel. At two this morning.'],
+    ['Come play green zero. I’m winning hand over fist.','I’m doing pretty well for somebody opening these with his teeth.']
   ]
 };
 

@@ -3,7 +3,7 @@ import {holdem,video,hands,payTable,players,streets,pot,pokerHand,videoPay} from
 import {craps,tabs,lines,points,prizes,returns,ticketsLeft} from './casino-games.js';
 
 const rules={
-  Roulette:'Red, black, odd and even pay even money. Zero pays 35 to 1 and beats the other bets. Megan B. always wins her own game.',
+  Roulette:'Red, black, odd and even pay even money. Green zero pays 35 to 1 and beats the other bets. Megan always wins on green zero at her own wheel. Your spin is separate.',
   Blackjack:'Beat the dealer without going over 21. A natural pays 3 to 2. Hit for another card or stand. The dealer stands on all 17s. A tie returns your stake.',
   Slots:'A pair returns 2×, three alike return 6× and three sevens return 35×. All returns include the stake.',
   [holdem]:'Play against cautious Cal and bluff-happy Lou. The dealer button rotates. The next two seats post half a stake and a full stake. Make the best five cards from your two and the board. Bet before the flop, on the flop, on the turn and on the river. Check for free, call to match, raise or fold. Buttons show the chips you add. Each street allows one bet and one raise, each up to one stake. Everyone matches your starting stack limit. Ties split the pot, with odd chips going left of the dealer first.',

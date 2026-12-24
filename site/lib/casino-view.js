@@ -126,11 +126,10 @@ export function casinoView(save,close){
   $('clubRules').onclick=()=>pause(true);
   $('clubResume').onclick=()=>pause(false);
   $('clubExit').onclick=$('clubLeave').onclick=leave;
-  function say(requested=false,won=false){
+  function say(requested=false,spun=false){
     const c=s.casino;
-    const win=c.cheer&&c.table==='Roulette'&&c.result&&!c.duration?'Wins on '+c.number:'Winner';
-    const {who,line}=casinoCaption(s,requested,won);
-    quote.firstElementChild.textContent=who==='Timber'||c.table!=='Roulette'?who:who+' · '+win;
+    const {who,line}=casinoCaption(s,requested,spun);
+    quote.firstElementChild.textContent=who==='Megan B.'&&c.table==='Roulette'?who+' · Green 0':who;
     quote.lastElementChild.textContent=line;
     nextLine=c.time+(c.reply?4:10);
   }

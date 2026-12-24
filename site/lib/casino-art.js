@@ -177,6 +177,7 @@ function wheel(b,x,y,r,c,t,mini=false){
   const {g,oval,grad,rect,type,light}=b;
   const metal=grad(-180,-80,100,150,'#91511c','#fce7a2','#b97829','#ffedb2','#754013');
   const rolling=c.table==='Roulette'&&c.duration;
+  const number=mini?0:c.number; // Megan's little wheel always lands on green zero.
   const left=rolling?1-c.elapsed/c.duration:0;
   const u=turn/37;
   g.save();g.translate(x,y);g.scale(r/200,.79*r/200);
@@ -186,7 +187,7 @@ function wheel(b,x,y,r,c,t,mini=false){
   oval(0,0,201,201,grad(-190,-100,180,80,'#331126','#9a4521','#5b1d19','#b25d26','#37182a'),metal,4);
   for(const rad of [196,189,170,165,121,114])oval(0,0,rad,rad,null,metal,rad===170?6:1.7);
   g.save();
-  g.rotate(-pockets.indexOf(c.number)*u-2*turn*left**2);
+  g.rotate(-pockets.indexOf(number)*u-2*turn*left**2);
   for(const [i,n] of pockets.entries()){
     const p=new Path2D();
     p.arc(0,0,161,-PI/2-u/2,-PI/2+u/2);
@@ -216,9 +217,9 @@ function wheel(b,x,y,r,c,t,mini=false){
     }
     oval(0,0,18,18,metal);g.restore();
   }else{
-    const col=c.number===0?'#0b9168':colorOf(c.number)==='Red'?red:'#242632';
+    const col=number===0?'#0b9168':colorOf(number)==='Red'?red:'#242632';
     oval(0,0,41,41,col);
-    if(c.table==='Roulette'&&c.result)type(c.number,0,1,43,ivory);
+    if(c.table==='Roulette'&&c.result)type(number,0,1,43,ivory);
     else b.star(0,0,33,ivory);
   }
   g.rotate(3*turn*left**2);

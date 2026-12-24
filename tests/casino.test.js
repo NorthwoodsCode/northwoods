@@ -6,10 +6,10 @@ import {casinoExterior} from '../site/lib/casino-exterior.js';
 import {ground} from '../site/lib/region.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {casinoCaption} from '../site/lib/chatter.js';
-import {roulette,casinoAsides,tableTalk} from '../site/lib/overheard.js';
+import {roulette,casinoAsides,tableTalk,zeroHit,zeroMiss} from '../site/lib/overheard.js';
 import {pokerHand,videoPay,playerMoves,pot} from '../site/lib/casino-poker.js';
-import {extraTables,linePay} from '../site/lib/casino-games.js';
-import {advanceCasino,casinoRecord,colorOf,handTotal,playCasino,pockets,roulettePays,selectTable,slotPays} from '../site/lib/casino.js';
+import {linePay} from '../site/lib/casino-games.js';
+import {advanceCasino,casinoRecord,colorOf,handTotal,playCasino,pockets,roulettePays,selectTable,slotPays,tables} from '../site/lib/casino.js';
 
 function visit(){
   const s=startExplore();
@@ -20,7 +20,7 @@ function visit(){
 }
 const reload=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
 
-test('Megan gets a matching reply, new wins replace stale replies and a visit resumes on a new pair',()=>{
+test('Megan gets a matching reply, new spins replace stale replies and a visit resumes on a new pair',()=>{
   const s=visit();
   assert.deepEqual(casinoCaption(s),{who:'Megan B.',line:roulette[0][0]});
   assert.deepEqual(casinoCaption(s),{who:'Timber',line:roulette[0][1]});
@@ -160,16 +160,44 @@ test('blackjack persists an active stake, scores aces, and settles the dealer ex
   assert.deepEqual(invalid,casinoRecord());
 });
 
-test('new tables have their own exchanges, cancel stale replies and remember used lines',()=>{
+test('Megan pitches green zero across all seven games and Timber replies at the current table',()=>{
   const s=visit();
-  for(const table of extraTables){
+  assert.match(casinoCaption(s).line,/bet green zero/i);
+  for(const table of tables.filter(name=>name!=='Roulette')){
     assert.ok(selectTable(s,table));
-    assert.equal(casinoCaption(s).line,tableTalk[table][0][0]);
-    assert.equal(casinoCaption(s).line,tableTalk[table][0][1]);
+    const pitch=casinoCaption(s);
+    assert.deepEqual(pitch,{who:'Megan B.',line:tableTalk[table][0][0]});
+    assert.match(pitch.line,/green zero/i);
+    assert.deepEqual(casinoCaption(s),{who:'Timber',line:tableTalk[table][0][1]});
     assert.equal(casinoCaption(s,true).line,tableTalk[table][1][0]);
   }
   const r=reload(s);action(r,'interact');selectTable(r,'Craps');
   assert.equal(casinoCaption(r).line,tableTalk.Craps[2][0]);
+});
+
+test('Megan’s green zero streak is separate from Timber’s spin, including when he follows her advice',()=>{
+  const s=visit();
+  casinoCaption(s);
+  const spin=(pick,n,deck,chips)=>{
+    assert.ok(playCasino(s,pick));
+    assert.ok(playCasino(s,'Spin',()=>n/37));
+    assert.ok(advanceCasino(s.casino,3,false));
+    assert.equal(s.casino.number,n);
+    const before=casinoRecord(s.club);
+    assert.deepEqual(casinoCaption(s,false,true),{who:'Megan B.',line:deck[0]});
+    assert.deepEqual(casinoCaption(s),{who:'Timber',line:deck[1]});
+    assert.deepEqual(s.club,before);
+    assert.equal(s.club.chips,chips);
+  };
+  spin('0',17,zeroMiss[0],90);
+  spin('0',0,zeroHit[0],440);
+  spin('Red',0,roulette[1],430);
+  spin('0',4,zeroMiss[1],420);
+  const back=reload(s);action(back,'interact');
+  assert.ok(playCasino(back,'0'));assert.ok(playCasino(back,'Spin',()=>0));
+  advanceCasino(back.casino,3,false);
+  assert.equal(casinoCaption(back,false,true).line,zeroHit[1][0]);
+  assert.equal(casinoCaption(back).line,zeroHit[1][1]);
 });
 
 test('poker ranks ace-low straights, kickers, the best five, and every video payout',()=>{

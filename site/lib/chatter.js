@@ -3,7 +3,7 @@ import {distance} from './region.js';
 import {boostDuration} from './snowmobile.js';
 import {blackout} from './town-sites.js';
 import {voices} from './local-lines.js';
-import {casinoAsides,exchanges,roulette,scanner,tableTalk} from './overheard.js';
+import {casinoAsides,exchanges,roulette,scanner,tableTalk,zeroHit,zeroMiss} from './overheard.js';
 
 const callbacks={
   crash:[
@@ -30,7 +30,7 @@ const callbacks={
 };
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
-const decks={...voices,...exchanges,...scanner,...tableTalk,roulette,casinoAsides};
+const decks={...voices,...exchanges,...scanner,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
 // Give the new roll call its own saved position. Old howl counts would
 // skip Todd's introduction and send his follow-up straight to the radio.
 const timberDeck=key=>key==='howl'?'Timber/rollCall':'Timber/'+key;
@@ -131,17 +131,19 @@ export function counterTalk(s,person){
 }
 // A new spin or direct conversation replaces the pending reply. Keep the
 // deck positions across visits, but never resume a half-finished exchange.
-export function casinoCaption(s,requested=false,won=false){
+export function casinoCaption(s,requested=false,spun=false){
   const {casino,chatter:c}=s;
   const reply=casino.reply;
   casino.reply=null;
   let who='Megan B.',line='';
-  if(reply&&c.timber&&!requested&&!won){
+  if(reply&&c.timber&&!requested&&!spun){
     who='Timber';line=reply;
   }else if(requested||c.ambient){
-    [line,casino.reply]=take(c,tableTalk[casino.table]?casino.table:'roulette');
+    let deck=tableTalk[casino.table]?casino.table:'roulette';
+    if(spun&&casino.table==='Roulette'&&casino.pick==='0')deck=casino.number===0?'zeroHit':'zeroMiss';
+    [line,casino.reply]=take(c,deck);
     if(!c.timber)casino.reply=null;
-  }else if(c.timber&&!won){
+  }else if(c.timber&&!spun){
     who='Timber';line=take(c,'casinoAsides');
   }
   if(line)logCaption(c,who,line);
