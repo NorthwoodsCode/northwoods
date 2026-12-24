@@ -1,3 +1,4 @@
+import {junction} from './junction.js';
 import {dartboard} from './dartboard.js';
 import {dartShacks,dartBars,dartVenue} from './dart-venues.js';
 import {fishingSpots,fishSpecies} from './ice-fishing.js';
@@ -79,6 +80,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
           selectField(s,null);s.waypoint=active?null:stop;play();
         },!!s.room||!!s.boss,active);
       }
+      card('Travel to Pine Junction','Main Street · Airfield · Rail yard',()=>visit(junction),!canTravel(s)||!!s.boss);
       card('WIS 29 routes',s.medallion===2?'✓ 45×90 Club':'Marathon City or Hatley',()=>page(directory));
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':

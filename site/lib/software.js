@@ -4,6 +4,7 @@ import {fishingSpots} from './ice-fishing.js';
 import {paintRamp,rampRows} from './ramp-art.js';
 import {airPose} from './stunts.js';
 import {rampAt} from './ramps.js';
+import {counter} from './shop-art.js';
 import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {vehicles} from './fleet.js';
@@ -173,6 +174,12 @@ export function createSoftwareView(canvas,wolf,maps) {
         if(i%2===0)polygon('#ffbc5b',[side,2,i],[side,2.7,i],[side,2.7,i+.3],[side,2,i+.3]);
       }
     }
+    if(s.room.door.junction){
+      const shape=round=>(x,y,z,width,h,d,col)=>drawPiece(ctx,{x,y,z,width,h,d,col,round},point,0);
+      counter(s.room.door,shape(false),shape(true),(name,x,y,z,width)=>
+        drawPiece(ctx,{x,y,z,width,h:.78,name,style:'board'},point,0));
+      drawWolf(wolf,meshes,s.medallion===2);return {x:0,y:0,locked:false};
+    }
     polygon('#281e21',[-1.6,0,end],[1.6,0,end],[1.6,4,end],[-1.6,4,end]);
     const [u,v]=point(0,1.4,end),r=Math.abs(v-point(0,2.45,end)[1]);
     ctx.strokeStyle=mill&&s.pack.chapter>1?'#7eeacc':'#ffac49';
@@ -322,8 +329,8 @@ export function createSoftwareView(canvas,wolf,maps) {
     snowSections(s,(o,snow)=>pads.push({...o,snow,h:1}));
     for(const p of [...s.sleds,...s.motorists]){
       if(p.hidden)continue;
-      if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,lift:p.flight?p.flight.y-height(p.x,p.z):0,machine:true,h:p.role?2.24:vehicles[p.type].height,
-        flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
+      if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,lift:p.flight?p.flight.y-height(p.x,p.z):-Math.min(1.5,p.sinking||0),machine:true,h:p.role?2.24:vehicles[p.type].height,
+        rotor:reduce?0:p.rotor,flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
     // The huts are visible from the den, beyond the streamed collision tiles.
@@ -357,7 +364,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     // Sort a long vehicle by its nearest tire, otherwise the next row
     // of snow paints over the bumper and rear axle.
     const sortDepth=p=>p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
-    const visible=[...s.solids.filter(o=>!o.sled&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
+    const visible=[...s.solids.filter(o=>!o.sled&&!o.junction&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){

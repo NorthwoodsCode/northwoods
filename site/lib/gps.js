@@ -37,7 +37,7 @@ export function gpsPath(s,goal){
   if(path&&path.vehicle===s.sled&&distance(path.end,goal)<1&&distance(path,s)<1.6&&path.until>s.time)
     return path.points;
   const padding=s.sled?vehicles[s.sled.type].radius+.48:.95;
-  const boat=s.sled?.type==='boat';
+  const boat=s.sled?.type==='boat'||s.sled?.type==='jetski';
   const avoid=boat?boatBlocked:s.sled&&s.z< -249&&s.z> -543?current:null;
   const target=s.sled&&!boat?crossing(s,goal):goal;
   // Approach a parked machine from the near side, inside interaction range.

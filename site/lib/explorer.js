@@ -1,3 +1,4 @@
+import {photoRumor} from './rumors.js';
 import {deerCamp} from './roads.js';
 import {dartsView} from './darts-view.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
@@ -7,7 +8,7 @@ import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
 import {explorePointers} from './explore-pointers.js';
 import {mapPin,gpsPath} from './gps.js';
-import {vehicles,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
+import {vehicles,specialControl,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
 import {townMenu,fishingGuide} from './town-menu.js';
@@ -16,7 +17,7 @@ import {activeLine} from './patrol.js';
 import {lineStops} from './frontier.js';
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
-  prompt,regionAt,den,travelToTown} from './roam.js';
+  prompt,regionAt,den,ground,travelToTown} from './roam.js';
 import {boostDuration,rechargeDuration,canBoost} from './snowmobile.js';
 import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
@@ -199,6 +200,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     text($('mapTitle'),'Fleet');
     const list=$('fleetList');
     list.replaceChildren();
+    const groups=[[],[],[]];
     for(const [type,profile] of Object.entries(vehicles)){
       const p=nearestVehicle(s,type);
       if(!p)continue;
@@ -212,9 +214,15 @@ export function explorer({exit,save,inviteFeedback,audio}){
       button.setAttribute('aria-pressed',String(s.waypoint===p));
       button.append(name,detail,range);
       button.onclick=()=>pin(p);
-      list.append(button);
+      groups[!profile.speed?0:['plane','heli','jetski','train','dozer','monster'].includes(type)?2:1].push(button);
     }
-    serviceDesk(s,pin,saveTrail);
+    let group=0;
+    function rides(){
+      list.replaceChildren(...groups[group]);
+      text($('fleetNext'),['More ›','Special ›','Classic ›'][group]);
+    }
+    $('fleetNext').onclick=()=>{group=(group+1)%groups.length;rides();$('fleetVehicles').click();};
+    rides();serviceDesk(s,pin,saveTrail);
     $('fleetBack').onclick=()=>{
       if(north)showNorth();else showPlaces();
       $('allVehicles').focus();
@@ -554,7 +562,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     if(e.code==='KeyQ'&&active()&&!s.sled&&!s.room){
       e.preventDefault();if(!e.repeat)wheel.begin('keyboard',s.weapon);return;
     }
-    if(s?.sled?.type==='plow'&&e.code==='KeyX'&&active()){
+    if(specialControl(s?.sled)&&e.code==='KeyX'&&active()){
       e.preventDefault();if(!e.repeat)press('blade');return;
     }
     if(s?.sled&&['KeyR','KeyX'].includes(e.code)&&active()){
@@ -635,7 +643,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     }
     else if(active()){
       if(s.sled){
-        if(tap(0)&&s.sled.type==='plow')press('blade');
+        if(tap(0)&&specialControl(s.sled))press('blade');
         else if(tap(14))press('cinema');
         else if(tap(5))press('swap');
         else if(tap(1))press('interact');
@@ -664,21 +672,25 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const next=p.pace<=1&&nearbySled(s,true);
     $('sledSwap').hidden=!next;
     if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicleLabel(next));
-    const plow=p.type==='plow';
-    $('sledBlade').hidden=!plow;$('sledDrift').hidden=plow;
-    $('sledBlade').setAttribute('aria-pressed',String(!!p.blade));
-    text($('sledBlade').lastElementChild,p.blade?'Raise blade':'Lower blade');
+    const plow=p.type==='plow',special=specialControl(p);
+    $('sledBlade').hidden=!special;$('sledDrift').hidden=!!special||!!vehicles[p.type].air||p.type==='train';
+    $('sledBlade').setAttribute('aria-pressed',String(!!(p.blade||p.beacons||p.winch)));
+    text($('sledBlade').lastElementChild,special||'');
     text($('vehicleName'),vehicleLabel(p)+(plow?' · $'+s.works.cash:''));
     $('sledCinema').setAttribute('aria-pressed',String(!!p.cinematic));
     $('sledRear').setAttribute('aria-pressed',String(!!p.rear));
     $('sledDrift').setAttribute('aria-pressed',String(!!p.drifting));
     text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
-    text($('sledBrake').lastElementChild,p.flight?'Flip':'Brake');
+    text($('sledBrake').lastElementChild,p.flight&&!p.flight.powered?'Flip':'Brake');
     text($('sledRecover').lastElementChild,p.damage?'Repair':'Recover');
-    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.damage?'Damage '+p.damage+'/3':p.drifting?'Drifting':p.surface?.name||'Snow');
+    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':p.drifting?'Drifting':p.surface?.name||'Snow');
     text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
-    const ready=!p.flight&&canBoost(p)&&!p.surface?.fragile;
-    text($('sledCharge'),p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');
+    const air=vehicles[p.type].air;
+    const ready=!p.sinking&&!p.wrecked&&!p.burning&&(air?p.mount===1:!p.flight&&canBoost(p)&&!p.surface?.fragile);
+    text($('sledBoost').lastElementChild,air?p.flight?p.flight.landing?'Climb':'Land':'Take off':'Boost');
+    if(air&&p.flight)text($('sledGround'),p.flight.landing?'Landing':Math.round(p.flight.y-ground(p.x,p.z))+' m up');
+    text($('sledCharge'),air?p.flight?'Flying':'On ground':p.boost?p.boost.toFixed(1)+'s':p.recharge?'Refill '+Math.ceil(p.recharge)+'s':ready?'Ready':'Standby');
+    $('sledHud').classList.toggle('aircraft',!!air);
     $('sledMeter').value=p.boost?p.boost/boostDuration:1-p.recharge/rechargeDuration;
     $('sledBoost').disabled=!ready;
     $('sledHud').classList.toggle('boosting',!!p.boost);
@@ -687,7 +699,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     sledHud(s.sled);
     const target=s.room?null:destination(s),promptText=prompt(s);
     $('roamHud').classList.toggle('indoors',!!s.room);
-    const thin=s.sled?.type!=='boat'&&onThinIce(s);
+    const thin=s.sled?.type!=='boat'&&s.sled?.type!=='jetski'&&!s.sled?.flight&&onThinIce(s);
     const condition=s.outfit.bruise?'Bruised · Rest or use heat':s.outfit.heatLeft?'Heat pack · '+Math.ceil(s.outfit.heatLeft)+' s':'';
     text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':condition||regionAt(s));
     const weather=s.sky.label!=='Blizzard'&&s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
@@ -718,7 +730,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     const person=promptText==='Talk'&&neighbor(s);
-    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;
@@ -810,11 +822,11 @@ export function explorer({exit,save,inviteFeedback,audio}){
         if(lastSubject!==marker.animal){photoNote='';lastSubject=marker.animal;}
         if(capture){
           save();capture=false;
-          photoNote=logPhoto(s,marker.animal);
+          photoNote=photoRumor(s,true)||logPhoto(s,marker.animal);
           if(photoNote)saveTrail();
         }
         const logged=s.book.photos.includes(name)&&!(marker.animal?.reserve&&northernPhoto(s));
-        text($('photoSubject'),photoNote||(name?name+(logged?' · Logged':' · Save PNG to log'):'Frame wildlife within 26 m'));
+        text($('photoSubject'),photoNote||photoRumor(s)||(name?name+(logged?' · Logged':' · Save PNG to log'):'Frame wildlife within 26 m'));
       }
     }
   };

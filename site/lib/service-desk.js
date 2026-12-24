@@ -1,3 +1,5 @@
+import {leads,rumors,rumorPrompt} from './rumors.js';
+import {shops} from './junction.js';
 import {availableStories,boards,stories,storyPrompt} from './local-stories.js';
 import {distance,regionAt} from './region.js';
 import {cleared,buySupply,supplies} from './snow-jobs.js';
@@ -59,6 +61,7 @@ export function serviceDesk(s,pin,save){
         if(c.caption?.channel===key)c.caption=null;
         c.lines=c.lines.filter(o=>o.channel!==key);
         if(key==='scanner')c.alert=null;
+        if(c.incident?.channel===key)c.incident=null;
         refresh();save();
       };
       refresh();
@@ -94,6 +97,14 @@ export function serviceDesk(s,pin,save){
     }
     if(!active)element(desk,'p','No active calls. EMS, fire and sheriff crews are on standby.');
     storiesAndRadio();
+    section('Strange sightings',s.rumors.done.size+' / '+rumors.length);
+    for(const o of leads(s)){
+      const b=row(o.name,rumorPrompt(s,o),s.waypoint===o?'Unpin':Math.round(distance(s,o))+' m',()=>pin(s.waypoint===o?null:o));
+      b.id='rumor-'+o.rumor;
+    }
+    section('Pine Junction',s.junction.outage?'Power out · '+Math.ceil(s.junction.outage)+'s':'$'+s.works.cash+' cash');
+    element(desk,'p','Map → Town stops for fast travel. Find the airstrip across from the shops and the rail line beyond it.');
+    for(const o of shops)row(o.name,o.kind+' · '+o.service,s.waypoint===o?'Unpin':Math.round(distance(s,o))+' m',()=>pin(s.waypoint===o?null:o));
     section('Local journeys',s.life.workers.length+' drivers');
     for(const {driver,vehicle,places,phase,stop} of s.life.workers){
       row(driver.name+' · '+driver.job,places.join(' → '),vehicle.borrowed?'With Timber':phase==='inside'||phase==='visiting'?places[stop]:phase);

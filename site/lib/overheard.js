@@ -60,6 +60,7 @@ export const tableTalk={
 // First and second speaker alternate. Pair each exchange with neighbors
 // who actually share a route, including the fish huts and the 400 Block.
 export const exchanges={
+  'Pine Junction':['Is that a runway or a parking lot?|Depends on which end the wolf starts at.','I put a lock on the helicopter.|Where’d you get the padlock?|Dollar Holler.|You’re gonna want to look up.'],
   lake:[
     'How come there’s a crowd at my secret spot?|You posted a picture. That’s your address on the shack.',
     'That your bobber going under?|Yours. I’ve been watching it all morning.|Well, holler if it does it again.',

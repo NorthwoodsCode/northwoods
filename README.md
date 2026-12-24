@@ -69,6 +69,27 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 
 Hold **Q** to slow the action and open the weapon wheel. Point at a sector, use the arrows or press **1** for Laser, **2** for Tracers or **3** for Fireball. Release **Q** to equip or press **Esc** to cancel. With a controller, hold the right bumper and aim the right stick, then release the bumper. On touch, hold the weapon name, lift your finger and tap a sector. Tap the center to cancel.
 
+### Pine Junction and strange sightings
+
+In Explore, choose **Map → Town stops → Travel to Pine Junction**. You’ll arrive outside the No Vacancy motel. All twelve Main Street buildings have walkable interiors. At the front door, interact with **E**, controller **B**, or the on-screen prompt. Walk forward to the counter. Use the middle for service, the left side for conversation or bank withdrawals, and the right side to talk to a customer. Walk back to the door to leave.
+
+| Main Street stops | What to do |
+|---|---|
+| Last Drop, Kraut & About, County Jail | Repair a damaged vehicle, pack lunch or check incident reports |
+| Pine Memorial, Cold Cash, No Vacancy | Recover, deposit or withdraw $10, or sleep until 6 AM |
+| The Fifth Leg, Buck & Barrel, Three Owners | Get a ration, reduce weapon heat for 90 seconds or locate a vehicle |
+| Pine Plaza, Dollar Holler, World’s Largest | Collect trail mix, sell a berry or claim a museum stamp bonus |
+
+Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings**. Three of nine leads are active at a time. Start with **Cattle class** by the airstrip. Walk up to the question mark, then follow the new prompt. Each completed encounter pays $25 in game cash. The Bigfoot sighting requires a saved photo from 4–24 metres away. Two other leads unlock a lab and a hidden casino entrance. The two casino locations share the same play chips and unfinished hand. Your bank account only accepts job and encounter cash.
+
+**Map → Fleet → More** shows the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
+
+* The patrol lights and tow winch use **X**, controller **A**, or the labeled button. Stop within 14 m of a parked land vehicle with a clear path to pull it toward the tow truck.
+* Cross the street for the helipad and runway. Press **Space**, controller **X** or **Take off** to fly. The helicopter lifts from a standstill. Accelerate the plane to 20 mph first. Steer and adjust speed with the driving controls. Use the same takeoff control to land on clear ground or cancel a descent. Saving midflight returns you to the departure point.
+* The train runs in both directions along the spur south of the runway. Find the jet ski on Lake Wausau northeast of the den. It rides on ice and water.
+* Repeated impacts can cause a flat tire or engine fire. Fire crews try to save the engine. A further hit can cause a blast and damage nearby vehicles. Use **Repair** to get moving again. When thin ice collapses under a land vehicle, it sinks briefly and returns to its last stable position with damage.
+* Breakable shop windows, fences and streetlights stay broken in your save. Knocking out a streetlight cuts power to the counters for 45 seconds. Bystanders can flee, gather, record a crash or recall how you treated their neighbors. Drivers can honk and medics respond to pedestrians who get knocked down.
+
 ### Hatley deer camp
 
 In **Explore**, open **Map → Town stops → Deer camp**. Choose **Travel to camp** or **Pin camp**. If you drive from Wausau, turn left at the deer camp sign on WIS 29 just before Hatley. Park and get out to meet Dale Kowalski, Uncle Gary, Big Ron, Barb Jensen, Chad from Illinois and Warden Peterson.
@@ -153,7 +174,7 @@ Try the signed trail on the east side of Eagle River. Follow the diamonds around
 
 Glancing hits let you slide past posts, trees and walls. If you hit an obstacle head-on, back up and steer away. If you're wedged in both directions, hold forward or reverse for 1.25 seconds to free the vehicle automatically. Damage stays until you use **Recover** or **Repair** (**G** or **left bumper**). Manual recovery looks for a recent clear stretch or a nearby spot with room to drive and get out.
 
-The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 39 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 51 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
@@ -191,7 +212,7 @@ The last section pays you automatically. Finished routes reopen at midnight on t
 
 ### Traffic and roadside help
 
-Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 68 named characters include 41 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
+Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 72 named characters include 45 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
 
 Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing.
 
@@ -219,7 +240,7 @@ Open **Map → Fleet → Town** and pin **The snowblower dispute** near the den.
 
 There are ten scenes. Four are available at a time, with another drawn from a shuffled list whenever a spot opens. The sign finder in the same menu points to the nearest unread business sign. Walk up and choose **Read sign** to collect it. There are 20 to find.
 
-The 68 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
+The 72 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
@@ -582,6 +603,8 @@ Use `npm run test:browser -- --feedback` for desktop, touch and controller submi
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
+
+Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet pages, UFO and flight checks. Use `--junction-webgl` for the same route with WebGL or `--flight` to isolate the helicopter controls.
 
 Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, all seven games, chip and round persistence, mobile layouts and controller support.
 

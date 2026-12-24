@@ -24,10 +24,10 @@ function paint(c,name,line,style){
 export function sceneModels(parent,textures){
   const lighting=campLight(parent,textures);
   const material=new T.MeshStandardMaterial({roughness:.91});
-  const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,512);
+  const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,1024);
   const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),material,256);
-  const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),48);
-  const windows=new T.InstancedMesh(boxes.geometry,bulbs.material,12);
+  const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),192);
+  const windows=new T.InstancedMesh(boxes.geometry,bulbs.material,80);
   const batches=[boxes,rounds,bulbs,windows];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
@@ -38,8 +38,10 @@ export function sceneModels(parent,textures){
     pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();
     mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(paint));
   }
+  let motion=0;
   function sign(x,y,z,w,h,name,line,style){
-    const id=name+'/'+x+'/'+z;
+    const moving=name==='HONK'||name==='REC'||name==='FIRE';
+    const id=moving?name+'/'+motion++:name+'/'+x+'/'+z;
     let group=labels.get(id);
     if(!group){
       group=new T.Group();labels.set(id,group);parent.add(group);
@@ -55,10 +57,10 @@ export function sceneModels(parent,textures){
       }
       group.position.set(x,y,z);group.scale.set(w,h,1);
     }
-    group.position.y=y;group.visible=true;
+    group.position.set(x,y,z);group.visible=true;
   }
   return (s,t,person,photo)=>{
-    lighting(s,t);
+    motion=0;lighting(s,t);
     for(const mesh of batches)mesh.count=0;
     for(const label of labels.values())label.visible=false;
     storyScenes(s,t,person,part,sign,photo);
@@ -82,6 +84,16 @@ export function scenePads(s,t,person,pads,photo){
 export function drawPiece(ctx,o,point,yaw){
   const {x,y,z,width,h,d,style}=o;
   const [u,v]=point(x,y,z),size=point(x,y-h/2,z)[1]-point(x,y+h/2,z)[1];
+  if(z>=170&&x>=165&&h<.16&&d>1&&o.yaw==null&&!o.round){
+    ctx.fillStyle='#'+o.col.toString(16).padStart(6,'0');
+    ctx.beginPath();
+    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      const [sx,sy]=point(x+a*width/2,y+h/2,z+b*d/2);
+      if(!Number.isFinite(sx)||!Number.isFinite(sy)||Math.abs(sx)>ctx.canvas.width*5)return;
+      ctx.lineTo(sx,sy);
+    }
+    ctx.closePath();ctx.fill();return;
+  }
   if(size<.35)return;
   ctx.save();
   if(style){

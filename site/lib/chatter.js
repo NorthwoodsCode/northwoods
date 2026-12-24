@@ -160,7 +160,11 @@ export function talk(s,p,tip){
     const aside=callback(c,p)||(n%2?take(c,p.name):'');
     line=aside?tip+' · '+aside:tip;
   }else{
-    line=callback(c,p);
+    const memory=s.junction?.memories[p.name];
+    if(memory){
+      line=memory==='help'?'I saw you stop to help. I left that part in the video.':'I remember you. So does my insurance adjuster.';
+      delete s.junction.memories[p.name];
+    }else line=callback(c,p);
     const tipVisit=p.job==='Angler'?0:1;
     if(!line&&n%5===tipVisit)line=tip;
     if(!line)line=reaction(s)||take(c,p.name);
@@ -321,6 +325,10 @@ export function chatterStep(s){
   if(c.caption&&c.caption.end>s.time)return;
   c.caption=null;
   if(!c.lines.length){
+    if(c.incident&&!c.stunt){
+      const item=c.incident;c.incident=null;
+      if(c[item.channel]&&item.until>s.time)queue(c,item.channel,[item.who],item.line);
+    }
     if(c.stunt){
       const item=c.stunt;c.stunt=null;
       if(c[item.channel]&&s.time<item.until)queue(c,item.channel,[item.who],item.line);

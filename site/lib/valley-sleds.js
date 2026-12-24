@@ -129,7 +129,7 @@ export function valleySleds(group,low){
         group.add(model.sled);pool.push(model);
       }
       model.sled.visible=true;model.service?.(p,reduce,s.time);
-      fit(model.sled,p,reduce);model.update(p,reduce,p.firstPerson&&!p.flight&&!p.rear&&!photo);
+      fit(model.sled,p,reduce);if(p.sinking)model.sled.position.y-=Math.min(1.5,p.sinking);model.update(p,reduce,p.firstPerson&&!p.flight&&!p.rear&&!photo);
     }
     marks(s);
     const p=s.sled;

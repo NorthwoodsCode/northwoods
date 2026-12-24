@@ -1,5 +1,6 @@
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
+import {apron,junction} from './junction.js';
 import {rampAt,along,launchLane} from './ramps.js';
 import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {clinic,supper,roadClear,musky,pickup} from './town-sites.js';
@@ -102,6 +103,8 @@ export function terrainHeight(x,z,d=shoreDistance(x,z)){
   }
   const gap=dockDistance(x,z);
   if(gap<4&&y>dockY-.18)y+=(dockY-.18-y)*(1-smooth(gap/4));
+  const pad=apron(x,z);
+  if(pad<20)y+=(10-y)*(1-smooth(pad/20));
   return y;
 }
 export function ground(x,z,d){
@@ -129,6 +132,7 @@ export function regionAt(p){
   if(p.z< -384)for(const q of northRoute)if(distance(p,q)<9)return q.name;
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
+  if(apron(p.x,p.z)<0)return junction.name;
   const road=roadRegion(p);
   if(road)return road;
   if(abs(p.x-city.x)<=squareHalf&&abs(p.z-city.z)<=squareHalf)return 'The 400 Block';
@@ -179,7 +183,7 @@ export function createTile(cx,cz){
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
-    if(launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
+    if(apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
     if(additions.some(p=>abs(px-p.x)<p.w+3+r&&abs(pz-p.z)<p.d+4+r))continue;

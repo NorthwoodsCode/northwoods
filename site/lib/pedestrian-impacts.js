@@ -1,3 +1,4 @@
+import {incident} from './incidents.js';
 import {vehicles} from './fleet.js';
 import {visitors} from './district.js';
 import {drawResidents} from './traffic.js';
@@ -11,6 +12,7 @@ const normal=[.48],launch=[1.56,.81,.42];
 // authored routes, mission progress and save positions separate from falls.
 export function pedestrianStep(s,reduce,random=Math.random){
   if(s.falls?.size)for(const [key,h] of s.falls){
+    if(h.treated&&h.back>.5)h.back=.5;
     if(s.time-h.at>=h.air+1.5+h.back)s.falls.delete(key);
   }
   const p=s.sled;
@@ -29,7 +31,9 @@ export function pedestrianStep(s,reduce,random=Math.random){
     const reach=reduce?.65:high?min(17,7+p.pace*.48):min(4,1+p.pace*.17);
     let d=0;
     while(d+.2<=reach&&clearStep(s,x+u*(d+.2),z+v*(d+.2),.32))d+=.2;
-    (s.falls??=new Map()).set(key,{at:s.time,x,z,dx:u*d,dz:v*d,arcs,air,high,back:d/4.5});
+    const injury={at:s.time,x,z,dx:u*d,dz:v*d,arcs,air,high,back:d/4.5};
+    (s.falls??=new Map()).set(key,injury);
+    incident(s,{...injury,key},'medic');
   }
   drawResidents(s,t,check);
   visitors(s,t,check);

@@ -1,6 +1,10 @@
 // A name is the stable key across saves, shift changes and vehicle swaps.
 // Lines are short enough for a single subtitle on a phone.
 export const voices={
+  'Joey North':['Your suitcase is growling.','They want me to check you for fleas. Can we just say I did?','The vacancy sign’s been broken since ’83.','Somebody left antlers in the shower again.'],
+  'Iris Lake':['The ATM ate your card. Fair’s fair.','We had to put the deposit slips up high.','Your signature has four toes.','I’ve got a guy trying to refinance a fish house.'],
+  'Moe Hill':['The runway’s that long for a reason.','If the prop stops, we’re a sled.','Pull up before the trees. Ideally well before.','The helicopter’s easier to park. Harder to find where the hat went.'],
+  'Rae Winter':['There’s a wet floor sign. I see you’ve met.','We sold out of tennis balls. Again.','Go around the back. They’re dealing cards.','My shift ends whenever you leave.'],
   Amanda:[
     'Timber, it’s good to see you. The chair by the window still has your dent in it.',
     'You could’ve just said “the couch,” Timber. You didn’t have to drag it in here.',

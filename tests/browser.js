@@ -513,6 +513,83 @@ async function clinicControls(){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Clinic pin, entrance, Amanda, phone layouts, rest and return visit passed');
 }
+async function junctionControls(webgl=false){
+  const page=await mobilePage(webgl);
+  const shot=async name=>{
+    const folder=process.env.NORTHWOODS_JUNCTION_SHOTS;
+    if(folder)await page.screenshot({path:folder+'/'+(webgl?'webgl-':'canvas-')+name+'.jpg',quality:92});
+  };
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+  const sizes=async()=>{
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+  };
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#townStops');
+  await shot('menu');await sizes();
+  await page.getByRole('button',{name:/Travel to Pine Junction/}).tap();
+  await page.waitForSelector('#roamInteract:has-text("Enter No Vacancy")');
+  await shot('street');
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#roamInteract:has-text("Go outside")');
+  await shot('inside');
+  await page.keyboard.down('w');
+  await page.waitForSelector('#roamInteract:has-text("Sleep until dawn")');
+  await page.keyboard.up('w');await page.tap('#roamInteract');
+  await page.waitForSelector('#roamToast:has-text("6 AM")');
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Sleep until dawn")');
+  await page.keyboard.down('s');
+  await page.waitForSelector('#roamInteract:has-text("Go outside")');
+  await page.keyboard.up('s');await page.tap('#roamInteract');
+  await page.tap('#openMap');await page.tap('#allVehicles');
+  await page.tap('#fleetNext');await sizes();
+  await page.waitForSelector('#track-cycle');await page.tap('#fleetNext');
+  await shot('fleet');await sizes();
+  await page.tap('#track-heli');await page.waitForSelector('#roamGoal:has-text("helicopter")');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetTown');
+  await page.tap('#rumor-saucer');await page.waitForSelector('#roamGoal:has-text("Cattle class")');
+  await page.tap('#roamPause');
+  const data=await saved();
+  assert.equal(data.rumors.pin,'saucer');
+  const move=async(x,z)=>{
+    Object.assign(data,{x,z,yaw:0,heading:0});
+    await page.evaluate(save=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(save)),data);
+    await page.reload();await page.waitForSelector('#roamHud:visible');
+  };
+  await move(300,219);
+  await shot('ufo');await page.tap('#roamInteract');
+  await page.waitForSelector('#roamInteract:has-text("Howl for Bessie")');
+  await page.waitForSelector('#roamToast:has-text("milking bell")',{state:'hidden'});
+  await page.tap('#roamInteract');
+  await page.waitForSelector('#roamToast:has-text("upholstery")');
+  assert.equal((await saved()).works.cash,25);
+  await page.tap('#roamPause');await move(199.9,218);
+  await flyHelicopter(page,shot);
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Pine Junction, storefront, saved room, vehicle pages, UFO and flight passed',webgl?'WebGL':'Canvas');
+}
+async function flightControls(){
+  const page=await mobilePage(true);
+  const data=Object.assign(progress(startExplore()),{x:199.9,z:218,yaw:0,heading:0});
+  await page.addInitScript(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),data);
+  await page.goto(url+'#explore');
+  await flyHelicopter(page);
+  assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Mobile WebGL helicopter boarding, takeoff, landing and dismount passed');
+}
+async function flyHelicopter(page,shot=async()=>{}){
+  await page.waitForSelector('#roamInteract:has-text("Pilot helicopter")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledBoost:enabled');await shot('chopper');
+  await page.tap('#sledBoost');await page.waitForSelector('#sledBoost:has-text("Land")');
+  await page.waitForFunction(()=>parseInt(document.querySelector('#sledGround').textContent)>=4);
+  await shot('air');
+  await page.tap('#sledBoost');await page.waitForSelector('#sledBoost:has-text("Take off")');
+  await page.tap('#roamInteract');await page.waitForSelector('#sledHud',{state:'hidden'});
+}
 async function casinoControls(){
   const page=await mobilePage();
   const club=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')).club);
@@ -2132,6 +2209,10 @@ async function winterLightsGraphics(){
   console.log('Winter Lights WebGL, companion, photo and full sled ride passed');
 }
 async function suite(){
+  if(process.argv.includes('--junction'))return junctionControls();
+  if(process.argv.includes('--junction-webgl'))return junctionControls(true);
+  if(process.argv.includes('--flight'))return flightControls();
+  if(process.argv.length===2)await junctionControls();
   if(process.argv.includes('--touch')){await touchRecovery();return touchRecovery(true);}
   if(process.argv.length===2||process.argv.includes('--controls'))await touchRecovery();
   if(process.argv.includes('--clinic'))return clinicControls();

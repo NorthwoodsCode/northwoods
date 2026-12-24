@@ -1,5 +1,6 @@
 // Circuits use metres along the right lane, a half-circle at either end
 // and a return down the opposite lane. Northbound or eastbound first.
+import {react} from './incidents.js';
 import {drivers,neighbors,neighborhoodWalks} from './town-life.js';
 import {vehicles} from './fleet.js';
 import {clamp} from './mechanics.js';
@@ -94,7 +95,7 @@ function speedLimit(s,p){
     const gap=ahead-r-(sled?2.6:p.role==='plow'?4:3.3);
     speed=min(speed,max(0,gap*1.65),Math.sqrt(13*max(0,gap)));
   }
-  yieldTo(s,s.sled?vehicles[s.sled.type].tail+.15:.87);
+  if(!s.sled?.flight)yieldTo(s,s.sled?vehicles[s.sled.type].tail+.15:.87);
   if(s.stage>=1)yieldTo(s.companion,.8);
   for(const o of s.crossing)yieldTo(o,1.24);
   for(const o of s.sleds)if(o!==s.sled)yieldTo(o,vehicles[o.type].tail+.15);
@@ -162,6 +163,7 @@ export function walkTown(s,dt){
   const hour=s.minutes%1440/60;
   for(const p of s.residents){
     if(s.falls?.has(p))continue;
+    if(p.reaction){react(s,p,dt);continue;}
     const open=hour>=p.open&&hour<p.close&&s.sky.storm<.8&&
       !(p.shop==='club'&&blackout(s)||p.shop==='trade'&&!s.relay.city);
     const d=distance(p,s),alarmed=d<14&&s.time-s.fired<2.5;

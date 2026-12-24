@@ -1,4 +1,4 @@
-import {tables,bets,stakes,playCasino,selectTable,advanceCasino,cardLabel,handTotal,symbols} from './casino.js';
+import {inCellar,tables,bets,stakes,playCasino,selectTable,advanceCasino,cardLabel,handTotal,symbols} from './casino.js';
 import {extraTables,moves,tabs as pullTabs} from './casino-games.js';
 import {holdem} from './casino-poker.js';
 import {renderTable,tableRules} from './casino-tables.js';
@@ -147,6 +147,10 @@ export function casinoView(save,close){
   return {
     open(state){
       s=state;nextLine=0;room.hidden=false;menu.hidden=true;
+      const secret=inCellar(s);
+      $('clubName').textContent=secret?'The Cellar':'Aurora Casino';
+      $('clubTown').textContent=secret?'Pine Junction':'Watersmeet, MI';
+      room.setAttribute('aria-label',$('clubName').textContent);
       show();frame(0,reduce);primary.focus({preventScroll:true});
     },
     frame,pause,leave,release(){},

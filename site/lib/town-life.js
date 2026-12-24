@@ -16,6 +16,7 @@ export const neighbors=[
 // Four residents per neighborhood. Stagger the walking routes, shifts and
 // destinations so coworkers on the same street are not moving in lockstep.
 const districts=[
+  ['Pine Junction',216,194.45,347,'Joey North|Porter,Iris Lake|Teller,Moe Hill|Pilot,Rae Winter|Clerk','Try the airstrip across the street. The freight spur is just past it.'],
   ['Black spruce',-19,12,4,'June Ash|Ranger,Theo Brooks|Surveyor,Nell Moss|Trail guide,Bo Fox|Groomer','Try the orange plow west of the den. Lower the blade and follow the poles.'],
   ['Wausau',113,-362,174,'Lee Snow|Baker,Tina Lo|Nurse,Phil Berg|Barber,Luis Marin|Courier','The warming house sits just north of the rink.'],
   ['Rusty Musky',194,-109,249,'Ana Dale|Chef,Max Reed|Fisher,Tim Lee|Innkeeper,Rosa Hill|Server','The transformer is east of the club. Follow the power line.'],

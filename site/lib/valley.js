@@ -166,7 +166,7 @@ export function roamCamera(camera,s,photo,reduce=false){
     return;
   }
   const profile=vehicles[s.sled?.type],truck=profile?.cab,semi=s.sled?.type==='semi',cinematic=s.sled?.cinematic&&!photo&&!s.sled.rear;
-  const reach=(semi?13:truck||s.sled?.type==='boat'?9.45:s.sled?7.85:s.aim?3.25:camera.aspect<.85?6.7:5.9)*s.zoom;
+  const reach=(profile?.air||s.sled?.type==='train'?14:semi?13:truck||s.sled?.type==='boat'?9.45:s.sled?7.85:s.aim?3.25:camera.aspect<.85?6.7:5.9)*s.zoom;
   const a=cameraArm(s,reach);
   // Retract immediately for cover. Ease back out instead of snapping from
   // a trunk or wall straight to the full chase distance.

@@ -128,7 +128,7 @@ export function roadsideArt(group,kit){
     if(banks.visible)banks.instanceMatrix.needsUpdate=banks.instanceColor.needsUpdate=true;
     for(const node of scenery)node.visible=false;
     for(const o of s.scenery){
-      if(o.broken||distance(s,o)>73)continue;
+      if(o.junction||o.broken||distance(s,o)>73)continue;
       let node=scenery.find(n=>!n.visible&&n.name===o.smash);
       if(!node){
         node=new T.Group();node.name=o.smash;

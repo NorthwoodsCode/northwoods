@@ -1,5 +1,6 @@
 // Temporary road hazards and permanent scenery share the streamed solid
 // references used for travel, camera obstruction, aiming and pathfinding.
+import {incident} from './incidents.js';
 import {distance,ground,inBounds} from './region.js';
 import {startShove} from './vehicle-impacts.js';
 import {clearStep,nearSolids} from './navigation.js';
@@ -29,6 +30,11 @@ export function roadside(s){
   s.debris=[];
   s.scenery=[...scenery.map(([x,z])=>prop(x,z,'crate',x+','+z)),
     ...barriers.map(([x,z])=>prop(x,z,'barrier',x+','+z))];
+  for(const [type,x,z,r,h] of [
+    ...[231,255,279,303,327].map(x=>['lamp',x,197,.19,4.5]),
+    ...[0,1,2,3,4,5].map(i=>['fence',334+i*2.38,215,1.12,1.3]),
+    ...Array.from({length:12},(_,i)=>['glass',219+i*12,191.6,1.02,2.65])
+  ])s.scenery.push({...prop(x,z,type,type+x),r,h,junction:true});
   s.calls=[];
   for(const p of s.traffic){
     if(!p.issue)continue;
@@ -59,7 +65,7 @@ export function release(s,call,helped){
   s.gps=s.path=null;
   alertRadio(s,call,true);
   if(helped){
-    remember(s,'rescue');
+    incident(s,call,'help');remember(s,'rescue');
     remember(s,call.issue==='stall'?'jump':call.issue==='frost'?'ice':'freight');
   }
   if(helped)announce(s,(call.issue==='stall'?'Engine restarted':call.issue==='spill'?'Freight cleared':'Plow thawed')+earn(s,6));
@@ -118,6 +124,12 @@ export function smash(s,o,heading){
   o.broken=true;s.path=s.gps=null;
   s.debris.push({x:o.x,z:o.z,heading,time:s.time,smash:o.smash});
   if(s.debris.length>8)s.debris.shift();
+  if(o.junction){
+    if(o.smash==='lamp')s.junction.outage=45;
+    incident(s,o,'crash');
+    announce(s,o.smash==='lamp'?'Power line down · Junction blackout for 45 seconds':o.smash==='glass'?'Window shattered':'Fence down');
+    return;
+  }
   if(o.owner){
     if(o.owner.parts.every(part=>part.broken))release(s,o.owner,true);
     else announce(s,callObjective(o.owner));
@@ -139,7 +151,7 @@ export function fragments(s,draw){
       if(u>=1)continue;
       const a=burst.heading+sin(17*i)*1.65,d=(1.1+i*.26)*u;
       const color=burst.smash==='landing'?0xe0f6ff:burst.smash==='sparks'?(i%2?0xffb027:0xff5722):
-        burst.smash==='ice'||i%3===0?0xb2edff:burst.smash==='barrier'?0xff7824:0xb57840;
+        burst.smash==='ice'||burst.smash==='glass'||i%3===0?0xb2edff:burst.smash==='barrier'?0xff7824:0xb57840;
       draw(burst.x+sin(a)*d,burst.z-cos(a)*d,(.86+u*(2+i*.6))*(1-u),a+u*8,color);
     }
   }
@@ -156,7 +168,7 @@ export function loadRoadside(s,data){
   const broken=Array.isArray(data?.broken)?data.broken:[];
   for(const o of s.scenery)if(o.id){
     // A pre-existing save always has priority over newly added scenery.
-    o.broken=broken.includes(o.id)||!data&&(distance(s,o)<o.r+.7||distance(s.companion,o)<o.r+.7||
+    o.broken=broken.includes(o.id)||(!data||!!o.junction)&&(distance(s,o)<o.r+.7||distance(s.companion,o)<o.r+.7||
       s.sleds.some(p=>distance(p,o)<o.r+2.8)||s.outfit.camp!=null&&distance(s.outfit.camp,o)<o.r+2);
   }
   if(!Array.isArray(data?.runs)||data.runs.length>s.traffic.length)return;

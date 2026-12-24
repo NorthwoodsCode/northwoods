@@ -1,3 +1,4 @@
+import {laboratory,shops,businessPrompt,businessUse} from './junction.js';
 import {byFire} from './town-sites.js';
 import {earn,atCamp,recover} from './outfit.js';
 import {bossAttack,hunt,cover} from './combat.js';
@@ -237,7 +238,7 @@ function guardian(s,dt,resuming=false){
   const b=s.boss;
   return b?.hp?bossAttack(s,b,dt):'';
 }
-export const roomDoors=[...cabins.map(p=>({x:p.x,z:p.z+5,name:p.name})),{...gristDoor,name:'Merrill mill'},...worksites];
+export const roomDoors=[...cabins.map(p=>({x:p.x,z:p.z+5,name:p.name})),{...gristDoor,name:'Merrill mill'},...worksites,...shops,laboratory];
 function enterRoom(s,door){
   s.room={door,mill:door===roomDoors[2],shop:door.key?door:null,x:0,z:2.2,heading:0,phase:0,pace:0,turn:0,lift:0};
   if(s.waypoint===door)s.waypoint=null;
@@ -248,12 +249,15 @@ export function fieldPromptFor(s){
   if(s.room){
     const a=s.room;
     if(a.z>1.6)return 'Go outside';
+    if(a.door?.junction)return a.z<-.85?businessPrompt(s):'';
     if(a.mill&&a.z< -10.4)return s.pack.chapter===1?'Start governor':'Inspect governor';
     if(a.shop&&a.z< -1)return powered(s,a.shop)?'Warm up':['Turn left valve','Turn middle valve','Turn right valve'][dialAt(a.x)];
     if(!a.mill&&a.z< -1)return 'Rest at stove';
     return '';
   }
   const door=!s.boss&&s.stage!==2&&!s.shots.some(p=>!p.done)&&roomDoors.find(p=>distance(s,p)<1.95);
+  if(door===laboratory&&!s.rumors.done.has('lab'))return '';
+  if(door?.junction)return 'Enter '+door.name;
   if(door&&!door.key)return door===roomDoors[2]?'Enter mill':'Enter cabin';
   if(s.stage!==2&&activeLine(s)&&!s.boss&&(s.pack.chapter!==9||s.pack.warden)){
     const entry=lineStops[s.pack.chapter];
@@ -274,10 +278,13 @@ export function fieldUse(s){
   if(!prompt)return '';
   if(prompt.startsWith('Enter')){
     enterRoom(s,roomDoors.find(p=>distance(s,p)<1.95));
+    if(s.room.door.id==='bank')return 'Counter · Center to deposit · Left to withdraw · Right to chat';
+    if(s.room.door.junction)return 'Walk forward to the counter · Left for tips · Right to chat';
     if(s.room.shop)return 'Walk to the valves · Match all three readings';
     return s.room.mill?'Follow the tunnel to the governor':'Walk to the stove to recover';
   }
   if(prompt==='Go outside'){s.room=null;s.cameraSpring=null;return 'Back outside';}
+  if(s.room?.door?.junction)return businessUse(s);
   if(prompt.startsWith('Turn ')){
     const p=s.room.shop;
     if(!turnValve(s,p))return 'Move left or right to change valves';

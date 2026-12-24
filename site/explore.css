@@ -447,18 +447,21 @@
  #district>div:not(.counterHeader){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
  #district>div:not(.counterHeader).tales{grid-template-columns:repeat(2,minmax(0,1fr))}
  #district>div.directory:not(.counterHeader){grid-template-columns:repeat(4,minmax(0,1fr))}
- #district .directory button:nth-last-child(-n+2){grid-column:span 2}
+ #district>div.directory button:last-child:nth-child(odd){grid-column:span 2}
+ #district .directory small{display:none}
  #district .directory button{line-height:1.14;padding:4px}
  #district .counterHeader button{min-height:28px;padding:3px 10px}
  #district button{min-height:36px;padding:4px 6px;font-size:12px}
  #district small,#district p{font-size:10px;margin-top:2px}
 }
 @media(max-height:600px) and (orientation:portrait){
- #district .directory button{padding:5px;line-height:1.18}
+ #district .directory button{padding:5px;line-height:1.18;min-height:43px}
+ #district .directory small{display:none}
 }
 
 /* Free Ride keeps the map, waypoint and thumb stick in their walking positions. */
 #sledHud{position:absolute;inset:0}
+#sledHud.aircraft .sled-dial>div,#sledHud.aircraft #sledMeter{display:none}
 #roamHud.riding>:is(.vitals,.roam-tools,.roam-hint){display:none}
 .sled-dial,.sled-controls{position:absolute;bottom:calc(var(--bottom) + 20px)}
 .sled-dial{left:var(--left);display:grid;grid-template-columns:auto auto;gap:6px 12px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid #b7e5fc47;background:#02182bdf;font-variant-numeric:tabular-nums}
@@ -578,6 +581,10 @@
 .fleet-heading button{white-space:nowrap;transition:none;text-transform:none;border:1px solid #9dceda4a;border-radius:18px;min-height:40px;padding:4px 14px;font-size:13px;font-weight:700}
 .fleet-heading button[aria-pressed=true]{background:#94f6ff;color:#062535}
 #fleetBack{margin-left:auto}
+@media(max-width:410px){
+  #fleet .fleet-heading{gap:3px}
+  #fleet .fleet-heading button{padding:3px;font-size:11px;min-width:0;flex:auto}
+}
 #track-plow{grid-column:1/-1}
 #fleetDesk{max-height:calc(92vh - 186px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:4px}
 #fleetDesk p{font-size:13px;line-height:1.45;color:#c6dfe5;padding:6px 0}

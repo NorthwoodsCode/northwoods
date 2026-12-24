@@ -23,6 +23,13 @@ export function fleetModel(kit,type){
     }
     kit.build(layer==='glass'?windows:body);
   }
+  const rotor=new T.Group();
+  if(vehicles[type].air){
+    const hub=shapes.find(o=>o.layer==='rotor');
+    rotor.position.set(hub.x,hub.y,hub.z);body.add(rotor);
+    for(const o of shapes)if(o.layer==='rotor')part(0,0,0,o.w,o.h,o.d,o.color,0,box);
+    kit.build(rotor);
+  }
   if(r){
     const wheel=new T.Group();
     for(const o of shapes)if(o.layer==='wheel'){
@@ -45,7 +52,7 @@ export function fleetModel(kit,type){
       hub.position.set(o.x,o.y,o.z);sled.add(hub);wheels.push(hub);
     }
     wheel.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
-  }else{
+  }else if(type==='boat'){
     fan.position.set(0,1.548,-1.813);body.add(fan);
     for(let i=0;i<3;i++){
       const a=i*PI/3;
@@ -78,8 +85,14 @@ export function fleetModel(kit,type){
     shade.visible=!p.flight;
     windows.visible=!cockpit;
     body.position.y=reduce?0:-p.compression;
-    for(const hub of wheels)hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
+    for(const hub of wheels){
+      const flat=p.damage>=2&&hub.position.z>0&&hub.position.x>=0;
+      hub.position.y=flat?r*.63:r;
+      hub.scale.set(1,flat?.63:1,flat?.63:1);
+      hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
+    }
     steering.rotation.z=p.turn*1.74;
+    rotor.rotation[type==='heli'?'y':'z']=reduce?0:p.rotor||0;
     fan.rotation.z=reduce?0:p.travel*1.8;
     for(const o of lights)o.material.opacity=p.braking?.94:p.mount?.38:.08;
     const mph=Math.round(p.speed*2.23694),key=mph+':'+!!p.boost;

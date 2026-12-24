@@ -1,3 +1,4 @@
+import {cellar} from './junction.js';
 import {watersmeet,casinoHall} from './lakeland.js';
 import {extraTables,lines,playExtra,savedRound,ticketBox} from './casino-games.js';
 
@@ -40,8 +41,9 @@ export function casinoRecord(data){
   return {chips,stake,rounds,wins:Math.min(rounds,count(data?.wins)),hand,
     button:count(data?.button)%3,box:ticketBox(data?.box)};
 }
+export const inCellar=s=>s.rumors?.done.has('house')&&Math.hypot(s.x-cellar.x,s.z-cellar.z)<3.5;
 export function casinoEntrance(s){
-  return Math.abs(s.x-watersmeet.x)<3.8&&s.z<watersmeet.z+2&&s.z>casinoHall.z+casinoHall.d&&
+  return (inCellar(s)||Math.abs(s.x-watersmeet.x)<3.8&&s.z<watersmeet.z+2&&s.z>casinoHall.z+casinoHall.d)&&
     !s.sled&&!s.casino&&!s.darts&&!s.fishing&&!s.room&&!s.boss&&!s.lift&&!s.vertical&&
     s.stage!==2&&!s.events.run&&!(s.dash>s.time)&&!s.shots.some(p=>!p.done);
 }

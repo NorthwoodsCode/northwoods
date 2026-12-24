@@ -25,14 +25,15 @@ export function drawOffroad(c,p,local,yaw,unit){
   }
   const spec=vehicles[p.type];
   if(spec.paint){
-    for(const o of fleetShapes(p.type)){
+    for(const shape of fleetShapes(p.type)){
+      const o=shape.layer==='rotor'?{...shape,roll:p.type==='plane'?p.rotor||0:0}:shape;
       if(o.layer==='wheel'){
-        const {x,y:r,z,w}=o;
+        const {x,z,w}=o,r=o.y*(p.damage>=2&&z>0&&x>=0?.63:1);
         block(x,r,z,w/2,r*.86,r*.85,rubber,dark);
-        if(x*sin<0)for(const [size,color] of [[1,rubber],[.61,steel],[.51,dark],[.24,steel]]){
+        if(!x||x*sin<0)for(const [size,color] of [[1,rubber],[.61,steel],[.51,dark],[.24,steel]]){
           face(color,...Array.from({length:14},(_,i)=>{
             const a=i*Math.PI/7+p.travel/r;
-            return [x+Math.sign(x)*(w*.5+.026-size*.023),r+Math.sin(a)*r*size,z+Math.cos(a)*r*size];
+            return [x+(Math.sign(x)||-Math.sign(sin))*(w*.5+.026-size*.023),r+Math.sin(a)*r*size,z+Math.cos(a)*r*size];
           }));
         }
         continue;
@@ -42,6 +43,10 @@ export function drawOffroad(c,p,local,yaw,unit){
       const ca=Math.cos(tilt),sa=Math.sin(tilt),cb=Math.cos(roll),sb=Math.sin(roll);
       const corner=(a,b,k)=>{
         const u=(a*w*cb-b*h*sb)/2,v=(a*w*sb+b*h*cb)/2,t=k*d/2;
+        if(o.layer==='rotor'&&p.type==='heli'){
+          const a=p.rotor||0;
+          return [x+u*Math.cos(a)+t*Math.sin(a),y+v,z+t*Math.cos(a)-u*Math.sin(a)];
+        }
         return [x+u,y+v*ca-t*sa,z+v*sa+t*ca];
       };
       const m=sin>0?-1:1,k=cos>0?-1:1;

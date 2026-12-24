@@ -1,3 +1,4 @@
+import {counter} from './shop-art.js';
 import {outdoorArt} from './trail-art.js';
 import {hazard,opponent} from './combat.js';
 import {worksites,powered,gauges,dialAt} from './steam.js';
@@ -91,7 +92,7 @@ function interior(parent,sun,industrial){
   const light=glow(b.group);
   b.finish();
   return (s,t)=>{
-    b.group.visible=!!s.room&&!s.room.shop&&s.room.mill===industrial;
+    b.group.visible=!!s.room&&!s.room.door.junction&&!s.room.shop&&s.room.mill===industrial;
     if(!b.group.visible)return;
     if(gear)gear.rotation.z=s.pack.chapter>1?t*.88:0;
     light(0,1.1,industrial?-13:-2.55,3.4,industrial&&s.pack.chapter>1?0x62ffc4:0xff8529,.99+.12*sin(5*t));
@@ -542,9 +543,29 @@ function steamPort(parent,sun,p,textures){
   };
 }
 
+function businesses(inside,sun,textures){
+  const stores=new Map();
+  return s=>{
+    for(const group of stores.values())group.visible=false;
+    const o=s.room.door;
+    if(!o.junction)return;
+    if(!stores.has(o)){
+      const b=local(inside,sun,0,0,0);
+      for(let i=-5;i<=5;i++)b.box(.76*i,-.098,0,.759,.195,8.3,i%2?0x73452f:0x805139);
+      for(const k of [-1,1]){
+        b.box(4*k,2,0,.15,4,8,0x895038);
+        b.box(3.87*k,1.8,-1,.1,2.8,5,0x255660);
+        for(let i=0;i<3;i++)b.box(3.8*k,.65+i*.94,-1,.32,.087,5.2,0xffe2ac);
+      }
+      counter(o,b.box,b.round,(...args)=>textures.push(label(b.group,...args)));
+      b.finish();stores.set(o,b.group);
+    }
+    stores.get(o).visible=true;
+  };
+}
 export function fieldWorks(parent,inside,sun){
   const textures=[];
-  const rooms=[interior(inside,sun,false),interior(inside,sun,true),regulator(inside,sun,textures)];
+  const rooms=[businesses(inside,sun,textures),interior(inside,sun,false),interior(inside,sun,true),regulator(inside,sun,textures)];
   const draw=[...worksites.map(p=>steamPort(parent,sun,p,textures)),...yards.map(p=>station(parent,sun,p,textures)),district(parent,sun,textures),
     ...timberStacks.map(p=>timberYard(parent,sun,{x:p.x,z:p.z-1})),
     lakefront(parent,sun),cascade(parent,sun),sledRoute(parent,sun,textures),wisps(parent),machines(parent,sun),warningPaint(parent,sun),outdoorArt(parent,sun)];

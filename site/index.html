@@ -105,7 +105,7 @@
             <button id="sledBlade" class="secondary" hidden><kbd>X</kbd><span>Lower blade</span></button>
             <button id="sledDrift" class="secondary"><kbd>X</kbd>Drift</button>
             <button id="sledBrake" class="secondary"><kbd>Shift</kbd><span>Brake</span></button>
-            <button id="sledBoost" class="secondary"><kbd>Space</kbd>Boost</button>
+            <button id="sledBoost" class="secondary"><kbd>Space</kbd><span>Boost</span></button>
           </div>
           <button id="sledCinema" class="round" title="Cinematic camera (V)" aria-label="Cinematic camera" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-4v12l-7-4"/></svg></button>
           <button id="sledSwap" class="secondary" hidden><kbd>T</kbd><span></span></button>
@@ -164,6 +164,7 @@
         <div id="fleet" hidden>
           <nav class="fleet-heading" aria-label="Local services">
             <button id="fleetVehicles">Vehicles</button>
+            <button id="fleetNext">More ›</button>
             <button id="fleetJobs">Snow jobs</button>
             <button id="fleetTown">Town</button>
             <button id="fleetBack">Map</button>
@@ -210,7 +211,7 @@
         <div class="clubTop">
           <div class="clubLogo">
             <svg viewBox="0 0 52 56" aria-hidden="true"><path d="M26 1 31 22 50 28 31 33 26 55 21 33 2 28 21 22Z" fill="currentColor"/><path d="M26 9 45 28 26 47 7 28Z M11 13 41 43 M11 43 41 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-            <div>Aurora Casino<small>Watersmeet, MI</small></div>
+            <div><span id="clubName">Aurora Casino</span><small id="clubTown">Watersmeet, MI</small></div>
           </div>
           <div id="clubGames" role="group" aria-label="Casino games"></div>
           <div class="clubFunds"><i aria-hidden="true"></i><span><b id="clubBalance"></b><small>Play chips</small></span></div>

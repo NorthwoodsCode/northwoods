@@ -1,3 +1,4 @@
+import {incident} from './incidents.js';
 import {distance,ground} from './region.js';
 import {vehicles} from './fleet.js';
 import {moveSolid} from './navigation.js';
@@ -8,7 +9,7 @@ import {dent} from './stunts.js';
 const {sin,cos,min,max,abs,hypot,exp}=Math;
 // Relative mass for arcade impacts. The blade and the load count too.
 const mass={sled:.45,atv:.55,utv:.85,boat:1.2,sedan:1.45,suv:1.9,pickup:2.25,plow:3.3,semi:5};
-const weight=v=>mass[v.role==='plow'?'plow':v.type]+(v.role==='logs'?.6:0);
+const weight=v=>vehicles[v.type].mass??mass[v.role==='plow'?'plow':v.type]+(v.role==='logs'?.6:0);
 
 // Only the driver's intended move may impart an impulse. Camera, steering
 // retries, safe parking and respawn probes all remain read-only.
@@ -20,9 +21,9 @@ export function bump(s,v,dx,dz){
   const share=weight(p)/(weight(p)+weight(v));
   const speed=p.pace,sign=Math.sign(p.speed);
   const kick=min(19,speed*(.34+1.2*share));
-  startShove(s,v,x*kick,z*kick);
+  if(v.type!=='train')startShove(s,v,x*kick,z*kick);
   if(speed>13)dent(s,p,1);
-  if(speed>2.5)remember(s,'crash');
+  if(speed>2.5){remember(s,'crash');incident(s,v,'crash');}
   parkRide(p);
   p.speed=-sign*min(5,speed*(1-share)*.45);
   p.pace=abs(p.speed);
@@ -81,6 +82,21 @@ export function slideVehicles(s,dt,canMove){
     const x=v.x+dx,z=v.z+dz;
     const closing=(s.x-v.x)*dx+(s.z-v.z)*dz>0;
     if((closing&&touchesPlayer(s,v,x,z))||!canMove(s,v,x,z)){
+      const speed=hypot(q.vx,q.vz);
+      if(speed>3){
+        for(const other of [...s.sleds,...s.motorists]){
+          if(other===s.sled||other===v||other.hidden||other.shove||other.type==='train')continue;
+          const u=other.x-x,w=other.z-z;
+          if(u*q.vx+w*q.vz<=0||hypot(u,w)>vehicles[v.type].tail+vehicles[other.type].tail+.4)continue;
+          const touch=vehicles[v.type].offsets.some(i=>vehicles[other.type].offsets.some(j=>
+            hypot(u+sin(other.heading)*j-sin(v.heading)*i,w-cos(other.heading)*j+cos(v.heading)*i)
+              <vehicles[v.type].radius+vehicles[other.type].radius+.23));
+          if(touch){
+            const scale=.88*weight(v)/(weight(v)+weight(other));
+            startShove(s,other,q.vx*scale,q.vz*scale);break;
+          }
+        }
+      }
       q.vx=q.vz=0;
       continue;
     }
