@@ -18,7 +18,9 @@
 .quest{top:var(--top);left:var(--left);gap:18px;right:calc(var(--right) + 116px)}
 #minimap{flex:none;width:clamp(84px,9vw,115px);aspect-ratio:1;border:1px solid #c6e5ef9c;border-radius:100%;background:#03141db5;box-shadow:0 0 0 4px #01142164}
 .quest h2{font-size:clamp(22px,2.3vw,38px);margin:5px 0;letter-spacing:.02em}
-#roamBearing,#found{font-size:13px;font-weight:600;color:#d6ecef}
+#roamBearing,#roamDetour,#found{font-size:13px;font-weight:600;color:#d6ecef}
+#roamDetour{color:var(--gold)}
+#roamDetour:empty{display:none}
 .roam-nav{top:var(--top);right:var(--right)}
 .roam-nav .round{background:#06182799}
 #reticle{position:absolute;width:7px;height:7px;border-radius:50%;background:white;box-shadow:0 0 0 1px #22334a88,0 0 6px #000a;transform:translate(-50%,-50%)}
@@ -89,7 +91,7 @@
   .quest{right:calc(var(--right) + 53px);gap:10px}
   #minimap{width:66px}
   .quest h2{font-size:20px}
-  .quest .overline,#roamBearing{font-size:10px}
+  .quest .overline,#roamBearing,#roamDetour{font-size:10px}
   .roam-nav{flex-direction:column;gap:6px}
 }
 @media(max-width:359px){

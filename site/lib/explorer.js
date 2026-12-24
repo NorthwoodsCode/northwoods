@@ -800,8 +800,11 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const person=promptText==='Talk'&&neighbor(s);
     const rideHint=s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
       (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Follow the trails · Map for stops';
-    const detour=!s.book.track&&!s.waypoint&&detourHint(s);
-    text($('roamBearing'),detour||(promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered'));
+    // Free ride has no compass target. On foot keep the arrow under the
+    // objective pointing to that objective even when an encounter appears.
+    const detour=s.book.track||s.waypoint?'':detourHint(s);
+    text($('roamDetour'),touring?'':detour);
+    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;

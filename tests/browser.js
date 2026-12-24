@@ -2449,6 +2449,8 @@ async function garageControls(webgl=false){
   await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,
     {...progress(startExplore()),...detourGoal(a),detours:state.detours}]);
   await page.reload();await page.waitForSelector('#roamInteract:has-text("Take spare belt")');
+  await page.waitForSelector('#roamDetour:has-text("Stranded rider")');
+  assert.match(await page.textContent('#roamBearing'),/Howl to track/);
   await page.tap('#roamInteract');await page.waitForSelector('#roamToast:has-text("Take it to the rider")');
   await shot('breakdown');
   await page.tap('#roamPause');
