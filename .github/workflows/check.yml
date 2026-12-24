@@ -29,6 +29,11 @@ jobs:
         run: sed -i "/northwoods-build/s/local/${GITHUB_SHA:0:7}/" site/index.html
       - run: npm test
       - run: npm run test:browser
+      - name: Connect the release to the production feedback service
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        run: |
+          sed -i '/name="northwoods-build"/a\  <meta name="northwoods-feedback" content="https://northwoods-feedback.northwoodscode.workers.dev/api/feedback">' site/index.html
+          grep -Fq 'name="northwoods-feedback"' site/index.html
       - if: github.event_name == 'workflow_dispatch' && inputs.publish
         uses: actions/upload-pages-artifact@v5
         with:

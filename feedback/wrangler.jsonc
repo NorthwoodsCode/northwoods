@@ -1,0 +1,24 @@
+{
+  "name": "northwoods-feedback",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "GAME_ORIGIN": "https://northwoodscode.github.io" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "northwoods-feedback",
+      "database_id": "cde4ab65-6ec1-4bf4-b906-5c2a4a779d5e",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "451073", "simple": { "limit": 12, "period": 60 } }
+  ],
+  "triggers": { "crons": ["15 5 * * *"] },
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.client.js"], "fallthrough": true }
+  ]
+}

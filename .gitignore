@@ -3,3 +3,6 @@ test-results/
 .DS_Store
 *.log
 .env*
+.feedback-data/
+.wrangler/
+.dev.vars*

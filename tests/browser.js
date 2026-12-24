@@ -15,7 +15,8 @@ import {timberLines} from '../site/lib/timber-lines.js';
 import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
 import {northwoodsServer} from '../server.js';
 
-const server=northwoodsServer();
+const services={};
+const server=northwoodsServer(services);
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 server.unref();
 const url='http://127.0.0.1:'+server.address().port+'/';
@@ -783,34 +784,51 @@ async function fishingControls(){
   console.log('Ice fishing travel, catch, keep, reload, mobile layout and controller passed');
 }
 async function feedbackChecks(){
+  const {preview}=await import('../feedback/local.js');
+  const service=await preview(new URL(url).origin);
+  services.feedbackURL=service.url+'/api/feedback';
+  try{await feedbackFlow(service);}
+  finally{
+    delete services.feedbackURL;
+    await service.close();
+  }
+}
+
+async function feedbackFlow(service){
   const context=await browser.newContext({viewport:{width:1160,height:720},hasTouch:true,reducedMotion:'reduce'});
   await context.addInitScript(()=>{
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       return type==='webgl2'?null:get.call(this,type,...args);
     };
-    // Keep the browser test independent of any installed mail app or clipboard.
-    document.addEventListener('click',e=>{
-      if(e.target.closest('#emailFeedback'))e.preventDefault();
-    },true);
     Object.defineProperty(navigator,'clipboard',{value:{
       async writeText(text){if(window.denyCopy)throw Error('No clipboard');window.copied=text;}
     }});
   });
-  const page=await visit({},pagesURL,true,context);
+  // A static checkout with no Worker configured can only copy.
+  const staticPage=await visit({},pagesURL,true,context);
+  await staticPage.click('#options');await staticPage.click('#rateSettings');
+  assert.ok(await staticPage.isHidden('#submitFeedback'));
+  await staticPage.click('[aria-label="1 star"]');await staticPage.click('#copyFeedback');
+  assert.match(await staticPage.evaluate(()=>window.copied),/1\/5 stars/);
+  await staticPage.close();
+  const page=await visit({},url,false,context);
   const shot=async name=>{
     const dir=process.env.NORTHWOODS_FEEDBACK_SHOTS;
     if(dir)await page.screenshot({path:dir+'/'+name+'.jpg',quality:92});
   };
   await page.click('#options');await page.click('#rateSettings');
-  const mail=page.locator('#emailFeedback');
-  assert.equal(await mail.getAttribute('href'),null);
-  assert.ok(await page.isDisabled('#copyFeedback'));
+  const submit=page.locator('#submitFeedback');
+  assert.ok(await submit.isDisabled());
+  assert.equal(await page.locator('#feedback a,#feedback input[type=email]').count(),0);
+  await page.getByRole('radio',{name:'Bug'}).check();
   await page.getByRole('radio',{name:'3 stars'}).check();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('.rating-star.lit').count(),4);
-  const draft=async()=>new URL(await mail.getAttribute('href'));
-  assert.match((await draft()).searchParams.get('subject'),/4\/5 stars · Title screen/);
+  assert.ok(await submit.isDisabled());
+  await page.fill('#comments','=1+1 <b>stuck</b> "quoted", 🐺');
+  await submit.click();
+  await page.waitForSelector('#feedbackStatus:has-text("Feedback received")');
   await page.keyboard.press('Escape');
   await page.waitForSelector('dialog',{state:'hidden'});
   await page.click('#roamNow');await page.waitForSelector('#roamHud:visible');
@@ -823,7 +841,7 @@ async function feedbackChecks(){
   await page.keyboard.up('s');
   await page.tap('#roamPause');
   await page.getByRole('button',{name:'Follow camera',pressed:true}).tap();
-  await page.goto(pagesURL+'?camera#explore');
+  await page.goto(url+'?camera#explore');
   await page.waitForSelector('#roamHud:visible');
   await page.tap('#roamPause');
   await page.waitForSelector('#roamFollow[aria-pressed=false]');
@@ -833,9 +851,12 @@ async function feedbackChecks(){
   await pad(12);await pad(0);await page.waitForSelector('#feedback');
   await pad(15);await pad(15);
   assert.equal(await page.locator('.rating-star.lit').count(),2);
+  await pad(13);await pad(0);
+  await page.waitForSelector('#feedbackStatus:has-text("Feedback received")');
   await pad(1);await page.waitForSelector('dialog',{state:'hidden'});
   await page.waitForSelector('#roamMenu:visible');
   await page.tap('#rateExplore');
+  await page.getByRole('radio',{name:'Suggestion'}).tap();
   await page.tap('[aria-label="4 stars"]');
   await page.fill('#comments','Love the armor. Could we get more ');
   await page.keyboard.type('quests for the pack?');
@@ -848,14 +869,38 @@ async function feedbackChecks(){
     }));
   }
   await shot('phone');
-  const body=(await draft()).searchParams.get('body');
-  assert.match(body,/4\/5 stars · Explore/);
+  await context.setOffline(true);
+  await submit.tap();
+  await page.waitForSelector('#feedbackStatus:has-text("Retry")');
+  await context.setOffline(false);
+  assert.match(await page.inputValue('#comments'),/quests for the pack/);
+  await page.tap('#copyFeedback');
+  const body=await page.evaluate(()=>window.copied);
+  assert.match(body,/Suggestion · 4\/5 stars/);
+  assert.match(body,/Explore · .+ · Build .+ · Canvas · Auto · Touch/);
   assert.ok(body.endsWith('quests for the pack?'));
-  await page.tap('#copyFeedback');assert.equal(await page.evaluate(()=>window.copied),body);
   await page.evaluate(()=>window.denyCopy=true);
   await page.tap('#copyFeedback');await page.waitForSelector('#manualCopy:visible');
-  assert.equal(await page.inputValue('#manualCopy'),body.replaceAll('\r',''));
-  await mail.tap();assert.match(await page.textContent('#feedbackStatus'),/Finish sending/);
+  assert.equal(await page.inputValue('#manualCopy'),body);
+  await page.tap('#cancelFeedback');
+  await page.tap('#rateExplore');
+  assert.match(await page.inputValue('#comments'),/quests for the pack/);
+  // Lose the acknowledgement after a real insert, then retry with the same ID.
+  let sent;
+  await page.route(services.feedbackURL,async route=>{
+    sent=route.request().postDataJSON();
+    const response=await route.fetch();
+    assert.equal(response.status(),201);
+    await route.abort();
+  },{times:1});
+  await submit.tap();
+  await page.waitForFunction(()=>document.querySelector('#feedbackStatus:not([hidden])')?.textContent.includes('Retry'));
+  assert.ok(sent.id);
+  assert.equal((await service.db.prepare('SELECT count(*) AS total FROM reports').first()).total,3);
+  await submit.tap();
+  await page.waitForSelector('#feedbackStatus:has-text("Feedback received")');
+  assert.equal((await service.db.prepare('SELECT count(*) AS total FROM reports').first()).total,3);
+  await shot('receipt');
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   assert.ok(await page.evaluate(()=>!JSON.stringify(localStorage).includes('Love the armor')));
   await page.tap('#cancelFeedback');
@@ -866,11 +911,11 @@ async function feedbackChecks(){
   await page.waitForSelector('#rateRun:visible');await shot('pauseRace');
   await page.setViewportSize({width:320,height:568});await shot('smallRace');
   await page.tap('#rateRun');await page.tap('[aria-label="1 star"]');
-  assert.match((await draft()).searchParams.get('subject'),/1\/5 stars · Arcade run/);
+  assert.match(await page.textContent('#gameDetails'),/Arcade run · Black spruce/);
   await page.keyboard.press('Escape');await page.waitForSelector('#runTitle:has-text("Paused")');
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>localStorage.removeItem('northwoods.ratingOffered.v1'));
-  await page.goto(pagesURL+'?rating#winter-lights/conover');
+  await page.goto(url+'?rating#winter-lights/conover');
   const complete=async()=>{
     await page.tap('[data-light=walk]');
     await page.waitForSelector('[data-light=ride]');
@@ -878,12 +923,64 @@ async function feedbackChecks(){
   await complete();await shot('mission');
   await page.tap('.rating-invite button:first-child');
   await page.tap('[aria-label="5 stars"]');
-  assert.match((await draft()).searchParams.get('subject'),/5\/5 stars · Winter Lights/);
+  assert.match(await page.textContent('#gameDetails'),/Winter Lights · Conover/);
   await page.tap('#cancelFeedback');await page.waitForSelector('[data-light=ride]');
   await page.reload();await complete();
   assert.equal(await page.locator('.rating-invite').count(),0);
   await context.close();assert.deepEqual(errors,[]);
-  console.log('Ratings, email draft, clipboard fallback, pause menus and mission invitation passed');
+  const owner=await browser.newContext({viewport:{width:1280,height:960},
+    httpCredentials:{username:'owner',password:service.password,origin:service.url}});
+  const review=await owner.newPage();
+  review.on('pageerror',error=>errors.push(error.message));
+  await review.goto(service.url+'/admin/');
+  const waitInbox=async n=>review.waitForFunction(n=>document.querySelectorAll('#reports button').length===n,n);
+  await waitInbox(3);
+  assert.match(await review.textContent('#comment'),/quests for the pack/);
+  assert.match(await review.textContent('#stats'),/3\.3 ★/);
+  assert.match(await review.textContent('#details'),/Touch/);
+  const dir=process.env.NORTHWOODS_FEEDBACK_SHOTS;
+  if(dir)await review.screenshot({path:dir+'/review.jpg',fullPage:true});
+  await review.locator('#reports button').nth(1).click();
+  assert.match(await review.textContent('#details'),/Controller/);
+  await review.selectOption('#category','Bug');await waitInbox(1);
+  assert.match(await review.textContent('#comment'),/<b>stuck<\/b>/);
+  assert.equal(await review.locator('#comment b').count(),0);
+  await review.selectOption('#status','Fixed');
+  await review.fill('#issue','Thumbstick');
+  await review.fill('#notes','Released pointer capture');
+  await review.click('#edit button');await review.waitForSelector('#notice:has-text("Saved report")');
+  await review.reload();await waitInbox(3);
+  await review.fill('#search','pointer capture');await waitInbox(1);
+  assert.equal(await review.inputValue('#status'),'Fixed');
+  assert.equal(await review.inputValue('#issue'),'Thumbstick');
+  const download=review.waitForEvent('download');
+  await review.click('#export');
+  const csv=readFileSync(await (await download).path(),'utf8');
+  assert.ok(csv.includes('"\'=1+1 <b>stuck</b> ""quoted"", 🐺"'));
+  assert.ok(csv.includes('Released pointer capture'));
+  assert.ok(!csv.includes('armor'));
+  await review.click('#reset');await waitInbox(3);
+  await review.fill('#issue','Thumbstick');
+  await review.click('#edit button');
+  await review.waitForSelector('#recurring button:has-text("2 reports")');
+  await review.click('#recurring button');await waitInbox(2);
+  await review.setViewportSize({width:320,height:568});
+  assert.ok(await review.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(dir)await review.screenshot({path:dir+'/review-phone.jpg',fullPage:true});
+  await review.click('#reset');
+  await review.selectOption('#state','Fixed');await waitInbox(1);
+  await review.click('#reset');
+  // Simulate a second build and verify its average and drill-down.
+  await service.db.prepare("UPDATE reports SET build='ca12abc' WHERE category='General'").run();
+  await review.click('#refresh');
+  const build=review.locator('#versions button').filter({hasText:'ca12abc'});
+  await build.waitFor();
+  assert.match(await build.textContent(),/2\.0 ★/);
+  await build.click();await waitInbox(1);
+  assert.equal(await review.inputValue('#build'),'ca12abc');
+  assert.match(await review.textContent('#details'),/Controller/);
+  await owner.close();assert.deepEqual(errors,[]);
+  console.log('Feedback, controller, offline retry, lost receipt, D1, private review and CSV passed');
 }
 
 async function takeoverControls(webgl){

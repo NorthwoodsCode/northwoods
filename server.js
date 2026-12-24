@@ -9,7 +9,7 @@ const types={'.gz':'application/gzip','.html':'text/html; charset=utf-8','.js':'
 
 // Single-process, ephemeral room relay. A static host serves the same site
 // without the marker, and the client uses BroadcastChannel instead.
-export function northwoodsServer(){
+export function northwoodsServer(services={}){
   const rooms=new Map();
   const send=(res,data)=>res.write('data: '+JSON.stringify(data)+'\n\n');
   const server=createServer(async(req,res)=>{
@@ -55,7 +55,10 @@ export function northwoodsServer(){
     if(!/^\/(?:assets\/|lib\/|vendor\/)?[a-zA-Z0-9][\w.-]*$/.test(file)||!types[extname(file)])return done(404);
     try{
       let data=await readFile(root+file.slice(1));
-      if(file==='/index.html')data=data.toString().replace('<head>','<head><meta name="northwoods-relay" content="1">');
+      if(file==='/index.html'){
+        const feedback=services.feedbackURL?'<meta name="northwoods-feedback" content="'+services.feedbackURL+'">':'';
+        data=data.toString().replace('<head>','<head><meta name="northwoods-relay" content="1">'+feedback);
+      }
       res.setHeader('Content-Type',types[extname(file)]);done(200,data);
     }catch{done(404);}
   });

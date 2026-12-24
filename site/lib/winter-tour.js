@@ -398,6 +398,7 @@ export function winterTour({loadWorld,home,reduce,inviteFeedback}){
     }
   }
   return {frame,key,active:()=>page==='walk'||content.dataset.journey==='field',
+    locationName:()=>content.dataset.journey?'Northwoods Journey':s?v().town:'Town selection',
     enter(id,stop,guest){
       padState=null;
       if(id==='journey')journey.enter(stop,guest);

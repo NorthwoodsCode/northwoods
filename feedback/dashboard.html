@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player feedback · Northwoods</title>
+<link rel="stylesheet" href="/admin/dashboard.css">
+<script defer src="/admin/dashboard.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 44 36" aria-hidden="true"><path d="M1 32 12 12l5 8L27 2l16 30H1Zm16-12-7 12m8 0 9-16 8 16m-12 0 4-7 4 7"/></svg>
+      NORTHWOODS <span>Private review</span>
+    </div>
+    <div class="row"><h1>Player feedback</h1><div class="tools">
+      <button id="refresh" type="button">Refresh</button>
+      <button id="logout" type="button" hidden>Sign out</button>
+      <button id="export" disabled type="button">Export CSV ↓</button>
+    </div></div>
+    <dl id="stats"></dl>
+  </div>
+</header>
+<main class="wrap">
+  <div class="filters">
+    <input type="search" aria-label="Search feedback" id="search" placeholder="Search comments, locations, notes…">
+    <select id="category" aria-label="Category"><option value="">All categories</option><option>Bug</option><option>Suggestion</option><option>General</option></select>
+    <select id="build" aria-label="Build"><option value="">All builds</option></select>
+    <select id="state" aria-label="Filter by status"><option value="">All statuses</option></select>
+    <button id="reset" type="button">Clear</button>
+  </div>
+  <p id="notice" role="status">Loading reports…</p>
+  <div class="columns">
+    <section class="inbox">
+      <h2>Inbox <span id="count"></span></h2>
+      <div id="reports"></div>
+      <div class="row" id="pages" hidden>
+        <button id="prev">Newer</button><span id="range"></span><button id="next">Older</button>
+      </div>
+    </section>
+    <section class="review">
+      <p id="empty">Select a report to review it.</p>
+      <div id="detail" hidden>
+        <div class="row"><h2 id="title"></h2><span id="stars"></span></div>
+        <p id="date"></p>
+        <blockquote id="comment"></blockquote>
+        <dl id="details"></dl>
+        <form id="edit">
+          <div class="fields">
+            <label>Status<select id="status"></select></label>
+            <label>Issue group<input id="issue" list="issues" placeholder="e.g. Stuck thumbstick" maxlength="80"></label>
+            <datalist id="issues"></datalist>
+          </div>
+          <label>Private notes<textarea rows="3" id="notes" maxlength="2000" placeholder="Reproduction steps, next action, fix…"></textarea></label>
+          <div class="row"><span id="saved" role="status"></span><button type="submit" disabled>Save changes</button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+  <div class="columns summaries">
+    <section><h2>Ratings by build</h2><div id="versions"></div></section>
+    <section><h2>Recurring issues</h2><div id="recurring"></div></section>
+  </div>
+  <footer>Last 180 days · Export includes private notes for matching reports.</footer>
+</main>
+</body>
+</html>

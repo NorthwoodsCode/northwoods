@@ -463,9 +463,28 @@ Sound is opt-in. The settings panel can reduce motion and skip the chase. The ga
 
 ## Rate Northwoods
 
-Open **Settings → Rate Northwoods** or pause Explore or the arcade run. Choose one to five stars, optionally add up to 500 characters and select **Open email**. Review the draft and send it from your mail app. Brandon will see the address you send from. For webmail, choose **Copy feedback** and paste the report into a message to the address shown. If copying is blocked, the panel selects the text for you.
+Open **Settings → Rate Northwoods** or pause Explore or the arcade run. Choose **General** for a star rating, a comment or both. **Bug** and **Suggestion** require a comment. The limit is 500 characters. Check the game details and press **Submit feedback**. No player account or email is required. The [published game](https://northwoodscode.github.io/northwoods/) sends reports to a private database.
 
-The draft includes your rating, comment, game mode and build number. The game never uploads the report or adds it to your save. Closing the panel clears the draft. After you help light Conover’s trail or restore the North Line, a small invitation appears once per browser if storage is available. You can dismiss it and rate the game later from the menus.
+### Private review
+
+The owner can run `npm run feedback:review` from this checkout. Sign in to the owner’s Cloudflare account through Wrangler if prompted. Open the private link printed in the terminal within five minutes. It works once and creates an eight-hour session on that browser. Keep the link private and sign out when finished. The [dashboard](https://northwoods-feedback.northwoodscode.workers.dev/admin/) requires a valid session to show reports.
+
+Use **Refresh** for new reports. Filter by category, build or status, group recurring issues, and save notes. **Export CSV** includes private notes for the matching reports.
+
+### Local preview
+
+To try the whole feedback flow locally, use Node 20.18.1 or newer and run these commands from the repository root.
+
+```sh
+npm ci --ignore-scripts
+npm run start:feedback
+```
+
+Open the [local game](http://127.0.0.1:4327/) and [local inbox](http://127.0.0.1:8787/admin/) in separate tabs. Sign in as `owner` with the password printed by the command.
+
+The preview binds both servers to this computer. It stores reports in the ignored `.feedback-data/` directory, rotates the password on restart and requires no Cloudflare sign-in. Stop with Ctrl+C. Override ports with `PORT` and `FEEDBACK_PORT`. A plain `npm start` or static checkout with no submission service offers **Copy feedback** only.
+
+Reports include the displayed game context, category, rating and comment. Leave out personal information. If delivery fails, **Retry** resends the same report and **Copy feedback** lets you keep a copy. A failed draft survives closing the panel in the same mode until you reload or leave the page. Reports stay out of game saves. An invitation after lighting Conover’s trail or restoring the North Line appears once per browser when storage is available. See [feedback storage and privacy](docs/architecture.md#feedback).
 
 ## Share a howl
 
@@ -549,12 +568,12 @@ Timber’s coat and the engineering cutaway share the same animated joints. Edit
 ## Checks
 
 ```sh
-npm test
 npm ci --ignore-scripts
+npm test
 npm run test:browser
 ```
 
-Use `npm run test:browser -- --feedback` to check the rating panel on desktop and phone layouts. The test intercepts the email link and substitutes a test clipboard.
+Use `npm run test:browser -- --feedback` for desktop, touch and controller submissions, offline recovery, duplicate prevention, private review and CSV export. Both test suites use temporary local D1 databases.
 
 Use `npm run test:browser -- --loading` to simulate a failed module, a stalled image, a missing model and a rejected shader.
 
@@ -574,7 +593,7 @@ Run `npm run test:browser -- --fishing` to check fishing travel, mobile layout, 
 
 Run `npm run test:browser -- --stunts` to verify a boosted backflip, saved landing and journal badge in Canvas and WebGL.
 
-Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, snowplow jobs and purchases, local stories, radio preferences, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. Unit tests use Node alone. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
+Run `npm run test:browser -- --field` to check the weapon wheel, GPS pins, vehicle switching, snowplow jobs and purchases, local stories, radio preferences, touch controls, simulated gamepad inputs, restart protection, town counters, WIS 29 directions, the medallion, gathering, crafting, event recovery, workshops, the mill, both sides of a reload and the campaign ending. The feedback integration tests use Miniflare on loopback. Browser tests use Playwright and Chrome at `/usr/bin/google-chrome`. Set `CHROME_PATH` to another installed Chrome or Chromium executable, or run `npx playwright install chromium` if no system Chrome is available. The tests start and close a separate loopback server.
 
 ## Hosting
 

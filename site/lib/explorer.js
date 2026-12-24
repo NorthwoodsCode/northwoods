@@ -757,6 +757,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     }
   }
   return {key,pause,active,
+    locationName:()=>s?(s.room?.door.name??regionAt(s)):'Trailhead',
     refresh(){lastWidth=0;},
     enter(){
       s??=loadTrail();base??=mapLayer();

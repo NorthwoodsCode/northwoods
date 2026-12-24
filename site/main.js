@@ -1,4 +1,4 @@
-import {contactEmail,feedback} from './lib/feedback.js';
+import {feedback} from './lib/feedback.js';
 import {explorer} from './lib/explorer.js';
 import {winterTour} from './lib/winter-tour.js';
 import {fieldLog} from './lib/field-log.js';
@@ -14,7 +14,11 @@ import {systems,showSystem,diagnostics} from './lib/systems.js';
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog');
 const log=fieldLog($,openPanel);
-const ratings=feedback(openPanel,dialog);
+const ratings=feedback(openPanel,dialog,scene=>({
+  area:scene==='explore'?explore.locationName():scene==='run'?region(run.time):scene==='lights'?lights.locationName():'Main menu',
+  renderer:({software:'Canvas',webgl:'WebGL'})[$('world').dataset.renderer]??'Menu',
+  graphics:mode
+}));
 const air=createAir($('air')),audio=soundscape();
 let scene='wake',changing=false,model=false,world,worldPromise;
 let run=startRun(),playing=false,paused=false,chargeStart=null,charge=0;
@@ -81,6 +85,7 @@ dialog.addEventListener('click',e=>{
   if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close();
 });
 function contact(){
+  const contactEmail='bsc_pro@protonmail.com';
   openPanel('Wisconsin / Remote','Brandon S. Clark').innerHTML=
     '<p>Senior Software Engineer · AWS backend, cloud platforms and IoT</p>'+
     '<a href="mailto:'+contactEmail+'">'+contactEmail+'</a>'+
