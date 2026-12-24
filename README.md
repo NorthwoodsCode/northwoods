@@ -353,8 +353,12 @@ Start with 100 free play chips. Select **Stake** to cycle through 2, 10 and 20 c
 - **Roulette** pays even money on red, black, odd or even. Zero pays 35 to 1 and beats the other bets.
 - **Blackjack** pays 3 to 2 on a natural. Choose **Hit** or **Stand**. The dealer stands on all 17s. A tie returns your stake.
 - **Slots** return 2× for a pair, 6× for three alike or 35× for three sevens. These totals include your stake.
+- **Texas Hold’em** seats Timber against cautious Cal and bluff-happy Lou. The dealer button rotates. The small and big blinds cost half a stake and a full stake respectively. Check, call, bet, raise or fold before the flop, on the flop, on the turn and on the river. The best five cards out of seven win. Each betting round allows one bet and one raise, capped by your starting chips. Ties split the pot.
+- **Video Poker** plays Jacks or Better. Select any cards to hold and choose **Draw** once. The pay table highlights the current prize. A pair of jacks or higher returns your stake and a royal flush returns 800×.
+- **Craps** offers **Pass**, **Don’t Pass** and **Any 7**. On Pass, 7 or 11 wins the first roll and 2, 3 or 12 loses. Otherwise the total becomes the point. Roll the point again before 7 to win. Don’t Pass reverses the outcome except a first-roll 12 returns your stake. Any 7 pays 4 to 1 on a single roll.
+- **Wisconsin Pull-Tabs** dispenses 100 tickets per box. Peel each window or choose **Open all**. Three cherries return 2×, three pines 4×, three walleyes 8× and three North Stars 20×. A fresh box contains 12, 6, 3 and 1 winning tickets of those kinds respectively.
 
-Use the arrow keys or D-pad to move between controls, then **Enter** or controller **A** to select. **P**, Start or **?** pauses and shows the rules. **Escape** or **B** goes back. Chips have no cash value. Take a free refill if you have fewer than two left. Your trail saves your balance, record and unfinished blackjack hand. Re-enter the casino to resume.
+Use the arrow keys or D-pad to move between controls, then **Enter** or controller **A** to select. **P**, Start or **?** pauses and shows the current table’s rules. **Escape** or **B** goes back. Chips have no cash value. Take a free refill if you have fewer than two left after a round. Your trail saves your balance, record, remaining tickets and any unfinished round. Re-enter the casino to resume.
 
 ### Five northern expeditions
 
@@ -579,7 +583,7 @@ Use `npm run test:browser -- --loading` to simulate a failed module, a stalled i
 
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
 
-Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, the three games, chip persistence, mobile layouts and controller support.
+Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, all seven games, chip and round persistence, mobile layouts and controller support.
 
 Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
 

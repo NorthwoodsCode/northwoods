@@ -332,7 +332,7 @@ export function drawClub(canvas,c,playing,reduce){
   if(c.table==='Roulette')wheel(b,x,y,radius,c,t);
   else{
     if(c.table==='Slots')slots(b,x,y,radius,c,t);
-    else cards(b,x,y,radius,c,playing);
+    else if(c.table==='Blackjack')cards(b,x,y,radius,c,playing);
     wheel(b,w*(portrait?.885:.623),h*(portrait?.39:.44),radius*.25,c,t,true);
   }
   if(!portrait)megan(b,actorX,actorY,actorH,t);

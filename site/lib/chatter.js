@@ -3,7 +3,7 @@ import {distance} from './region.js';
 import {boostDuration} from './snowmobile.js';
 import {blackout} from './town-sites.js';
 import {voices} from './local-lines.js';
-import {casinoAsides,exchanges,roulette,scanner} from './overheard.js';
+import {casinoAsides,exchanges,roulette,scanner,tableTalk} from './overheard.js';
 
 const callbacks={
   crash:[
@@ -30,7 +30,7 @@ const callbacks={
 };
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
-const decks={...voices,...exchanges,...scanner,roulette,casinoAsides};
+const decks={...voices,...exchanges,...scanner,...tableTalk,roulette,casinoAsides};
 // Give the new roll call its own saved position. Old howl counts would
 // skip Todd's introduction and send his follow-up straight to the radio.
 const timberDeck=key=>key==='howl'?'Timber/rollCall':'Timber/'+key;
@@ -139,7 +139,7 @@ export function casinoCaption(s,requested=false,won=false){
   if(reply&&c.timber&&!requested&&!won){
     who='Timber';line=reply;
   }else if(requested||c.ambient){
-    [line,casino.reply]=take(c,'roulette');
+    [line,casino.reply]=take(c,tableTalk[casino.table]?casino.table:'roulette');
     if(!c.timber)casino.reply=null;
   }else if(c.timber&&!won){
     who='Timber';line=take(c,'casinoAsides');

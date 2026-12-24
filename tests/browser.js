@@ -556,6 +556,60 @@ async function casinoControls(){
   await page.reload();await page.waitForSelector('#roamInteract:has-text("Enter casino")');
   await page.keyboard.press('e');await page.waitForSelector('#casino:visible');
   assert.equal(await page.textContent('#clubBalance'),String(last.chips));
+  const table=name=>page.getByRole('button',{name,exact:true}).tap();
+  const play=async()=>{
+    await page.tap('#clubPlay');
+    await page.waitForSelector('#clubPlay:enabled');
+  };
+  const reloadHand=async()=>{
+    const before=await club();
+    await page.reload();await page.waitForSelector('#roamInteract:has-text("Enter casino")');
+    await page.tap('#roamInteract');await page.waitForSelector('#casino:visible');
+    assert.equal(await page.getAttribute('#casino','data-game'),before.hand.kind);
+    assert.deepEqual(await club(),before);
+  };
+  const refill=async()=>{
+    if((await club()).chips<2){await play();assert.equal((await club()).chips,100);}
+  };
+  const screenshot=async name=>{
+    const folder=process.env.NORTHWOODS_CASINO_SHOTS;
+    if(folder)await page.screenshot({path:folder+'/'+name+'.jpg',quality:93});
+  };
+  await table('Video Poker');await play();
+  await page.tap('[data-move="Hold 2"]');await page.tap('[data-move="Hold 4"]');
+  assert.equal((await club()).hand.held,10);
+  await reloadHand();
+  assert.equal(await page.locator('.videoCard[aria-pressed=true]').count(),2);
+  await sizes();await screenshot('video-poker');
+  const cards=(await club()).hand.cards;
+  await play();
+  assert.equal((await club()).rounds,4);
+  for(const index of [1,3]){
+    const face=await page.locator('.videoCard').nth(index).innerText();
+    assert.ok(face.includes('A23456789TJQK'[cards[index]%13].replace('T','10')));
+  }
+  await refill();await table('Craps');await page.tap('[data-move="Any 7"]');
+  await sizes();await screenshot('craps');
+  await play();assert.equal((await club()).rounds,5);
+  assert.equal(await page.locator('.cube').count(),2);
+  await refill();await table('Wisconsin Pull-Tabs');await play();
+  await page.tap('[data-move="Pull 2"]');await page.waitForSelector('#clubPlay:enabled');
+  assert.equal((await club()).hand.opened,2);
+  await reloadHand();await sizes();await screenshot('pull-tabs');
+  assert.equal(await page.locator('.windows button').count(),2);
+  const pad=await controller(page);
+  await pad(14);assert.ok(await page.locator('#clubStand').evaluate(b=>b===document.activeElement));
+  await pad(0);await page.waitForSelector('#clubPlay:enabled');
+  assert.equal((await club()).rounds,6);
+  await refill();await table('Texas Hold’em');await play();
+  assert.equal(await page.locator('.hole .back').count(),4);
+  await sizes();await screenshot('holdem');
+  await page.keyboard.press('p');await page.waitForSelector('#clubTitle:has-text("Texas Hold’em")');
+  await page.keyboard.press('Escape');
+  await reloadHand();
+  for(let i=0;i<8&&(await club()).hand;i++)await play();
+  assert.equal((await club()).rounds,7);assert.equal((await club()).hand,null);
+  assert.ok(await page.isEnabled('#clubGames button:first-child'));
   await page.keyboard.press('Escape');await page.waitForSelector('#roamHud:visible');
   await page.close();assert.deepEqual(errors,[]);
   console.log('Watersmeet casino, all tables, Megan’s streak, controller, phone layouts and saved chips passed');

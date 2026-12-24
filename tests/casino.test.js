@@ -6,7 +6,9 @@ import {casinoExterior} from '../site/lib/casino-exterior.js';
 import {ground} from '../site/lib/region.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {casinoCaption} from '../site/lib/chatter.js';
-import {roulette,casinoAsides} from '../site/lib/overheard.js';
+import {roulette,casinoAsides,tableTalk} from '../site/lib/overheard.js';
+import {pokerHand,videoPay,playerMoves,pot} from '../site/lib/casino-poker.js';
+import {extraTables,linePay} from '../site/lib/casino-games.js';
 import {advanceCasino,casinoRecord,colorOf,handTotal,playCasino,pockets,roulettePays,selectTable,slotPays} from '../site/lib/casino.js';
 
 function visit(){
@@ -156,4 +158,178 @@ test('blackjack persists an active stake, scores aces, and settles the dealer ex
   playCasino(s,'Hit',twentyOne);assert.equal(s.club.chips,115);
   const invalid=casinoRecord({chips:-1,stake:900,wins:5,hand:{player:[1,1],dealer:[2,3]}});
   assert.deepEqual(invalid,casinoRecord());
+});
+
+test('new tables have their own exchanges, cancel stale replies and remember used lines',()=>{
+  const s=visit();
+  for(const table of extraTables){
+    assert.ok(selectTable(s,table));
+    assert.equal(casinoCaption(s).line,tableTalk[table][0][0]);
+    assert.equal(casinoCaption(s).line,tableTalk[table][0][1]);
+    assert.equal(casinoCaption(s,true).line,tableTalk[table][1][0]);
+  }
+  const r=reload(s);action(r,'interact');selectTable(r,'Craps');
+  assert.equal(casinoCaption(r).line,tableTalk.Craps[2][0]);
+});
+
+test('poker ranks ace-low straights, kickers, the best five, and every video payout',()=>{
+  const deals=[
+    [[0,15,30,22,11],0],[[2,15,3,6,8],0],[[10,23,3,6,8],1],[[0,13,2,15,5],2],
+    [[6,19,32,2,8],3],[[0,1,15,3,4],4],[[0,2,4,6,8],6],[[0,13,26,2,15],9],
+    [[2,15,28,41,0],25],[[0,1,2,3,4],50],[[9,10,11,12,0],800]
+  ];
+  for(const [cards,pay] of deals)assert.equal(videoPay(cards).pay,pay);
+  assert.equal(pokerHand([0,1,2,3,4]).top,5);
+  assert.ok(pokerHand([1,2,3,4,18]).score>pokerHand([0,1,2,3,17]).score);
+  assert.ok(pokerHand([2,15,0,5,6]).score>pokerHand([2,15,12,5,6]).score);
+  assert.equal(pokerHand([2,15,28,0,13,26,11]).top,14);
+  assert.equal(pokerHand([0,9,10,11,12,25,16]).name,'Royal flush');
+});
+
+test('video holds survive a trip home and discards never return on the draw',()=>{
+  let s=visit();
+  selectTable(s,'Video Poker');
+  assert.ok(playCasino(s,'Deal',sequence(9,10,11,12,17)));
+  assert.equal(s.club.chips,90);
+  for(const n of [1,2,3,4])assert.ok(playCasino(s,'Hold '+n));
+  assert.equal(playCasino(s,'Hold 6'),false);
+  assert.equal(selectTable(s,'Slots'),false);
+  assert.equal(playCasino(s,'Stake'),false);
+  s=reload(s);action(s,'interact');
+  assert.equal(s.casino.table,'Video Poker');assert.equal(s.club.hand.held,15);
+  assert.ok(playCasino(s,'Draw',()=>0));
+  assert.deepEqual(s.casino.round.cards,[9,10,11,12,0]);
+  assert.equal(s.club.chips,8090);assert.equal(s.club.rounds,1);
+  assert.equal(playCasino(s,'Draw'),false);
+  assert.ok(playCasino(s,'Deal',()=>0));
+  playCasino(s,'Draw',()=>0);
+  assert.deepEqual(s.casino.round.cards,[5,6,7,8,9]);
+});
+
+test('Hold’em rotates the button, awards split pots, and caps bets at the remaining stack',()=>{
+  let s=visit();
+  selectTable(s,'Texas Hold’em');
+  playCasino(s,'Deal',()=>0);
+  assert.deepEqual(s.club.hand.paid,[0,5,10]);
+  assert.equal(playCasino(s,'Check'),false);
+  assert.equal(playCasino(s,'Stake'),false);
+  assert.ok(playCasino(s,'Raise',()=>.3));
+  assert.equal(s.club.chips,80);
+  assert.equal(s.club.hand.board.length,3);
+  s=reload(s);action(s,'interact');
+  assert.equal(s.casino.table,'Texas Hold’em');
+  assert.ok(playCasino(s,'Fold',()=>.3));
+  assert.equal(s.club.rounds,1);assert.equal(s.club.chips,80);
+  playCasino(s,'Deal',()=>.3);
+  assert.equal(s.casino.round.button,1);
+  // A royal on the board splits the entire pot without a hole-card tiebreak.
+  const h=s.club.hand;
+  Object.assign(h,{hole:[[1,14],[2,15],[3,16]],board:[9,10,11,12,0],paid:[10,10,10],street:[0,0,0],
+    actions:['Check','Check','Check'],left:1,stack:80,folded:[false,false,false]});
+  s.club.chips=70;
+  assert.ok(playCasino(s,'Check'));
+  assert.equal(s.casino.result.label,'Split pot');
+  assert.equal(s.club.chips,80);assert.equal(s.club.rounds,2);
+  s.club.chips=s.club.stake=10;
+  s.club.button=0;
+  playCasino(s,'Deal',()=>0);
+  assert.equal(playCasino(s,'Raise'),false);
+  assert.ok(playCasino(s,'Call',()=>0));
+  assert.equal(s.club.hand,null);
+  assert.equal(s.casino.round.board.length,5);
+  assert.equal(s.club.rounds,3);
+});
+
+test('computer opponents finish valid hands over varied stakes, bets, folds and reloads',()=>{
+  let seed=1977;
+  const random=()=>((seed=seed*16807%2147483647)-1)/2147483646;
+  const s=visit();selectTable(s,'Texas Hold’em');
+  for(let i=0;i<400;i++){
+    const b=s.club;
+    b.stake=[2,10,20][i%3];
+    const initial=b.chips=b.stake+Math.floor(random()*120);
+    assert.ok(playCasino(s,'Deal',random));
+    let steps=0;
+    while(b.hand){
+      assert.ok(++steps<=8);
+      assert.deepEqual(casinoRecord(JSON.parse(JSON.stringify(b))),b);
+      const options=playerMoves(b.hand,b.stake);
+      const option=options[Math.floor(random()*(options.length-(i%4?1:0)))];
+      assert.ok(playCasino(s,option.move,random));
+    }
+    const h=s.casino.round;
+    assert.ok(b.chips>=0&&b.chips<=initial*3);
+    assert.equal(b.chips,initial+s.casino.result.net);
+    assert.ok(pot(h)<=initial*3);
+    const all=[...h.hole.flat(),...h.board];
+    assert.equal(new Set(all).size,all.length);
+    assert.equal(b.rounds,i+1);
+  }
+});
+
+test('Craps line bets survive a save, pay once and distinguish pushes, points and one-roll bets',()=>{
+  for(let n=2;n<=12;n++){
+    const pass=n===7||n===11?2:[2,3,12].includes(n)?0:null;
+    assert.equal(linePay('Pass',0,n),pass);
+    assert.equal(linePay('Don’t Pass',0,n),n===12?1:pass===null?null:2-pass);
+    assert.equal(linePay('Any 7',0,n),n===7?5:0);
+    for(const point of [4,5,6,8,9,10]){
+      assert.equal(linePay('Pass',point,n),n===point?2:n===7?0:null);
+      assert.equal(linePay('Don’t Pass',point,n),n===point?0:n===7?2:null);
+    }
+  }
+  let s=visit();selectTable(s,'Craps');
+  const roll=(a,b)=>{
+    const draws=[a,b];
+    assert.ok(playCasino(s,'Roll',()=>(draws.shift()-.5)/6));
+    assert.equal(playCasino(s,'Roll'),false);
+    advanceCasino(s.casino,1,false);
+  };
+  playCasino(s,'Don’t Pass');roll(2,3);
+  assert.equal(s.club.hand.point,5);assert.equal(s.club.chips,90);
+  assert.equal(playCasino(s,'Pass'),false);
+  roll(3,3);assert.equal(s.club.rounds,0);
+  s=reload(s);action(s,'interact');
+  assert.equal(s.casino.line,'Don’t Pass');
+  roll(3,4);
+  assert.equal(s.club.chips,110);assert.equal(s.club.rounds,1);
+  roll(6,6);assert.equal(s.club.chips,110);assert.equal(s.club.wins,1);
+  playCasino(s,'Any 7');roll(1,6);
+  assert.equal(s.club.chips,150);assert.equal(s.club.rounds,3);
+});
+
+test('a Wisconsin pull-tab box has exactly 100 tickets and a partially opened ticket cannot pay twice',()=>{
+  let s=visit();selectTable(s,'Wisconsin Pull-Tabs');
+  s.club.chips=1000;
+  assert.ok(playCasino(s,'Buy ticket',()=>.9999));
+  assert.ok(playCasino(s,'Pull 2'));
+  s=reload(s);action(s,'interact');
+  assert.equal(s.club.hand.opened,2);
+  assert.equal(playCasino(s,'Pull 2'),false);
+  assert.equal(playCasino(s,'Buy ticket'),false);
+  assert.ok(playCasino(s,'Pull next'));advanceCasino(s.casino,1,false);
+  assert.ok(playCasino(s,'Open all'));
+  assert.equal(s.club.chips,1190);
+  s=reload(s);action(s,'interact');
+  assert.equal(s.club.hand,null);assert.equal(s.club.chips,1190);
+  selectTable(s,'Wisconsin Pull-Tabs');
+  for(let i=1;i<100;i++){
+    assert.ok(playCasino(s,'Buy ticket',()=>0));
+    assert.ok(playCasino(s,'Open all'));
+    assert.equal(playCasino(s,'Open all'),false);
+    advanceCasino(s.casino,1,false);
+  }
+  assert.equal(s.club.chips,920);
+  assert.equal(s.club.rounds,100);assert.equal(s.club.wins,22);
+  assert.deepEqual(s.club.box,[0,0,0,0,0]);
+  assert.ok(playCasino(s,'Buy ticket',()=>0));
+  assert.deepEqual(s.club.box,[77,12,6,3,1]);
+});
+
+test('invalid in-progress games cannot grant a payout or block the exit',()=>{
+  for(const hand of [{kind:'Craps',pick:'Any 7',point:5,dice:[2,3]},
+    {kind:'Texas Hold’em',hole:[]},{kind:'Video Poker',cards:[0,1,2,2,3],held:31},
+    {kind:'Wisconsin Pull-Tabs',opened:7,symbols:[4,4,4]},{kind:'Unknown'}]){
+    assert.equal(casinoRecord({hand,box:[-1,0]}).hand,null);
+  }
 });

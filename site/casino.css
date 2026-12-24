@@ -72,7 +72,7 @@
   .clubTop{flex-wrap:wrap;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top))}
   .clubFunds{margin-left:auto;margin-right:4px;gap:6px}
   #clubGames{width:100%;order:2}
-  #clubGames button{flex:1}
+  #clubGames button{flex:1 1 auto}
   #clubActions{gap:6px}
   #clubActions button{min-height:44px}
   #clubPlay{min-width:84px!important}
@@ -120,4 +120,158 @@
 }
 @media(max-width:640px) and (orientation:landscape){
   .clubLogo{display:none}
+}
+
+/* The table occupies the near side of the hall, below Megan on tall screens. */
+#casino #clubGames button{padding-inline:clamp(5px,.78vw,16px);white-space:nowrap}
+#clubTable{position:absolute;left:2%;width:59%;top:3%;height:94%;display:grid;place-items:center;container-type:size}
+#clubTable>div{font-size:min(1.82cqw,2.94cqh);width:54em;height:33em;position:relative;isolation:isolate}
+#clubTable button{font-size:inherit;min-width:0;min-height:0;padding:0;touch-action:manipulation}
+#clubTable button:focus-visible{outline-offset:2px;outline-width:3px}
+#clubTable button:disabled{opacity:1}
+#casino.extended #clubQuote{width:min(34%,440px);left:80%}
+#clubRaise{border-color:var(--brass)!important;color:#ffda99!important}
+#clubTable :is(.hole,.board,.opponents,.seat,.player,.videoRow,.diceLine,.diceTray,.linePicks,.windows,.ticketPrizes,.slotBar){display:flex;align-items:center;justify-content:center}
+.pCard{position:relative;display:grid;place-items:center;width:7.1em;height:9.4em;border-radius:.65em;color:#102236;background:linear-gradient(150deg,#fff 23%,#ffebc9);box-shadow:0 .35em .35em #00101b66,inset 0 0 0 .1em #e9bd7b;line-height:1;font-family:Georgia,serif}
+.pCard.red{color:#b31439}
+.pCard b{position:absolute;top:.16em;left:.17em;font-size:2.65em}
+.pCard b:last-child{inset:auto .17em .16em auto;transform:rotate(180deg)}
+.pCard i{font:normal 4.1em/1 Georgia,serif}
+.pCard.dealing{animation:clubDeal .24s ease-out backwards}
+@keyframes clubDeal{
+  from{opacity:0;transform:translate(-1.4em,-2em) perspective(24em) rotateY(-85deg) rotate(-11deg)}
+  to{opacity:1;transform:none}
+}
+.pCard.back{background:repeating-linear-gradient(45deg,#efc47438 0 .1em,transparent .1em .7em),repeating-linear-gradient(-45deg,#efc47438 0 .1em,transparent .1em .7em),#832341;box-shadow:inset 0 0 0 .3em #ffedcf,inset 0 0 0 .5em #8c2840,inset 0 0 0 .6em #dfa862,0 .35em .35em #00101b66;color:transparent}
+.pCard.back:after{content:'✦';display:grid;place-items:center;position:absolute;inset:22% 13%;border:1px solid #f3c172;border-radius:50%;font-size:3.9em;color:#ffe49b;background:#5c1634}
+.pCard.blank{background:#091e233b;box-shadow:inset 0 0 0 .12em #fbcd8566;color:transparent}
+.pCard.blank:after{content:'✧';color:#ffe0986b;font-size:3.2em;position:absolute}
+.hole,.board{gap:.55em}
+#clubTable .pokerTable{display:grid;grid-template-rows:1fr 1.2fr 1.2fr;align-items:center;justify-items:center;padding:.8em;border:solid .18em #efca8a;border-radius:24%/36%;background:radial-gradient(ellipse,#157458,#084f48 60%,#062d33);box-shadow:0 1.4em 2em #08101580,inset 0 0 0 .4em #45272b,inset 0 0 0 .55em #b98a50,inset 0 0 0 1em #6e3529,inset 0 0 3em #021219}
+.pokerTable:before{content:'';position:absolute;inset:1.6em;border:1px solid #dfc37266;border-radius:inherit;z-index:-1}
+.pokerTable .opponents{gap:1.3em}
+.pokerTable .seat{gap:1em;min-width:19em;justify-content:space-between;background:#071d26ed;border:1px solid var(--seam);border-radius:1.2em;text-align:center;padding:.45em 1em .45em .55em}
+.seat>div:last-child{flex:1}
+.seat .hole{font-size:.63em}
+.seat strong,.player strong{font:700 2.6em/1 Georgia,serif}
+.seat span:not(.pCard),.player b:not(.pCard b){display:block;margin-top:.14em;font-size:1.8em;color:#ffe2a9}
+.seat.folded{opacity:.57}
+.seat:last-child{flex-direction:row-reverse;padding:.45em .55em .45em 1em}
+.dealer{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;background:var(--cream);color:#14232a;font:800 .74em/1 Manrope;letter-spacing:0;vertical-align:middle}
+.player{gap:1em;text-align:center}
+.player .hole{font-size:.96em}
+.player>div:not(.hole){width:12em}
+#casino .player small{color:#ffdaa1;font-size:1.65em;letter-spacing:.09em}
+.player .dealer{font-size:1em}
+.player strong{font-size:3.6em}
+.winner .pCard{box-shadow:0 0 0 .23em #fff391,0 0 1.5em #ffc947}
+
+/* A glass-front video poker machine with a live pay strip. */
+.videoTable{padding:1.2em 2em;border-radius:2.6em;border:.25em solid #ffdb9a;background:radial-gradient(ellipse at 50% 120%,#205c93 0%,#122559 63%,#0d1131 92%);box-shadow:inset 0 0 0 .5em #111629,inset 0 0 0 .75em #75cffd,inset 0 0 2.5em #238fd8,0 1em 2.5em #011126bb}
+.machineTitle{font:italic 700 3.45em/1.32 Georgia,serif;text-shadow:0 0 .36em #db789d;text-align:center;color:#ffdf92}
+.payGrid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #a0ddff59;background:#040e2ead;border-radius:.65em;overflow:hidden;color:#eafaff}
+.payGrid>span{display:flex;justify-content:space-between;padding:.19em .36em;font-size:1.68em;border-right:1px solid #64abe258;line-height:1.23}
+.payGrid b{color:#ffda6b}
+.payGrid span.paying,.payGrid .paying b{background:#fcce68;color:#142140}
+.videoRow{gap:.89em;margin-top:2.1em}
+#clubTable .videoCard{display:grid;gap:.5em;width:9em;background:none;border:none;justify-items:center;text-align:center}
+.videoCard .pCard{font-size:1.23em;transition:transform .12s}
+.holdFlag{width:100%;height:1.52em;line-height:1.52;font-size:1.81em;color:#a0e4ff;letter-spacing:.1em;text-transform:uppercase;border-radius:.24em}
+button .holdFlag{box-shadow:inset 0 0 0 1px #76ddff8c;background:#0b1f47}
+.videoCard[aria-pressed=true] .holdFlag{background:#ffda72;color:#1e1f3b}
+.videoCard[aria-pressed=true] .pCard{transform:translateY(-.63em);box-shadow:0 0 0 .17em #ffd95f,0 0 1.1em #efbe56}
+
+/* Dice have six physical faces. Only their orientation changes during a roll. */
+.diceTable{border:solid .3em #f1c372;border-radius:5em;background:radial-gradient(ellipse,#206e60,#01483f 66%,#003332);box-shadow:inset 0 0 0 .8em #592928,inset 0 0 0 1em #cb9154,inset 0 0 4em #061619,0 1em 2.5em #02101794;padding:2.4em 3em;display:grid;grid-template-rows:6em 1fr 7.2em}
+.diceLine{border:solid .15em #ffdda4;border-radius:1.4em;overflow:hidden}
+.diceLine span{font:700 3em/2 Georgia,serif;color:#ffe7b7;flex:1;text-align:center}
+.diceLine span+span{border-left:1px solid #f4d2a2ae}
+.diceLine span.on{background:#ffe09b;color:#142d33}
+.diceTray{gap:6em;perspective:75em;position:relative}
+.cube{width:7em;height:7em;position:relative;transform-style:preserve-3d;transform:rotateZ(-10deg) rotateX(-13deg) rotateY(-12deg) rotateX(var(--x)) rotateY(var(--y))}
+.cube+ .cube{transform:rotateZ(13deg) rotateX(-15deg) rotateY(12deg) rotateX(var(--x)) rotateY(var(--y))}
+.cube>div{position:absolute;inset:0;background:linear-gradient(140deg,#fd4551,#aa042b);border:.14em solid #ffabb0;border-radius:13%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:.46em;place-items:center;backface-visibility:hidden;box-shadow:inset 0 0 .6em #75132a}
+.cube>div i{width:1.36em;height:1.36em;border-radius:50%;background:#fffde5;box-shadow:inset 0 .2em .22em #8e4653}
+.diceTray:before{content:'';position:absolute;bottom:3%;height:24%;width:64%;border-radius:50%;background:radial-gradient(ellipse,#021b18b3,transparent 67%)}
+.rolling .cube{animation:clubRoll .83s ease-out both}
+.rolling .cube+ .cube{animation-duration:.76s;animation-direction:normal;--from:11em}
+@keyframes clubRoll{
+  0%{transform:translate(var(--from,-11em),3em) rotateX(390deg) rotateY(630deg)}
+  30%{transform:translateY(-4em) rotateX(193deg) rotateY(345deg)}
+  55%{transform:translateY(1.8em) rotateX(82deg) rotateY(190deg)}
+  75%{transform:translateY(-1.6em) rotateX(38deg) rotateY(60deg)}
+}
+.linePicks{height:100%;gap:.7em}
+#clubTable .linePicks button{flex:1;height:100%;border-radius:.48em;font-size:2.2em;font-weight:800;line-height:1.3;background:#001b2599;white-space:nowrap}
+.linePicks span{display:block;font-size:.77em;font-weight:600}
+#clubTable .linePicks [aria-pressed=true]{background:#fbd08a;color:#193532;border-color:#fff1c8}
+
+/* Perforated Wisconsin tickets feed out of the brass slot. */
+.dispenser{display:grid;grid-template-rows:5.4em 1fr;justify-items:center;overflow:hidden}
+.slotBar{width:98%;border-radius:1.5em;background:linear-gradient(#af7841,#ffecb1 15%,#dfb464 68%,#824723);border:1px solid #fff2cb;box-shadow:inset 0 0 0 .4em #4a2826,0 .35em 0 #120f17;position:relative;color:#502320;gap:4em}
+.slotBar b{font-size:2em;letter-spacing:.1em}
+.slotBar:after{content:'';position:absolute;bottom:-.34em;height:1.4em;width:91%;border-radius:1em;background:#200e18;box-shadow:0 -.25em 0 #71382a,0 .15em 0 #ffdfab;z-index:1}
+.ticket{width:86%;border-bottom:.4em dashed #b57541;background:repeating-linear-gradient(130deg,#ffa3410a 0 .5em,transparent .5em 1em),#ffe6ad;color:#6b2524;text-align:center;box-shadow:inset 0 0 0 .65em #ffc372,inset 0 0 0 .85em #b54d27;position:relative}
+.ticket:before,.ticket:after{content:'';position:absolute;top:41%;left:-1em;border-radius:50%;width:2em;height:2.8em;background:#104b42}
+.ticket:after{left:auto;right:-1em}
+.ticketHeading{font:bold italic 4em/1.55 Georgia,serif;letter-spacing:.01em;color:#9d2733}
+.windows{gap:1.1em}
+#clubTable .window{position:relative;width:12.7em;height:13.1em;border:2px dashed #a56f3e;border-radius:1em;background:#fff6da;display:grid;place-items:center;overflow:hidden;color:#2b433c}
+.window svg{width:8.8em;height:8.8em;stroke:none}
+.window>span:not(.paper){font-size:1.8em;margin-bottom:.45em}
+.paper{position:absolute;inset:0;display:grid;place-content:center;font-weight:800;font-size:2em;letter-spacing:.14em;color:#fff3bf;background:repeating-linear-gradient(45deg,#90ece00a 0 4px,transparent 4px 8px),linear-gradient(#165754,#0b363e);transform-origin:top}
+.paper b{font:bold 2.25em/1.1 Georgia,serif}
+.paper:after{content:'';margin:.48em auto 0;width:2.3em;height:.32em;background:#e7a958;border-radius:4em 4em 0 0}
+#clubTable button.window:hover .paper{color:white;background:#1a6558}
+.ticketPrizes{gap:.8em;margin-top:1.1em}
+.ticketPrizes span{display:flex;align-items:center;font-size:2em;font-weight:800}
+.ticketPrizes svg{width:1.9em;height:1.9em;stroke:none}
+.issuing{animation:clubIssue .36s ease-out}
+.peeling .paper{animation:clubPeel .34s ease-in forwards}
+@keyframes clubIssue{from{transform:translateY(-98%)}}
+@keyframes clubPeel{to{transform:perspective(10em) rotateX(92deg);filter:brightness(1.8)}}
+#casino:has(#clubPause:not([hidden])) #clubTable *{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#clubTable *{animation:none!important}.peeling .paper{display:none}}
+
+
+@media(max-width:1190px) and (min-height:496px){
+  .clubTop{flex-wrap:wrap;padding-bottom:0;gap:4px 8px;padding-top:max(6px,env(safe-area-inset-top))}
+  .clubFunds{margin-left:auto}
+  #clubGames{order:2;width:100%;max-width:900px;gap:2px}
+  #clubGames button{flex:1 1 auto}
+}
+@media(max-aspect-ratio:1/1){
+  #clubTable{inset:auto 1% 1%;width:98%;height:63%}
+  #casino.extended #clubQuote{left:3%;top:2%;width:54%;max-height:34%;overflow:auto;touch-action:pan-y}
+}
+@media(max-width:641px) and (min-height:496px){
+  #clubGames{display:grid;grid-template-columns:repeat(12,1fr);gap:0}
+  #casino #clubGames button{grid-column:span 3;font-size:12px;min-height:40px;padding-inline:0;white-space:normal}
+  #clubGames button:nth-child(n+5){grid-column:span 4!important}
+  #clubDesk{gap:6px}
+  #clubActions{gap:5px}
+  #clubPlay,#clubStand,#clubRaise{white-space:nowrap}
+}
+@media(max-width:380px){
+  #casino #clubGames button{font-size:11px}
+  #casino #clubQuote{font-size:11px;padding:6px}
+  #clubActions button{padding-inline:6px}
+  #clubQuote:before{display:none}
+}
+@media(max-height:495px) and (orientation:landscape){
+  .clubLogo,.clubFunds i,#clubStake small{display:none}
+  #casino #clubGames{flex:1}
+  #casino #clubGames button{font-size:clamp(10px,1.55vw,13px);padding:0 3px;white-space:normal;flex:auto}
+  #casino #clubExit,#casino #clubRules{min-width:36px;padding-inline:3px}
+  .clubFunds{font-size:11px}
+  #casino .clubFunds small{font-size:8px;letter-spacing:0}
+  #casino.extended #clubQuote{width:35%;font-size:11px}
+  #clubPause{overflow:auto}
+  #clubPause>div{padding:12px}
+  #clubGuide{font-size:12px}
+}
+@media(max-height:495px) and (max-width:540px){
+  #clubGames{display:grid;grid-template-columns:repeat(4,1fr)}
+  #casino #clubGames button{min-height:29px;font-size:10px}
+  #clubDesk{padding:4px;gap:4px}
 }

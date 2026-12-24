@@ -219,6 +219,7 @@
         </div>
         <div id="clubFloor">
           <canvas id="clubArt" role="img" aria-label="Megan B. cheering beside her winning chips at the roulette table"></canvas>
+          <div id="clubTable" hidden></div>
           <button id="clubQuote" aria-label="Talk to Megan B." aria-describedby="clubCaption"><b>Megan B.</b><span id="clubCaption"></span></button>
         </div>
         <div id="clubDesk">
@@ -227,16 +228,16 @@
             <button id="clubStake" aria-label="Change stake"><small>Stake</small><b></b></button>
             <div id="clubBets" role="group" aria-label="Roulette bets"></div>
             <button id="clubStand">Stand</button>
+            <button id="clubRaise" hidden></button>
             <button id="clubPlay"></button>
           </div>
         </div>
         <div id="clubPause" hidden>
           <div>
-            <h2>Aurora Casino</h2>
+            <h2 id="clubTitle">Aurora Casino</h2>
+            <p id="clubGuide"></p>
             <p>Free play chips only. Change your stake before each round. If you run out, take a free refill. No purchases or cash value.</p>
-            <p><b>Roulette</b> pays even money for colors and parity, or 35 to 1 for zero. Green zero beats all other bets. Megan B. always wins her own game.</p>
-            <p><b>Blackjack</b> pays 3 to 2 for a natural. Beat the dealer without going over 21. The dealer stands on all 17s. Ties return your stake.</p>
-            <p><b>Slots</b> return 2× for a pair, 6× for three alike and 35× for three sevens, including your stake.</p>
+            <p>Finish the current round to change tables. Leave and re-enter to resume.</p>
             <p id="clubRecord"></p>
             <button id="clubResume">Resume</button><button id="clubLeave">Leave casino</button>
           </div>

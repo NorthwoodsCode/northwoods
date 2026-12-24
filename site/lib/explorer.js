@@ -718,7 +718,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     const person=promptText==='Talk'&&neighbor(s);
-    text($('roamBearing'),promptText==='Enter casino'?'Roulette · Blackjack · Slots':person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;

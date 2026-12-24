@@ -1,4 +1,7 @@
 import {tables,bets,stakes,playCasino,selectTable,advanceCasino,cardLabel,handTotal,symbols} from './casino.js';
+import {extraTables,moves,tabs as pullTabs} from './casino-games.js';
+import {holdem} from './casino-poker.js';
+import {renderTable,tableRules} from './casino-tables.js';
 import {casinoCaption} from './chatter.js';
 import {drawClub,clearClub} from './casino-art.js';
 
@@ -10,27 +13,44 @@ function cardsText(h,hidden){
 export function casinoView(save,close){
   const room=$('casino'),canvas=$('clubArt'),menu=$('clubPause'),quote=$('clubQuote');
   const primary=$('clubPlay'),stand=$('clubStand'),stake=$('clubStake'),games=$('clubGames'),options=$('clubBets');
+  const surface=$('clubTable'),raise=$('clubRaise');
   let s,reduce=false,nextLine=0;
   function add(parent,label,choose){
     const button=document.createElement('button');
     button.textContent=label;button.onclick=()=>choose(label);parent.append(button);
     return button;
   }
-  const tabs=tables.map(name=>add(games,name,table=>{
-    if(selectTable(s,table))show();
-  }));
+  const tabs=tables.map(name=>{
+    const button=add(games,name===pullTabs?'Pull-Tabs':name,()=>{
+      if(selectTable(s,name)){show();say();}
+    });
+    if(name===pullTabs)button.setAttribute('aria-label',name);
+    return button;
+  });
   const picks=bets.map(name=>{
     const button=add(options,name,play);
     button.dataset.bet=name;return button;
   });
-  function show(){
+  function action(button,option,busy){
+    button.hidden=!option;
+    button.disabled=busy||!option;
+    button.dataset.move=option?.[0]??'';
+    button.textContent=option?.[1]??option?.[0]??'';
+  }
+  function show(move){
     const c=s.casino,b=s.club,busy=!!c.duration,hand=b.hand,refill=!hand&&!busy&&b.chips<stakes[0];
-    const roulette=c.table==='Roulette',slots=c.table==='Slots';
-    const bet=busy?c.result.stake:b.stake;
-    $('clubBalance').textContent=String(busy?b.chips-c.result.net-bet:b.chips);
+    const roulette=c.table==='Roulette',slots=c.table==='Slots',extra=extraTables.includes(c.table);
+    const bet=busy&&c.result?c.result.stake:b.stake;
+    $('clubBalance').textContent=String(busy&&c.result?b.chips-c.result.net-bet:b.chips);
+    surface.hidden=!extra;
+    room.classList.toggle('extended',extra);
+    room.dataset.game=c.table;
+    canvas.setAttribute('aria-hidden',String(extra));
+    $('clubTitle').textContent=c.table;
+    $('clubGuide').textContent=tableRules(c.table);
     stake.lastElementChild.textContent=bet;
     stake.setAttribute('aria-label','Stake '+bet+' chips · Change stake');
-    stake.disabled=busy||!!hand||b.chips<stakes[1];stake.hidden=refill;
+    stake.disabled=busy||!!hand||b.chips<stakes[1];stake.hidden=refill||!!hand&&c.table===holdem;
     options.hidden=!roulette||refill;
     tabs.forEach((button,i)=>{
       button.disabled=busy||!!hand;
@@ -40,18 +60,26 @@ export function casinoView(save,close){
       button.disabled=busy;
       button.setAttribute('aria-pressed',String(bets[i]===c.pick));
     });
-    stand.hidden=!hand;
-    primary.disabled=busy;
-    primary.textContent=refill?'Refill':hand?'Hit':roulette||slots?'Spin':'Deal';
+    const actions=refill?[['Refill']]:extra?moves(c.table,hand,b.stake):
+      hand?[['Hit'],['Stand']]:[[roulette||slots?'Spin':'Deal']];
+    const raising=hand&&c.table===holdem&&actions.length===3;
+    action(primary,actions[0],busy);
+    action(stand,actions.length>1?actions.at(-1):null,busy);
+    action(raise,raising?actions[1]:null,busy);
     let status=roulette?'Place your bet':slots?'Northern sevens':'Blackjack';
     let hint=roulette?'Single zero · '+(c.pick==='0'?'Zero pays 35 to 1':c.pick+' pays 1 to 1'):
       slots?'Pair 2× · Triple 6× · 777 pays 35×':'Get closer to 21 than the dealer';
-    if(busy){
+    if(extra){
+      const focus=surface.contains(document.activeElement)?document.activeElement.dataset.move:null;
+      ({status,hint}=renderTable(surface,c,b,move));
+      if(focus)surface.querySelector('[data-move="'+focus+'"]:enabled')?.focus({preventScroll:true});
+    }else if(busy){
       status=slots?'Reels spinning…':'Ball in motion…';
       hint=bet+' chips'+(roulette?' on '+c.pick:' in play');
     }else if(hand){
       status='Hit or stand?';hint=cardsText(hand,true);
-    }else if(c.result){
+    }
+    if(!busy&&c.result){
       const {net,label}=c.result;
       status=label+' · '+(net===0?'Stake returned':(net>0?'+':'−')+Math.abs(net)+' chips');
       if(c.cards)hint=cardsText(c.cards,false);
@@ -63,15 +91,18 @@ export function casinoView(save,close){
   }
   function play(move){
     if(!playCasino(s,move))return;
-    save();show();
+    save();show(move);
     if(!document.activeElement?.offsetWidth)primary.focus({preventScroll:true});
   }
   function pause(value){
     s.casino.paused=value;menu.hidden=!value;
+    for(const node of [games.parentElement,$('clubFloor'),$('clubDesk')])node.inert=value;
+    if(value)menu.firstElementChild.scrollTop=0;
     $('clubRecord').textContent=s.club.wins+' wins · '+s.club.rounds+' rounds on this trail';
     (value?$('clubResume'):primary.disabled?$('clubRules'):primary).focus({preventScroll:true});
   }
   function leave(){
+    if(s.casino.paused)pause(false);
     room.hidden=menu.hidden=true;
     clearClub(canvas);s.casino=null;save();close();
   }
@@ -86,8 +117,12 @@ export function casinoView(save,close){
     else if(s.casino.paused)pause(false);
     else primary.click();
   }
-  primary.onclick=()=>play(primary.textContent);
-  stand.onclick=()=>play('Stand');stake.onclick=()=>play('Stake');
+  for(const button of [primary,stand,raise])button.onclick=()=>play(button.dataset.move);
+  surface.onclick=e=>{
+    const button=e.target.closest('button:enabled');
+    if(button)play(button.dataset.move);
+  };
+  stake.onclick=()=>play('Stake');
   $('clubRules').onclick=()=>pause(true);
   $('clubResume').onclick=()=>pause(false);
   $('clubExit').onclick=$('clubLeave').onclick=leave;
@@ -95,7 +130,7 @@ export function casinoView(save,close){
     const c=s.casino;
     const win=c.cheer&&c.table==='Roulette'&&c.result&&!c.duration?'Wins on '+c.number:'Winner';
     const {who,line}=casinoCaption(s,requested,won);
-    quote.firstElementChild.textContent=who==='Timber'?who:who+' · '+win;
+    quote.firstElementChild.textContent=who==='Timber'||c.table!=='Roulette'?who:who+' · '+win;
     quote.lastElementChild.textContent=line;
     nextLine=c.time+(c.reply?4:10);
   }

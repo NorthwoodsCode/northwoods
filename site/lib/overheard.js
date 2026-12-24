@@ -14,6 +14,28 @@ export const casinoAsides=[
   'Megan’s winning so much the pit boss just took his own blood pressure.',
   'I sniffed the wheel. All I got was her perfume and a little bit of fear.'
 ];
+export const tableTalk={
+  'Texas Hold’em':[
+    ['You’ve got a hell of a poker face, Timber.','Thanks. Could you sit on my tail?'],
+    ['How can you tell Lou’s bluffing?','He’s praying out loud for a card he says he has.'],
+    ['Lou taught me everything I know about poker.','He still owes you the ten chips he borrowed to demonstrate.']
+  ],
+  'Video Poker':[
+    ['I’ve been holding a pair of jacks for twenty minutes.','Megan. Those are the instructions.'],
+    ['I held all five and got the exact same hand.','I’ll get the manager.'],
+    ['It says to hold the queen.','Last time I did that she made me get off the couch.']
+  ],
+  Craps:[
+    ['Blow on these for luck.','You saw what I dragged out of the lake. You sure?'],
+    ['Lou got down on one knee right here.','Oh my God. Which die did he lose?'],
+    ['I need a hard eight.','I’d settle for six hours and nobody starting a leaf blower.']
+  ],
+  'Wisconsin Pull-Tabs':[
+    ['I keep the losers in my purse.','You’ve got two guys from my bowling league in there.'],
+    ['There’s still a big winner in this box.','Yeah. He owns the tavern.'],
+    ['That little fish is worth eighty chips!','Take a picture now. By the time we get home he’ll be worth two hundred.']
+  ]
+};
 
 // First and second speaker alternate. Pair each exchange with neighbors
 // who actually share a route, including the fish huts and the 400 Block.
