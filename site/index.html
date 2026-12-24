@@ -93,6 +93,9 @@
         <div id="sledHud" hidden>
           <div class="sled-dial">
             <span id="vehicleName"></span>
+            <div id="shiftGear" hidden>
+              <button id="shiftDown" aria-label="Downshift">−</button><b id="gearNumber"></b><button id="shiftUp" aria-label="Upshift">+</button>
+            </div>
             <strong><span id="sledSpeed">0</span> mph</strong>
             <span id="sledGround"></span>
             <div>NOS <span id="sledCharge"></span></div>
@@ -165,6 +168,7 @@
           <nav class="fleet-heading" aria-label="Local services">
             <button id="fleetVehicles">Vehicles</button>
             <button id="fleetNext">More ›</button>
+            <button id="fleetGarage">Garage</button>
             <button id="fleetJobs">Snow jobs</button>
             <button id="fleetTown">Town</button>
             <button id="fleetBack">Map</button>

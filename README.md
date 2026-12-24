@@ -108,6 +108,7 @@ In **Explore**, open **Map → Journal → Outings** or press **J** and choose *
 - **Bald eagle and beaver.** Follow either river marker on foot. Open Photo mode at the marker to frame the animal and select **Save PNG** to log its portrait. Watch the beaver carry branches and the pool spread behind the dam. These photos are separate from the original wildlife album.
 - **Folklore.** Follow a lead from the Hodag Hideaway board in Rhinelander or choose any of the seven sightings. Follow the White Buck slowly and stop near the birches. Watch for the Jackalope by standing still. Every encounter adds an ink sketch. Return to the board with all seven for the brass scale. These are fictional stories in Timber’s world. The North Line has its own ending.
 - **Travel to Weston** starts on Schofield Avenue. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. Both ends have a turning circle. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The game compresses the distances and uses fictional houses and storefronts. Look for the blue glass crown on Dudley Tower across the river in Wausau.
+- **Say hi** to Brandon, Amanda and Maple, the yellow Lab, outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Walk up to the driveway to hear all three greetings. Photo mode hides the speech bubbles.
 
 ### Ice fishing
 
@@ -206,6 +207,25 @@ The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty 
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
+### Garage and handling
+
+In Explore, stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 43 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
+
+Pick a paint finish and spend cash from jobs or encounters on parts. Your registration, color, parts and cargo stay with that individual vehicle across saves. Parts are sold only for compatible models.
+
+| Part | Base price | What changes |
+| --- | ---: | --- |
+| Ice studs | $30 | Stronger grip on lake ice. Thin ice still cuts boost. |
+| Engine tune | $50 | 25% more acceleration under power |
+| Long-travel shocks | $40 | Less body movement on bumps and more margin on hard landings |
+| LED light bar | $20 | A wider, longer light beam |
+| Cargo rack | $20 | Holds 12 extra crafting materials. Load or unload in Garage within 6 m of the parked vehicle. |
+| Recovery winch | $40 | Stop within 14 m of a parked vehicle and use **X**, controller **A** or **Winch** to pull it. Drift remains available while moving. |
+
+Automatic shifting is the default. Select **Transmission** to try three manual gears. Shift with **− / +**, D-pad down / up or the buttons on the speedometer. Start in M1 for low-speed torque, then shift to M2 and M3 to pick up speed. Reverse and the brake work in every gear. Restarting or remounting puts you in first.
+
+On tight turns the rider leans into the bend. Trucks roll outward, braking shifts the load forward and individual wheels follow bumps. In deep powder, holding the throttle wide open at full lock can bury the vehicle. Straighten out, ease off, reverse or drop into M1. Reduced motion keeps the view steady.
+
 ### Stunt jumps in Explore
 
 Look for orange flags and two chevrons. For a straight run, take the **Conover trail** side-by-side in its original parking spot. Leave the steering centered and press **Boost** to hit Logger’s Launch. For a short first jump near the den, head north between the western plow and the ice crystal toward the flagged snowbank.
@@ -262,6 +282,22 @@ EMS responds to dead batteries, fire crews to frozen plows and deputies to spill
 
 Try driving the red pickup straight ahead from the den to smash the wooden crates and striped barricade. Keep accelerating or use **Boost**. At low speed they stop you. You can also shoot them on foot. Your save remembers broken scenery and unfinished calls. An untracked call also expires after you spend 75 seconds more than 32 metres away.
 
+### Chance encounters and local trust
+
+Look for a gold **!** outdoors. These short opportunities appear near you and leave your planned route alone. Without a pin, the small arrow below your objective points toward the next step. You can leave without penalty. Encounters expire after 100 active seconds or once you move more than 105 m away. Check **Map → Fleet → Town** for the current encounter and your reputation.
+
+| Event | How to help | Reward |
+| --- | --- | --- |
+| Stranded rider | Hop off, collect the spare from the yellow bag and fit the belt at the sled. | $35, 2 trust |
+| Fish fry delivery | Follow the marker and walk or drive over three blue coolers. | $30, 1 trust |
+| Storm relay | In a storm, approach the radio mast on foot. Connect when the lights turn green. | $40, 2 trust |
+| Meteor shower | Watch the streaks on a clear night and pick up the glowing rock. | $25 |
+| Friends of the pack | Find a blue pennant after a friend's tip or once you're a local legend. Turn on Vision and open the cache. | $45 |
+
+Each encounter also earns 8 XP. A successful roadside rescue earns 2 trust and each finished snowplow route earns 1. Talk to the same person on three different valley days to make a friend, earn 1 trust and get a cache tip. Returning to the same conversation repeatedly in one day counts once.
+
+At 4 trust, **Good neighbor** saves 10% on garage parts. At 8, **Local legend** saves 20%. Hitting pedestrians, smashing Pine Junction property or crashing hard into another driver's vehicle lowers trust. Drive fast near people with a negative score and the sheriff may call you out on the radio. Helping people restores your standing.
+
 ### Local stories and radio
 
 Open **Map → Fleet → Town** and pin **The snowblower dispute** near the den. Look for the gold question mark. Walk up to the two neighbors, choose **Hear both sides**, then **Mark the boundary**. Each little scene takes two interactions. An exclamation mark means you’ve heard the setup. You can come back for the ending, even after a reload.
@@ -273,6 +309,7 @@ The 72 named locals each have their own lines. Try talking to a mechanic after a
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
 - **Timber** remembers how long your fish was and which double you needed at darts. He also has opinions about parking immediately after a crash. For a running joke, howl once near the den, wait for Timber’s roll call, then take a vehicle out with **Radio** on. Try howling twice before the directions fade for a different reply. His captions are on by default. Change his setting under **Map → Fleet → Town → Captions**. Your trail save remembers the setting and which lines he’s used.
+- Timber can answer a local or driver after their opening line. Listen for the barber on Scott Street, a mechanic after a crash or a deputy if you’ve been driving recklessly. Turn off Timber independently to hear just the locals.
 - **Overheard** shows the last eight lines from the current session so you can catch up when you stop.
 
 ### Reunite the pack and relight Wausau
@@ -633,6 +670,10 @@ Use `npm run test:browser -- --loading` to simulate a failed module, a stalled i
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
 
 Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet pages, UFO and flight checks. Use `--junction-webgl` for the same route with WebGL or `--flight` to isolate the helicopter controls.
+
+Run `npm run test:browser -- --garage` to check mobile registration, upgrades, cargo, shifting, a saved rescue and a conversation. Use `--garage-webgl` to check the same vehicle and rescue in WebGL.
+
+Run `npm run test:browser -- --annabelle` or `--annabelle-webgl` to check the driveway greeting and photo mode on Annabelle Court.
 
 Run `npm run test:browser -- --trails` for the Canvas sled trail and UFO photo checks with reduced motion. Use `--trails-webgl` for the animated WebGL encounter. Both checks verify the badge after a reload.
 

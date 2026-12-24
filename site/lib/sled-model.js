@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {hubLift} from './suspension.js';
 import {paintDial} from './snowmobile.js';
 const {PI}=Math,iron=0x293447,red=0xc72e1e,cream=0xffebc6;
 
@@ -112,10 +113,13 @@ export function snowmobileModel(kit){
     part(0,1.146,.444,.096,.46,.103,iron,0,box,undefined,-.4);
   });
   const instruments=cockpit(kit,body);
-  return {sled,update(p,reduce=false){
+  return {sled,body,update(p,reduce=false){
     shade.visible=!p.flight;
     instruments(p);
-    for(const ski of skis)ski.rotation.y=-.48*p.turn;
+    for(const ski of skis){
+      ski.position.y=reduce||p.flight?0:hubLift(p,ski.position.x,1);
+      ski.rotation.y=-.48*p.turn;
+    }
     belt.position.z=reduce?0:-((p.travel??p.distance??0)%.126);
     body.position.y=reduce?0:-(p.compression||0);
     tail.material.opacity=p.braking?1:p.mount?.48:.12;

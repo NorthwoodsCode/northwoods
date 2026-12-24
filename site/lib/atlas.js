@@ -1,3 +1,5 @@
+import {detourGoal} from './detours.js';
+import {paintCSS} from './garage.js';
 import {pool} from './outing-sites.js';
 import {westonLots,westonTour,streets} from './weston.js';
 import {fishingSpots} from './ice-fishing.js';
@@ -218,6 +220,13 @@ export function drawMap(canvas,s,base,full=false,north=false){
     for(const p of tour.slice(tour.indexOf(target)+1))ctx.lineTo(x(p),z(p));
     ctx.stroke();mark(tour.at(-1),full?7:4,mint);
   }
+  const detour=detourGoal(s.detours?.active);
+  if(detour){
+    const r=full?10:7;
+    mark(detour,r+2,'#0a263b');mark(detour,r,'#ffbf3d');
+    ctx.save();ctx.fillStyle='#152032';ctx.font='bold '+(r*1.8)+'px sans-serif';
+    ctx.textAlign='center';ctx.fillText('!',x(detour),z(detour)+r*.65);ctx.restore();
+  }
   if(s.outfit?.camp)mark(s.outfit.camp,full?8:5,'#74ead5');
   if(s.events?.signal)mark(s.events.signal,full?9:5,'#ff873e');
   if(s.vision&&s.outfit)for(const p of patches){
@@ -271,8 +280,8 @@ export function drawMap(canvas,s,base,full=false,north=false){
     if(p===s.sled||!full&&distance(s,p)>84)continue;
     ctx.save();ctx.translate(x(p),z(p));ctx.rotate(Math.PI/4);
     const r=full?9:5;
-    ctx.fillStyle='#052d43';ctx.fillRect(-r-2,-r-2,2*r+4,2*r+4);
-    ctx.fillStyle=vehicles[p.type].color;ctx.fillRect(-r,-r,2*r,2*r);
+    ctx.fillStyle=p.kit?'#fff3b8':'#052d43';ctx.fillRect(-r-2,-r-2,2*r+4,2*r+4);
+    ctx.fillStyle=paintCSS(p)||vehicles[p.type].color;ctx.fillRect(-r,-r,2*r,2*r);
     ctx.restore();
   }
   if(!full)for(const p of s.motorists){

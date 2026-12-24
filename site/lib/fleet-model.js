@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {hubLift} from './suspension.js';
 import {vehicles} from './fleet.js';
 import {fleetShapes} from './fleet-shapes.js';
 import {paintDial} from './snowmobile.js';
@@ -81,13 +82,13 @@ export function fleetModel(kit,type){
   const dash=new T.Mesh(new T.PlaneGeometry(.397,.166),new T.MeshBasicMaterial({map:gauge}));
   dash.position.set(x,panelY,panelZ-.061);dash.rotation.set(.32,PI,0);body.add(dash);
   let last;
-  return {sled,update(p,reduce,cockpit){
+  return {sled,body,update(p,reduce,cockpit){
     shade.visible=!p.flight;
     windows.visible=!cockpit;
     body.position.y=reduce?0:-p.compression;
     for(const hub of wheels){
       const flat=p.damage>=2&&hub.position.z>0&&hub.position.x>=0;
-      hub.position.y=flat?r*.63:r;
+      hub.position.y=(flat?r*.63:r)+(reduce||p.flight?0:hubLift(p,hub.position.x,hub.position.z));
       hub.scale.set(1,flat?.63:1,flat?.63:1);
       hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
     }

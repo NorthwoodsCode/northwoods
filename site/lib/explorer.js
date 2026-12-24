@@ -1,3 +1,5 @@
+import {detourHint} from './detours.js';
+import {paintCSS} from './garage.js';
 import {sketch} from './field-sketches.js';
 import {outingGoal,recorded,riverPhoto,riverAnimal} from './outings.js';
 import {tales,river} from './outing-sites.js';
@@ -213,9 +215,9 @@ export function explorer({exit,save,inviteFeedback,audio}){
       const button=document.createElement('button'),name=document.createElement('b');
       const detail=document.createElement('span'),range=document.createElement('strong');
       name.textContent=profile.label;
-      detail.textContent=p.ridden?'Parked · '+regionAt(p):p.home;
+      detail.textContent=(p.kit?'Owned · ':'')+(p.ridden?'Parked · '+regionAt(p):p.home);
       range.textContent=Math.round(distance(s,p))+' m';
-      button.style.setProperty('--paint',profile.color);
+      button.style.setProperty('--paint',paintCSS(p)||profile.color);
       button.id='track-'+type;
       button.setAttribute('aria-pressed',String(s.waypoint===p));
       button.append(name,detail,range);
@@ -278,6 +280,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     text($('mapTitle'),'Town stops');
     townMenu(s,$('district'),shop,{save:saveTrail,close:()=>pause(false),visit,
       craft:()=>showGuide('Craft'),map:showPlaces,
+      garage:()=>{$('allVehicles').click();$('fleetGarage').click();$('fleetGarage').focus();},
       darts:()=>{beginDarts(s);if(s.darts)openActivity();}});
   }
   $('townStops').onclick=()=>showTown();
@@ -526,6 +529,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     };
     button.onclick=e=>{if(!e.detail)press(command);}; // keyboard or assistive tech
   }
+  for(const key of ['shiftUp','shiftDown'])$(key).onclick=()=>press(key);
   for(const key of ['Brake','Boost','View','Recover','Rear','Drift','Blade','Swap','Cinema']){
     const button=$('sled'+key);
     button.onpointerdown=e=>{
@@ -609,7 +613,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   }
   window.screen.orientation?.addEventListener('change',resetInput);
   const actions={KeyT:'take',KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyV:'vision'};
-  const riding={KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
+  const riding={Minus:'shiftDown',Equal:'shiftUp',NumpadAdd:'shiftUp',NumpadSubtract:'shiftDown',KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
   const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
     if(activity())return activity().key(e);
@@ -698,7 +702,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     }
     else if(active()){
       if(s.sled){
-        if(tap(0)&&specialControl(s.sled))press('blade');
+        if(tap(12)||tap(13))press(tap(12)?'shiftUp':'shiftDown');
+        else if(tap(0)&&specialControl(s.sled))press('blade');
         else if(tap(14))press('cinema');
         else if(tap(5))press('swap');
         else if(tap(1))press('interact');
@@ -727,6 +732,12 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const next=p.pace<=1&&nearbySled(s,true);
     $('sledSwap').hidden=!next;
     if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicleLabel(next));
+    $('shiftGear').hidden=!p.kit?.manual||!!p.flight;
+    if(p.kit?.manual){
+      const gear=p.gear??1;
+      text($('gearNumber'),'M'+gear);
+      $('shiftDown').disabled=gear===1;$('shiftUp').disabled=gear===3;
+    }
     const plow=p.type==='plow',special=specialControl(p);
     $('sledBlade').hidden=!special;$('sledDrift').hidden=!!special||!!vehicles[p.type].air||p.type==='train';
     $('sledBlade').setAttribute('aria-pressed',String(!!(p.blade||p.beacons||p.winch)));
@@ -739,7 +750,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
     text($('sledBrake').lastElementChild,p.flight&&!p.flight.powered?'Flip':'Brake');
     text($('sledRecover').lastElementChild,p.damage?'Repair':'Recover');
-    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':driftLabel(p)||p.surface?.name||'Snow');
+    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':p.rut>.6?'Bogged · Reverse':driftLabel(p)||p.surface?.name||'Snow');
     text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
     const air=vehicles[p.type].air;
     const ready=!p.sinking&&!p.wrecked&&!p.burning&&!p.drifting&&(air?p.mount===1:!p.flight&&canBoost(p)&&!p.surface?.fragile);
@@ -757,7 +768,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamHud').classList.toggle('indoors',!!s.room);
     const thin=s.sled?.type!=='boat'&&s.sled?.type!=='jetski'&&!s.sled?.flight&&onThinIce(s);
     const condition=s.outfit.bruise?'Bruised · Rest or use heat':s.outfit.heatLeft?'Heat pack · '+Math.ceil(s.outfit.heatLeft)+' s':'';
-    text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':condition||regionAt(s));
+    text($('roamRegion'),s.room?s.room.door.name:thin?'Thin ice · Slow down':s.time<s.reputation.until?s.reputation.notice:condition||regionAt(s));
     const weather=s.sky.label!=='Blizzard'&&s.sky.storm>.35&&s.sky.sheltered?'Sheltered':s.sky.label;
     text($('roamWeather'),s.pack.survival?'Food '+Math.ceil(100*s.pack.food)+'% · Warmth '+Math.ceil(100*s.pack.warmth)+'%':thin||s.room?'':clockText(s.minutes)+' · '+weather);
     $('roamRegion').classList.toggle('danger',thin);
@@ -789,13 +800,15 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const person=promptText==='Talk'&&neighbor(s);
     const rideHint=s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
       (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Follow the trails · Map for stops';
-    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const detour=!s.book.track&&!s.waypoint&&detourHint(s);
+    text($('roamBearing'),detour||(promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered'));
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;
     const notice=s.stuntNotice?.end>s.time&&s.sled?s.stuntNotice.text:null;
     const speaking=!notice&&s.time>=s.until&&sub&&sub.end>s.time&&!s.room;
     const toast=$('roamToast');
+    toast.classList.toggle('greeting',!!speaking&&sub.channel==='greeting');
     toast.classList.toggle('sky',!!s.ufo&&!speaking&&!notice&&s.message===s.ufo.notice);
     toast.classList.toggle('timber',!!speaking&&sub.channel==='timber');
     toast.classList.toggle('overheard',!!speaking);
@@ -820,7 +833,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamInteract').hidden=!promptText;
     const pub=promptText==='Warm up'&&dartVenue(s)?.stop;
     text($('roamInteract').lastElementChild,pub?'Warm up · Darts':promptText);
-    const sight=$('reticle');sight.hidden=!!s.room||!!s.sled;
+    const sight=$('reticle');sight.hidden=!!s.room||!!s.sled||promptText==='Say hi'&&!s.aim&&!marker.locked;
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
     if(mapState!==s||s.time>=mapTime){

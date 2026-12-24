@@ -6,7 +6,8 @@ import {clearStep} from '../site/lib/navigation.js';
 import {surface,mountSled} from '../site/lib/free-ride.js';
 import {tales,hideaway,fishRoute,river,backwater} from '../site/lib/outing-sites.js';
 import {outingGoal,recorded,riverAnimal,riverPhoto} from '../site/lib/outings.js';
-import {westonTour,westonArrival,westonLots,westonPavement} from '../site/lib/weston.js';
+import {westonTour,westonArrival,westonLots,westonPavement,westonStreet,greeters} from '../site/lib/weston.js';
+import {drivewayScene} from '../site/lib/annabelle-art.js';
 import {storyScenes,storyDeer} from '../site/lib/story-scenes.js';
 import {conditions} from '../site/lib/winter.js';
 
@@ -151,6 +152,51 @@ test('Weston turn prompts, road grip, clearance, scenery and both bulbs use the 
     const restored=reload(s);
     assert.ok(clearStep(restored,restored.x,restored.z));
   }
+});
+test('the last north-side driveway has three waving greeters, with clean photos and a clear road',()=>{
+  const s=startExplore(),turn=westonTour.at(-1);
+  move(s,{x:293.67,z:turn.z});s.yaw=0;
+  const home=westonLots.filter(p=>!p.title&&p.z<turn.z&&p.side===1).sort((a,b)=>b.x-a.x)[0];
+  const draw=(t,photo=false)=>{
+    const parts=[],labels=[];
+    drivewayScene(s,t,(...p)=>parts.push(p),(...p)=>labels.push(p),photo);
+    return {parts,labels};
+  };
+  const start=draw(0),later=draw(.42);
+  assert.deepEqual(start.labels.map(p=>p.slice(5,7)),[['Brandon','Hi!'],['Amanda','Hi!'],['Maple','Hi!']]);
+  for(const p of greeters){
+    assert.ok(Math.abs(p.x-home.x)<home.w&&p.z>home.z+home.d&&p.z<turn.z);
+    assert.ok(!westonStreet(p.x,p.z)&&clearStep(s,p.x,p.z,.42));
+    // Look for motion above the shoulder or in the Lab's raised paw.
+    const lab=p.name==='Maple';
+    assert.ok(start.parts.some(([x,y,z],i)=>Math.abs(x-p.x)<.88&&
+      y>10.65+(lab?.45:1.6)&&y<10.65+(lab?.69:2)&&
+      Math.hypot(x-later.parts[i][0],y-later.parts[i][1],z-later.parts[i][2])>.06),p.name);
+  }
+  assert.deepEqual(draw(.42,true),{parts:later.parts,labels:[]});
+  assert.ok(render(s).labels.includes('Maple'));
+  s.chatter.ambient=false;
+  assert.deepEqual(draw(0),{parts:start.parts,labels:[]});
+  s.chatter.ambient=true;
+  move(s,westonTour[2]);assert.equal(draw(0).labels.length,0);
+  assert.notEqual(prompt(s),'Say hi');
+});
+test('Say hi works after a reload with neighbors muted and lets Maple finish before dispatch',()=>{
+  const original=startExplore();
+  move(original,{x:293.67,z:-237});
+  original.chatter.ambient=false;original.minutes=750;original.waypoint=westonTour.at(-1);
+  const s=reload(original);
+  assert.equal(prompt(s),'Say hi');
+  action(s,'interact');action(s,'interact');
+  assert.equal(s.waypoint,westonTour.at(-1));
+  s.waypoint=null;
+  advanceExplore(s,{},12);
+  const lines=s.chatter.history.slice().reverse();
+  assert.deepEqual(lines.slice(0,3).map(o=>o.who),['Brandon','Amanda','Maple']);
+  assert.ok(lines.slice(0,3).every(o=>o.line.startsWith('Hi')));
+  assert.equal(lines[3].who,'Dispatch');
+  move(s,{x:293.67,z:-248.5});
+  assert.notEqual(prompt(s),'Say hi');
 });
 test('absent and corrupt records cannot award discoveries, rescue or a waypoint',()=>{
   const data=progress(startExplore());

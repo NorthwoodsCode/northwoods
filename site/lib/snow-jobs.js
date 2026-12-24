@@ -1,5 +1,6 @@
 // Each orange marker is one four-metre section. Parking bays and routes
 // share an origin, but a moved truck never moves its contract.
+import {reputationChange} from './reputation.js';
 import {remember} from './chatter.js';
 import {distance,shoreDistance} from './region.js';
 import {onDeck} from './waystations.js';
@@ -94,7 +95,7 @@ export function plowStep(s,p){
         j.x=next.x;j.z=next.z;
         if(!s.waypoint&&!s.book.track)s.waypoint=j;
       }else{
-        remember(s,'paid');
+        remember(s,'paid');reputationChange(s,1);
         j.done=true;s.works.cash+=j.pay;s.works.paid=true;
         if(s.waypoint===j)s.waypoint=null;
         s.message=j.name+' cleared · +$'+j.pay+' · Balance $'+s.works.cash;

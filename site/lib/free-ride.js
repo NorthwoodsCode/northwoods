@@ -1,3 +1,4 @@
+import {drivetrain,suspension} from './suspension.js';
 import {streetAt} from './downtown.js';
 // Explore retains its original sleds save key and stable home IDs for all vehicles.
 // Positive offsets run forward from the centre, in metres.
@@ -239,6 +240,7 @@ export function mountSled(s,p){
   if(s.waypoint===p)s.waypoint=null;
   p.cinematic=p.rear=p.drifting=false;p.lookUntil=0;
   p.from={x:s.x,z:s.z};p.ridden=true;p.firstPerson=false;p.mount=0;
+  p.gear=1;p.rut=0;
   p.homePitch=s.pitch;p.checkAt=p.blockedFor=0;p.anchor={x:p.x,z:p.z,heading:p.heading};
   s.sled=p;s.pitch=.21;align(s,p);
 }
@@ -288,11 +290,15 @@ export function recoverSled(s,direction=1){
   if(spot){Object.assign(p,spot);p.anchor=spot;}
   else if(p.flight)Object.assign(p,p.anchor);
   p.flight=null;
-  parkRide(p);p.blockedFor=p.compression=p.brakeUntil=0;p.pulse=p.braking=p.drifting=false;
+  resetSuspension(p);parkRide(p);p.blockedFor=p.compression=p.brakeUntil=0;p.pulse=p.braking=p.drifting=false;
   align(s,p);
   return !!spot;
 }
+function resetSuspension(p){
+  p.bank=p.pitch=p.rut=p.sample=0;p.hubs=null;
+}
 function park(p){
+  resetSuspension(p);
   parkRide(p);p.mount=p.compression=0;
   if(p.winch)p.winch=null;
   if(p.beacons)p.beacons=false;
@@ -311,7 +317,7 @@ export function dismountSled(s){
 }
 export function specialControl(p){
   if(p?.type==='plow')return p.blade?'Raise blade':'Lower blade';
-  if(p?.type==='tow')return 'Winch';
+  if(p?.type==='tow'||p?.kit?.winch&&p.pace<=1)return 'Winch';
   if(p?.type==='cruiser')return p.beacons?'Lights off':'Lights on';
 }
 function winch(s,p){
@@ -336,10 +342,14 @@ export function rideAction(s,key){
     if(key==='brake'&&!p.flight.powered)flip(p);
     if(key!=='recover')return;
   }
+  if(p.kit?.manual&&(key==='shiftUp'||key==='shiftDown')){
+    p.gear=clamp((p.gear??1)+(key==='shiftUp'?1:-1),1,3);
+    return;
+  }
   if(key==='interact')return dismountSled(s);
   if(key==='blade'){
     if(p.type==='plow')return bladeAction(s);
-    if(p.type==='tow')return winch(s,p);
+    if(p.type==='tow'||p.kit?.winch)return winch(s,p);
     if(p.type==='cruiser'){p.beacons=!p.beacons;return p.beacons?'Patrol lights on':'Patrol lights off';}
   }
   if(key==='swap'&&!p.sinking){
@@ -357,7 +367,7 @@ export function rideAction(s,key){
     p.lookUntil=0;s.yaw=p.heading;s.pitch=.21;s.cameraSpring=null;
     if(key==='cinema')return p.cinematic?'Cinematic camera':'Chase camera';
   }
-  if(key==='brake'){parkRide(p);s.vx=s.vz=s.skid=s.pace=s.turn=0;p.pulse=false;p.braking=true;p.brakeUntil=s.time+.42;}
+  if(key==='brake'){if(p.pace>3)p.pitch=-.088*Math.sign(p.speed);parkRide(p);s.vx=s.vz=s.skid=s.pace=s.turn=0;p.pulse=false;p.braking=true;p.brakeUntil=s.time+.42;}
   if(key==='recover'){
     s.stuntNotice=null;
     const damaged=p.damage;
@@ -458,13 +468,14 @@ export function rideStep(s,input,dt){
   const drive=clamp(input.forward||0,-1,1),turn=clamp(input.right||0,-1,1);
   const f=sin(p.heading),g=cos(p.heading),h=ground(s.x,s.z);
   const grade=ramp?0:clamp((ground(s.x+f,s.z-g)-ground(s.x-f,s.z+g))*.5,-.65,.65);
-  const {limit,traction,grip}=handling(p);
+  const speed=p.speed,angle=p.heading;
+  const {limit,traction,grip,power}=drivetrain(p,drive,turn,dt,handling(p));
   const held=input.drift&&!input.brake&&p.type!=='train'&&!vehicles[p.type].air&&!specialControl(p)&&p.surface!==thin;
   const throttle=driftDrive(p,held,drive,turn);
   p.braking=p.drifting||!!input.brake||drive<0&&p.speed>0||s.time<p.brakeUntil;
   if(p.drifting&&p.boost){p.boost=0;p.recharge=rechargeDuration;}
   advanceMotor(p,dt,throttle,!!input.brake,p.pulse&&!p.drifting&&p.surface!==thin,limit*(1-Math.max(0,grade)*.57)*(1-.12*p.damage)*(p.damage>=2&&vehicles[p.type].wheel?.62:1),
-    traction*(1-grade*.58)*(p.drifting&&throttle>0?.6:1));
+    traction*(1-grade*.58)*(p.drifting&&throttle>0?.6:1),power);
   if(p.pulse&&p.boost&&p.surface!==thin)remember(s,'boost');
   p.pulse=false;
   if(p.surface===thin){
@@ -529,7 +540,8 @@ export function rideStep(s,input,dt){
   }
   if(p.type==='plow'&&(p.x!==s.x||p.z!==s.z))plowStep(s,p);
   const rise=ramp?0:ground(p.x,p.z)-h;
-  p.compression=clamp(p.compression*exp(-dt*8)+rise-grade*p.speed*dt,-.09,.15);
+  p.compression=clamp(p.compression*exp(-dt*(p.kit?.shocks?11:8))+(rise-grade*p.speed*dt)*(p.kit?.shocks?.55:1),-.09,.18);
+  suspension(p,speed,p.heading-angle,dt,input.reduce);
   p.travel+=p.speed*dt;p.pace=Math.abs(p.speed);
   if(p.slide)measureDrift(p,distance(p,s),dt);
   s.vx=(p.x-s.x)/dt;s.vz=(p.z-s.z)/dt;

@@ -1,3 +1,4 @@
+import {accessories,loadSize,paintCode} from './garage.js';
 import {buildRamps} from './ramp-art.js';
 import {airPose} from './stunts.js';
 import {rampAt} from './ramps.js';
@@ -13,9 +14,56 @@ import {snowmobileModel} from './sled-model.js';
 const {sin,cos,PI}=Math;
 const frame=new T.Object3D();
 
+// Build each accessory once per pooled body. A stock vehicle can reuse
+// this model without inheriting the last owner's lights or cargo.
+function fitAccessories(kit,model,p){
+  const {lights,rack,cargo}=p.kit??{};
+  const load=cargo&&loadSize(cargo)>0;
+  const groups=model.accessories??={};
+  if(groups.lights)groups.lights.visible=!!lights;
+  if(groups.rack)groups.rack.visible=!!rack;
+  if(groups.load)groups.load.visible=!!load;
+  if(lights&&!groups.lights||rack&&!groups.rack||load&&!groups.load){
+    const batches=new Map();
+    accessories(p,(id,...args)=>{
+      if(groups[id])return;
+      if(!batches.has(id))batches.set(id,[]);
+      batches.get(id).push(args);
+    });
+    for(const [id,parts] of batches){
+      for(const [x,y,z,w,h,d,color,lit] of parts)
+        kit.part(x,y,z,w,h,d,color,0,kit.box,lit?kit.lamp:kit.solid);
+      const group=groups[id]=new T.Group();
+      kit.build(group);model.body.add(group);
+    }
+  }
+}
+// Cache only the painted panels on each pooled chassis. Reset the original
+// colors when a model passes to a different rider, including NPC traffic.
+function paintBody(model,p){
+  const finish=paintCode(p);
+  if((model.finish??0)===finish)return;
+  model.finish=finish;
+  if(!model.panels){
+    const stock=vehicles[p.type].paint??({sled:0xff741c,atv:0x99c934,pickup:0xc83e28,plow:0xe77922})[p.type];
+    const color=new T.Color();
+    model.panels=[];
+    model.sled.traverse(mesh=>{
+      if(!mesh.instanceColor)return;
+      for(let i=0;i<mesh.count;i++){
+        mesh.getColorAt(i,color);
+        if(color.getHex()===stock)model.panels.push({mesh,i,stock});
+      }
+    });
+  }
+  for(const {mesh,i,stock} of model.panels){
+    mesh.setColorAt(i,new T.Color(finish||stock));mesh.instanceColor.needsUpdate=true;
+  }
+}
+
 // Fit the skis and track to the same height field used for travel. The
 // handlebar camera and Timber's paws use this exact chassis transform.
-function fit(node,p,reduce){
+function terrainPose(node,p,reduce){
   const {x,z,heading}=p,f=sin(heading),g=cos(heading);
   const {base}=vehicles[p.type];
   if(p.flight){
@@ -36,6 +84,14 @@ function fit(node,p,reduce){
   const bank=ground(x-g,z-f)-ground(x+g,z+f);
   node.position.set(x,(nose+tail)*.5+.025,z);
   node.rotation.set(-Math.atan((nose-tail)/(2*base)),PI-heading,Math.atan(bank/2)+(reduce?0:p.slip*.18),'YXZ');
+}
+// Keep the wheels on the terrain plane. Apply the same sprung-body tilt
+// to the rider, the handlebars and the model, even on banked turns.
+function fit(node,p,reduce,body){
+  terrainPose(node,p,reduce);
+  const pitch=reduce||p.flight?0:p.pitch||0,lean=reduce||p.flight?0:p.bank||0;
+  if(body)body.rotation.set(-pitch,0,lean,'YXZ');
+  else {node.rotateX(-pitch);node.rotateZ(lean);}
 }
 export function riderPose(root,p,reduce){
   fit(frame,p,reduce);
@@ -130,8 +186,10 @@ export function valleySleds(group,low){
         if(role)model.service=trafficKit(kit,model.sled,role,p.type);
         group.add(model.sled);pool.push(model);
       }
+      paintBody(model,p);
+      if(p.kit||model.accessories)fitAccessories(kit,model,p);
       model.sled.visible=true;model.service?.(p,reduce,s.time);
-      fit(model.sled,p,reduce);if(p.sinking)model.sled.position.y-=Math.min(1.5,p.sinking);model.update(p,reduce,p.firstPerson&&!p.flight&&!p.rear&&!photo);
+      fit(model.sled,p,reduce,model.body);if(p.sinking)model.sled.position.y-=Math.min(1.5,p.sinking);model.update(p,reduce,p.firstPerson&&!p.flight&&!p.rear&&!photo);
     }
     marks(s);
     const p=s.sled;

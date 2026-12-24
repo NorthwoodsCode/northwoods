@@ -4,6 +4,7 @@ import {outingSky} from './outings.js';
 import {musky,stranded} from './town-sites.js';
 import {den,distance} from './region.js';
 import {refreshJobs} from './snow-jobs.js';
+import {refreshVisits} from './reputation.js';
 import {clamp} from './mechanics.js';
 
 export const firstLight=330,cycle=3*1440;
@@ -72,14 +73,19 @@ function localSky(s){
   outingSky(s,sky);
   return sky;
 }
+function setMinutes(s,minutes){
+  s.minutes=minutes%cycle;
+  refreshJobs(s);
+  refreshVisits(s);
+}
 export function winterTime(s,minutes){
-  s.minutes=minutes%cycle;refreshJobs(s);
+  setMinutes(s,minutes);
   localSky(s);
   s.sky.sheltered=inShelter(s);
   s.sky.check=s.time+.2;
 }
 export function advanceWinter(s,dt){
-  s.minutes=(s.minutes+dt*2)%cycle;refreshJobs(s);
+  setMinutes(s,s.minutes+dt*2);
   const sky=localSky(s);
   if(s.time>=sky.check){
     sky.sheltered=inShelter(s);sky.check=s.time+.2;

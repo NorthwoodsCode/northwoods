@@ -1,3 +1,6 @@
+import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './detours.js';
+import {loadGarage,saveGarage} from './garage.js';
+import {loadReputation,saveReputation} from './reputation.js';
 import {ufoStep} from './ufo.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
 import {dartRecord} from './darts.js';
@@ -19,11 +22,11 @@ import {loadOutings,saveOutings,outingStep,outingPrompt,outingAction,outingHint}
 import {backwater} from './outing-sites.js';
 import {loadRumors,saveRumors,nearbyRumor,rumorPrompt,investigate} from './rumors.js';
 import {incident,incidentStep,loadIncidents,saveIncidents,ignite} from './incidents.js';
-import {westonArrival,westonTour,westonLots,westonEdge} from './weston.js';
+import {westonArrival,westonTour,westonLots,westonEdge,canGreet,greeters} from './weston.js';
 import {apron,shops,storefronts,junction} from './junction.js';
 import {traffic,residents,driveTraffic,walkTown,walkAroundTraffic,settleTraffic,neighbor,localTip} from './traffic.js';
 import {loadStories,saveStories,nearbyStory,storyPrompt,continueStory} from './local-stories.js';
-import {loadChatter,saveChatter,talk,chatterStep,quip} from './chatter.js';
+import {loadChatter,saveChatter,talk,chatterStep,quip,sayHi} from './chatter.js';
 import {townLife,townStep,saveTown,loadTown} from './town-life.js';
 import {roadside,roadsideStep,release,saveRoadside,loadRoadside,callObjective,stalled,restartEngine,smash} from './roadside.js';
 import {loadJobs,saveJobs,jobTarget,snowGoal} from './snow-jobs.js';
@@ -94,7 +97,7 @@ export function startExplore(){
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
     locks,aimables:[...targets,...locks,...field],relay:{lake:false,city:false,lit:false},stress:0,skid:0,impact:0,landed:-10,
     stage:0,companion:{...walker(0,-26),heading:PI},trail:[],found:new Set([den.name])};
-  roadside(s);townLife(s);loadChatter(s);loadIncidents(s);
+  roadside(s);townLife(s);loadReputation(s);loadDetours(s);loadChatter(s);loadIncidents(s);
   s.coatSnow=.21;s.wet=0;s.patrolDistance=0;loadField(s);loadOutfit(s);loadEvents(s);loadCall(s);streamValley(s);winterTime(s,firstLight);loadJobs(s);loadStories(s);loadRumors(s);loadCamp(s);loadOutings(s);return s;
 }
 // Keep the selected field assignment in the save while the wolf needs an escort.
@@ -207,7 +210,9 @@ export function action(s,key){
     return;
   }
   const command=key==='interact'&&prompt(s);
+  if(command==='Say hi'){sayHi(s,greeters);return;}
   if(command&&command===campPrompt(s)){visitHunter(s);return;}
+  if(command&&command===detourPrompt(s)){helpDetour(s);return;}
   if(command==='Enter casino')return enterCasino(s);
   if(command==='Play darts')return beginDarts(s);
   if(command==='Ice fish')return beginFishing(s);
@@ -366,9 +371,10 @@ export function prompt(s){
     stop===musky||stop.store==='warming'?'Warm up':'Visit '+stop.name;
   const motorist=s.time-s.startedAt<.45?null:nearbyMotorist(s);
   return tripPrompt(s)||repairPrompt(s)||service||fieldPrompt(s)||roadPrompt(s)||label||
-    (stalled(s)?'Jump-start engine':'')||(machine?vehicles[machine.type].action:'')||
+    (stalled(s)?'Jump-start engine':'')||detourPrompt(s)||(machine?vehicles[machine.type].action:'')||
     (sighting(s)?'Observe deer':'')||(story?.storyId?storyPrompt(s,story):'')||
-    (neighbor(s)?'Talk':'')||(story?'Read sign':'')||(motorist?takePrompt(motorist):'');
+    (neighbor(s)?'Talk':'')||(canGreet(s)?'Say hi':'')||
+    (story?'Read sign':'')||(motorist?takePrompt(motorist):'');
 }
 
 function outsideBox(p,o,margin=0){
@@ -741,6 +747,7 @@ function step(s,input,dt){
   const road=roadStep(s);
   s.trafficClock+=dt;
   if(s.trafficClock>=1/30){
+    detourStep(s,s.trafficClock,input.reduce);
     pedestrianStep(s,input.reduce);
     returnVehicles(s);driveTraffic(s,s.trafficClock);walkTown(s,s.trafficClock);roadsideStep(s,s.trafficClock);
     townStep(s,s.trafficClock,release);incidentStep(s,s.trafficClock);chatterStep(s);campStep(s);
@@ -786,6 +793,7 @@ export function progress(s){
   const waypoint=s.waypoint?.outing||s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
+    detours:saveDetours(s),reputation:saveReputation(s),garage:saveGarage(s),
     outings:saveOutings(s),rumors:saveRumors(s),junction:saveIncidents(s),club:casinoRecord(s.club),dartStats:dartRecord(s.dartStats),catches:catchLog(s.catches),stunts:loadStunts(s.stunts),stories:saveStories(s),deerCamp:saveCamp(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
@@ -858,6 +866,6 @@ export function resumeExplore(data){
   winterTime(s,Number.isFinite(data.minutes)&&data.minutes>=0&&data.minutes<cycle?data.minutes:firstLight);
   loadJobs(s,data.works);loadTown(s,data.town);loadChatter(s,data.chatter);loadIncidents(s,data.junction);loadStories(s,data.stories);loadRumors(s,data.rumors);loadCamp(s,data.deerCamp);
   if(s.book.track)s.waypoint=null;
-  loadOutings(s,data.outings);
+  loadOutings(s,data.outings);loadReputation(s,data.reputation);loadGarage(s,data.garage);loadDetours(s,data.detours);
   return s;
 }

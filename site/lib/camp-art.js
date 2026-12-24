@@ -1,4 +1,5 @@
 import {campCenter} from './roads.js';
+import {frame} from './scene-frame.js';
 import {distance,ground} from './region.js';
 import {hunters,hunterPosition,campTarget,sceneOnStage,truckInCamp,campBuildings} from './deer-camp.js';
 
@@ -31,14 +32,6 @@ export function campAnimals(s,t){
   return [];
 }
 
-// Local frame for articulated actors and tilted beams. The same parts are
-// instanced in WebGL and depth-sorted with the world in the Canvas renderer.
-function frame(part,x,y,z,yaw=0,scale=1){
-  const f=sin(yaw),g=cos(yaw);
-  return (a,b,c,w,h,d,color,round=false,roll=0,pitch=0,turn=0,lit=false)=>
-    part(x+(a*g+c*f)*scale,y+b*scale,z+(c*g-a*f)*scale,w*scale,h*scale,d*scale,
-      color,round,yaw+turn,roll,pitch,lit);
-}
 function hunter(part,p,key,t,yaw,pose){
   const actor=hunters[key],warden=key==='warden',ron=key==='ron',barb=key==='barb';
   const size=ron?1.12:barb?.94:1,coat=actor.coat,cap=warden?green:orange;

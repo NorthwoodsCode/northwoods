@@ -634,7 +634,36 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
   #roamHud #roamToast{top:36%;max-width:59%;line-height:1.26}
 }
 /* Keep the upper half of the view clear during a flyby. */
+#roamHud #roamToast.greeting{top:71%;max-width:min(52%,440px)}
 #roamHud #roamToast.sky{top:69%;max-width:55%;color:#a7fff0}
 @media(max-width:600px) and (orientation:portrait){
   #roamHud #roamToast.sky{top:60%;max-width:85%}
+  #roamHud #roamToast.greeting{top:64%;max-width:87%}
 }
+
+/* Timberline Motors and the optional three-speed gearbox */
+#fleetDesk .garage-picker button{flex:0 0 42px;font-size:24px;line-height:1;margin:0}
+.garage-plate{flex:1;border-left:5px solid var(--paint);padding:4px 9px;background:#061e30}
+.garage-plate b,.garage-plate small{display:block}
+.garage-plate small{font-size:12px;color:#9fcedc}
+.garage-colors{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.garage-colors button{padding:5px 1px;border-radius:8px;background:#102e41;border:1px solid transparent;font-size:12px;touch-action:pan-y}
+.garage-colors button::before{content:"";display:block;height:13px;margin:0 5px 4px;border-radius:3px;background:var(--paint)}
+.garage-colors [aria-pressed=true]{border-color:white;color:white}
+#shiftGear{align-items:center;gap:4px;order:1}
+@media(max-width:420px){
+  .sled-dial:has(#shiftGear:not([hidden])){min-width:106px;padding-inline:5px}
+  #sledHud #shiftGear button{width:35px}
+}
+#shiftGear button{width:40px;height:36px;padding:0;border-radius:8px;background:#124258;border:1px solid #71dce58a;font-size:20px;color:white}
+#shiftGear button:disabled{opacity:.4}
+@media(max-width:520px){
+  #fleet .fleet-heading{flex-wrap:wrap}
+  #fleet .fleet-heading button{padding:3px 4px;font-size:11px}
+  .garage-plate b{font-size:13px}
+  .garage-colors{grid-template-columns:repeat(3,1fr)}
+}
+#fleetDesk.garage>.desk-head:first-child{position:sticky;top:0;z-index:1;background:#0b2435;border-radius:6px;padding:4px 8px}
+#fleetDesk.garage button{scroll-margin-top:32px}
+.cargo-row small{flex:2.7;font-size:12px;color:#cde7ec}
+.cargo-row button{padding:3px;min-height:36px}

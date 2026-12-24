@@ -1,5 +1,6 @@
 // Temporary road hazards and permanent scenery share the streamed solid
 // references used for travel, camera obstruction, aiming and pathfinding.
+import {reputationChange} from './reputation.js';
 import {incident} from './incidents.js';
 import {distance,ground,inBounds} from './region.js';
 import {startShove} from './vehicle-impacts.js';
@@ -65,7 +66,7 @@ export function release(s,call,helped){
   s.gps=s.path=null;
   alertRadio(s,call,true);
   if(helped){
-    incident(s,call,'help');remember(s,'rescue');
+    incident(s,call,'help');remember(s,'rescue');reputationChange(s,2);
     remember(s,call.issue==='stall'?'jump':call.issue==='frost'?'ice':'freight');
   }
   if(helped)announce(s,(call.issue==='stall'?'Engine restarted':call.issue==='spill'?'Freight cleared':'Plow thawed')+earn(s,6));
@@ -115,7 +116,9 @@ export function roadsideStep(s,dt){
     p.pace=p.speed=0;p.braking=true;
     for(const o of c.parts)o.broken=false;
     s.gps=s.path=null;
-    if(s.time>=s.until&&!s.book.track&&!s.waypoint)announce(s,c.name+' · '+c.hint);
+    // Dispatch already queued the call. Avoid cutting off a requested conversation.
+    if(s.time>=s.until&&!s.book.track&&!s.waypoint&&s.chatter?.caption?.channel!=='greeting')
+      announce(s,c.name+' · '+c.hint);
   }
   while(s.debris.length&&s.time-s.debris[0].time>1.2)s.debris.shift();
 }
@@ -125,6 +128,7 @@ export function smash(s,o,heading){
   s.debris.push({x:o.x,z:o.z,heading,time:s.time,smash:o.smash});
   if(s.debris.length>8)s.debris.shift();
   if(o.junction){
+    reputationChange(s,-1);
     if(o.smash==='lamp')s.junction.outage=45;
     incident(s,o,'crash');
     announce(s,o.smash==='lamp'?'Power line down · Junction blackout for 45 seconds':o.smash==='glass'?'Window shattered':'Fence down');

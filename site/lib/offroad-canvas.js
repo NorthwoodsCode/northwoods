@@ -1,3 +1,4 @@
+import {accessories,paintCSS} from './garage.js';
 import {services} from './town-life.js';
 import {rescueBody} from './service-art.js';
 import {vehicles} from './fleet.js';
@@ -9,7 +10,8 @@ import {paintDial} from './snowmobile.js';
 export function drawOffroad(c,p,local,yaw,unit){
   const plow=p.role==='plow'||p.type==='plow',truck=p.type==='pickup'||plow;
   const service=services[p.role],ink=color=>'#'+color.toString(16).padStart(6,'0');
-  const paint=service?ink(service.paint):plow?'#ec7a24':p.role==='logs'?'#267657':p.role==='local'?'#2575a4':truck?'#db492d':'#98c636';
+  const custom=paintCSS(p);
+  const paint=custom||(service?ink(service.paint):plow?'#ec7a24':p.role==='logs'?'#267657':p.role==='local'?'#2575a4':truck?'#db492d':'#98c636');
   const steel='#93a8b7',dark='#162332',glass='#254558',rubber='#0a1522';
   const cos=Math.cos(p.heading-yaw),sin=Math.sin(yaw-p.heading),faces=[];
   function face(color,...points){
@@ -38,7 +40,7 @@ export function drawOffroad(c,p,local,yaw,unit){
         }
         continue;
       }
-      const paint='#'+o.color.toString(16).padStart(6,'0');
+      const paint=custom&&o.color===spec.paint?custom:'#'+o.color.toString(16).padStart(6,'0');
       const {x,y,z,w,h,d,tilt,roll}=o;
       const ca=Math.cos(tilt),sa=Math.sin(tilt),cb=Math.cos(roll),sb=Math.sin(roll);
       const corner=(a,b,k)=>{
@@ -102,7 +104,7 @@ export function drawOffroad(c,p,local,yaw,unit){
         for(const z of [-2,-1])block(0,2.18,z,.46,.05,.06,'#ff9523');
       }
       block(0,.708,0,.93,.252,2.31,dark);
-      block(0,1.077,.84,.968,.215,1.503,paint,p.role||plow?paint:'#ee6243',p.role||plow?paint:'#bc3727');
+      block(0,1.077,.84,.968,.215,1.503,paint,custom||p.role||plow?paint:'#ee6243',custom||p.role||plow?paint:'#bc3727');
       block(0,1.61,.242,.9,.312,.821,glass);
       block(0,1.954,.205,.983,.077,.854,'#dcc9a9','#fff2d1');
       block(0,1.051,-2.345,.945,.258,.056,paint,dark);
@@ -117,6 +119,7 @@ export function drawOffroad(c,p,local,yaw,unit){
       for(const i of [-1,1])block(0,.926,i*.828,.575,.038,.187,dark);
     }
   }
+  if(p.kit)accessories(p,(_,x,y,z,w,h,d,color)=>block(x,y,z,w/2,h/2,d/2,ink(color)));
   c.beginPath();
   for(const side of [-1,1])for(const end of [side,-side]){
     c.lineTo(...local(side*(spec.track+.18),.03,end*(spec.tail-.14)));
@@ -133,7 +136,7 @@ export function offroadCockpit(c,p,w,h){
   const truck=vehicles[p.type].cab,scale=Math.min(w/520,h/600);
   c.translate(w/2,h*.72);c.scale(scale,scale);
   if(truck){
-    c.fillStyle=vehicles[p.type].color;c.fillRect(-340,-38,850,109);
+    c.fillStyle=paintCSS(p)||vehicles[p.type].color;c.fillRect(-340,-38,850,109);
     c.fillStyle='#233343';c.fillRect(-w/scale,17,2*w/scale,h/scale);
   }else{
     c.fillStyle=vehicles[p.type].color;c.beginPath();c.roundRect(-203,0,406,280,28);c.fill();

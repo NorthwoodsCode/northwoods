@@ -1,3 +1,4 @@
+import {reputationChange} from './reputation.js';
 import {incident} from './incidents.js';
 import {distance,ground} from './region.js';
 import {vehicles} from './fleet.js';
@@ -22,7 +23,10 @@ export function bump(s,v,dx,dz){
   const speed=p.pace,sign=Math.sign(p.speed);
   const kick=min(19,speed*(.34+1.2*share));
   if(v.type!=='train')startShove(s,v,x*kick,z*kick);
-  if(speed>13)dent(s,p,1);
+  if(speed>13){
+    dent(s,p,1);
+    if(v.owner||v.source)reputationChange(s,-1);
+  }
   if(speed>2.5){remember(s,'crash');incident(s,v,'crash');}
   parkRide(p);
   p.speed=-sign*min(5,speed*(1-share)*.45);

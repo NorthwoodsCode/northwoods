@@ -41,6 +41,23 @@ export const westonLots=[
       [256,-231.2,-1],[266,-231.2,-1],[292,-230.6,-1],[284,-258,-1],[295,-258,-1]]
     .map(([x,z,side],i)=>[x,z,3.9,2.6,4.4,[0x6c8580,0x986046,0x637489,0xb8a880][i%4],null,null,side])
 ].map(([x,z,w,d,h,paint,title,line,side])=>({x,z,w,d,h,paint,title,line,side,weston:true}));
+
+// The last north-side driveway before the east turning circle. Keep the
+// greeters between the garage door and the curb, clear of the driving lane.
+const house=westonLots.find(p=>p.x===292&&p.z===-244.6);
+const drive=house.x+1.67,front=house.z+house.d;
+export const maple={name:'Maple',x:drive,z:front+1.41,line:'Hi! *drops both mittens*'};
+export const greeters=[
+  {name:'Brandon',x:drive-1.31,z:front+.94,line:'Hi, Timber! Any chance you’ve seen my other mitten?'},
+  {name:'Amanda',x:drive+1.31,z:front+.94,line:'Hi, Timber! He’s asking the wrong dog.'},
+  maple
+];
+export function byDriveway(s,range){
+  return !s.room&&s.z>=front&&s.z< -233.3&&Math.hypot(s.x-drive,s.z-front-1.2)<range;
+}
+export function canGreet(s){
+  return !s.lift&&!s.vertical&&!s.boss&&s.stage!==2&&!s.events.run&&s.time-s.fired>=3&&byDriveway(s,4.5);
+}
 export function westonPavement(s,part){
   if(westonEdge(s.x,s.z)>92)return;
   const pave=(x,z,w,d,col,level)=>part(x,10.62+level*.014,z,w,.04,d,col);

@@ -8,11 +8,12 @@ import {chromium} from 'playwright';
 import {junction,marker} from '../site/lib/roads.js';
 import {street} from '../site/lib/district.js';
 import {clinic} from '../site/lib/town-sites.js';
-import {voices} from '../site/lib/local-lines.js';
+import {voices,comebacks} from '../site/lib/local-lines.js';
 import {stories} from '../site/lib/local-stories.js';
 import {campStories} from '../site/lib/deer-camp.js';
 import {timberLines} from '../site/lib/timber-lines.js';
-import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
+import {detourGoal,detourStep} from '../site/lib/detours.js';
+import {startExplore,progress,advanceExplore,streamValley} from '../site/lib/roam.js';
 import {mountSled} from '../site/lib/free-ride.js';
 import {sledTrails} from '../site/lib/sled-trails.js';
 import {northwoodsServer} from '../server.js';
@@ -2394,7 +2395,134 @@ async function sledTrailControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Sled trail, UFO photo and journal reload passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function garageControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(90000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.jpg',quality:92});
+  };
+  const route=sledTrails.find(p=>p.name==='East Ridge'),{x,z}=route.points[9],next=route.points[11];
+  mountSled(s,Object.assign(s.sleds[0],{x,z,heading:Math.atan2(next.x-x,z-next.z)}));
+  s.outfit.stock[0]=2;s.works.cash=100;s.reputation.score=4;s.events.ufoWait=180;s.detours.wait=0;
+  streamValley(s);detourStep(s,1,false,()=>0);
+  assert.equal(s.detours.active.id,'belt');
+  await page.addInitScript(([k,data])=>{
+    if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(data));
+  },[key,progress(s)]);
+  await page.setViewportSize({width:844,height:390});
+  await page.goto(url+'#explore');await page.waitForSelector('#sledHud:visible');
+  await page.waitForSelector('#roamBearing:has-text("Stranded rider")');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetGarage');
+  await page.tap('#garage-title');await page.tap('#garage-finish2');await page.tap('#garage-manual');
+  await page.tap('#garage-tune');
+  assert.ok(await page.isDisabled('#garage-tune'));
+  assert.match(await page.textContent('#fleetDesk'),/\$55 cash/);
+  for(const [width,height] of [[320,568],[568,320],[390,844],[844,390]]){
+    await page.setViewportSize({width,height});
+    const bounds=await page.locator('#fleet').boundingBox();
+    assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=height+1,JSON.stringify(bounds));
+    assert.ok(await page.locator('#fleetDesk').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    if(width===390){
+      await page.locator('#fleetDesk').evaluate(el=>{el.scrollTop=0;});
+      await shot('garage');
+    }
+  }
+  await page.tap('#garage-rack');
+  await page.tap('#cargo-0-true');
+  await page.tap('#garage-lights');
+  await page.tap('#closeMap');await page.waitForSelector('#shiftUp:visible');
+  await page.tap('#shiftUp');await page.waitForSelector('#gearNumber:has-text("M2")');
+  await page.keyboard.press('Minus');await page.waitForSelector('#gearNumber:has-text("M1")');
+  await page.reload();await page.waitForSelector('#shiftUp:visible');
+  if(!webgl)for(const [width,height] of [[320,568],[568,320],[844,390]]){
+    await page.setViewportSize({width,height});await page.waitForSelector('#shiftUp:visible');
+    await shot('manual-'+width);
+    const b=await page.locator('#shiftUp').boundingBox();
+    assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>0&&b.y+b.height<=height);
+  }
+  await shot('custom-ride');
+  const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.deepEqual(state.garage,[{home:'Pack den',finish:2,manual:true,tune:true,rack:true,lights:true,cargo:[1,0,0]}]);
+  const a=s.detours.active;
+  await page.tap('#roamPause');
+  await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,
+    {...progress(startExplore()),...detourGoal(a),detours:state.detours}]);
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Take spare belt")');
+  await page.tap('#roamInteract');await page.waitForSelector('#roamToast:has-text("Take it to the rider")');
+  await shot('breakdown');
+  await page.tap('#roamPause');
+  await page.evaluate(([k,x,z])=>{
+    const data=JSON.parse(localStorage.getItem(k));
+    localStorage.setItem(k,JSON.stringify({...data,x,z}));
+  },[key,a.x,a.z+2]);
+  await page.reload();await page.waitForSelector('#roamInteract:has-text("Fit drive belt")');
+  await page.tap('#roamInteract');await page.waitForSelector('#roamToast:has-text("+$35")');
+  await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetTown');
+  assert.match(await page.textContent('#fleetDesk'),/Trust 2/);
+  assert.match(await page.textContent('#fleetDesk'),/1 completed/);
+  if(!webgl){
+    const town=startExplore(),p=town.people.find(o=>o.name==='Phil Berg');
+    Object.assign(town,{minutes:760,x:p.x,z:p.z+1.55});
+    await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,progress(town)]);
+    await page.reload();await page.waitForSelector('#roamInteract:has-text("Talk")');
+    await page.tap('#roamInteract');await page.waitForSelector('#roamToast:has-text("Shop-Vac")');
+    await shot('barber');
+    await page.waitForSelector('#roamToast.timber');
+    assert.ok((await page.textContent('#roamToast')).includes(comebacks[p.name]));
+    await shot('sweater');
+    const motors=street.find(p=>p.store==='motors');
+    const data=progress(startExplore()),{x,z}=motors;
+    Object.assign(data,{x,z,stage:3,trail:[{x,z,lift:0}],companion:{x:x+1,z:z+1,heading:0}});
+    data.targets[0]=data.targets[1]=data.relay.city=data.relay.unjammed=true;
+    await page.tap('#roamPause');
+    await page.evaluate(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,data]);
+    await page.reload();await page.waitForSelector('#roamInteract:has-text("Visit Timberline Motors")');
+    await page.tap('#roamInteract');
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+    await page.getByRole('button',{name:/Vehicle garage/}).tap();
+    await page.waitForSelector('#garage-title');
+  }
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Mobile garage, shifting, stranded rider, trust and reload passed in '+(webgl?'WebGL':'Canvas'));
+}
+async function annabelleControls(webgl){
+  const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(90000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.png'});
+  };
+  Object.assign(s,{x:293.67,z:-237,yaw:0,heading:0,minutes:750});
+  await page.addInitScript(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,progress(s)]);
+  await page.setViewportSize({width:1280,height:720});
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamInteract:has-text("Say hi")');
+  await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
+  await shot('court');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForSelector('#roamInteract:visible');
+  await shot('porch');
+  await page.setViewportSize({width:844,height:390});
+  await page.tap('#roamInteract');
+  for(const who of ['Brandon','Amanda','Maple']){
+    await page.waitForSelector('#roamToast b:has-text("'+who+'")');
+    assert.match(await page.textContent('#roamToast'),/Hi/);
+    if(who==='Maple')await shot('maple');
+  }
+  await page.tap('#roamPhoto');
+  await page.waitForSelector('#roamCamera:visible');
+  await shot('photo');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Annabelle Court greetings and photo mode passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function suite(){
+  if(process.argv.includes('--annabelle'))return annabelleControls(false);
+  if(process.argv.includes('--annabelle-webgl'))return annabelleControls(true);
+  if(process.argv.includes('--garage'))return garageControls();
+  if(process.argv.includes('--garage-webgl'))return garageControls(true);
   if(process.argv.includes('--trails'))return sledTrailControls();
   if(process.argv.includes('--trails-webgl'))return sledTrailControls(true);
   if(process.argv.includes('--outings'))return outingControls();

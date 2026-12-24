@@ -1,3 +1,4 @@
+import {reputationChange} from './reputation.js';
 import {distance,ground} from './region.js';
 import {clearStep} from './navigation.js';
 import {shops,laboratory} from './junction.js';
@@ -35,6 +36,7 @@ export function incident(s,spot,event){
     for(const p of locals)a.memories[p.name]='help';
     return;
   }
+  if(event==='medic')reputationChange(s,-2);
   if(event==='medic'||event==='fire'){
     if(!a.responders.some(p=>p.target===spot)){
       const fire=event==='fire';

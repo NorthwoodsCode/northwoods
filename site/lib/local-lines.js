@@ -1,10 +1,10 @@
 // A name is the stable key across saves, shift changes and vehicle swaps.
 // Lines are short enough for a single subtitle on a phone.
 export const voices={
-  'Joey North':['Your suitcase is growling.','They want me to check you for fleas. Can we just say I did?','The vacancy sign’s been broken since ’83.','Somebody left antlers in the shower again.'],
-  'Iris Lake':['The ATM ate your card. Fair’s fair.','We had to put the deposit slips up high.','Your signature has four toes.','I’ve got a guy trying to refinance a fish house.'],
-  'Moe Hill':['The runway’s that long for a reason.','If the prop stops, we’re a sled.','Pull up before the trees. Ideally well before.','The helicopter’s easier to park. Harder to find where the hat went.'],
-  'Rae Winter':['There’s a wet floor sign. I see you’ve met.','We sold out of tennis balls. Again.','Go around the back. They’re dealing cards.','My shift ends whenever you leave.'],
+  'Joey North':['We have a pet fee. I took it off when I saw whose name was on the credit card.','They want me to check you for fleas. Can we just say I did?','The vacancy sign’s been broken since ’83.','Somebody left antlers in the shower again.'],
+  'Iris Lake':['We need two forms of ID. You’ve handed me a collar and a picture of you wearing it.','We had to put the deposit slips up high.','Your signature has four toes.','I’ve got a guy trying to refinance a fish house.'],
+  'Moe Hill':['The plane seats four. Five, if one of you can sit perfectly still and hold this door shut.','If the prop stops, we’re a sled.','Pull up before the trees. Ideally well before.','The helicopter’s easier to park. Harder to find where the hat went.'],
+  'Rae Winter':['We caught you on the security camera, Timber. Everybody’s rooting for you except the guy who owns the store.','We sold out of tennis balls. Again.','Go around the back. They’re dealing cards.','My shift ends whenever you leave.'],
   Amanda:[
     'Timber, it’s good to see you. The chair by the window still has your dent in it.',
     'You could’ve just said “the couch,” Timber. You didn’t have to drag it in here.',
@@ -12,405 +12,469 @@ export const voices={
     'You can have a quiet minute here. I’ll tell the squirrel you’re in a meeting.'
   ],
   'Mara Pike':[
-    'Fish are twelve feet down. Cal’s at thirteen. Nobody tell him.',
+    'I gave Cal the coordinates to my best fishing spot. He’s sitting in the frozen food aisle at Trig’s.',
     'Cal thinks I’m using his lucky lure. I’m using his hole.',
     'Cal keeps a photograph of the one that got away. It’s a picture of the lake.',
     'If anyone asks, I was never here. If I catch one, take a picture.'
   ],
   'Cal Gray':[
-    'Mara said she wasn’t getting any bites. Had a bluegill halfway up her sleeve.',
+    'See that gap between the shacks? That’s where I parked. That’s also where I used to keep my keys.',
     'I guarantee you’ll see fish. We go past the Pick ’n Save on the way home.',
     'My granddad marked his best spot with an X on the boat.',
     'No bites yet. Nice to get out of the house and sit in a smaller house.'
   ],
   'Ida West':[
-    'Last time you asked for a doggy bag you ate it. You left the fries.',
+    'How many in your party? And before you say it, the guy putting the chair legs in his mouth counts.',
     'We saved your usual spot. Under the table by the radiator.',
     'Friday’s wait is twenty minutes. Has been since four.',
     'You can hang your coat right… Oh. Sorry.'
   ],
   'Jo Lam':[
-    'You want your coffee in a bowl again? Fine. Take your feet out of it this time.',
+    'You want your usual? Twelve orders of bacon and a glass of water with my hand still in it?',
     'If I leave the whole pot, will you let me sit down?',
     'The pie’s gone. I can bring you a fork and a minute to think.',
     'You want a box for that bone, or are you walking it home?'
   ],
   'Vic Hall':[
-    'I told the cook you wanted it rare. He’s out back trying to catch it.',
+    'A health inspector found a wolf hair in the soup. I told him I’d get you a hat.',
     'We tried a smaller plate once. People ordered a second plate.',
     'The special is yesterday’s special. Yesterday went pretty well.',
     'Somebody asked if the walleye was local. I said it’s been here longer than I have.'
   ],
   'Kay Cole':[
-    'I trade in good tools and questionable boats.',
+    'Those antlers are worth fifty bucks. I can go sixty if you bring me the pair.',
     'That lantern’s older than I am. We’re both a little dim before noon.',
     'I’ll take the antlers. Keep the story, I’ve got three just like it.',
     'The bell on the door’s for me. The little one’s for the mice.'
   ],
   'Min Park':[
-    'These tulips came up in the kitchen. The yard’s still thinking.',
+    'Got a call to send flowers to a widow. Halfway there I passed her husband on a snowmobile.',
     'I do weddings, funerals and the morning after bowling night.',
     'You can smell a rose half a mile away? Saves you a trip inside.',
     'My husband brings me flowers from here. Pays full price, too.'
   ],
   'Luz Hill':[
-    'Make that noise again. I want my apprentice to hear what three grand sounds like.',
+    'The check-engine light’s been on so long the plastic around it’s tan.',
     'I can get that rattle down to where only you can hear it.',
     'I found the rattle. You owe me a quarter. Actually, it’s yours.',
     'I’ll put the seat back where you had it. How long are your legs?'
   ],
   'June Ash':[
-    'County wanted your license number. I gave them the one on your collar.',
+    'Got a call about a wolf with a dead squirrel in his collar. You told me that was a tie.',
     'They asked if you were housebroken. I said I’d only seen you go in the ditch.',
     'I put up a wildlife camera. So far it’s just me going back to adjust it.',
     'If you see a loose dog, call me. Use your own judgment on the family stuff.'
   ],
   'Theo Brooks':[
-    'This stake marks the property line. So does that argument over there.',
+    'According to this survey your den’s in my yard. According to what’s left of my fence, I’m in yours.',
     'Hold the end of this tape. Gently.',
     'The lake’s an inch higher this year. Or my left boot’s an inch shorter.',
     'We’ve agreed the fence is straight. The farm’s a little crooked.'
   ],
   'Nell Moss':[
-    'The blue trail loops back here. So does the red one if I lead it.',
+    'We lost a hiker for six hours. He was two miles from here, sticking to the trail like I told him.',
     'I leave a little room in the schedule for looking at things.',
     'Quiet group this morning. Two owls and a man from Green Bay.',
     'You can take the lead. Everybody seems to follow you anyway.'
   ],
   'Bo Fox':[
-    'I groomed this whole trail at four. First guy on it wrote “wash me.”',
+    'I groomed that trail at four. At four-oh-one somebody signed it in cursive with a snowmobile.',
     'See those little ridges? That’s my handwriting.',
     'I traded shifts with my brother. He doesn’t work here, so we’ll see.',
     'Best compliment I ever got was a guy asleep in his sled.'
   ],
   'Lee Snow':[
-    'The first loaf goes to whoever gets the back door unstuck.',
+    'Someone took a bite out of every doughnut in the case. We’re calling it a sampler.',
     'Rose makes the rye. I handle the important part. Butter.',
     'I get up at three to make something people sleep through.',
     'I made a wolf-shaped bun. Sold it as a rabbit. Ears got away from me.'
   ],
   'Tina Lo':[
-    'End of my shift. I can hear that coffee pot from here.',
+    'A guy came in with a hook in his ear. Asked me if he could keep it.',
     'My dad finally got his hearing checked. Turns out he heard us fine.',
     'If you’re here for the therapy dog, he’s on break. Tough morning at preschool.',
     'I’ve got eight pens in this pocket. None of them started the day with me.'
   ],
   'Phil Berg':[
-    'Little off the ears? I’m working from memory here.',
+    'Just a little off the ears? Last time I did your back I burned out a Shop-Vac.',
     'The chair’s been in the family three generations. It still squeaks in German.',
     'You can keep the sideburns. I wouldn’t know where to stop.',
     'Town news is free. You pay me to keep yours quiet.'
   ],
   'Luis Marin':[
-    'I’ve got a parcel addressed to the blue house that used to be red.',
+    'They want a photo of every delivery. I have thirty pictures of the inside of your mouth.',
     'Someone ordered a doorbell. I knocked.',
     'The package says leave with a neighbor. You live close?',
     'Three flights of stairs for a box of fitness equipment. Hope they enjoy it.'
   ],
   'Ana Dale':[
-    'The fish is fresh. The fries have been through a lot.',
+    'The recipe says “serves eight.” I need to know if you’re one of the eight.',
     'We make our own tartar sauce. We have to. We lost the lid.',
     'Somebody sent back the perch for tasting like fish. I took that home.',
     'I can tell who’s on dishes by how much silverware we have left.'
   ],
   'Max Reed':[
-    'My boy caught his first musky here. I’m still holding the net in the photo.',
+    'I drilled six holes this morning. The guy downstairs is furious.',
     'My lucky lure’s down there making other fish lucky.',
     'I measured that one twice. Second time was closer to what I expected.',
     'I’ve got the whole lake to myself. Except for the guy watching my bobber.'
   ],
   'Tim Lee':[
-    'Breakfast is at seven. The pipes will wake you at six.',
+    'Your room’s ready. I put the mint right on the carpet to save a step.',
     'We’ve got a vacancy with a lake view if you stand on the chair.',
     'The room comes with a little fridge and a big quilt. Use them in that order.',
     'We do allow pets. Is the fellow in the truck with you housebroken?'
   ],
   'Rosa Hill':[
-    'The regulars get here early to save each other the same seats.',
+    'A guy sent back his steak because it was still mooing. You want it?',
     'You’ll want the end booth. More room for the tail.',
     'I’ll get the check once everybody’s done pretending to look for glasses.',
     'I know who had the last roll. I choose to keep working here.'
   ],
   'Sol Page':[
-    'I can put a hitch on it. I’d like to know what it is first.',
+    'I welded your muffler back on. Tell the guy behind you I can get his off Wednesday.',
     'I made that gate. Someone else decided which way it opened.',
     'They asked for a permanent fix. I wrote the date on it.',
     'My good gloves are drying. These are my good gloves from last year.'
   ],
   'Sam Lou':[
-    'There’s a whole shelf on tracks. You’ve signed most of the covers.',
+    'You’re six weeks late with “Call of the Wild.” I know you got the message. You answered.',
     'Somebody returned a cookbook with a slice of pie. We’ve renewed it.',
     'The town history has a waiting list. People like to check who got left out.',
     'I found a bookmark in a mystery that said it was Frank. There’s no Frank.'
   ],
   'Dee Lake':[
-    'Hold still. I finally got the blue in that shadow.',
+    'I painted you from memory. I was going to do the eyes, but that’s about when you took off with my sandwich.',
     'I paint outdoors till the brush gets stiff. Then it’s sculpture.',
     'My last commission was a portrait of a cabin before they fixed it up.',
     'I sold a painting of this empty lot to the man who parks here.'
   ],
   'Ivy Cobb':[
-    'See the claw marks? Everybody looks up. Start down by the step.',
+    'I tell the tourists to play dead. The last guy added a little fart. You can’t teach that.',
     'The Hodag tour’s at dusk. Gives the little ones a chance to get me first.',
     'I know every bend in this trail. I named one after my ankle.',
     'A good guide gets everybody back. A great one knows whose mitten this is.'
   ],
   'Wes Lin':[
-    'This block’ll be a swan. So far it’s a very convincing block.',
+    'That ice sculpture used to be a horse. I’ve been out here since six trying to make it a dog.',
     'The hardest part is the neck. That and the ride over.',
     'I keep a picture of every piece. April’s tough on the collection.',
     'My first ice carving won best in show. Only one in the shade.'
   ],
   'Ada Wolf':[
-    'Same last name. Probably different branches.',
+    'They put our names together on the skating program. My mother’s already picked out a church.',
     'The little kids taught me that turn. I taught them how to get back up.',
     'They play my song right when I’m taking my skates off. Every time.',
     'Four feet and you still beat me around the corner.'
   ],
   'Mo Boyd':[
-    'I rent snowshoes in pairs. How many pairs were you thinking?',
+    'That tent sleeps four. The picture leaves out how well they know each other.',
     'Try the wool ones. You’ll thank me around mile two.',
     'I’ll give you a deal on a compass. Somebody brought it back from a long way off.',
     'My toughest customer’s a squirrel. Comes in for exactly one peanut.'
   ],
   'Vera Kay':[
-    'We keep an extra key behind the counter. Nobody knows what it opens.',
+    'Your card was declined. The machine says it needs a chip.',
     'Exact change? Take all the time you need. I want to see this.',
     'The receipt’s longer than the scarf you bought.',
     'I put out a dish for pennies. Somebody’s left me a button and a trout fly.'
   ],
   'Kim Birch':[
-    'Two sets of tracks there. One of them’s trying to walk in the other.',
+    'I followed a set of tracks for two hours and found my truck running with the door open.',
     'Long stride, favors the left. That’s my mail carrier.',
     'I can tell you where the deer went. Ask the deer why.',
     'You’re easy to follow until you get in the sedan.'
   ],
   'Eli Hart':[
-    'Built that porch for two chairs. They’ve got eight out there now.',
+    'I built that deck level. Your side of the house is sinking under all the crap you buried.',
     'Measure twice, drive back into town once.',
     'The old floor’s level if you set your coffee on that end.',
     'I made a door for the dog. Cat had me move it.'
   ],
   'Bea Reed':[
-    'My class voted for a snow day. Excellent turnout.',
+    'The kids loved your talk on the food chain. The class hamster’s been very quiet.',
     'A little boy drew you driving the bus. He did a nice job on the mirrors.',
     'I said bring something from nature. I should’ve said how much.',
     'I’ve got twenty kids who know every lake here and one who knows where his boots are.'
   ],
   'Oli King':[
-    'We’re between calls. I’m trying to eat this sandwich in daylight.',
+    'We found a guy frozen to a flagpole. His friend was still trying to get the phone to switch cameras.',
     'First thing I check on a winter call is who brought the keys.',
     'I’ve got a spare blanket if you need one. Though you look pretty well set.',
     'My partner labels everything. I’m wearing a hat that says HAT.'
   ],
   'Ari Vale':[
-    'I can hear a loose rail from the kitchen. Drives my wife nuts when it’s a spoon.',
+    'Somebody stole the bell off the locomotive. Don’t move a muscle.',
     'Everybody wants to blow the whistle. Nobody wants to sweep the steps.',
     'That old switch still works if you ask Mel to come look at it.',
     'My brother lives across the tracks. We wave through the gaps.'
   ],
   'Mel Lane':[
-    'A train’s a lovely thing to steer. Gives you time to think.',
+    'It takes a mile to stop that freight train. You get about six feet to change your mind.',
     'My watch is two minutes fast. Ari’s been chasing me for years.',
     'I still wave at the crossing. Sometimes the same kid waves back with his kids.',
     'Longest load I ever hauled, I got home before the end of it did.'
   ],
   'Zoe Tran':[
-    'I can find most places around here with a first name and a barn color.',
+    'Your last call to dispatch was eleven minutes of heavy breathing and somebody whispering “drop it.”',
     'Say that again after you roll the window up.',
     'When they say just past the old school, they mean the one that burned down.',
     'I’ve got three Bobs on the radio. You’re a nice change.'
   ],
   'Cam Day':[
-    'I keep a shovel behind the seat. The good one rides up front.',
+    'A guy drove twelve miles with a coffee on his roof. I followed him the whole way.',
     'I know a shortcut. Adds about ten minutes, but you see the river.',
     'I back in wherever I park. Never know what you’ll be towing home.',
     'The cup holder broke somewhere north of town. That’s when I got serious about potholes.'
   ],
   'Gus Oak':[
-    'I check the beacon from my porch every night. Then I go check the porch.',
+    'I made a scarecrow that looks just like you. First morning we had six more crows.',
     'The lens looks small till it’s your turn to polish it.',
     'My first week here I left the light on. They promoted me.',
     'On clear nights I can pick out my kitchen window from up there.'
   ],
   'Kit Song':[
-    'I know which lake we’re over by the shape of the docks.',
+    'I can get you there in fifteen minutes. Getting the plane back out is more of a spring project.',
     'The wind sock’s pointing at the diner. That settles lunch.',
     'My first passenger up here slept the whole flight. Labrador.',
     'I’ve flown the mail in worse. The mail’s never asked me to.'
   ],
   'Joy Cruz':[
-    'Look just past my shoulder. Perfect. Now let go of the strap.',
+    'All I said was “show me your good side.” I can’t send that to the paper.',
     'My best shot of the northern lights has my thumb in it.',
     'I asked for a candid picture. Everybody took their hats off first.',
     'You blinked. Fair enough, I took about a hundred.'
   ],
   'Al Roy':[
-    'I’ve narrowed the trouble down to one of the wires we can’t reach.',
+    'I got your radio working. You can hear Canada now.',
     'The little green light means it’s thinking about it.',
     'I keep the old parts till the new parts prove themselves.',
     'I fixed the hum. Now everybody can hear the clock.'
   ],
   'Rose Novak':[
-    'Ran out of day-old doughnuts. Come back tomorrow. These’ll be ready.',
+    'I made a cake shaped just like you. I had to turn it around in the window. Traffic was backing up.',
     'I wrote “Happy Retirement, Don” on three cakes. He keeps coming back on Monday.',
     'That smell’s cardamom. Lee thinks the recipe’s a secret.',
     'I set one aside for you. It was the only one that looked like a bone.'
   ],
   'Ben Vang':[
-    'Well, there’s your problem. You’ve been driving it.',
+    'Your front end’s pulling hard to the right. So’s the tree. I’d start by separating those two.',
     'You know the little picture of a gas pump? That one’s a suggestion to stop.',
     'Did you hit it or did it fall on you? I’ve got two different forms.',
     'My labor rate goes up a little if you hold the flashlight.'
   ],
   'Joan Park':[
-    'Soup’s ready when the spoon stands up.',
+    'The waiter said you wanted your eggs the way you had ’em last time. I’m not climbing that tree again.',
     'My mother wrote down every ingredient. For amounts she just drew her hands.',
     'I can hear Ana sharpening a knife. Somebody asked for ketchup.',
     'I hid a piece of pie in the vegetable drawer. It’s been safe for hours.'
   ],
   'Pat Diaz':[
-    'I’m on my lunch break. I can ring you up while the soup cools.',
+    'You can’t buy a lottery ticket with a dead mouse. Wisconsin changed that in March.',
     'You’re back. Did you remember what you came in for?',
     'I keep biscuits under the counter. You’re the first customer who’s noticed.',
     'That little bell’s been broken a year. Folks say ding when they come in.'
   ],
   'Lou Beck':[
-    'Fifty below? That’s with the wind. Don’t stand in the wind.',
+    'I told my sheep I got a guard dog. I’d appreciate it if you kept your mouth shut.',
     'I’ve got one cow who knows when the clocks change. The rest have opinions.',
     'My good tractor starts every morning. My favorite one’s in the shed.',
     'The barn cat’s got a heated bed. I’ve got two pairs of socks.'
   ],
   'Ali Shah':[
-    'We’ve got the driver warm. Can you get the engine going?',
+    'Driver’s warm. He’s almost done telling us what he pays in taxes.',
     'Walt brought a spare hat. He’s been waiting all winter to give it away.',
     'We know this stretch pretty well. The thermos rolled right to us.',
     'There’s room in the cab if you need a minute.'
   ],
   'Walt Lake':[
-    'Driver’s telling fishing stories again. Good sign.',
+    'Memory’s coming back. Fish was fourteen inches when we got here. He’s up to twenty-six.',
     'Ali’s got the blankets. I’ve got the cables.',
     'We’ve met before. You were going a little faster.',
     'I put the coffee in a cup with a lid this time.'
   ],
   'Eva Chen':[
-    'I’ll take the uphill side. That’s where my good glove went.',
+    'He poured hot coffee on the blade. It’s still stuck, but now the truck smells like hazelnut.',
     'Ray’s checking the blade. I’m keeping the driver company.',
     'We train for this every fall. Usually with a hose somebody left out.',
     'First thaw of the day. I can feel my zipper again.'
   ],
   'Ray Ross':[
-    'That blade’s got its own little glacier.',
+    'We found the scraper. I’ll give you one guess what it’s frozen to.',
     'We’ve got cones out behind the truck.',
     'Eva bet me the plow would be orange under there.',
     'I keep an ice scraper inside my ice scraper case. Classy, huh?'
   ],
   'Ben Holt':[
-    'Yes, I saw the wolf driving. I’m asking why he didn’t signal.',
+    'I’m writing you a warning. Would you quit rolling over? You’re making this very difficult.',
     'I’ll flag traffic. You take the boxes.',
     'The report has a box for wildlife. I’ll need another sheet.',
     'My partner wants to know if you’re interested in police work.'
   ],
   'Li Wei':[
-    'I counted the boxes twice. Ben counted the dents.',
+    'You’re a witness this time. I bet it feels good to hear that.',
     'The driver says it was all tied down when he left.',
     'I’ve got the lane covered. Take your time.',
     'I’m putting you down as a witness. We’ll figure out the signature later.'
   ],
   'Tara Finn':[
-    'I’ve got the door open. Driver’s fine, just cold.',
+    'He called his wife for a jump. She wants a picture of him reading the owner’s manual first.',
     'Jo can find jumper cables in a blizzard by the sound they make.',
     'First call today where somebody knew exactly where they were.',
     'They’ve offered us coffee. We’re looking for the cups.'
   ],
   'Jo Sung':[
-    'We got here right after the last little click.',
+    'Battery died in the middle of a guitar solo. He’s been finishing it for us.',
     'Driver says it always starts the second time. We’re well past that.',
     'Tara’s checking in with dispatch.',
     'It’s nice working with somebody who’s already dressed for the weather.'
   ],
   'Evan Cole':[
-    'I can see the cutting edge now. That’s progress.',
+    'He’s been jabbing that UP button for an hour. You can read it on his thumb.',
     'Pia’s got a picture of this same plow from last winter.',
     'We’ll stay till the driver’s moving again.',
     'They asked for somebody good with fire. Glad you made it.'
   ],
   'Pia Diaz':[
-    'Ice goes all the way up the hinge.',
+    'That plow’s got an extended warranty. I just watched the driver use it to start a little fire.',
     'The driver’s got the parking brake on. I checked.',
     'Our truck’s warm if you need to thaw your paws.',
     'Evan says this counts as a water rescue.'
   ],
   'Ava Hart':[
-    'This is about where the driver heard the first thump.',
+    'The driver said “I never lose a load.” He’s right. We can see the whole damn thing from here.',
     'I’ve stopped the traffic. Jay’s talking to the driver.',
     'Folks slow down pretty quick when they spot your ears.',
     'You’re in my report twice now. Once under assistance, once under species.'
   ],
   'Jay Moon':[
-    'There’s a lid back up the road. I’ll get that.',
+    'I need your paw print on the bottom. The other one. You signed right over my name.',
     'I followed the little trail of packing peanuts.',
     'I’m keeping an eye on the shoulder.',
     'The shipping label says this side up. It was, briefly.'
   ],
   'Ed Falk':[
-    'Whoever drilled through my floor, you missed the lake by six feet. I’m still in my yard.',
+    'If anybody sees a red ice shack headed south, would you tell my father to set the brake?',
     'I’ve got a whole bucket of minnows and one very interested gull.',
     'If anyone sees a blue auger, I’m ready to talk reward.',
     'My sled’s running again. Somebody tell my wife I’m still working.'
   ],
   'Noah Lai':[
-    'Anybody seen a yellow sled? Guy on it spent all morning worried I’d slow him down.',
+    'First sled tour went great. Brought back two more guys than I left with.',
     'I’m making a second pass. Somebody waved with both hands.',
     'We lost a mitten on the north loop. Red, left, very important.',
     'My passenger fell asleep. Taking the long way round.'
   ],
   'Ruth Avery':[
-    'Bridge is clear. If the guy in the Civic gets any closer I’m claiming him as a dependent.',
+    'I’ve plowed the same driveway shut three times. He’s out there now doing stretches.',
     'I can see the yellow stripe again. Missed that little guy.',
     'If anybody finds a mailbox with a loon on it, call the shop.',
     'Coffee break at the turnaround. Bring the big pot.'
   ],
   'Del Chen':[
-    'No, Lou. You can’t write off deer camp because you talked about work once.',
+    'I listed my ice shack as a home office. Now they want to know if I see any clients there.',
     'I’ve got mileage to claim and a pen that’s frozen solid.',
     'I counted the plows. We budgeted for one fewer wolf.',
     'Traffic’s moving. I’ve got time to stop for receipts.'
   ],
   'Dale Roe':[
-    'Hauling pine through town. Anyone know why the hell I’ve got a little one on the mirror?',
+    'A log came off my truck. Guy behind me pulled over and started measuring it for a mantel.',
     'Hauling the same amount of pine as last week. Smells better today.',
     'I found a blue strap. Anybody missing a blue strap?',
     'Mill says I’m early. Putting that over the radio for my dad.'
   ],
   'Fran Yang':[
-    'If you see a Holstein on 29, don’t chase her. Just crinkle a bag. Any bag.',
+    'The cows got out again. If you spot one, don’t chase her. She thinks it’s a game.',
     'Headed back to the dairy. Left the porch light on for the vet.',
     'If Lou calls, tell him the gate’s shut now.',
     'I’m behind the county plow. Nicest road in Wisconsin for about ten yards.'
   ],
   'Reed Dunn':[
-    'I’m standing at the trailhead. Whoever turned the arrow, I hope you enjoyed my driveway.',
+    'Somebody took the TRAIL CLOSED sign. Keep an eye out for a guy with a really nice workbench.',
     'Found a glove with a name in it. If your name’s Carhartt, give me a call.',
     'I’ve got a spare belt if the next rider needs one.',
     'That’s the third time I’ve passed that hat. Going back for it.'
   ],
   'Emil Fox':[
-    'At the scales. Guy asked if I could take a little off. I’m down to my socks.',
+    'My GPS just said “make a legal U-turn.” It left a hell of a pause before “legal.”',
     'Sawdust in the cab again. Smells like Monday.',
     'Somebody let Dale know his gloves are on the dashboard.',
     'That little rattle was my lunch. Fixed it at the red light.'
   ],
   'Liz Bell':[
-    'Weston plow. That mailbox was leaning when I got here. I’ve got a picture this time.',
+    'Lady on Annabelle Court wants the plow to do her driveway. Says she knows the mayor.',
     'Shoulder’s open again. Working on the turn lane.',
     'I’ll make another pass by the stop. Kids built a pretty good fort.',
     'Somebody’s cleared the driveway I was saving for last. I owe you one.'
   ],
   'Nate Wood':[
-    'Forestry here. Quick reminder. If you carve your initials in a tree, we know who did it.',
+    'I marked six trees for the mill. Timber, how many did you mark?',
     'Saw fresh tracks along the tree line. Somebody’s out early.',
     'I’ll pick up the trail signs on my way back.',
     'One of those pines is older than the road. I let it go first.'
   ]
+};
+
+// The first personal line can get a reply. Tips, urgent calls and later
+// lines must never trigger an unrelated punch line.
+export const comebacks={
+  'Joey North':'Charge the guy with me. He’s the one who pissed in the pool.',
+  'Iris Lake':'Flip it over. There’s a picture of me without it.',
+  'Moe Hill':'I can do still. You used the word “sit” and I’m already doing it.',
+  'Rae Winter':'Did you get the part where the door says PULL and I do it with my ass?',
+  'Mara Pike':'Don’t laugh. He’s two over the limit.',
+  'Cal Gray':'You want me to dive down there for the keys or just hit Unlock?',
+  'Ida West':'That’s my designated driver.',
+  'Jo Lam':'Could you jiggle the ice a little? That’s my favorite part.',
+  'Vic Hall':'Vic, I’ve been wearing the hat.',
+  'Kay Cole':'You tell him. He’s still pretty sore about the first one.',
+  'Min Park':'Did he look like he knew?',
+  'Luz Hill':'I put a piece of tape on it. Now the tape says CHECK ENGINE.',
+  'June Ash':'I said it was a clip-on.',
+  'Theo Brooks':'You can stay. There’s a bowl by the steps.',
+  'Nell Moss':'The trail’s a loop, Nell.',
+  'Bo Fox':'How’s the penmanship? I’m trying to get a loan.',
+  'Lee Snow':'You’re welcome. I did the bagels too.',
+  'Tina Lo':'That’s a nine-dollar lure. I’d have left the ear.',
+  'Phil Berg':'You kept the hair. I saw that sweater.',
+  'Luis Marin':'Send me the one where I’m smiling. I need it for my badge.',
+  'Ana Dale':'I’m the reason it says “serves eight” in pencil.',
+  'Max Reed':'Max. That’s a pontoon.',
+  'Tim Lee':'Good. Last time I had to eat through a very firm pillow.',
+  'Rosa Hill':'Have him keep talking so I know which table.',
+  'Sol Page':'I thought that was a trailer.',
+  'Sam Lou':'I’m on the last page. It’s in a couple places.',
+  'Dee Lake':'You got the mustard right. Little heavy on the yellow around my ass.',
+  'Ivy Cobb':'I knew he was alive. The fart was asking for help.',
+  'Wes Lin':'Take a break. By noon it’ll be a fish.',
+  'Ada Wolf':'Mine dug a hole under the fence. We’ve got options.',
+  'Mo Boyd':'I can tell you what all four had for breakfast.',
+  'Vera Kay':'That’s in my neck. Bring it around back.',
+  'Kim Birch':'How far back did you start to suspect?',
+  'Eli Hart':'Was it a red shovel? I can explain the red shovel.',
+  'Bea Reed':'He asked a very good question. I gave him a head start.',
+  'Oli King':'Well, did he get it?',
+  'Ari Vale':'I can explain the jingling.',
+  'Mel Lane':'I dropped the ball. I’m going to leave it.',
+  'Zoe Tran':'You told me to stay on the line. I was sitting on the phone.',
+  'Cam Day':'How many times did you get out to put it back?',
+  'Gus Oak':'You put a sandwich in his hand, Gus.',
+  'Kit Song':'You said that about the last plane.',
+  'Joy Cruz':'Did you try the classifieds?',
+  'Al Roy':'I could hear Canada before. Now Canada can hear me.',
+  'Rose Novak':'I saw a guy take the long way across the street just to see if it followed him.',
+  'Ben Vang':'Can you leave the little pine tree? It smells good in here.',
+  'Joan Park':'Then quit writing “any style.”',
+  'Pat Diaz':'Grandfather me in. Check the date on the mouse.',
+  'Lou Beck':'The big one knows. He’s counting them every time I yawn.',
+  'Ed Falk':'Tell him I’m trying to pass on the left.',
+  'Noah Lai':'Count again. One of those is a snowman in a Carhartt.',
+  'Ruth Avery':'I’ll be right over. I love this guy.',
+  'Del Chen':'You keep meeting the same walleye. Put him down as a dependent.',
+  'Dale Roe':'That’s my uncle. Tell him the nice ones are on the bottom.',
+  'Fran Yang':'It is. We switch in ten minutes.',
+  'Reed Dunn':'I can see the guy. I can also see why you closed the trail.',
+  'Emil Fox':'Mine just keeps saying my name.',
+  'Liz Bell':'Mom. The mayor is her cat.',
+  'Nate Wood':'All six. Plus your thermos. That was a height thing.'
 };

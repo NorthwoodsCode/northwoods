@@ -1,4 +1,5 @@
 import {cityPaint} from './city-paint.js';
+import {maple} from './weston.js';
 import {vehicles} from './fleet.js';
 import {valleySleds,riderPose,handlebarCamera} from './valley-sleds.js';
 import {maxSpeed,boostSpeed} from './snowmobile.js';
@@ -180,9 +181,15 @@ export function roamCamera(camera,s,photo,reduce=false){
   }
   s.cameraSpring={at:s.time,length:a.length,rise:a.rise,reach};
   const lift=cinematic?-.61:semi?2.75:truck?1.42:s.sled?.92:s.aim?.15:photo?0:.28;
-  const height=Math.max(a.y+a.length*a.slope+lift+a.rise,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
+  // Looking across the court, the house behind Timber shortens the camera
+  // arm. Ease up over his ears so the seated Lab stays in the group shot.
+  const dx=maple.x-s.x,dz=maple.z-s.z;
+  const visit=s.sled||s.aim||Math.abs(dx)>8||dz>0||dz< -8?0:ease(8,4,Math.hypot(dx,dz))*ease(0,2,-dz)*
+    ease(2.8,.6,Math.abs(dx*a.z-dz*a.x))*ease(0,2,-dx*a.x-dz*a.z);
+  a.shoulder+=visit*1.36;
+  const height=Math.max(a.y+a.length*a.slope+lift+a.rise+visit*2.82,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length+a.z*a.shoulder,height,s.z+a.z*a.length-a.x*a.shoulder);
-  const focus=s.aim?12:1.4;
+  const focus=s.aim?12:1.4+visit*1.82;
   if(cinematic){
     const lead=camera.aspect<.85?.35:1.18;
     camera.lookAt(s.x+sin(s.heading)*lead,a.y-.22,s.z-cos(s.heading)*lead);
@@ -201,7 +208,7 @@ function terrain(maps,low,sun,reflection,focus){
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
-      headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},scan:{value:V()},
+      lightBar:{value:0},headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},scan:{value:V()},
       stress:{value:0},wake:{value:0},stabilized:{value:false},rinkOpen:{value:false},
       rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
       denArch:{value:new T.Vector2(den.x,archZ)},
@@ -237,6 +244,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform vec3 paws[8];
       uniform vec2 denArch,weak[5];
       uniform vec4 camp,headlight;
+      uniform float lightBar;
       uniform vec3 fieldLight,scan;
       uniform float stress,wake;
       uniform bool stabilized,rinkOpen;
@@ -411,8 +419,8 @@ function terrain(maps,low,sun,reflection,focus){
           vec2 delta=q-headlight.xy;
           float reach=dot(delta,headlight.zw);
           float side=abs(dot(delta,vec2(-headlight.w,headlight.z)));
-          float beam=smoothstep(1.4,3.,reach)*(1.-smoothstep(5.,21.,reach));
-          beam*=1.-smoothstep(.55,1.,side/(.88+max(0.,reach)*.33));
+          float beam=smoothstep(1.4,3.,reach)*(1.-smoothstep(5.+lightBar*6.,21.+lightBar*13.,reach));
+          beam*=1.-smoothstep(.55,1.,side/(.88+max(0.,reach)*(.33+lightBar*.085)));
           color+=vec3(1.,.83,.55)*beam*(.048+lamplight()*.34);
         }
         if(scan.z>0.){
@@ -776,6 +784,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
+    lake.lightBar.value=s.sled?.kit?.lights?1:0;
     sleds(s,reduce,lake.headlight.value,photo);
     saucer(s.ufo);
     if(s.ufo)lake.scan.value.set(s.ufo.x,s.ufo.z,s.ufo.beam);

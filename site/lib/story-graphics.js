@@ -7,9 +7,20 @@ import {junctionPavement} from './junction-art.js';
 
 // Shared hand-painted sign layout. Business signs use a narrow gold rule,
 // while encounter markers and traffic signs use the county yellow.
+const boardSize=[768,264],markerSize=[128,152],bubbleSize=[384,224];
+const signSize=style=>style==='marker'?markerSize:style==='hello'?bubbleSize:boardSize;
 function paint(c,name,line,style){
+  if(style==='hello'){
+    c.fillStyle='#fff5dc';c.strokeStyle='#163746';c.lineWidth=9;
+    c.beginPath();c.roundRect(6,6,372,177,61);c.fill();c.stroke();
+    c.beginPath();c.moveTo(163,175);c.lineTo(192,216);c.lineTo(221,175);c.fill();c.stroke();
+    c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='#163746';c.font='bold 62px sans-serif';c.fillText(name,192,55,321);
+    c.fillStyle='#a53120';c.font='bold 88px sans-serif';c.fillText(line,192,134);
+    return;
+  }
   const marker=style==='marker',shop=style==='board',casino=style==='casino';
-  const w=marker?128:768,h=marker?152:264;
+  const [w,h]=signSize(style);
   c.fillStyle=casino?'#48132b':shop?'#103e37':'#ffbd44';
   c.strokeStyle=shop||casino?'#eac88d':'#31251a';
   c.lineWidth=7;
@@ -42,13 +53,13 @@ export function sceneModels(parent,textures){
   }
   let motion=0;
   function sign(x,y,z,w,h,name,line,style,yaw=0){
-    const moving=name==='HONK'||name==='REC'||name==='FIRE';
+    const moving=name==='!'||name==='HONK'||name==='REC'||name==='FIRE';
     const id=moving?name+'/'+motion++:name+'/'+x+'/'+z;
     let group=labels.get(id);
     if(!group){
       group=new T.Group();labels.set(id,group);parent.add(group);
       const canvas=document.createElement('canvas');
-      canvas.width=style==='marker'?128:768;canvas.height=style==='marker'?152:264;
+      [canvas.width,canvas.height]=signSize(style);
       paint(canvas.getContext('2d'),name,line,style);
       const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
       textures.push(map);
@@ -57,8 +68,9 @@ export function sceneModels(parent,textures){
         const panel=new T.Mesh(plane,face);
         panel.rotation.y=k<0?Math.PI:0;panel.position.z=k*(style==='board'?.056:.016);group.add(panel);
       }
-      group.rotation.y=yaw;group.position.set(x,y,z);group.scale.set(w,h,1);
+      group.scale.set(w,h,1);
     }
+    group.rotation.y=yaw;
     group.position.set(x,y,z);group.visible=true;
   }
   return (s,t,person,photo)=>{
@@ -91,9 +103,9 @@ export function drawPiece(ctx,o,point,yaw){
   if(size<.35)return;
   ctx.save();
   if(style){
-    const marker=style==='marker';
-    ctx.translate(u,v);ctx.scale(size*width/h/(marker?128:768),size/(marker?152:264));
-    ctx.translate(marker?-64:-384,marker?-76:-132);paint(ctx,o.name,o.line,style);
+    const [sw,sh]=signSize(style);
+    ctx.translate(u,v);ctx.scale(size*width/h/sw,size/sh);
+    ctx.translate(-sw/2,-sh/2);paint(ctx,o.name,o.line,style);
   }else{
     const angle=yaw+(o.yaw||0);
     const span=size*(width*Math.abs(Math.cos(angle))+d*Math.abs(Math.sin(angle)))/h;

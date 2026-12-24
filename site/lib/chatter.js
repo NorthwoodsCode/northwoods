@@ -2,15 +2,16 @@ import {timberLines} from './timber-lines.js';
 import {distance} from './region.js';
 import {boostDuration} from './snowmobile.js';
 import {blackout} from './town-sites.js';
-import {voices} from './local-lines.js';
+import {befriend} from './reputation.js';
+import {voices,comebacks} from './local-lines.js';
 import {casinoAsides,exchanges,roulette,scanner,tableTalk,zeroHit,zeroMiss} from './overheard.js';
 
 const callbacks={
   crash:[
-    'You hit something. I can tell by the way you’re about to lie to me.',
-    'Same tree? I can cut the bill in half if we just move the tree.',
-    'I ordered another bumper. Want it on the truck or should I ship it straight to the ditch?',
-    'See the boat in the waiting room photo? I named it after you.'
+    'You hit something. Before you tell me it came out of nowhere, I can see a house number.',
+    'Same tree? Give me a minute. I gotta switch from parts to landscaping.',
+    'I ordered another bumper. You want it mounted, or should I just leave it by the tree?',
+    'See the boat in the waiting room photo? That’s the S.S. Just A Scratch. You paid for it.'
   ],
   paid:[
     'You plowed my driveway shut. My in-laws were due at four. How do I tip you?',
@@ -28,9 +29,30 @@ const callbacks={
     'I can’t do another return on something you buried.'
   ]
 };
+const neighborTalk={
+  friend:[
+    'I saved your seat. I had to tell three people it was wet.',
+    'My mother calls you her granddog now. You’re getting a card. Act surprised. There’s cash in it.'
+  ],
+  trusted:[
+    'You’re the wolf who helps everyone! Stay right there. I’ve got a hide-a-bed upstairs.',
+    'They want to give you the key to the city. We’re waiting on somebody to find the key to the case.',
+    'My son wrote a report on you. Had to do it over. Apparently you count as a local business.'
+  ],
+  sheriff:[
+    'Sheriff to Timber. We’ve had three calls about your driving.|Same caller?|Same passenger.',
+    'Timber, pull over when it’s safe.|Am I in trouble?|No. I just want a head start.',
+    'Slow down. People live here.|I know. They keep running out to wave.|That’s not a wave.'
+  ],
+  trouble:[
+    'My kid just yelled “It’s Timber!” All the adults got up and moved their cars.',
+    'I know that face. You’re the reason the bus stop’s on this side now.',
+    'The sheriff’s looking for a wolf. I said I’d seen a husky. Don’t make me look stupid.'
+  ]
+};
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
-const decks={...voices,...exchanges,...scanner,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
+const decks={...neighborTalk,...voices,...exchanges,...scanner,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
 // Give the new roll call its own saved position. Old howl counts would
 // skip Todd's introduction and send his follow-up straight to the radio.
 const timberDeck=key=>key==='howl'?'Timber/rollCall':'Timber/'+key;
@@ -87,7 +109,7 @@ export function quip(s,key,deck=key,value){
 function timberStep(s){
   const c=s.chatter;
   if(!c.timber)return;
-  const scene=s.tired?'tired':s.sled?.surface?.fragile?'thin':
+  const scene=s.sled?.rut>.6?'bogged':s.tired?'tired':s.sled?.surface?.fragile?'thin':
     s.sled&&s.crossing.some(o=>distance(s,o)<15)?'deer':null;
   if(scene&&scene!==c.scene&&!c.aside)quip(s,scene);
   c.scene=scene;
@@ -155,7 +177,13 @@ export function talk(s,p,tip){
   const n=c.visits[p.name]??0;
   const urgent=p.responding||s.calls.some(o=>o.active&&distance(s,o)<90);
   let line;
-  if(urgent){
+  c.reply=null;
+  const newFriend=!urgent&&befriend(s,p);
+  if(newFriend){
+    s.detours.tip=true;
+    s.detours.wait=Math.min(s.detours.wait??8,8);
+    line=newFriend+' · I stashed a little something for you. Blue pennant. Turn on Vision. If my brother asks, you found it in the road.';
+  }else if(urgent){
     // Helpers can have character without making a player ask twice for the objective.
     const aside=callback(c,p)||(n%2?take(c,p.name):'');
     line=aside?tip+' · '+aside:tip;
@@ -167,7 +195,15 @@ export function talk(s,p,tip){
     }else line=callback(c,p);
     const tipVisit=p.job==='Angler'?0:1;
     if(!line&&n%5===tipVisit)line=tip;
+    if(!line&&n%3===2){
+      if(s.reputation.bond[p.name]?.visits===3)line=take(c,'friend');
+      else if(s.reputation.score<0)line=take(c,'trouble');
+      else if(s.reputation.score>=4)line=take(c,'trusted');
+    }
     if(!line)line=reaction(s)||take(c,p.name);
+    if(c.timber&&line===voices[p.name][0]&&comebacks[p.name]){
+      c.reply={who:'Timber',channel:'timber',line:comebacks[p.name],until:s.time+12};
+    }
   }
   c.visits[p.name]=n+1;c.lastPerson=p.name;c.talkAt=s.time+2.5;
   c.caption=null;c.lines=[];c.aside=null;c.quiet=s.time+11;
@@ -178,8 +214,8 @@ export function talk(s,p,tip){
 // Explicit events have short windows. Weather, vehicle and location lines
 // describe the current simulation, never a forecast or a future action.
 export const reactions=[
-  ['tree','You gotta tap ’em a lot gentler than that if you want syrup.'],
-  ['crash','Want me to say it was icy? I’ll say it was icy.'],
+  ['tree','That maple’s been in my family 90 years. Which one of you gets the holiday weekends?'],
+  ['crash','I can testify you swerved to miss a kid. Give me a second. I’ll go get one.'],
   ['paid','My driveway’s buried to the roof. How much to do my ex’s?'],
   ['jump','It started? Hurry up, shut the hood before it changes its mind.'],
   ['ice','How long’d he sit in there trying to thaw it with the seat heater?'],
@@ -189,25 +225,25 @@ export const reactions=[
   ['switch','What was wrong with the last one? Somebody recognize it?'],
   ['blade','My mailbox has been through three winters. I’m real attached to this one.'],
   ['boost','Fish fry goes till nine. They’ll save you a piece.'],
-  ['park','Sure, park there. Everybody else can go single file.'],
+  ['park','You want me to put cones around that or are you gonna park it a second time?'],
   ['mix','Trail mix, huh? Be a shame if somebody ate all the chocolate on the way here.'],
   ['heat','I put one in each boot. Now I can feel the hole in the left one.'],
-  ['howl','That’s my ex’s ringtone. I just threw my phone in the snow.',s=>s.howl>=0&&s.time-s.howl<8],
-  ['drift','Whole road to yourself and you’re using every inch.',(s,v)=>v?.drifting],
-  ['fast','I’ll call ahead and have ’em open the garage at both ends.',(s,v)=>v?.pace>17],
+  ['howl','That’s my wife’s ringtone for me. She made it herself. In front of me.',s=>s.howl>=0&&s.time-s.howl<8],
+  ['drift','You’ve got a turn signal on. I can’t begin to guess which one.',(s,v)=>v?.drifting],
+  ['fast','I just saw your front plate and the back of your head at the same time.',(s,v)=>v?.pace>17],
   ['reverse','Look at that. Drives better when he can’t see where he’s going.',(s,v)=>v?.speed< -2],
-  ['thin','My brother-in-law said it was fine. He’s on his third truck.',(s,v)=>v?.surface?.fragile],
+  ['thin','You’re parked right over my brother-in-law’s truck. Bit more to the left and you’re in the bed.',(s,v)=>v?.surface?.fragile],
   ['powder','Well, we found where the wind put it.',(s,v)=>v?.surface?.powder],
   ['plowing','Could you get the end of my driveway on your way back?',(s,v)=>v?.blade&&v.speed>1],
   ['plow','Gonna put that blade down or are we just showing it around?',(s,v)=>v?.type==='plow'&&!v.blade],
-  ['semi','I asked you to bring a little wood in for the fire.',(s,v)=>v?.type==='semi'],
+  ['semi','You stop at a scale with that load, make sure the guy’s done eating before he looks up.',(s,v)=>v?.type==='semi'],
   ['boat','Open water? Sure. About three months that way.',(s,v)=>v?.type==='boat'&&v.surface?.name==='Lake ice'],
   ['utv','My brother bought one to save wear on his truck. Now he tows it everywhere.',(s,v)=>v?.type==='utv'],
   ['sedan','I used to own that car. Try not to get attached to third gear.',(s,v)=>v?.type==='sedan'],
   ['suv','All that room and the dog still gets the front seat.',(s,v)=>v?.type==='suv'],
   ['atv','Nice ATV. Did the guy who left it running get very far into the store?',(s,v)=>v?.type==='atv'],
   ['pickup','I could use a hand moving a couch. Should’ve kept driving.',(s,v)=>v?.type==='pickup'],
-  ['sled','I recognize that sled. Hold your thumb over the oil light. There. Fixed.',(s,v)=>v?.type==='sled'],
+  ['sled','I sold that sled for parts. Who the hell put ’em back together?',(s,v)=>v?.type==='sled'],
   ['outage','Candlelight dinners at the supper club. Two dollars extra.',s=>blackout(s)&&distance(s,{x:182,z:-109})<80],
   ['squall','Little breezy. If you see a trampoline go by, I’ve got the legs.',s=>s.sky.storm>.8],
   ['wind','My hat’s two towns over by now.',s=>s.sky.wind>=20],
@@ -239,6 +275,8 @@ function reaction(s){
 export function alertRadio(s,call,done=false){
   const c=s.chatter;
   if(!c?.scanner)return;
+  c.reply=null;
+  c.lines=c.lines.filter(o=>!o.driverReply);
   c.alert={call,done,until:s.time+17};
   c.radioAt=Math.min(c.radioAt,s.time+1);
 }
@@ -268,6 +306,15 @@ function radio(s){
   if(a&&a.until>s.time&&(a.done||a.call.active)){
     queue(c,'scanner',['Dispatch','Unit 12'],take(c,a.done?'cleared':a.call.issue));
   }else if(s.sled){
+    if(s.reputation.score<0&&s.pace>14&&(c.warningAt??0)<=s.time&&
+      s.people.some(p=>!p.hidden&&distance(s,p)<35)){
+      const lines=take(c,'sheriff').split('|');
+      c.lines=[{who:'Sheriff',channel:'scanner',line:lines[0]}];
+      if(c.timber)c.lines.push({who:'Timber',channel:'timber',line:lines[1],driverReply:true},
+        {who:'Sheriff',channel:'scanner',line:lines[2],driverReply:true});
+      c.warningAt=s.time+90;c.radioAt=s.time+29;
+      return;
+    }
     const driver=s.traffic.find(p=>!p.hidden&&!p.call?.active&&distance(p,s)<55&&s.time-(c.lastDriver?.[p.name]??-60)>55);
     if(s.sled.type==='plow'&&!c.next.plow){
       queue(c,'scanner',['Unit 12','Dispatch'],take(c,'plow'));
@@ -275,7 +322,10 @@ function radio(s){
       queue(c,'scanner',['Dispatch','Unit 12'],take(c,'todd'));
     }else if(driver){
       c.lastDriver??={};c.lastDriver[driver.name]=s.time;
-      queue(c,'scanner',[driver.name],take(c,driver.name));
+      const line=take(c,driver.name);
+      queue(c,'scanner',[driver.name],line);
+      if(c.timber&&line===voices[driver.name][0]&&comebacks[driver.name])
+        c.lines.push({who:'Timber',channel:'timber',driverReply:true,line:comebacks[driver.name]});
     }else{
       const h=s.minutes%1440/60;
       const options=['road','patrol','town'];
@@ -293,12 +343,20 @@ function radio(s){
 export function campCaption(s,who,line,reply,channel='camp'){
   const c=s.chatter;
   if(channel==='camp')s.until=0;
-  c.lines=[];c.aside=null;
+  c.lines=[];c.aside=c.reply=null;
   showCaption(s,{who,line,channel});
   if(reply&&c.timber){
     c.lines.push({who:'Timber',channel:'timber',line:reply});
     c.nextQuip=s.time+22;
   }
+}
+// A deliberate greeting is available even with automatic chatter muted.
+export function sayHi(s,greeters){
+  const c=s.chatter;
+  if(c.caption?.channel==='greeting'&&s.time<c.caption.end)return;
+  s.until=0;c.aside=c.reply=null;
+  c.lines=greeters.map(({name,line})=>({who:name,line,channel:'greeting'}));
+  showCaption(s,c.lines.shift());
 }
 function inEarshot(s){
   const c=s.chatter;
@@ -319,11 +377,20 @@ export function chatterStep(s){
   const c=s.chatter;
   if(c.check>s.time)return;
   c.check=s.time+.25;
-  if(s.time<s.until||s.stage===2||s.boss||s.room||s.events.run||s.time-s.fired<3){
+  const quiet=s.stage===2||s.boss||s.room||s.events.run||s.time-s.fired<3;
+  if(!c.timber||quiet)c.reply=null;
+  if(s.time<s.until||quiet){
     c.caption=null;c.lines=[];return;
   }
   if(c.caption&&c.caption.end>s.time)return;
   c.caption=null;
+  if(c.reply){
+    const reply=c.reply;c.reply=null;
+    if(reply.until>s.time&&!c.alert&&!c.incident&&!c.stunt){
+      c.nextQuip=s.time+22;
+      showCaption(s,reply);return;
+    }
+  }
   if(!c.lines.length){
     if(c.incident&&!c.stunt){
       const item=c.incident;c.incident=null;

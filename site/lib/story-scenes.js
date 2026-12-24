@@ -1,3 +1,4 @@
+import {detourScene} from './detour-art.js';
 import {outingScene,whiteBuck} from './outings-art.js';
 import {westonScene} from './weston-art.js';
 import {junctionScene} from './junction-art.js';
@@ -25,9 +26,10 @@ export function storyDeer(s,t){
 // Geometry is in metres. Both views share the actors, moving parts and
 // post-interaction timing. Reduced motion shows the final pose directly.
 export function storyScenes(s,t,person,part,sign,photo=false){
+  detourScene(s,t,person,part,sign,photo);
   junctionScene(s,t,person,part,sign,photo);
   outingScene(s,t,person,part,sign,photo);
-  if(part)westonScene(s,part,sign);
+  if(part)westonScene(s,t,part,sign,photo);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);
   if(part)for(const {x,z,yaw} of trailStakes){

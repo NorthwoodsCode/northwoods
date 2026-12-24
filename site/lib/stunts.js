@@ -128,13 +128,13 @@ export function fly(s,p,input,dt,clear,recover){
   if(error>.68){wreck(s,p);return;}
   if(!a.drop)result(s,p,true);
   const heavy=p.type==='semi'||p.type==='plow';
-  const hard=-a.vy>(p.type==='utv'?25:heavy?14:19)||error>.36;
+  const hard=-a.vy>(p.type==='utv'?25:heavy?14:19)+(p.kit?.shocks?5:0)||error>.36;
   if(hard){
     dent(s,p,1);
     if(!a.drop){s.message+=' · Hard landing';s.stuntNotice.text=s.message;}
   }
   burst(s,p,'landing');
-  p.flight=null;p.compression=hard?.24:.15;
+  p.flight=null;p.compression=(hard?.24:.15)*(p.kit?.shocks?.64:1);p.pitch=p.bank=p.sample=0;
   p.speed*=hard?.55:.88;s.pace=p.pace=abs(p.speed);
   p.slip*=.3;p.turn=s.turn=0;
 }

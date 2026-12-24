@@ -7,6 +7,7 @@ import {rampAt} from './ramps.js';
 import {counter} from './shop-art.js';
 import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
+import {accessories,paintCSS} from './garage.js';
 import {drawSaucer} from './ufo-art.js';
 import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
@@ -325,7 +326,8 @@ export function createSoftwareView(canvas,wolf,maps) {
     for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
     if(s.sled&&!s.sled.flight){
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
-      pads.push({x:s.x+6*f,z:s.z-6*g,h:1,beam:true,f,g});
+      const reach=s.sled.kit?.lights?11:6;
+      pads.push({x:s.x+reach*f,z:s.z-reach*g,h:1,beam:true,f,g,reach});
     }
     if(!reduce)fragments(s,(x,z,lift,angle,paint)=>pads.push({x,z,lift,h:.35,angle,paint,chip:true}));
     snowSections(s,(o,snow)=>pads.push({...o,snow,h:1}));
@@ -386,7 +388,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         // Project a soft pool onto the snow between depth-sorted rows.
         const y=height(o.x,o.z);
         const [a,b]=point(o.x+o.g,y,o.z+o.f),[c,d]=point(o.x+o.f,y,o.z-o.g);
-        ctx.save();ctx.transform((a-u)*3,(b-v)*3,(c-u)*6,(d-v)*6,u,v);
+        ctx.save();ctx.transform((a-u)*o.reach*.5,(b-v)*o.reach*.5,(c-u)*o.reach,(d-v)*o.reach,u,v);
         const light=ctx.createRadialGradient(0,0,0,0,0,1);
         light.addColorStop(0,'#fff4c8');light.addColorStop(1,'#fff4c800');
         ctx.globalAlpha=.42-.31*day;ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);
@@ -395,7 +397,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(o.machine||o.tread||o.snow){
         const f=Math.sin(o.heading),g=Math.cos(o.heading),unit=size/o.h;
         const ramp=o.machine&&rampAt(o.x,o.z);
-        const {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):0,bank:0};
+        const {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):!reduce&&o.pitch||0,bank:!reduce&&o.bank||0};
         const pivot=o.flight?o.h*.48:0,y=height(o.x,o.z)+lift;
         const local=(side,up,along)=>{
           const a=side*Math.cos(bank)+(up-pivot)*Math.sin(bank);
@@ -447,7 +449,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         }else if(o.type!=='sled'){
           drawOffroad(ctx,o,local,yaw,unit);
         }else{
-          const orange='#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
+          const orange=paintCSS(o)||'#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
           const panel=(color,...corners)=>{
             ctx.beginPath();
             for(const corner of corners)ctx.lineTo(...local(...corner));
@@ -467,7 +469,7 @@ export function createSoftwareView(canvas,wolf,maps) {
           stroke([-.61,1.32,.38],[.61,1.32,.38],.092,dark);
           stroke([-.36,1.02,1.62],[.36,1.02,1.62],.13,'#fff7ce');
           if(f*dx-g*dz>0){
-            panel('#e25712',[-.57,.52,-1.59],[.57,.52,-1.59],[.57,.81,-1.59],[-.57,.81,-1.59]);
+            panel(paintCSS(o)||'#e25712',[-.57,.52,-1.59],[.57,.52,-1.59],[.57,.81,-1.59],[-.57,.81,-1.59]);
             panel('#112338',[-.43,.82,-1.5],[.43,.82,-1.5],[.43,.96,.4],[-.43,.96,.4]);
             stroke([-.35,.65,-1.61],[.35,.65,-1.61],.13,lit);
           }
@@ -481,6 +483,11 @@ export function createSoftwareView(canvas,wolf,maps) {
             stroke([0,1.7,-.16],[0,1.86,-.13],.41,dark);
             stroke([-.14,1.81,-.04],[.14,1.81,-.04],.1,orange);
           }
+          if(o.kit)accessories(o,(_,x,y,z,w,h,d,color)=>{
+            const ink='#'+color.toString(16).padStart(6,'0');
+            panel(ink,[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z]);
+            panel(ink,[x-w/2,y+h/2,z-d/2],[x+w/2,y+h/2,z-d/2],[x+w/2,y+h/2,z+d/2],[x-w/2,y+h/2,z+d/2]);
+          });
           if(o.boost)stroke([0,.29,-1.62],[0,.22,-2.42],.42,'#35dfffaa');
         }
         if(o.call?.active&&!photo){

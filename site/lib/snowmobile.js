@@ -50,14 +50,14 @@ export function parkRide(s){
   s.speed=s.pace=s.slip=s.turn=0;s.cruise=false;
   s.drifting=s.driftHeld=false;s.slide=null;
 }
-export function advanceMotor(s,dt,drive,brake,boostPressed,limit=1,traction=1){
+export function advanceMotor(s,dt,drive,brake,boostPressed,limit=1,traction=1,power=1){
   // A single press spends one charge. Use ride time even with reduced motion.
   if(brake||drive<0){
     s.cruise=false;endBoost(s);
   }else if(boostPressed&&canBoost(s))s.boost=boostDuration;
   const goal=brake?0:s.boost?boostSpeed*limit:drive<0?drive*4:drive>0?drive*maxSpeed*limit:s.cruise?Math.min(9,maxSpeed*limit):0;
   const rate=brake?24:s.boost?30*traction:s.speed*goal<0?14:s.speed>maxSpeed?12:!goal?4.8*traction:7*traction;
-  s.speed+=clamp(goal-s.speed,-dt*rate,dt*rate);
+  s.speed+=clamp(goal-s.speed,-dt*rate,dt*rate*(goal>0&&s.speed>=0?power:1));
   if(s.boost){
     if(s.boost<=dt+1e-8)endBoost(s);
     else s.boost-=dt;

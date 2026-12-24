@@ -62,17 +62,17 @@ export const tableTalk={
 export const exchanges={
   'Pine Junction':['Is that a runway or a parking lot?|Depends on which end the wolf starts at.','I put a lock on the helicopter.|Where’d you get the padlock?|Dollar Holler.|You’re gonna want to look up.'],
   lake:[
-    'How come there’s a crowd at my secret spot?|You posted a picture. That’s your address on the shack.',
+    'You swore you’d fish here alone. Why’s your brother here?|He’s my ride.',
     'That your bobber going under?|Yours. I’ve been watching it all morning.|Well, holler if it does it again.',
     'How deep are we here?|Up to the radio.|What?|That’s my truck.'
   ],
   downtown:[
-    'How’d you get a spot on Third?|I went to back in and everybody got out to help.',
+    'How much time’s left on that meter?|Twenty minutes.|Think he’ll make it?|He’s only got one more thing to say.|Go put another quarter in.',
     'You see they put in a new bench?|I was at the meeting. That’s the old bench facing the other way.',
     'Are you two still fighting?|No, he plowed my driveway.|That’s nice.|I’m in it.'
   ],
   'Black spruce':[
-    'Heard a wolf right by the house last night.|Did you bring the dog in?|He was already inside, whispering.',
+    'Did you tell the kids there’s a wolf outside?|Yep. The little one’s putting on her boots.|What for?|She thinks we finally said yes.',
     'Heard the wolf got the county job.|My kid applied for that.|Well, the wolf passed the drug test.',
     'Was that a howl?|That was my truck starting.|Oh. Sounded healthy.'
   ],
@@ -82,7 +82,7 @@ export const exchanges={
     'Did you two walk all the way here together?|No, I held the door for him.|From where?|The 400 Block.'
   ],
   'Rusty Musky':[
-    'How’s your blind date going?|He just asked for ketchup.|For the fries?|For the prime rib.',
+    'You said your date had all his teeth.|He does.|Well, where are they?|In the baked potato. He’s pretending to look for his keys.',
     'What’s in your old fashioned?|Brandy, mostly.|Where’s the fruit?|I had it for supper.',
     'Is the fish fry all you can eat?|It was.|What happened?|Your dad.'
   ],
@@ -92,12 +92,12 @@ export const exchanges={
     'How’s the new mural coming?|I’m waiting for a cloud to move.|Which one?|The one I painted yesterday.'
   ],
   'Eagle River':[
-    'How’d the race go?|Got a personal best.|What was your time?|I got a parking spot right out front.',
+    'How fast does that sled go?|You a cop?|No.|You my wife’s cousin?|Which side?|Thirty-five.',
     'They’re carving the ice palace again.|Any idea what happened to the old one?|River, mostly.',
     'That sled start in one pull yet?|Yep. You just gotta do the first forty at home.'
   ],
   'Boulder Junction':[
-    'What’s the Wi-Fi password up here?|Go outside.|All one word?',
+    'Your dad still out tracking that buck?|Yep. Calls every hour so we know where he is.|How far’s he got?|We had to move the bird feeder.',
     'They finally caught that guy baiting deer.|How’d they get him?|The deer started lining up at five.',
     'They’re naming a trail after my dad.|Is he coming to the ceremony?|He’s trying to find it.'
   ],
@@ -116,17 +116,17 @@ export const exchanges={
 // A pipe hands the radio to the other speaker.
 export const scanner={
   todd:[
-    'How’d you get Todd away from the wolves?|I said “Wanna go for a ride?”|That’s all?|No, you gotta say it real high.'
+    'Unit Twelve, did you get Todd out of that deer stand?|Yeah. I told him the wolves were gone.|They are?|No. I said I told him.'
   ],
   plow:[
-    'Dispatch, that new plow driver’s a wolf.|Did he show up at four?|Yep.|Then shut the hell up.',
+    'Dispatch, the wolf’s plowing with his head out the window.|Is he watching the blade?|No. He’s biting the snow as it goes by.',
     'Who put the wolf on mailboxes?|He’s doing the roads.|Tell that to the mailboxes.',
     'Dispatch, he’s doing circles in the cul-de-sac.|Trouble with the blade?|No, he’s about to lie down.',
     'Anybody recognize the orange truck?|Which one?|The one with the window down and the tongue out.',
     'Complaint about the new plow driver.|Did he bury a driveway?|No. Somebody threw a stick and he left.'
   ],
   stall:[
-    'Dead battery. Driver’s giving the key one last try for the ninth time.',
+    'Dead battery. Driver’s dad is here to help. So far he’s said “Well” and put both hands on his hips.',
     'Send jumper cables to the stalled driver.|Long ones?|Depends how close you feel like parking.',
     'EMS responding to a stranded motorist. Watch for lights on the shoulder.',
     'Driver says the battery’s brand new.|Copy. How new?|First winter of the second marriage.',
@@ -147,42 +147,42 @@ export const scanner={
     'Freight truck stopped. Driver’s walking back counting bungee cords.'
   ],
   weather:[
-    'Visibility update from the bridge?|I’ll let you know when I get there.|You’re on it.',
+    'How’s visibility at the bridge?|I’m behind a plow. All I see is orange.|Follow him.|He’s following me.',
     'How deep is it up there?|About to the top of the dog.|Copy.|Hold on. He was sitting.',
     'Wind picked up at the lake. Lost and found is moving east.',
     'How are the roads up there?|Remember where they were yesterday?',
     'Weather desk reports a little accumulation. We’re looking for the weather desk.'
   ],
   night:[
-    'Unit twelve, check the light behind the store.|That’s the moon.|Copy. Still there?',
+    'Unit Twelve, caller sees two glowing eyes in the woods.|Tell him to blink.|He did. They went away.|Tell him to open the window.',
     'There’s a guy in shorts on the shoulder.|Does he need a ride?|No, he’s getting his mail.',
     'Beacon visible to the north. Keep the channel clear for late runs.',
     'Night crew, somebody left chili in the fridge. Initials on the lid are a warning.',
     'Check on the guy asleep in his truck.|He’s awake. Wife’s in the doorway saying goodbye.'
   ],
   road:[
-    'Report of a couch in the left lane on 29.|I’m behind the pickup. They’re still holding the cushions.',
+    'Unit Twelve, a couch fell off a pickup on 29.|Copy. I’m sitting on it.|Is the driver coming back?|He’s ahead of me in the recliner.',
     'Deer in the eastbound lane. Driver stopped to let him cross.|And?|Now they’re both waving the other one through.',
     'Road crew needs a count on the potholes.|Separately, or as one long one?',
     'Somebody check on that slow vehicle.|It’s the parade.|Copy. Both of them?',
     'Caller reports a car going the wrong way on 51.|Just one?|He’s revising that number.'
   ],
   town:[
-    'Noise complaint. Somebody’s running a snowblower at four a.m.|Address?|Caller says wait. He’s coming up her driveway.',
+    'Noise complaint. Snowblower at four in the morning.|Address?|Hang on. She says he’s turning into her driveway.|Cancel?|She says give him ten minutes.',
     'Suspicious vehicle outside the tavern.|How long’s it been there?|Since Tuesday.|That’s the owner.',
     'Possible break-in at the bait shop.|False alarm. Guy’s trying to return a minnow.|One?|Says it won’t swim.',
     'Please quit using the county frequency to check the fish fry line.|How long is it?|Twenty minutes.',
     'A caller reports a wolf walking upright.|Is he still doing it?|No, he’s back in the truck.'
   ],
   cleared:[
-    'Road’s clear. Driver would like to know if this goes in the paper.',
+    'Road’s clear. Driver tried to tip the wolf. Wolf sat, shook hands and took the whole mitten.',
     'Call complete. Local assistance appreciated. We’ll keep a biscuit at the desk.',
     'Everyone accounted for. Sending the crew back.',
     'Unit clear. One motorist would like to know where to send a thank-you card.',
     'Incident closed. Somebody found the good flashlight on the way out.'
   ],
   patrol:[
-    'Is the wolf still driving?|Affirmative. He’s got his head out the window.|Driver’s side?|Depends which way he’s turning.',
+    'I ran the wolf’s tags. He’s current.|On his license?|Distemper. I’ll run the truck.',
     'Caller says there’s a wolf at her back door.|Is she safe?|She’d like to know if he can have ham.',
     'Check the tracks behind the station.|Boots or paws?|Snow tires.',
     'Parking complaint outside the bakery. Somebody’s saved a space with a lawn chair.',

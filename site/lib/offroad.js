@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {hubLift} from './suspension.js';
 import {services} from './town-life.js';
 import {paintDial} from './snowmobile.js';
 
@@ -155,10 +156,13 @@ export function offroadModel(kit,type,role){
   panel(dash.position.x,dash.position.y-.026,dash.position.z+.06,.44,.219,.098,dark,.38);
   kit.build(body);
   let last;
-  return {sled,update(p,reduce,cockpit){
+  return {sled,body,update(p,reduce,cockpit){
     shade.visible=!p.flight;
     windows.visible=!cockpit;
-    for(const hub of wheels)hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
+    for(const hub of wheels){
+      hub.position.y=r+(reduce||p.flight?0:hubLift(p,hub.position.x,hub.position.z));
+      hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
+    }
     if(truck)steering.rotation.z=p.turn*1.74;
     else steering.rotation.y=-.31*p.turn;
     body.position.y=reduce?0:-p.compression;

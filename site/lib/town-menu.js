@@ -23,7 +23,7 @@ const amount=(n,i)=>n+' '+(i===1&&n===1?'Berry':materials[i]);
 
 // The directory pins a door. Interacting at a counter opens its services in
 // the existing map dialog, with the same keyboard and controller navigation.
-export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
+export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
   function element(parent,tag,text){
     const el=document.createElement(tag);
     el.textContent=text;parent.append(el);return el;
@@ -177,6 +177,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts}){
           if(upgrade(s,i))refresh(name,name+' installed.');
         },installed||s.pack.gears<2);
       }
+      card('Vehicle garage','Paint, parts and cargo · $'+s.works.cash,garage);
       message=(message||'Earn gears on patrols.')+' '+s.pack.gears+(s.pack.gears===1?' gear':' gears')+' in your pack.';
     }else if(p.store==='trade'){
       const stock=s.outfit.stock;

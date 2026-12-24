@@ -1,5 +1,6 @@
 import {distance,ground,inBounds} from './region.js';
 import {clearSight,clearStep} from './navigation.js';
+import {quip} from './chatter.js';
 import {rumors} from './rumors.js';
 
 const {sin,cos,exp,min,max}=Math;
@@ -64,5 +65,6 @@ export function ufoStep(s,dt,reduce,random=Math.random){
   if(!p.notice&&(reduce||t>1.9)&&left>4&&s.time>=s.until){
     p.notice=p.scan?'UFO scanning the snow · Try Photo mode':'UFO flyby · Try Photo mode';
     s.message=p.notice;s.until=s.time+4;
+    quip(s,'saucer');
   }
 }
