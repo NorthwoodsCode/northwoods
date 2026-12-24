@@ -1,4 +1,4 @@
-import {byDriveway,greeters,maple} from './weston.js';
+import {byDriveway,greeters,maple,xena} from './weston.js';
 import {frame} from './scene-frame.js';
 import {amanda} from './town-sites.js';
 
@@ -65,7 +65,7 @@ function lab(box,t){
   for(let i=0;i<5;i++){
     const u=i/4,r=.172-u*.079,turn=wag*(.68+u*.61),lift=.05+u*(.29+.32*wag);
     const dx=.15*cos(lift)*cos(turn),dy=.15*sin(lift),dz=-.15*cos(lift)*sin(turn);
-    box(x+dx/2,y+dy/2,z+dz/2,.15+r,r,r,coat,true,lift,0,turn);
+    box(-x-dx/2,y+dy/2,z+dz/2,.15+r,r,r,coat,true,-lift,0,-turn);
     x+=dx;y+=dy;z+=dz;
   }
   box(0,.39,-.054,.453,.698,.579,coat,true,0,.36);
@@ -96,20 +96,81 @@ function lab(box,t){
   box(0,h-.023,.477,.138,.095,.088,ink,true);
 }
 
+function calico(box,t){
+  const fur=0xfff3dd,ginger=0xdb6d24,coal=0x332d38,pink=0xf79895;
+  // Each feather pivots out from the shoulder. The shorter second row
+  // covers the roots and lets the long tips fan out above the ears.
+  const spread=.13*sin(t*2.9);
+  for(const k of [-1,1]){
+    for(let i=0;i<5;i++){
+      const angle=.58+.208*i+spread,length=.76-.078*i;
+      const u=k*sin(angle),v=cos(angle);
+      box(k*.106+u*length*.5,.375+v*length*.5,-.055+i*.009,
+        .148,length,.088,i%2?0xc0d9f5:0xe3efff,true,-k*angle);
+      box(k*.11+u*length*.55,.383+v*length*.55,-.029+i*.009,
+        .102,length*.91,.068,0xfffefa,true,-k*angle,0,0,true);
+    }
+    for(let i=0;i<3;i++){
+      const angle=.71+i*.39+spread;
+      box(k*(.122+.145*sin(angle)),.38+.145*cos(angle),.056,
+        .129,.384-i*.04,.086,0xf9fbff,true,-k*angle);
+    }
+  }
+  // A seated calico with a curved, ringed tail and a white bib.
+  let x=.11,y=.092,z=-.071;
+  for(let i=0;i<8;i++){
+    const a=-.27+i*.29+.24*sin(t*2.2)*i/7;
+    const dx=.071*cos(a),dy=.071*sin(a);
+    box(x+dx/2,y+dy/2,z,.153,.086,.09,i===7?fur:i<2||i>4?coal:ginger,true,a);
+    x+=dx;y+=dy;z+=.026;
+  }
+  box(0,.263,0,.339,.49,.39,ginger,true,0,.14);
+  box(0,.292,.116,.233,.39,.212,fur,true);
+  for(const k of [-1,1]){
+    const patch=k<0?ginger:coal;
+    box(k*.137,.148,.012,.15,.24,.289,patch,true);
+    box(k*.078,.188,.175,.096,.31,.117,k<0?coal:fur,true);
+    box(k*.081,.051,.218,.114,.086,.154,fur,true);
+  }
+  box(0,.445,.083,.337,.082,.32,0x118884,true);
+  box(0,.409,.251,.067,.081,.034,0xffb328,true);
+  const h=.59+.012*sin(t*2.3),open=1-.95*Math.max(0,cos(t*1.81+2))**24;
+  box(0,h,.107,.406,.346,.336,fur,true);
+  for(const k of [-1,1]){
+    const patch=k<0?ginger:coal;
+    // Taper the ears to outward points above the cheek patches.
+    for(let i=0;i<4;i++){
+      const x=k*(.121+i*.014),y=h+.115+i*.037;
+      box(x,y,.134,.151-i*.039,.099-i*.011,.105-i*.019,patch,true);
+      if(i<3)box(x,y,.181-i*.009,.083-i*.03,.058,.019,pink,true);
+    }
+    box(k*.106,h+.031,.152,.209,.259,.238,patch,true,-k*.34);
+    box(k*.086,h+.01,.27,.071,.08*open,.038,0x98d881,true);
+    box(k*.086,h+.01,.287,.037,.069*open,.019,ink,true);
+    box(k*.086-.008,h+.026*open,.298,.014,.015*open,.008,0xffffff,true);
+    box(k*.041,h-.063,.262,.117,.098,.076,fur,true);
+    box(k*.019,h-.086,.301,.047,.009,.01,coal,true,k*.35);
+    for(const a of [-1,1])box(k*.157,h-.062+a*.02,.268,.16,.008,.009,0x574149,false,k*a*.125);
+  }
+  box(0,h-.046,.301,.057,.037,.026,pink,true);
+}
+
 export function drivewayScene(s,t,part,sign,photo){
   if(Math.hypot(s.x-maple.x,s.z-maple.z)>36)return;
   const hello=!photo&&s.chatter.ambient&&s.chatter.caption?.channel!=='greeting'&&byDriveway(s,10);
   for(const p of greeters){
-    const dog=p===maple,brandon=p===greeters[0];
+    const dog=p===maple,cat=p===xena,brandon=p===greeters[0];
     const yaw=atan2(s.x-p.x,Math.max(2,s.z-p.z))*.68;
-    const box=frame(part,p.x,10.65,p.z,yaw,brandon?1.035:dog?1:.945);
-    if(dog)lab(box,t);
+    const box=frame(part,p.x,10.65,p.z,yaw,brandon?1.035:dog||cat?1:.945);
+    if(cat)calico(box,t);
+    else if(dog)lab(box,t);
     else neighbor(box,t,brandon);
     if(hello){
-      // Stagger the two higher bubbles when seen side-on down the road.
-      const offset=Math.max(0,1-Math.abs(cos(s.yaw))*1.6);
-      const height=dog?1.56:brandon?2.54+offset*.99:2.47;
-      sign(p.x,10.65+height,p.z,1.35,.79,p.name,'Hi!','hello',-s.yaw);
+      // Stack the greetings when looking down the road from the side.
+      const offset=Math.max(0,1-Math.abs(cos(s.yaw))*1.27);
+      const height=cat?1.42:dog?1.57+offset*.66:brandon?2.54+offset*1.62:2.47+offset*.71;
+      const width=cat||dog?1.04:1.24;
+      sign(p.x,10.65+height,p.z,width,width*.585,p.name,'Hi!','hello',-s.yaw);
     }
   }
 }

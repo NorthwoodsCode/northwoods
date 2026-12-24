@@ -54,11 +54,12 @@ export const westSpruces=[
 // greeters between the garage door and the curb, clear of the driving lane.
 const house=westonLots.find(p=>p.x===292&&p.z===-244.6);
 const drive=house.x+1.67,front=house.z+house.d;
-export const maple={name:'Maple',x:drive,z:front+1.41,line:'Hi! *drops both mittens*'};
+export const maple={name:'Maple',x:drive-.39,z:front+1.46,line:'Hi! *drops both mittens*'};
+export const xena={name:'Xena',x:maple.x+1.1,z:maple.z+.08,line:'Hi! *slow blink and a purr*'};
 export const greeters=[
-  {name:'Brandon',x:drive-1.31,z:front+.94,line:'Hi, Timber! Any chance you’ve seen my other mitten?'},
-  {name:'Amanda',x:drive+1.31,z:front+.94,line:'Hi, Timber! He’s asking the wrong dog.'},
-  maple
+  {name:'Brandon',x:drive-1.46,z:front+.94,line:'Hi, Timber! Any chance you’ve seen my other mitten?'},
+  {name:'Amanda',x:drive+1.57,z:front+.94,line:'Hi, Timber! He’s asking the wrong dog.'},
+  maple,xena
 ];
 export function byDriveway(s,range){
   return !s.room&&s.z>=front&&s.z< -233.3&&Math.hypot(s.x-drive,s.z-front-1.2)<range;

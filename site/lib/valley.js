@@ -181,12 +181,12 @@ export function roamCamera(camera,s,photo,reduce=false){
   s.cameraSpring={at:s.time,length:a.length,rise:a.rise,reach};
   const lift=cinematic?-.61:semi?2.75:truck?1.42:s.sled?.92:s.aim?.15:photo?0:.28;
   // Looking across the court, the house behind Timber shortens the camera
-  // arm. Ease up over his ears so the seated Lab stays in the group shot.
+  // arm. Ease up over his ears so both pets stay in the group shot.
   const dx=maple.x-s.x,dz=maple.z-s.z;
   const visit=s.sled||s.aim||Math.abs(dx)>8||dz>0||dz< -8?0:ease(8,4,Math.hypot(dx,dz))*ease(0,2,-dz)*
     ease(2.8,.6,Math.abs(dx*a.z-dz*a.x))*ease(0,2,-dx*a.x-dz*a.z);
-  a.shoulder+=visit*1.36;
-  const height=Math.max(a.y+a.length*a.slope+lift+a.rise+visit*2.82,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
+  a.shoulder+=visit*1.96;
+  const height=Math.max(a.y+a.length*a.slope+lift+a.rise+visit*3.28,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length+a.z*a.shoulder,height,s.z+a.z*a.length-a.x*a.shoulder);
   const focus=s.aim?12:1.4+visit*1.82;
   if(cinematic){

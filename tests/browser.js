@@ -2573,10 +2573,11 @@ async function annabelleControls(webgl=false){
   await shot('porch');
   await page.setViewportSize({width:844,height:390});
   await page.tap('#roamInteract');
-  for(const who of ['Brandon','Amanda','Maple']){
+  for(const who of ['Brandon','Amanda','Maple','Xena']){
     await page.waitForSelector('#roamToast b:has-text("'+who+'")');
     assert.match(await page.textContent('#roamToast'),/Hi/);
     if(who==='Maple')await shot('maple');
+    if(who==='Xena')await shot('xena');
   }
   await page.tap('#roamPhoto');
   await page.waitForSelector('#roamCamera:visible');
