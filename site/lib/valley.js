@@ -16,6 +16,8 @@ import {fieldRepairs} from './machinery.js';
 import {looseSnow,winterBreath} from './powder.js';
 import {weakIce} from './travel.js';
 import {cracks} from './lakeland.js';
+import {trailHalfWidth} from './sled-trails.js';
+import {flyingSaucer} from './ufo-art.js';
 import {scentTrail} from './navigation.js';
 import {ravenFlock} from './wildlife.js';
 import {winterSky} from './wilderness.js';
@@ -199,19 +201,21 @@ function terrain(maps,low,sun,reflection,focus){
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:[...weakIce,...cracks].map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
-      headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},
+      headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},scan:{value:V()},
       stress:{value:0},wake:{value:0},stabilized:{value:false},rinkOpen:{value:false},
       rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
       denArch:{value:new T.Vector2(den.x,archZ)},
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
     vertexShader:`
       attribute vec3 terrain;
+      attribute float groomed;
+      varying float trail;
       uniform vec2 focus;
       uniform vec3 paws[8];
       varying vec3 world,n;
       varying vec3 detail;
       void main(){
-        world=position;n=normal;detail=terrain;
+        world=position;n=normal;detail=terrain;trail=groomed;
         if(terrain.x>0. && distance(position.xz,focus)<10.){
           for(int j=0;j<8;j++){
             vec2 d=position.xz-paws[j].xy;
@@ -233,11 +237,12 @@ function terrain(maps,low,sun,reflection,focus){
       uniform vec3 paws[8];
       uniform vec2 denArch,weak[5];
       uniform vec4 camp,headlight;
-      uniform vec3 fieldLight;
+      uniform vec3 fieldLight,scan;
       uniform float stress,wake;
       uniform bool stabilized,rinkOpen;
       uniform vec4 rink;
       uniform vec3 fracture;
+      varying float trail;
       varying vec3 world,n;
       varying vec3 detail;
       void main(){
@@ -345,6 +350,15 @@ function terrain(maps,low,sun,reflection,focus){
           }
           color=mix(ice,snow,smoothstep(-.48,.82,rim));
         }
+        // A packed blue bed with pairs of ski grooves and raised edges.
+        if(trail<4. && edge>0.){
+          float lip=trail-${trailHalfWidth}+.16*(powder-.3);
+          float bed=1.-smoothstep(-.23,.16,lip);
+          float grooves=1.-smoothstep(.048,.15,abs(abs(trail-1.46)-.53));
+          float bank=1.-smoothstep(.03,.42,abs(lip-.19));
+          color*=1.-bed*(.16+.19*grooves+.04*powder);
+          color+=vec3(.027,.08,.113)*bed+vec3(.14,.167,.18)*bank;
+        }
         ${roadPaint}
         ${cityPaint}
         // Tire ruts lead around the plow turnaround above the supper club.
@@ -400,6 +414,10 @@ function terrain(maps,low,sun,reflection,focus){
           float beam=smoothstep(1.4,3.,reach)*(1.-smoothstep(5.,21.,reach));
           beam*=1.-smoothstep(.55,1.,side/(.88+max(0.,reach)*.33));
           color+=vec3(1.,.83,.55)*beam*(.048+lamplight()*.34);
+        }
+        if(scan.z>0.){
+          float r=length(q-scan.xy);
+          color+=vec3(.036,.68,.51)*scan.z*(1.-smoothstep(.45,2.76,r)+.33*exp(-12.*abs(r-2.31)));
         }
         color=winterColor(color,d);
         vec3 farColor=foothills(world,n,edge,detail.y,detail.z,d);
@@ -709,6 +727,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const forest=forestFixtures(group,sun),town=townArt(group,sun),roads=highwayArt(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
   const sleds=valleySleds(group,low);
+  const saucer=flyingSaucer(group);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
@@ -758,6 +777,9 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
     sleds(s,reduce,lake.headlight.value,photo);
+    saucer(s.ufo);
+    if(s.ufo)lake.scan.value.set(s.ufo.x,s.ufo.z,s.ufo.beam);
+    else lake.scan.value.z=0;
     lake.wake.value=!reduce&&!s.sled?.flight&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);

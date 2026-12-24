@@ -4,6 +4,7 @@ import {junctionScene} from './junction-art.js';
 import {casinoExterior} from './casino-exterior.js';
 import {campScene} from './camp-art.js';
 import {distance,ground} from './region.js';
+import {trailStakes} from './sled-trails.js';
 import {availableStories,boards,stories} from './local-stories.js';
 
 const amber=0xffb22b,red=0xc93c26,green=0x167452,blue=0x2168a3,black=0x162435,
@@ -29,6 +30,15 @@ export function storyScenes(s,t,person,part,sign,photo=false){
   if(part)westonScene(s,part,sign);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);
+  if(part)for(const {x,z,yaw} of trailStakes){
+    if((x-s.x)**2+(z-s.z)**2>48**2)continue;
+    const y=ground(x,z);
+    part(x,y+.77,z,.135,1.94,.135,wood);
+    part(x,y+.96,z,.15,.18,.15,0xffb441,false,yaw,0,0,true);
+    part(x,y+1.62,z,.58,.58,.145,snow,false,yaw,PI/4);
+    part(x,y+1.62,z,.46,.46,.16,0x19e6db,false,yaw,PI/4,0,true);
+    part(x,y+1.62,z,.17,.17,.18,black,false,yaw,PI/4);
+  }
   if(part)for(const o of boards)if(distance(s,o)<48){
     const y=ground(o.x,o.z);
     for(const k of [-1,1])part(o.x+k*.87,y+.66,o.z,.112,1.74,.13,wood);

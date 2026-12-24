@@ -9,7 +9,7 @@ import {pumps,townFor,towns} from './lakeland.js';
 import {finished,completed,loadTrips,tripGoal,tripHint,tripPhoto} from './expeditions.js';
 
 export const species=['Deer','Fox','Hare','Owl','Bear'];
-const album=[...species,...bonusSpecies];
+const album=[...species,...bonusSpecies,'UFO'];
 export const photoCount=(s,list)=>list.filter(name=>s.book.photos.includes(name)).length;
 export const jobs=[
   {id:'hearth',name:'Hearth keeper',reward:'Copper coil · 30% less weapon heat',theme:'Ember',color:0xff7135},
@@ -95,7 +95,7 @@ export function jobHint(s,id=s.book.track){
   return (id==='river'?'Laser · ':'Fireball · ')+target.name+(last?' (2/2)':'');
 }
 export function badges(s){
-  return [s.events?.wins.trial&&'Circuit champion',s.events&&['surge','rescue','aurora'].every(id=>s.events.wins[id])&&'First responder',
+  return [s.book.photos.includes('UFO')&&'Close encounter',s.events?.wins.trial&&'Circuit champion',s.events&&['surge','rescue','aurora'].every(id=>s.events.wins[id])&&'First responder',
     s.outfit?.xp>=125&&'Trail keeper',s.pack?.guardian&&'Guardian',s.pack?.pressure&&worksites.every(p=>powered(s,p))&&'Steam engineer',s.stage===3&&'Pack reunited',s.relay.lit&&'Beacon keeper',s.sightings.size===12&&'Tracker',
     jobs.slice(0,4).every(j=>earned(s,j.id))&&'Machinist',earned(s,'album')&&'Naturalist',
     earned(s,'north')&&'Northbound',earned(s,'polar')&&'Five towns',...stuntBadges(s)].filter(Boolean);
@@ -116,6 +116,7 @@ export function logPhoto(s,p){
   if(s.book.photos.includes(name))return bear||name+' already logged';
   if(!album.includes(name))return '';
   s.book.photos.push(name);
+  if(name==='UFO')return 'UFO logged · Close encounter badge';
   if(bonusSpecies.includes(name))return name+' · Bonus '+photoCount(s,bonusSpecies)+' / '+bonusSpecies.length;
   const result=earned(s,'album')?finish(s,'album'):name+' portrait · '+photoCount(s,species)+' / '+species.length;
   return bear||result;

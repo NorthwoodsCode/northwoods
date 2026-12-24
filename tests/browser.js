@@ -14,6 +14,7 @@ import {campStories} from '../site/lib/deer-camp.js';
 import {timberLines} from '../site/lib/timber-lines.js';
 import {startExplore,progress,advanceExplore} from '../site/lib/roam.js';
 import {mountSled} from '../site/lib/free-ride.js';
+import {sledTrails} from '../site/lib/sled-trails.js';
 import {northwoodsServer} from '../server.js';
 
 const services={};
@@ -2356,7 +2357,46 @@ async function outingControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Journal, rescue reload, Weston streets and river lens passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function sledTrailControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(90000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.jpg',quality:92});
+  };
+  const route=sledTrails.find(p=>p.name==='East Ridge'),{x,z}=route.points[9],next=route.points[11];
+  const heading=Math.atan2(next.x-x,z-next.z);
+  mountSled(s,Object.assign(s.sleds[0],{x,z,heading}));
+  s.book.photos.push('Pileated woodpecker');
+  s.events.ufoWait=1.5;
+  await page.addInitScript(([k,data])=>{
+    if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(data));
+  },[key,progress(s)]);
+  await page.emulateMedia({reducedMotion:webgl?'no-preference':'reduce'});
+  await page.setViewportSize({width:844,height:390});
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamGoal:has-text("East Ridge")');
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  assert.equal(await page.textContent('#sledGround'),'Packed trail');
+  await shot('forest');
+  await page.waitForSelector('#roamToast:has-text("UFO")');
+  await shot('saucer');
+  await page.tap('#roamPhoto');
+  await page.waitForSelector('#photoSubject:has-text("UFO")');
+  await shot('close-encounter');
+  await Promise.all([page.waitForEvent('download'),page.tap('#roamSave')]);
+  await page.waitForSelector('#photoSubject:has-text("Close encounter")');
+  await page.tap('#roamBack');
+  await page.tap('#openMap');await shot('sled-map');
+  await page.tap('#northToggle');await shot('north-sled-map');
+  await page.reload();await page.waitForSelector('#sledHud:visible');
+  await page.keyboard.press('j');await page.waitForSelector('#badges:has-text("Close encounter")');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Sled trail, UFO photo and journal reload passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function suite(){
+  if(process.argv.includes('--trails'))return sledTrailControls();
+  if(process.argv.includes('--trails-webgl'))return sledTrailControls(true);
   if(process.argv.includes('--outings'))return outingControls();
   if(process.argv.includes('--outings-webgl'))return outingControls(true);
   if(process.argv.includes('--drift-webgl'))return driftControls(true);

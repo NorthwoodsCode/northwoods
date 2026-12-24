@@ -1,6 +1,7 @@
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
 import {outingClearings} from './outing-sites.js';
+import {sledDistance,trailHalfWidth} from './sled-trails.js';
 import {westonStreet,westonEdge} from './weston.js';
 import {apron,junction} from './junction.js';
 import {rampAt,along,launchLane} from './ramps.js';
@@ -45,7 +46,7 @@ export function shoreDistance(x,z){
 export function townDistance(x,z){
   return min(max(abs(x-143)-82,abs(z+328)-51),max(abs(x-2)-50,abs(z+337)-34));
 }
-function naturalGround(x,z,d){
+function naturalGround(x,z,d,trail=sledDistance(x,z)){
   if(d<=0)return 0;
   const ridgeHeight=8*exp(-((x+40)**2+(z+37)**2)/405);
   const drift=.23*sin(x*.47+z*.19)+.17*cos(z*.61-x*.24)+.59*sin(.16*x)*sin(.21*z);
@@ -54,7 +55,10 @@ function naturalGround(x,z,d){
   const rib=smooth(d/55)*(75*(1-smooth(hill/174))+11*exp(-hill*hill/1060));
   const summit=smooth(hill/89);
   const edge=(21+7*sin(x*.039+z*.016)+5*cos(z*.052+x*.017))*smooth((max(abs(x),z,northEdge-z+radius)-447)/83);
-  const woods=1.24+drift+ridgeHeight+2*smooth((d-8)/32)+
+  // Groom the drifts but preserve the hills and the level camping sites
+  // on the near side of the den.
+  const groom=trail>=trailHalfWidth+3?0:(1-smooth((trail-trailHalfWidth)/3))*smooth((hypot(x,z-22)-10)/7);
+  const woods=1.24+drift*(1-.88*groom)+ridgeHeight+2*smooth((d-8)/32)+
     ((rolls-8)*summit+8)*smooth((d-10)/68)*smooth((hypot(x,z)-60)/70)+rib+edge*smooth(d/29);
   const town=smooth((townDistance(x,z)+1)/20);
   return smooth(d/5)*(3.8+(woods-3.8)*town);
@@ -63,8 +67,8 @@ const yards=[...cabins,...northRoute,...barns,supper,pickup,...additions.filter(
 const clubHeight=yards.find(p=>p.fixture==='musky').y;
 const turnoutHeight=yards.find(p=>p.fixture==='pickup').y;
 const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:p.grade??naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
-export function terrainHeight(x,z,d=shoreDistance(x,z)){
-  let y=naturalGround(x,z,d);
+export function terrainHeight(x,z,d=shoreDistance(x,z),trail){
+  let y=naturalGround(x,z,d,trail);
   if(z< -500){
     for(const p of landings){
       const edge=max(abs(x-p.x)-p.w,abs(z-p.z)-p.d);
@@ -230,7 +234,9 @@ export function createTile(cx,cz){
         }
       }
     }
-    props.push(p);
+    // Check the final position and radius after aligning plantation trees
+    // and sizing ledges. Keep a shoulder clear for the chase camera.
+    if(sledDistance(p.x,p.z)>trailHalfWidth+1.4+p.r)props.push(p);
   }
   for(const p of [drumTree,climbTree])if(Math.round(p.x/cellSize)===cx&&Math.round(p.z/cellSize)===cz)
     props.push({...p,tree:true,type:1,angle:0,y:ground(p.x,p.z)});
@@ -242,6 +248,7 @@ export function createTile(cx,cz){
       if(!site)continue;
       const leaves=site.habitat==='hardwood';
       if(!leaves&&(!['cedar','tamarack'].includes(site.habitat)||abs(shoreDistance(px,pz))>1.6||abs(px-site.x)<2))continue;
+      if(sledDistance(px,pz)<trailHalfWidth)continue;
       cover.push({x:px,z:pz,y:ground(px,pz),kind:leaves?'leaves':'cattails',
         h:(leaves?.14:1.35)*(.65+detail()*.55),angle:detail()*6.28});
     }

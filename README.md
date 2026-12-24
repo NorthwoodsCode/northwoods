@@ -82,6 +82,8 @@ In Explore, choose **Map → Town stops → Travel to Pine Junction**. You’ll 
 
 Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings**. Three of nine leads are active at a time. Start with **Cattle class** by the airstrip. Walk up to the question mark, then follow the new prompt. Each completed encounter pays $25 in game cash. The Bigfoot sighting requires a saved photo from 4–24 metres away. Two other leads unlock a lab and a hidden casino entrance. The two casino locations share the same play chips and unfinished hand. Your bank account only accepts job and encounter cash.
 
+**Random UFO sightings** can happen outdoors on foot or while riding, even after you finish Cattle class. Watch for a saucer crossing a gap in the trees or scanning the snow with a turquoise beam. It can keep pace with your sled for a few seconds. Press **F** or tap the camera to freeze the scene, frame the ship until the viewfinder says **UFO**, then choose **Save PNG** to earn the **Close encounter** badge in your Journal. Your GPS pin stays in place.
+
 **Map → Fleet → More** shows the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
 
 * The patrol lights and tow winch use **X**, controller **A**, or the labeled button. Stop within 14 m of a parked land vehicle with a clear path to pull it toward the tow truck.
@@ -184,6 +186,19 @@ The speed display shows your slide angle and distance in metres. Steer briefly t
 Hatley deer camp has a pickup and an ATV on opposite sides of the entrance. Look for the other pickups on WIS 29 and by Conover depot. Two more ATVs wait at the supper club and Eagle River landing. You can drive the Last Call pickup, the lakeside logging rig and both snowmobiles outside the Rusty Musky.
 
 Try the signed trail on the east side of Eagle River. Follow the diamonds around the lake and turn north toward the Conover rail yard. Packed trails grip better than ice. Deep powder slows the sled, and thin ice cuts the boost. The valley, distances and trail conditions are fictional.
+
+**Woodland sled trails** add 3.6 km of packed snow. Back up a few metres from the den sled’s starting spot to join **Spruce Loop**. Follow the turquoise diamonds beside the tracks or the turquoise lines on the minimap. In free ride, the current trail name appears above the steering controls.
+
+| Trail | Where it goes |
+| --- | --- |
+| Spruce Loop | From the den past Spruce cabin, the maples and the paper birches |
+| Tamarack Loop | West from Spruce cabin through the marsh, west birches and glacial ledges |
+| Red Pine Loop | South from the maples around the red pines and back to the birches |
+| Junction Spur | From Red Pine Loop to the west end of Pine Junction |
+| East Ridge | From the paper birches through the eastern woods to the Mountain-Bay Trail near Hatley |
+| Musky Run | From the Rusty Musky turnout to East Ridge |
+| Jack Pine Run | From the Rhinelander trail around the east side of Eagle River to the Conover trail |
+| Lost Lake | A western detour around the lake on the Minocqua to Boulder Junction route |
 
 Glancing hits let you slide past posts, trees and walls. If you hit an obstacle head-on, back up and steer away. If you're wedged in both directions, hold forward or reverse for 1.25 seconds to free the vehicle automatically. Damage stays until you use **Recover** or **Repair** (**G** or **left bumper**). Manual recovery looks for a recent clear stretch or a nearby spot with room to drive and get out.
 
@@ -618,6 +633,8 @@ Use `npm run test:browser -- --loading` to simulate a failed module, a stalled i
 Run `npm run test:browser -- --takeover` to check touch, controller and keyboard takeovers, snowplow controls, parking and reload in Canvas and WebGL.
 
 Run `npm run test:browser -- --junction` for the mobile storefront, save, fleet pages, UFO and flight checks. Use `--junction-webgl` for the same route with WebGL or `--flight` to isolate the helicopter controls.
+
+Run `npm run test:browser -- --trails` for the Canvas sled trail and UFO photo checks with reduced motion. Use `--trails-webgl` for the animated WebGL encounter. Both checks verify the badge after a reload.
 
 Run `npm run test:browser -- --drift` to check a two-thumb slide, keyboard and gamepad controls on the runway. Use `--drift-webgl` for the WebGL touch test.
 

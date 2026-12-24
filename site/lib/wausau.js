@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {blocks,city,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
 import {pathDistance,northPath} from './waystations.js';
 import {northEdge,trailDistance} from './lakeland.js';
+import {sledDistance} from './sled-trails.js';
 import {instances} from './banks.js';
 import {glow} from './weapons.js';
 import {winterLight,winterSkyLight} from './winter-light.js';
@@ -67,10 +68,12 @@ export const landscapeColor=`
 export function relief(x,z,span,n,distant=false,depth=span){
   const geo=new T.PlaneGeometry(span,depth,n,Math.round(n*depth/span)).rotateX(-Math.PI/2).translate(x,0,z);
   const pos=geo.attributes.position,details=new Float32Array(pos.count*3);
+  const groomed=distant?null:new Float32Array(pos.count);
   const lights=posts.filter(p=>Math.max(Math.abs(p.x-x),Math.abs(p.z-z))<span/2+16);
   for(let i=0;i<pos.count;i++){
     const u=pos.getX(i),v=pos.getZ(i),edge=shoreDistance(u,v);
-    const y=terrainHeight(u,v,edge);
+    const trail=sledDistance(u,v),y=terrainHeight(u,v,edge,trail);
+    if(groomed)groomed[i]=trail;
     pos.setY(i,y-(distant?1.25:0));
     let lamp=0;
     if(edge>0&&lights.length){
@@ -85,6 +88,7 @@ export function relief(x,z,span,n,distant=false,depth=span){
     details[3*i+2]=lamp;
   }
   geo.setAttribute('terrain',new T.BufferAttribute(details,3));
+  if(groomed)geo.setAttribute('groomed',new T.BufferAttribute(groomed,1));
   geo.computeVertexNormals();
   return geo;
 }

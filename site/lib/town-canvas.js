@@ -6,6 +6,7 @@ import {scenePads} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
 import {fallingActors} from './pedestrian-impacts.js';
 import {lanes,mountainBay} from './roads.js';
+import {sledTrails,trailHalfWidth} from './sled-trails.js';
 import {bridges,deckWidth,deckHalf} from './waystations.js';
 import {street,visitors} from './district.js';
 import {clinic,townProps,blackout,musky,rink} from './town-sites.js';
@@ -32,7 +33,9 @@ const snow='#dfedf4',timber='#75432c',amber='#ffbd60',ink='#1b283b',red='#c13c31
 export function townSurface(ctx,s,depth,project,lateral){
   const shapes=[];
   function patch(x,z,w,d,color){
-    const corners=[{x:x-w,z:z-d},{x:x+w,z:z-d},{x:x+w,z:z+d},{x:x-w,z:z+d}];
+    polygon([{x:x-w,z:z-d},{x:x+w,z:z-d},{x:x+w,z:z+d},{x:x-w,z:z+d}],color);
+  }
+  function polygon(corners,color){
     // Match the width of the terrain strips. Off-screen road corners on
     // the hill east of Scott can otherwise project behind the camera and
     // paint a strip across the storefronts on the opposite side.
@@ -41,6 +44,28 @@ export function townSurface(ctx,s,depth,project,lateral){
     if(points.length<3)return;
     const ds=points.map(depth);
     shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds)});
+  }
+  // Join the banks and runner marks on the bisector at each bend.
+  const bed=s.sky.day>.5?'#b3cfe1':'#7196af',rut=s.sky.day>.5?'#8eaec6':'#4a708a';
+  for(const {points,loop} of sledTrails){
+    const last=points.length-1;
+    let prev;
+    for(let i=0;i<=last;i++){
+      const p=points[i];
+      if((p.x-s.x)**2+(p.z-s.z)**2>64**2){prev=null;continue;}
+      const a=points[i-1]??points[loop?last-1:0],b=points[i+1]??points[loop?1:last];
+      const length=distance(a,b);
+      const edge=d=>({x:p.x+(a.z-b.z)*d/length,z:p.z+(b.x-a.x)*d/length});
+      if(prev){
+        const strip=(u,v,color)=>polygon([prev(u),prev(v),edge(v),edge(u)],color);
+        strip(-trailHalfWidth,trailHalfWidth,bed);
+        for(const k of [-1,1]){
+          strip(k*trailHalfWidth,k*(trailHalfWidth+.16),'#bbd3e1');
+          for(const d of [.93,1.99])strip(k*d-.052,k*d+.052,rut);
+        }
+      }
+      prev=edge;
+    }
   }
   for(const paving of [junctionPavement,westonPavement])paving(s,(x,y,z,w,h,d,col)=>patch(x,z,w/2,d/2,'#'+col.toString(16).padStart(6,'0')));
   if(s.relay.city&&distance(s,rink)<52){

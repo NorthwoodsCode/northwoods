@@ -633,3 +633,8 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 @media(max-height:410px) and (orientation:landscape){
   #roamHud #roamToast{top:36%;max-width:59%;line-height:1.26}
 }
+/* Keep the upper half of the view clear during a flyby. */
+#roamHud #roamToast.sky{top:69%;max-width:55%;color:#a7fff0}
+@media(max-width:600px) and (orientation:portrait){
+  #roamHud #roamToast.sky{top:60%;max-width:85%}
+}

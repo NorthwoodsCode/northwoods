@@ -51,6 +51,7 @@ export function loadEvents(s,v){
   }
   const best=Number.isFinite(v?.best)&&v.best>0&&v.best<=90?v.best:0;
   const m=s.events={wins,best,moved:0,run:null,signal:null,afterglow:0};
+  if(Number.isFinite(v?.ufoWait)&&v.ufoWait>=0&&v.ufoWait<=220)m.ufoWait=v.ufoWait;
   if(Number.isFinite(v?.afterglow)&&v.afterglow>0&&v.afterglow<=120)m.afterglow=v.afterglow;
   const r=v?.run,e=info(r?.id);
   if(!e||e.id==='trial'&&!s.pack.guardian||!Number.isInteger(r.step)||r.step<0||r.step>=e.steps.length||
@@ -61,8 +62,8 @@ export function loadEvents(s,v){
   if(r.tracked===true&&!s.book.track&&!s.waypoint)s.waypoint=current(s);
 }
 export function saveEvents(s){
-  const {run,wins,best,afterglow}=s.events;
-  return {wins:{...wins},best,afterglow,run:run&&{id:run.id,step:run.step,left:run.left,
+  const {run,wins,best,afterglow,ufoWait}=s.events;
+  return {wins:{...wins},best,afterglow,ufoWait,run:run&&{id:run.id,step:run.step,left:run.left,
     tracked:tracking(s),points:run.points.map(({x,z})=>({x,z}))}};
 }
 

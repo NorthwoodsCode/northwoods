@@ -1,4 +1,4 @@
-import {clearStep,solid,nearSolids} from './navigation.js';
+import {clearStep,clearSight} from './navigation.js';
 import {distance,ground,shoreDistance} from './region.js';
 import {wildlife,foxTrail} from './waystations.js';
 import {sightings,sightingStep,visibleAnimal} from './sightings.js';
@@ -85,18 +85,19 @@ export function framedAnimal(s,eye,project){
     if(d<1||d>26||!visibleAnimal(s,p))continue;
     const y=ground(p.x,p.z)+subjectHeight(p),q=project(p.x,y,p.z);
     if(q.z< -1||q.z>1||abs(q.x)>.82||abs(q.y)>.78)continue;
-    let blocked=false;
-    for(let i=.25;i<d-.32&&!blocked;i+=.27){
-      const t=i/d,x=eye.x+(p.x-eye.x)*t,z=eye.z+(p.z-eye.z)*t,h=eye.y+(y-eye.y)*t;
-      if(h<ground(x,z)){blocked=true;break;}
-      for(const o of nearSolids(s,x,z)){
-        if(!solid(o)||h>o.y+o.h)continue;
-        if(o.w?abs(x-o.x)<o.w&&abs(z-o.z)<o.d:(x-o.x)**2+(z-o.z)**2<o.r*o.r){blocked=true;break;}
-      }
-    }
-    if(blocked)continue;
+    if(!clearSight(s,eye,{x:p.x,y,z:p.z},d))continue;
     const rank=q.x*q.x+q.y*q.y+(p.reserve&&s.trips.tracker===3?-2:s.book.photos.includes(subjectName(p))?2:0);
     if(rank<score){best=p;score=rank;}
   }
   return best;
+}
+
+export function framedSubject(s,eye,project){
+  const animal=framedAnimal(s,eye,project),p=s.ufo;
+  if(animal&&(s.lens||s.waypoint?.animal===subjectName(animal)))return animal;
+  if(p){
+    const d=distance(eye,p),q=project(p.x,p.y,p.z);
+    if(d>2&&d<48&&abs(q.z)<=1&&abs(q.x)<.8&&abs(q.y)<.86&&clearSight(s,eye,p,d))return p;
+  }
+  return animal;
 }

@@ -11,6 +11,7 @@ import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {weakIce} from './travel.js';
 import {gpsPath} from './gps.js';
+import {sledTrails} from './sled-trails.js';
 import {vehicles} from './free-ride.js';
 import {destination} from './roam.js';
 import {campCenter,highways,marker,mountainBay,roadLine,marathon,weston,hatley,roadBridge} from './roads.js';
@@ -19,7 +20,7 @@ import {towns,watersmeet,northEdge,tracks,gates,cracks} from './lakeland.js';
 import {finished} from './expeditions.js';
 import {communities,project} from './geography.js';
 
-const gold='#ffc175',mint='#8ce6e1',chalk='#f0faff';
+const gold='#ffc175',mint='#8ce6e1',chalk='#f0faff',groomed='#41e9df';
 
 // A separate geographic reference keeps real town positions distinct from
 // quest sites, the player's location and the game's metre scale.
@@ -111,6 +112,8 @@ export function mapLayer(){
   line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),mint,3);
   line(northRoute,'#c0affc',5);
   for(const path of tracks)line(path.map(([x,z])=>({x,z})),'#d5a56f',3);
+  c.lineJoin=c.lineCap='round';
+  for(const trail of sledTrails)line(trail.points,groomed,4.6);
   line(gates,'#8ce6e1',3);
   c.fillStyle=chalk;
   for(const p of bridges)c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
@@ -192,6 +195,9 @@ export function drawMap(canvas,s,base,full=false,north=false){
     ctx.fillText('N ↑',w/2-52,-w/2+52);
     ctx.fillText('100 m',-w/2+84,w/2-48);
     ctx.fillRect(-w/2+34,w/2-32,100*scale,3);
+    ctx.fillStyle=groomed;ctx.textAlign='left';
+    ctx.fillRect(-w/2+176,w/2-45,42,5);
+    ctx.fillText('Sled trails',-w/2+230,w/2-34);
     ctx.shadowBlur=0;
     if(target){
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.setLineDash([7,8]);

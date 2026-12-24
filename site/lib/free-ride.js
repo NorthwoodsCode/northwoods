@@ -12,6 +12,7 @@ import {trafficClear,contact} from './traffic.js';
 import {bump,slideVehicles,stopShove,startShove} from './vehicle-impacts.js';
 import {ram} from './roadside.js';
 import {trailDistance} from './lakeland.js';
+import {sledDistance,trailHalfWidth} from './sled-trails.js';
 import {onDeck,northPath,pathDistance} from './waystations.js';
 import {roadClearance,campCenter} from './roads.js';
 import {onThinIce,current} from './travel.js';
@@ -380,7 +381,7 @@ export function surface(s){
   if(floats(s.sled))return current(x,z)?water:glide;
   if(westonStreet(x,z)||apron(x,z)<0||onDeck(x,z)||dockDistance(x,z)<=0)return trail;
   if(shoreDistance(x,z)<0)return onThinIce(s)?thin:ice;
-  if(streetAt(x,z)||plowed(s)||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
+  if(streetAt(x,z)||plowed(s)||sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
     roadClearance(x,z)<0||runDistance(x,z)<3)return trail;
   return sin(x*.084)+cos(z*.091)>.46?powder:snow;
 }

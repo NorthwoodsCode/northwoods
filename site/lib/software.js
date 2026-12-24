@@ -7,6 +7,7 @@ import {rampAt} from './ramps.js';
 import {counter} from './shop-art.js';
 import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
+import {drawSaucer} from './ufo-art.js';
 import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
@@ -320,6 +321,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
     townPads(s,reduce?0:s.time,pads,photo);
+    if(s.ufo)pads.push(s.ufo);
     for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
     if(s.sled&&!s.sled.flight){
       const f=Math.sin(s.heading),g=Math.cos(s.heading);
@@ -368,6 +370,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
+      if(o===s.ufo){drawSaucer(ctx,o,point,yaw);return;}
       if(o.rampRow){paintRamp(ctx,o,point);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;

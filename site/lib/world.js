@@ -4,7 +4,7 @@ import {roamCamera,roamPose,valley} from './valley.js';
 import {winterScene,tourCamera,townScene} from './winter-scenes.js';
 import {journeyScene} from './journey-scenes.js';
 import {companion} from './winter-lights.js';
-import {framedAnimal} from './woodland.js';
+import {framedSubject} from './woodland.js';
 import {winterWolf} from './pelt.js';
 import * as T from '../vendor/three.module.min.js';
 import {chaseShot,submergedShot,flightRadius,openingShot,createEffects,pawSpray} from './cinema.js';
@@ -436,7 +436,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         roamCamera(camera,s,photo,reduce);
         wolf.root.updateMatrixWorld();
         const marker=view.explore(camera,s,reduce,photo);
-        if(photo&&!s.room)marker.animal=framedAnimal(s,camera.position,(x,y,z)=>v.set(x,y,z).project(camera));
+        if(photo&&!s.room)marker.subject=framedSubject(s,camera.position,(x,y,z)=>v.set(x,y,z).project(camera));
         return marker;
       }
       camera.far=150;

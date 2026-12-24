@@ -13,6 +13,7 @@ import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
 import {explorePointers} from './explore-pointers.js';
 import {mapPin,gpsPath} from './gps.js';
+import {ridingTrail} from './sled-trails.js';
 import {vehicles,specialControl,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
 import {warning,opponent} from './combat.js';
@@ -177,7 +178,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     canvas.title=geographic?'':'Tap an amber ! to help or drop a GPS pin';
     if(geographic)drawTowns(canvas);
     else{
-      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Colored diamonds mark parked vehicles. Choose Fleet to find a ride. Amber exclamation marks show roadside calls.');
+      canvas.setAttribute('aria-label','Game trails. North is up. Tap to drop a GPS pin. Turquoise lines show groomed sled trails. Colored diamonds mark parked vehicles. Choose Fleet to find a ride. Amber exclamation marks show roadside calls.');
       drawMap(canvas,s,base,true,north);
     }
   }
@@ -763,7 +764,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('iceStress').hidden=!thin;
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
     const touring=s.sled&&!s.waypoint&&!s.book.track;
-    text($('roamGoal'),touring?'Free ride':objective(s));
+    text($('roamGoal'),touring?ridingTrail(s)||'Free ride':objective(s));
     const path=touring?[]:gpsPath(s,target);
     const ahead=path[Math.min(path.length-1,s.sled?11:5)]??target;
     const bearing=ahead?Math.atan2(ahead.x-s.x,s.z-ahead.z)-s.yaw:0;
@@ -786,13 +787,16 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     const person=promptText==='Talk'&&neighbor(s);
-    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?(s.sled.type==='plow'?'Map → Fleet → Snow jobs':'Follow the trails · Map for stops'):s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const rideHint=s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
+      (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Follow the trails · Map for stops';
+    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;
     const notice=s.stuntNotice?.end>s.time&&s.sled?s.stuntNotice.text:null;
     const speaking=!notice&&s.time>=s.until&&sub&&sub.end>s.time&&!s.room;
     const toast=$('roamToast');
+    toast.classList.toggle('sky',!!s.ufo&&!speaking&&!notice&&s.message===s.ufo.notice);
     toast.classList.toggle('timber',!!speaking&&sub.channel==='timber');
     toast.classList.toggle('overheard',!!speaking);
     if(speaking){
@@ -874,14 +878,14 @@ export function explorer({exit,save,inviteFeedback,audio}){
       air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow,world.quality.light,s);
       if(active())hud(marker);
       if(photo){
-        const name=marker.animal&&subjectName(marker.animal);
-        if(lastSubject!==marker.animal){photoNote='';lastSubject=marker.animal;}
+        const {subject}=marker,name=subject&&subjectName(subject);
+        if(lastSubject!==subject){photoNote='';lastSubject=subject;}
         if(capture){
           save();capture=false;
-          photoNote=riverPhoto(s,true)||photoRumor(s,true)||logPhoto(s,marker.animal);
+          photoNote=riverPhoto(s,true)||photoRumor(s,true)||logPhoto(s,subject);
           if(photoNote)saveTrail();
         }
-        const logged=s.book.photos.includes(name)&&!(marker.animal?.reserve&&northernPhoto(s));
+        const logged=s.book.photos.includes(name)&&!(subject?.reserve&&northernPhoto(s));
         text($('photoSubject'),photoNote||riverPhoto(s)||photoRumor(s)||(name?name+(logged?' · Logged':' · Save PNG to log'):'Frame wildlife within 26 m'));
       }
     }

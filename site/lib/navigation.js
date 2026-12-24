@@ -1,4 +1,4 @@
-import {distance,inBounds} from './region.js';
+import {distance,ground,inBounds} from './region.js';
 export const solid=o=>!o.broken||o.weapon===0||o.kind==='fuse'||!!o.job;
 
 // Bucket the static collision shapes when a row of tiles changes. Keep
@@ -152,4 +152,19 @@ export function scentTrail(s,goal){
     s.path={x:s.x,z:s.z,goal,end:{x:goal.x,z:goal.z},until:s.time+1.2,points:route(s,s,goal).slice(0,42)};
   }
   return s.path.points;
+}
+
+// Check the line from an eye to a subject against the streamed terrain
+// and solid silhouettes. An opening for a flying craft needs extra room.
+export function clearSight(s,eye,p,d,padding=0){
+  for(let i=.25;i<d-.32;i+=.27){
+    const t=i/d,x=eye.x+(p.x-eye.x)*t,z=eye.z+(p.z-eye.z)*t,h=eye.y+(p.y-eye.y)*t;
+    if(h<ground(x,z))return false;
+    for(const o of nearSolids(s,x,z)){
+      if(!solid(o)||h>o.y+o.h)continue;
+      if(o.w?Math.abs(x-o.x)<o.w+padding&&Math.abs(z-o.z)<o.d+padding:
+        (x-o.x)**2+(z-o.z)**2<(o.r+padding)**2)return false;
+    }
+  }
+  return true;
 }
