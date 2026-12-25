@@ -8,7 +8,7 @@ export const ramps=[
   ramp('lake','Ice Breaker',42,-114,0,-1,.05,9,7,.33,85),
   ramp('freight','Freight Train',-150,-462,-1,0,15.8,9,6,.37,110),
   ramp('logs','Logger’s Launch',170,-825,-1,0,11,9,6,.4,115),
-  ramp('road','Highway to Hell',148,-387,1,0,13.64,10,6,.46,128),
+  ramp('road','Highway to Hell',160,-387,1,0,12.79,10,6,.46,128),
   ramp('rib','The Widowmaker',-179.5,-282,0,1,82.16,8,6,.24,200)
 ];
 export const along=(r,x,z)=>(x-r.x)*r.dx+(z-r.z)*r.dz;

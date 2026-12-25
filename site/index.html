@@ -184,6 +184,7 @@
           <canvas id="atlas" width="1000" height="1000" aria-label="Game trails. North is up."></canvas>
           <div class="atlas-views" role="group" aria-label="Map view">
             <button id="trailView" aria-controls="atlas" aria-pressed="true">Game trails</button>
+            <button id="roadView" aria-controls="atlas roadRoutes" aria-pressed="false">Town routes</button>
             <button id="townView" aria-controls="atlas" aria-pressed="false">Town locations</button>
           </div>
           <div class="atlas-views" id="vehiclePins" role="group" aria-label="Find nearest vehicle">
@@ -204,6 +205,11 @@
           </nav>
           <div id="fleetDesk" role="region" tabindex="0" aria-label="Town services" hidden></div>
           <div id="fleetList" role="group" aria-label="Track a parked vehicle"></div>
+        </div>
+        <div id="roadRoutes" hidden>
+          <p class="overline">Choose a destination</p>
+          <p>Follow the gold arrows. From downtown Wausau, take Third Street north to US 51.</p>
+          <div id="roadList"></div>
         </div>
         <div id="northRoutes" hidden>
           <p id="northProgress" class="overline"></p>

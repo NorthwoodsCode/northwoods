@@ -169,6 +169,7 @@
   .quest{right:var(--right)}
   .quest:not(:has(.expanded))>div+div{position:absolute;left:50%;width:62%;transform:translateX(-50%);text-align:center}
   .quest .overline{justify-content:center}
+  @media(min-height:421px){.quest:not(:has(.expanded)) #roamTurn{margin-inline:auto}}
 }
 .map-actions{display:flex;justify-content:space-between;align-items:center;gap:9px}
 .map-actions button{min-height:44px;font-size:13px;font-weight:700}
@@ -508,6 +509,8 @@
 #findAtv{color:#b6f36a}
 #vehicleName{grid-column:1/-1;font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--ice)}
 #sledSwap{position:absolute;right:var(--right);bottom:calc(var(--bottom) + 134px);display:flex;align-items:center;gap:8px;min-height:44px;background:#102d43ed}
+#roamHud button.hijack{background:#78ffea;color:#042331;border:1px solid #d3fff8;box-shadow:0 0 18px #1cf3ce59;font-weight:800;font-variant-numeric:tabular-nums}
+#roamHud button.hijack kbd{color:inherit;border-color:#12605c}
 .sled-controls [aria-pressed=true]{border-color:var(--ice);background:#15596f}
 .sliding #sledGround,#sledGround.blocked{color:#ffcc78;font-weight:800}
 .sliding #sledDrift[aria-pressed=true]{color:#271805;background:#ffbf65;border-color:#ffda91}
@@ -645,6 +648,9 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 /* Keep the upper half clear for greetings, ghosts and flybys. */
 #roamHud #roamToast.lowCaption{top:71%;max-width:min(52%,440px)}
 #roamHud #roamToast.sky{top:69%;max-width:55%;color:#a7fff0}
+@media(max-height:400px) and (orientation:landscape){
+  #roamHud #roamToast.sky{top:56%;max-width:44%}
+}
 @media(max-width:600px) and (orientation:portrait){
   #roamHud #roamToast.sky{top:60%;max-width:85%}
   #roamHud #roamToast.lowCaption{top:64%;max-width:87%}
@@ -727,4 +733,32 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
   #roamHud:has(.expanded) .sled-dial #sledGround{margin-left:4px}
   #roamHud:has(.expanded) .sled-dial :is(#vehicleName,#sledMeter,div:last-of-type){display:none}
   #roamHud:has(.expanded) .sled-dial strong{font-size:14px}
+}
+
+#roadView{color:var(--gold);border:1px solid #ffc77970}
+#roadView[aria-pressed=true]{background:#f7b15e24}
+#roadRoutes{width:100%;min-width:0}
+#roadRoutes p+p{font-size:13px;line-height:1.45;color:#c5dee7;margin:6px 0 12px}
+#roadList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#roadList button{min-height:44px;padding:6px;background:#b4d9ed10;border-radius:7px;font-size:clamp(12px,1.2vw,14px);font-weight:700;touch-action:pan-y}
+#roadList button:hover,#roadList button[aria-pressed=true]{background:#f7b15e25;color:var(--gold)}
+@media(max-height:550px) and (min-width:690px){
+  #regionMap:has(#roadRoutes:not([hidden])){grid-template-columns:minmax(0,1fr) 55%;padding:10px;gap:6px 12px}
+  #roadList{grid-template-columns:repeat(3,1fr);gap:3px}
+  #roadList button{padding:3px;min-height:36px}
+  #roadRoutes p+p{font-size:12px;margin:4px 0}
+}
+@media(max-width:680px) and (orientation:portrait){
+  #regionMap:has(#roadRoutes:not([hidden])) #atlasPanel{width:min(100%,29vh)}
+  #roadList{gap:3px}
+  #roadRoutes p+p{margin:3px 0 7px}
+}
+@media(max-height:400px) and (orientation:landscape){
+  #regionMap:has(#roadRoutes:not([hidden])){padding:7px 9px;gap:4px 9px;grid-template-columns:minmax(0,1fr) 62%;align-items:start}
+  #regionMap:has(#roadRoutes:not([hidden])) #atlasPanel{width:min(100%,94vh - 114px)}
+  #regionMap:has(#roadRoutes:not([hidden])) .atlas-views button{font-size:10px;line-height:1.15}
+  #roadList{grid-template-columns:repeat(3,1fr);gap:3px}
+  #roadList button{font-size:11px;line-height:1.12;padding:1px 3px;min-height:35px}
+  #roadRoutes .overline{display:none}
+  #roadRoutes p+p{font-size:11px;margin:0 0 4px;line-height:1.28}
 }

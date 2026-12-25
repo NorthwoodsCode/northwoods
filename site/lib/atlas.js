@@ -16,6 +16,7 @@ import {thinZones,thinRadius} from './travel.js';
 import {updateRange} from './minimap.js';
 import {miniDetails} from './minimap-art.js';
 import {gpsGuide} from './gps.js';
+import {northRoads,roadTowns} from './north-roads.js';
 import {sledTrails} from './sled-trails.js';
 import {vehicles} from './free-ride.js';
 import {floats} from './fleet.js';
@@ -139,6 +140,10 @@ function streetsAndTrails(c){
   for(const trail of sledTrails){
     line(trail.points,'#103d46',5.8);
     line(trail.points,groomed,3.6);
+  }
+  for(const road of northRoads){
+    line(road.points,'#0e2839',9);
+    line(road.points,'#f4ab68',6);
   }
   line(gates,'#8ce6e1',3);
   c.fillStyle=chalk;
@@ -373,4 +378,65 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
   ctx.fillStyle=chalk;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,7);ctx.lineTo(0,5);
   ctx.lineTo(-7,7);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
   ctx.restore();
+}
+
+// The driving atlas frames both halves of the game world together. Keep
+// expedition, vehicle and collectible symbols on the detailed trail maps.
+const roadAtlas={size:900,x:320,z:1030};
+export function roadMapPin(u,v){
+  const {size,x,z}=roadAtlas,point={x:u*size-x,z:v*size-z};
+  let nearest,range=36;
+  for(const p of roadTowns){
+    const d=distance(p,point);
+    if(d<range){range=d;nearest=p;}
+  }
+  return nearest;
+}
+export function drawRoadMap(canvas,s,base){
+  const c=canvas.getContext('2d');
+  canvas.setAttribute('aria-label','Town routes. North is up. US 51 follows Third Street north out of Wausau.');
+  c.save();
+  const {size,x,z}=roadAtlas;
+  c.scale(canvas.width/size,canvas.height/size);
+  c.fillStyle='#0a2233';c.fillRect(0,0,size,size);
+  c.translate(x,z);
+  c.drawImage(base.terrain,-radius,northEdge,radius*2,radius-northEdge);
+  c.lineCap=c.lineJoin='round';
+  function trace(points,width,color){
+    c.beginPath();
+    for(const p of points)c.lineTo(p.x,p.z);
+    c.lineWidth=width;c.strokeStyle=color;c.stroke();
+  }
+  for(const p of cityStreets)trace([{x:p.x-p.w,z:p.z-p.d},{x:p.x+p.w,z:p.z+p.d}],5,'#698493');
+  for(const points of [roadLine,...northRoads.map(p=>p.points)]){
+    trace(points,13,'#112333');trace(points,6,'#f7c081');
+  }
+  if(s.waypoint?.roadTown){
+    const route=gpsGuide(s,s.waypoint);
+    if(route)trace([s,...route.points,...route.preview],5,'#77f3ef');
+  }
+  c.textBaseline='middle';
+  function label(p,side,dy,color){
+    c.textAlign=side>0?'left':'right';
+    c.lineWidth=7;c.strokeStyle='#092435';c.fillStyle=color;
+    c.strokeText(p.name,p.x+side*20,p.z+dy);c.fillText(p.name,p.x+side*20,p.z+dy);
+  }
+  c.font='bold 28px Manrope, sans-serif';
+  for(const p of roadTowns){
+    const selected=s.waypoint===p,ink=selected?'#79fff2':'#f4f6ee';
+    c.beginPath();c.arc(p.x,p.z,selected?12:8,0,2*Math.PI);
+    c.lineWidth=5;c.strokeStyle='#102639';c.stroke();c.fillStyle=ink;c.fill();
+    const right=['Watersmeet, MI','Conover','Eagle River','Merrill','Wausau','Weston'].includes(p.name);
+    label(p,right?1:-1,p.name==='Hatley'?30:p.name==='Tomahawk'?14:p.name==='Weston'?-27:0,ink);
+  }
+  c.font='bold 23px Manrope, sans-serif';
+  label({name:'US 51',x:160,z:-688},-1,0,'#ffca81');
+  label({name:'WIS 29',x:-24,z:-395},-1,0,'#ffca81');
+  label({name:'N ↑',x:-204,z:-976},-1,0,'#a6e6ea');
+  if(s.z< -150&&s.x> -x+11){
+    c.translate(s.x,s.z);c.rotate(s.heading);
+    c.beginPath();c.moveTo(0,-18);c.lineTo(13,13);c.lineTo(0,8);c.lineTo(-13,13);c.closePath();
+    c.strokeStyle='#072435';c.lineWidth=6;c.stroke();c.fillStyle='#71feff';c.fill();
+  }
+  c.restore();
 }

@@ -6,6 +6,7 @@ import {vehicles} from './fleet.js';
 import {valleySleds,riderPose,handlebarCamera} from './valley-sleds.js';
 import {maxSpeed,boostSpeed} from './snowmobile.js';
 import * as T from '../vendor/three.module.min.js';
+import {driveArt,highwayPaint} from './drive-art.js';
 import {highwayArt,roadPaint} from './highway-art.js';
 import {townArt} from './town-art.js';
 import {rink} from './town-sites.js';
@@ -240,6 +241,8 @@ function terrain(maps,low,sun,reflection,focus){
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
     vertexShader:`
       attribute vec3 terrain;
+      attribute vec2 byway;
+      varying vec2 highway;
       attribute float groomed;
       varying float trail;
       uniform vec2 focus;
@@ -247,7 +250,7 @@ function terrain(maps,low,sun,reflection,focus){
       varying vec3 world,n;
       varying vec3 detail;
       void main(){
-        world=position;n=normal;detail=terrain;trail=groomed;
+        world=position;n=normal;detail=terrain;trail=groomed;highway=byway;
         if(terrain.x>0. && distance(position.xz,focus)<10.){
           for(int j=0;j<8;j++){
             vec2 d=position.xz-paws[j].xy;
@@ -277,6 +280,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform bool stabilized,rinkOpen;
       uniform vec4 rink;
       uniform vec3 fracture;
+      varying vec2 highway;
       varying float trail;
       varying vec3 world,n;
       varying vec3 detail;
@@ -301,6 +305,12 @@ function terrain(maps,low,sun,reflection,focus){
         float ripple=sin(q.x*1.9+q.y*.52+dust*4.);
         float light=.36+.17*open+.55*open*key;
         vec3 snow=vec3(.57,.75,.94)*light*(.55+dust*.39+.59*pale+.46*slab.g+ripple*.032);
+        // Fine, wind-aligned streaks break up broad snowfields close by.
+        vec2 windUV=mat2(.82,.572,-.572,.82)*q;
+        float crust=texture2D(lake,windUV*vec2(.088,.57)+.045*slab.rg).g;
+        snow*=.914+.27*crust;
+        snow+=vec3(.008,.039,.091)*(1.-key)*open;
+        snow+=vec3(.075,.037,.012)*climate.y*key*key;
         snow+=vec3(.023,.083,.092)*northernLight(world);
         float rim=edge+slab.g*.82+dust*.56;
         float drift=sin(dot(q,vec2(.61,1.2))-.82*weather.x+dust*2.);
@@ -418,6 +428,7 @@ function terrain(maps,low,sun,reflection,focus){
         }
         ${roadPaint}
         ${cityPaint}
+        ${highwayPaint}
         // Tire ruts lead around the plow turnaround above the supper club.
         if(q.x>179.&&q.x<273.&&abs(q.y+109.)<13.){
           vec2 road=q-vec2(260.,-109.);
@@ -474,7 +485,7 @@ function terrain(maps,low,sun,reflection,focus){
         }
         color=winterColor(color,d);
         vec3 farColor=foothills(world,n,edge,detail.y,detail.z,d);
-        gl_FragColor=vec4(mix(color,farColor,smoothstep(14.,53.,d)),1.);
+        gl_FragColor=vec4(mix(color,farColor,smoothstep(highway.x<4.3?34.:14.,53.,d)),1.);
       }`
   });
 }
@@ -746,7 +757,7 @@ function effects(group){
     echo.visible=age<1.55&&!reduce;
     echo.scale.setScalar(age*4+.24);echo.material.opacity=.78-age*.49;
     echo.position.set(s.x,ground(s.x,s.z)+.2,s.z);
-    scent.visible=!photo&&!!target&&(s.vision||age<scentDuration(s));
+    scent.visible=!photo&&!!target&&!target.roadTown&&(s.vision||age<scentDuration(s));
     if(scent.visible){
       const path=scentTrail(s,target);
       scent.count=path.length;
@@ -786,10 +797,11 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const works=fieldWorks(group,inside,sun),thicket=brush(group,low);
   const forest=forestFixtures(group,sun),town=townArt(group,sun),roads=highwayArt(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
+  const signs=driveArt(group);
   const sleds=valleySleds(group,low);
   const saucer=flyingSaucer(group);
   const ghosts=haunting(group);
-  let playerShip;
+  const playerShips=[];
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
@@ -833,21 +845,27 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     renderer.setRenderTarget(null);
     flakes.mesh.visible=falling;land.visible=true;sky.position.copy(camera.position);trees(s,quality.tier);
   }
-  return {group:root,reflect,dispose(){works.dispose();reflection.dispose();town.dispose();roads.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
+  return {group:root,reflect,dispose(){signs.dispose();works.dispose();reflection.dispose();town.dispose();roads.dispose();village.dispose();north.dispose();},draw(camera,s,reduce,wolf,photo){
     const t=reduce?0:s.time;
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
     if(s.sled)sun.roadY.value=ground(s.x,s.z);
     lake.lightBar.value=s.sled?.kit?.lights?1:0;
+    signs.update(s,photo);
     sleds(s,reduce,lake.headlight.value,photo);
     saucer(s.ufo);
     ghosts(s,camera,reduce);
-    const ship=s.sleds.find(p=>p.type==='ufo'&&distance(s,p)<68);
-    const pose=ship&&pilotSaucer(ship,s.time,reduce);
-    if(ship&&!playerShip)playerShip=flyingSaucer(group);
-    playerShip?.(pose);
-    const scan=s.ufo??pose;
+    let count=0,playerPose;
+    for(const ship of s.sleds){
+      if(ship.type!=='ufo'||distance(s,ship)>=68)continue;
+      const pose=pilotSaucer(ship,s.time,reduce);
+      const drawShip=playerShips[count++]??=flyingSaucer(group);
+      drawShip(pose);
+      if(!playerPose||ship===s.sled)playerPose=pose;
+    }
+    for(;count<playerShips.length;count++)playerShips[count](null);
+    const scan=s.ufo??playerPose;
     if(scan)lake.scan.value.set(scan.x,scan.z,scan.beam);
     else lake.scan.value.z=0;
     lake.wake.value=!reduce&&!s.sled?.flight&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;

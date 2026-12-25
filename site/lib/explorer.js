@@ -17,6 +17,7 @@ import {explorePointers} from './explore-pointers.js';
 import {mapPin,gpsGuide} from './gps.js';
 import {guidance,routeMetres} from './directions.js';
 import {hoverMin,hoverMax} from './airfield.js';
+import {hijackSeconds} from './ufo.js';
 import {ridingTrail} from './sled-trails.js';
 import {vehicles,specialControl,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
 import {activeEvent,eventClock,current,valveOpen} from './events.js';
@@ -32,7 +33,8 @@ import {boostDuration,rechargeDuration,canBoost} from './snowmobile.js';
 import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
 import {restoredCount} from './relay.js';
-import {mapLayer,drawMap,drawTowns} from './atlas.js';
+import {roadTowns,roadSample} from './north-roads.js';
+import {mapLayer,drawMap,drawTowns,drawRoadMap,roadMapPin} from './atlas.js';
 import {minimapControls} from './minimap.js';
 import {canWait,clockText,forecast,waitUntil,winterTime} from './winter.js';
 import {seasons} from './seasons.js';
@@ -115,7 +117,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamHud').hidden=!active();
     $('roamCamera').hidden=!photo;
     if(mapping){
-      if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
+      if(s.waypoint?.roadTown&&!s.room&&s.stage!==2&&!s.boss)showRoads();
+      else if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
       else showPlaces();
     }else if(paused){
       text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals · '+s.sightings.size+' / '+ranges.length+' herds');
@@ -125,6 +128,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
   function outlook(show,journal=false,north=false){
     $('fleet').hidden=$('guide').hidden=$('district').hidden=true;
     $('fieldToggle').setAttribute('aria-pressed','false');
+    $('roadRoutes').hidden=true;
+    $('roadView').setAttribute('aria-pressed','false');
     $('northRoutes').hidden=!north;
     $('northToggle').setAttribute('aria-pressed',String(north));
     text($('northToggle'),north?'Wausau ↓':'Northwoods ↑');
@@ -177,6 +182,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   $('fieldToggle').onclick=()=>{if($('guide').hidden)showGuide();else showPlaces();};
   function atlasView(geographic){
     const canvas=$('atlas'),north=!$('northRoutes').hidden;
+    $('roadView').hidden=!!s.room||s.stage===2||!!s.boss;
     text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':'Wausau');
     $('trailView').setAttribute('aria-pressed',String(!geographic));
     $('townView').setAttribute('aria-pressed',String(geographic));
@@ -189,16 +195,48 @@ export function explorer({exit,save,inviteFeedback,audio}){
       drawMap(canvas,s,base,true,north);
     }
   }
-  $('trailView').onclick=()=>atlasView(false);
-  $('townView').onclick=()=>atlasView(true);
+  $('trailView').onclick=()=>{
+    if($('roadRoutes').hidden)atlasView(false);
+    else if(s.z< -500)showNorth();
+    else showPlaces();
+  };
+  $('townView').onclick=()=>{
+    if(!$('roadRoutes').hidden)$('trailView').click();
+    atlasView(true);
+  };
   function pin(point){
     s.book.track=s.path=s.gps=null;s.waypoint=point;
     saveTrail();pause(false);
   }
+  function showRoads(){
+    outlook(false);
+    $('roadView').hidden=$('roadRoutes').hidden=false;
+    $('mapRoutes').hidden=$('vehiclePins').hidden=true;
+    text($('mapTitle'),'Town routes');
+    for(const id of ['trailView','townView','roadView'])$(id).setAttribute('aria-pressed',String(id==='roadView'));
+    $('atlas').classList.add('pinnable');
+    $('atlas').title='Tap a town to start a route';
+    drawRoadMap($('atlas'),s,base);
+    $('roadList').replaceChildren(...roadTowns.map(p=>{
+      const button=document.createElement('button'),active=p===s.waypoint;
+      button.textContent=active?'Clear · '+p.name:p.name;
+      button.setAttribute('aria-pressed',String(active));
+      button.onclick=()=>pin(active?null:p);
+      return button;
+    }));
+  }
+  $('roadView').onclick=showRoads;
   $('atlas').onclick=e=>{
-    if($('trailView').getAttribute('aria-pressed')!=='true'||s.room)return;
+    if(s.room)return;
     const r=e.currentTarget.getBoundingClientRect();
-    const point=mapPin((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,!$('northRoutes').hidden);
+    const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+    if(!$('roadRoutes').hidden){
+      const town=roadMapPin(u,v);
+      if(town)pin(town);
+      return;
+    }
+    if($('trailView').getAttribute('aria-pressed')!=='true')return;
+    const point=mapPin(u,v,!$('northRoutes').hidden);
     const call=s.calls.find(c=>c.active&&distance(c,point)<18);
     pin(call??point);
   };
@@ -740,9 +778,6 @@ export function explorer({exit,save,inviteFeedback,audio}){
       'W / S drive · A / D steer · V cinematic · Drag to look · M map');
     for(const id of ['sledCinema','sledView','sledRear','sledDrift','sledBlade'])$(id).disabled=!!p.flight;
     $('sledBrake').disabled=!!(p.flight?.rate||p.flight?.crash||p.flight?.drop);
-    const next=p.pace<=1&&nearbySled(s,true);
-    $('sledSwap').hidden=!next;
-    if(next)text($('sledSwap').lastElementChild,'Switch to '+vehicleLabel(next));
     $('shiftGear').hidden=hover?hover.landing:!p.kit?.manual||!!p.flight;
     $('shiftDown').setAttribute('aria-label',hover?'Lower altitude':'Downshift');
     $('shiftUp').setAttribute('aria-label',hover?'Raise altitude':'Upshift');
@@ -766,7 +801,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     text($('sledSpeed'),(p.speed<0?'R ':'')+Math.round(p.pace*2.23694));
     text($('sledBrake').lastElementChild,p.flight&&!p.flight.powered?'Flip':'Brake');
     text($('sledRecover').lastElementChild,p.damage?'Repair':'Recover');
-    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':p.rut>.6?'Bogged · Reverse':driftLabel(p)||p.surface?.name||'Snow');
+    text($('sledGround'),p.flight?p.flight.crash?'Crashed':'In air':p.burning?'FIRE · Repair':p.wrecked?'Engine blown':p.damage>=2&&vehicles[p.type].wheel?'Flat tire':p.damage?'Damage '+p.damage+'/3':p.rut>.6?'Bogged · Reverse':driftLabel(p)||(roadSample(p.x,p.z)?.gap<3.6?'Pavement':p.surface?.name)||'Snow');
     text($('sledView').lastElementChild,p.firstPerson?'Third person':'First person');
     const air=vehicles[p.type].air;
     const ready=!p.sinking&&!p.wrecked&&!p.burning&&!p.drifting&&(air?p.mount===1:!p.flight&&canBoost(p)&&!p.surface?.fragile);
@@ -822,7 +857,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const person=promptText==='Talk'&&neighbor(s);
     const rideHint=s.sled?.type==='ufo'?(s.sled.flight?'Release to hover · + / − altitude':'Take off to fly'):
       s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
-      (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Follow the trails · Map for stops';
+      (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Map → Town routes';
     // Free ride has no compass target. On foot keep the arrow under the
     // objective pointing to that objective even when an encounter appears.
     const detour=s.book.track||s.waypoint?'':detourHint(s);
@@ -832,7 +867,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     text($('roamTurn'),instruction);
     $('roamTurn').classList.toggle('alert',!!navigation?.partial);
     const metric=navigation?routeMetres(navigation):'';
-    const detail=hint==='Follow GPS'||s.waypoint?.pin&&!s.sled&&hint==='Howl to track'?'remaining':hint;
+    const detail=hint==='Follow GPS'||target?.roadTown||s.waypoint?.pin&&!s.sled&&hint==='Howl to track'?'remaining':hint;
     const arrow=navigation?.partial&&!path.length?'':facing+'  ';
     const distanceLine=arrow+metric+(navigation?.partial&&instruction?'':detail==='remaining'?' remaining':'   ·   '+detail);
     text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:s.found.size+' / '+places.length+' places discovered');
@@ -861,9 +896,17 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamVision').setAttribute('aria-pressed',String(s.vision));
     $('roamAim').setAttribute('aria-pressed',String(s.aim));
     text($('roamWeapon').lastElementChild,weapons[s.weapon].name);
-    const alternate=!!promptText&&!s.sled&&!promptText.startsWith('Take wheel')&&nearbyMotorist(s);
-    $('roamTake').hidden=!alternate;
-    if(alternate)text($('roamTake').lastElementChild,'Take wheel · '+vehicleLabel(alternate));
+    const seconds=hijackSeconds(s);
+    const alternate=!seconds&&(s.sled?s.sled.pace<=1&&nearbySled(s,true):
+      !!promptText&&!promptText.startsWith('Take wheel')&&nearbyMotorist(s));
+    const takeover=$(s.sled?'sledSwap':'roamTake');
+    $('roamTake').hidden=!!s.sled||!seconds&&!alternate;
+    $('sledSwap').hidden=!s.sled||!seconds&&!alternate;
+    takeover.classList.toggle('hijack',!!seconds);
+    if(seconds){
+      const pad=padButtons.length?(s.sled?'RB · ':'D-pad ← · '):'';
+      text(takeover.lastElementChild,pad+'Hijack UFO · '+seconds+'s');
+    }else if(alternate)text(takeover.lastElementChild,(s.sled?'Switch to ':'Take wheel · ')+vehicleLabel(alternate));
     $('roamInteract').hidden=!promptText;
     const pub=promptText==='Warm up'&&dartVenue(s)?.stop;
     text($('roamInteract').lastElementChild,pub?'Warm up · Darts':promptText);

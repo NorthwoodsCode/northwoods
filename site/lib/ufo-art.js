@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {glow} from './weapons.js';
 import {ground} from './region.js';
+import {vehicles} from './fleet.js';
 
 const {sin,cos,PI}=Math;
 const lights=18,cyan=0x70ffec,amber=0xffbb56;
@@ -9,7 +10,7 @@ const lights=18,cyan=0x70ffec,amber=0xffbb56;
 export function pilotSaucer(p,time,reduce){
   const {x,z,heading,flight}=p,floor=ground(x,z);
   const lift=(flight?.y??floor)-floor,t=reduce?0:time;
-  return {x,z,heading,floor,y:floor+lift+1.23+.08*sin(t*2.6),spin:t*(flight?1.65:.53),
+  return {x,z,heading,floor,y:floor+lift+vehicles.ufo.hull+.08*sin(t*2.6),spin:t*(flight?1.65:.53),
     pitch:flight?.pitch??0,bank:flight?.bank??0,beam:Math.max(0,1-lift/9)*(flight?.95:.42)};
 }
 

@@ -142,7 +142,7 @@ export function gpsGuide(s,goal){
   const direct=s.sled?.type==='ufo'||s.sled?.flight;
   const same=path&&path.vehicle===s.sled&&path.mode.type===s.sled?.type&&
     path.air===!!s.sled?.flight&&distance(path.end,goal)<1&&path.lake===s.relay.lake;
-  if(!same)path=planTrip(s,goal,profile(s));
+  if(!same)path=planTrip(s,goal,profile(s,goal));
   else if(!direct&&path.mode.type!=='train'){
     const off=!advance(s,path);
     const check=path.solids!==s.solids||s.time>=path.check;
@@ -151,9 +151,9 @@ export function gpsGuide(s,goal){
       path=planTrip(s,goal,path.mode);
       path.rerouted=s.time+1.25;
     }else if(path.points.length<10&&path.preview.length){
-      const until=path.rerouted;
+      const until=path.rerouted,phase=(path.phase??0)+(path.index??0);
       path=planTrip(s,goal,path.mode,path.points.concat(path.preview));
-      path.rerouted=until;
+      path.rerouted=until;path.phase=phase%5;
     }else if(path.partial&&s.time>=path.retry)path=planTrip(s,goal,path.mode);
   }
   s.gps=path;

@@ -1,0 +1,76 @@
+import {distance} from './region.js';
+import {northRoads,roadSample} from './north-roads.js';
+
+// Coordinates are on the shoulder. Yaw faces approaching traffic.
+const south=Math.PI;
+export const boards=[
+  [155,-365,0,'Merrill','Land O’ Lakes'],
+  [207,-374,0,'Merrill','Land O’ Lakes','←'],
+  [169,-400,south/2,'Merrill','Land O’ Lakes','→'],
+  [130,-390,-south/2,'Merrill','Land O’ Lakes','←'],
+  [126,-406,1.38,'Eagle River','← Minocqua'],
+  [101,-423,.7,'Land O’ Lakes','← Minocqua'],
+  [80,-446,-south/2,'Merrill','Wausau'],
+  [101,-455,south,'Merrill','Wausau'],
+  [170,-557,.09,'Eagle River','Rhinelander →'],
+  [222,-645,-.65,'Conover','Eagle River →'],
+  [177,-727,south,'Rhinelander','Wausau'],
+  [190,-807,0,'Land O’ Lakes','Conover →'],
+  [190,-837,0,'Land O’ Lakes','← Boulder Jct'],
+  [174,-850,-south/2,'Conover','Wausau','→'],
+  [264,-922,.05,'Watersmeet','← Land O’ Lakes'],
+  [245,-899,south-.53,'Conover','Wausau']
+].map(([x,z,yaw,first,second,arrow='↑'])=>({x,z,yaw,first,second,arrow,h:3.8,board:true}));
+
+export const reflectors=[];
+for(const {points} of northRoads){
+  for(let i=4;i<points.length-1;i+=5){
+    const p=points[i],a=points[i-1],b=points[i+1];
+    if(Math.abs(p.z+395)<7||Math.abs(p.z+441)<3&&p.x<81)continue;
+    for(const k of [-1,1]){
+      const width=k*4.22/distance(a,b);
+      const x=p.x+(a.z-b.z)*width,z=p.z+(b.x-a.x)*width;
+      if(roadSample(x,z)?.gap<4||boards.some(o=>distance(o,{x,z})<5))continue;
+      reflectors.push({x,z,h:1.15,reflector:true});
+    }
+  }
+}
+
+const panels=new Map();
+export function signPanel(o){
+  if(panels.has(o))return panels.get(o);
+  const panel=document.createElement('canvas');
+  panel.width=640;panel.height=236;
+  const c=panel.getContext('2d'),green=c.createLinearGradient(0,0,0,236);
+  green.addColorStop(0,'#127756');green.addColorStop(1,'#034938');
+  c.fillStyle=green;c.fillRect(0,0,640,236);
+  c.strokeStyle=c.fillStyle='#f1fff7';c.lineWidth=7;
+  c.beginPath();c.roundRect(9,9,622,218,17);c.stroke();
+  c.beginPath();c.roundRect(30,35,101,80,20);c.fill();
+  c.textAlign='center';c.fillStyle='#102b36';c.font='bold 65px sans-serif';c.fillText('51',80,98);
+  c.fillStyle='#f1fff7';c.font='bold 94px sans-serif';c.fillText(o.arrow,81,200);
+  c.textAlign='left';c.font='bold 68px sans-serif';c.fillText(o.first,154,101,453);
+  c.font='bold 61px sans-serif';c.fillText(o.second,154,185,450);
+  panels.set(o,panel);
+  return panel;
+}
+
+// Keep each chevron anchored to a point on the collision-checked leg.
+// The two quads bend independently with the grade in both renderers.
+export function routeMarks(s,paint){
+  const path=s.gps;
+  if(!path||!s.waypoint&&!s.book.track||!s.sled&&!s.waypoint?.roadTown||
+    path.vehicle!==s.sled||path.mode.boat||path.air||['train','ufo'].includes(path.mode.type))return;
+  const line=path.points;
+  for(let i=0;i<Math.min(line.length,33);i++){
+    if((i+(path.phase??0)+(path.index??0))%5!==0)continue;
+    const p=line[i];
+    if(distance(s,p)<(s.sled?3.1:1.8))continue;
+    const a=line[i-3]??path.origin,b=line[i+3]??line.at(-1);
+    const len=distance(a,b);
+    if(len<.01)continue;
+    const f=(b.x-a.x)/len,g=(b.z-a.z)/len;
+    function point(u,v){return {x:p.x+u*f-v*g,z:p.z+u*g+v*f};}
+    for(const k of [-1,1])paint([point(1.1,0),point(-.02,k*1.14),point(-.91,k*1.14),point(.21,0)]);
+  }
+}

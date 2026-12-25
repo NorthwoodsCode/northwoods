@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {blocks,city,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
 import {pathDistance,northPath} from './waystations.js';
 import {northEdge,trailDistance} from './lakeland.js';
+import {roadSample} from './north-roads.js';
 import {sledDistance} from './sled-trails.js';
 import {instances} from './banks.js';
 import {glow} from './weapons.js';
@@ -29,6 +30,14 @@ export const wausauSky=`
     sky=mix(sky,clearDay,climate.x);
     sky=mix(sky,mix(vec3(.939,.466,.326),vec3(1.,.699,.274),toward),
       climate.y*(.43+.55*toward)*exp(-h*4.6)*(1.-climate.z));
+    // Separated ridge lines catch the low sun above the forest canopy.
+    float ridge=.065+.019*sin(5.*a+.4)+.013*cos(11.*a)+.004*sin(41.*a)-cameraPosition.y*.00042;
+    float pineLine=.038+.012*sin(7.*a+2.)+.007*cos(21.*a)+.004*sin(90.*a)-cameraPosition.y*.00053;
+    vec3 mist=winterHaze();
+    float rim=climate.y*(.16+toward)*exp(-abs(ridge-ray.y)*28.)*(1.-climate.z);
+    sky+=vec3(.67,.28,.086)*rim;
+    sky=mix(sky,mist*vec3(.71,.8,.91),.67*(1.-smoothstep(ridge-.002,ridge+.002,ray.y)));
+    sky=mix(sky,mist*vec3(.49,.68,.77),.72*(1.-smoothstep(pineLine-.002,pineLine+.002,ray.y)));
     float hills=.014+.014*sin(a*9.)+.009*cos(a*19.)+.006*sin(a*27.+sin(a*7.));
     hills+=.004*sin(a*61.+sin(a*17.))+.003*cos(a*127.)*sin(a*77.);
     hills+=.002*fract(sin(floor(a*760.))*365.85)-cameraPosition.y*.0006;
@@ -47,12 +56,22 @@ export const landscapeColor=`
   uniform sampler2D mirror,lake;
   vec3 foothills(vec3 p,vec3 n,float edge,float ski,float lamp,float d){
     float key=max(0.,dot(normalize(n),winterKey()));
-    vec3 snow=vec3(.153,.254,.315)*(.68+.69*key);
+    // Cold sky light in hollows, bright wind crust on sun-facing slopes.
+    float flank=clamp(1.-n.y,0.,1.);
+    vec3 snow=mix(vec3(.142,.233,.354),vec3(.354,.493,.613),key);
+    snow*=1.-.49*flank;
     if(season>0.)snow=(season==3.?vec3(.32,.212,.085):season==1.?vec3(.2,.335,.103):vec3(.069,.27,.095))*(.45+.66*key);
     snow+=(vec3(.32,.243,.138)*ski+vec3(.89,.4,.1)*lamp)*lamplight();
     float frost=texture2D(lake,p.xz*.021).g;
-    snow*=.8+frost*.72;
+    snow*=.84+frost*.62;
+    float folds=texture2D(lake,p.xz*.007+vec2(.21,.37)).g;
+    snow*=.93+.29*folds;
     vec3 ice=vec3(.048,.164,.236)+vec3(.16,.27,.32)*frost;
+    if(season==0.){
+      float bank=1.-smoothstep(0.,5.,abs(edge)+1.3*frost);
+      ice+=vec3(.038,.071,.115)+vec3(.092,.131,.182)*bank;
+      ice+=vec3(.024,.051,.071)*smoothstep(.21,.42,folds);
+    }
     if(edge<1.&&mirrorWeight>0.&&cameraPosition.y>0.){
       vec2 uv=gl_FragCoord.xy/resolution;
       uv.x=1.-uv.x;
@@ -62,7 +81,8 @@ export const landscapeColor=`
       ice=mix(ice,reflected,mirrorWeight*.63);
     }
     vec3 color=mix(ice,snow,smoothstep(-1.,1.,edge));
-    return winterColor(mix(color,vec3(.144,.25,.32),.74*smoothstep(112.,720.,d)),d);
+    vec3 haze=mix(vec3(.108,.198,.276),vec3(.221,.342,.457),climate.x);
+    return winterColor(mix(color,haze,.74*smoothstep(90.,680.,d)),d);
   }`;
 
 // Bake lighting into the height field instead of a draw or light per pole.
@@ -70,10 +90,16 @@ export function relief(x,z,span,n,distant=false,depth=span){
   const geo=new T.PlaneGeometry(span,depth,n,Math.round(n*depth/span)).rotateX(-Math.PI/2).translate(x,0,z);
   const pos=geo.attributes.position,details=new Float32Array(pos.count*3);
   const groomed=distant?null:new Float32Array(pos.count);
+  const byway=distant?null:new Float32Array(pos.count*2);
   const lights=posts.filter(p=>Math.max(Math.abs(p.x-x),Math.abs(p.z-z))<span/2+16);
   for(let i=0;i<pos.count;i++){
     const u=pos.getX(i),v=pos.getZ(i),edge=shoreDistance(u,v);
-    const trail=sledDistance(u,v),y=terrainHeight(u,v,edge,trail);
+    const road=roadSample(u,v)??null;
+    const trail=sledDistance(u,v),y=terrainHeight(u,v,edge,trail,road);
+    if(byway){
+      byway[2*i]=road?.gap??10;
+      byway[2*i+1]=road?.side??10;
+    }
     if(groomed)groomed[i]=trail;
     pos.setY(i,y-(distant?1.25:0));
     let lamp=0;
@@ -89,6 +115,7 @@ export function relief(x,z,span,n,distant=false,depth=span){
     details[3*i+2]=lamp;
   }
   geo.setAttribute('terrain',new T.BufferAttribute(details,3));
+  if(byway)geo.setAttribute('byway',new T.BufferAttribute(byway,2));
   if(groomed)geo.setAttribute('groomed',new T.BufferAttribute(groomed,1));
   geo.computeVertexNormals();
   return geo;
@@ -143,8 +170,10 @@ export function background(group,maps,focus,low,water){
       void main(){
         vec4 c=texture2D(fir,st);
         if(c.a<.28)discard;
-        vec3 leaf=vec3(.021,.066,.096)+vec3(.153,.22,.268)*c.g;
+        vec3 leaf=vec3(.018,.063,.087)+vec3(.205,.29,.334)*c.g;
         if(season>0.)leaf=vec3(.024,.084,.065)+vec3(.065,.18,.043)*c.g;
+        leaf*=.73+.36*st.y;
+        leaf+=vec3(.084,.091,.074)*climate.x*st.y*st.y;
         gl_FragColor=vec4(winterColor(mix(leaf,vec3(.136,.234,.298),haze*.85),range),1.);
       }`
   });

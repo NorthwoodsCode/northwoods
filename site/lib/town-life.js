@@ -108,6 +108,12 @@ function clearLane(s,v,x,z){
   const reach=s.sled?vehicles[s.sled.type].tail+3:3.65;
   if(s.outfit.camp&&Math.hypot(s.outfit.camp.x-x,s.outfit.camp.z-z)<3.5)return false;
   if(Math.hypot(s.x-x,s.z-z)<reach)return false;
+  // Yield before entering a cross street. Waiting until the driver's
+  // actual bumper gets here can strand a commuter across the exit.
+  if(v.role==='local'&&s.sled&&!s.sled.flight&&Math.abs(Math.cos(s.heading))>.7){
+    const ahead=Math.min(11,Math.max(0,s.sled.speed*.85));
+    if(Math.hypot(s.x+ahead*Math.sin(s.heading)-x,s.z-ahead*Math.cos(s.heading)-z)<reach)return false;
+  }
   for(const p of s.sleds){
     if(p===s.sled||Math.abs(p.x-x)>7||Math.abs(p.z-z)>7)continue;
     // Use the length along the lane and the width across it. Parallel

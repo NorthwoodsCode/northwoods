@@ -20,7 +20,7 @@ import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
 import {drawCockpit} from './snowmobile.js';
 import {harness} from './highway-art.js';
-import {townPads,townSilhouette,townSurface} from './town-canvas.js';
+import {cityFacade,townPads,townSilhouette,townSurface} from './town-canvas.js';
 import {visibleAnimal} from './sightings.js';
 import {forestAnimal} from './forest-fauna.js';
 import {patches,available} from './outfit.js';
@@ -36,7 +36,7 @@ import {thinIceAt,current} from './travel.js';
 import {onDeck,northPath,pathDistance,cache,lakeHuts,sledMarks} from './waystations.js';
 import {clues,pawTrail,gates,shanties,trailDistance} from './lakeland.js';
 import {denStyle,scentDuration} from './journal.js';
-import {mast,posts,runDistance,city} from './region.js';
+import {mast,posts,runDistance,city,createTile} from './region.js';
 import {roamPose} from './valley.js';
 import {printView,fireCrew,sled} from './winter-prints.js';
 import {companion,lanternRows,walkLength} from './winter-lights.js';
@@ -351,6 +351,32 @@ export function createSoftwareView(canvas,wolf,maps) {
     }
     ctx.restore();
   }
+  // Keep a sparse ring of distant trees beyond the collision tiles. Add
+  // only a few stands each frame to bound work while driving or travelling.
+  let hills=new Map(),forestX,forestZ,pending=[];
+  function skyline(s,pads,depth){
+    if(s.cx!==forestX||s.cz!==forestZ){
+      forestX=s.cx;forestZ=s.cz;
+      const keep=new Map();
+      pending=[];
+      for(let i=s.cx-6;i<=s.cx+6;i++)for(let j=s.cz-6;j<=s.cz+6;j++){
+        const ring=Math.max(Math.abs(s.cx-i),Math.abs(s.cz-j));
+        if(ring<2)continue;
+        const key=i+','+j;
+        if(hills.has(key))keep.set(key,hills.get(key));
+        else pending.push({i,j,key,ring});
+      }
+      hills=keep;pending.sort((a,b)=>b.ring-a.ring);
+    }
+    for(let n=0;n<4&&pending.length;n++){
+      const {i,j,key}=pending.pop(),tile=s.tiles.get(key)??createTile(i,j);
+      hills.set(key,tile.props.filter(p=>p.tree&&p.h>8).map(({x,z,y,h})=>({x,z,y,h,distantFir:true})));
+    }
+    for(const stand of hills.values())for(const p of stand){
+      const d=depth(p);
+      if(d>=73&&d<196)pads.push(p);
+    }
+  }
   function valley(camera,s,photo,reduce){
     if(s.room)return cutaway(s,camera,reduce);
     const x=camera.position.x,z=camera.position.z;
@@ -368,13 +394,37 @@ export function createSoftwareView(canvas,wolf,maps) {
     sky.addColorStop(1,rgb(99+121*day+108*gold,130+97*day,150+90*day-52*gold));
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
     const [sx,sy,sz]=day>.5?[sunX,sunY,sunZ]:[.47,.314,-.87];
+    // Lock the stars to the sky, so they stay still as the camera turns.
+    if(day<.65){
+      ctx.fillStyle='#e1f4ff';
+      for(let i=1;i<=280;i++){
+        const a=i*2.39996,up=.07+.66*((i*137)%281)/281;
+        if(Math.sin(a)*dx-Math.cos(a)*dz<.48)continue;
+        const [u,v]=point(x+640*Math.sin(a),camera.position.y+640*up,z-640*Math.cos(a));
+        ctx.globalAlpha=(.65-day)*(1-storm)*(.62+.36*Math.sin(i*29));
+        const r=i%7?1:1.7;
+        ctx.fillRect(u,v,r,r);
+      }
+      ctx.globalAlpha=1;
+    }
     if(sx*dx+sz*dz>0){
       const [u,v]=point(x+sx*640,camera.position.y+sy*640,z+sz*640);
+      const glow=ctx.createRadialGradient(u,v,0,u,v,h*.34);
+      glow.addColorStop(0,day>.5?'#ffe3a5cc':'#d9f6ff9c');
+      glow.addColorStop(.24,day>.5?'#ffcd884d':'#6bbeff30');
+      glow.addColorStop(1,'#b8dafa00');
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
       ctx.fillStyle=day>.5?'#fff1ca':'#d9ecff';
       ctx.beginPath();ctx.arc(u,v,h*.024,0,Math.PI*2);ctx.fill();
     }
-    const snowColor=rgb(84+125*day+68*gold,120+95*day+12*gold,145+87*day);
-    const iceColor=rgb(29+66*day+75*gold,82+82*day,110+109*day);
+    // Smooth aerial perspective across the terrain strips. Keep drifts
+    // and ice veins in world space as the player drives through them.
+    const snowTint=[],iceTint=[];
+    for(let i=0;i<=48;i++){
+      const t=i/48,light=1-t;
+      snowTint.push(rgb(49+day*57+light*(41+84*day+63*gold),79+day*57+light*(48+47*day+17*gold),106+day*53+light*(48+33*day)));
+      iceTint.push(rgb(28+day*25+light*(16+46*day+46*gold),70+day*42+light*(23+44*day),99+day*55+light*(31+36*day)));
+    }
     const grass=seasons[s.season||0].ground;
     const palette=Array.from({length:8},(_,i)=>{
       const light=(.32+.68*day)*(.81+i*.041)*(1-storm*.18);
@@ -386,11 +436,17 @@ export function createSoftwareView(canvas,wolf,maps) {
     }
     people.begin();
     streetPools(s,pool);
+    for(const p of s.props)if(p.tree&&distance(s,p)<35){
+      const reach=Math.min(5,p.h*.38);
+      pool(p.x-sx*reach,p.z-sz*reach,reach*.62,reach*1.8,Math.atan2(sx,sz),.28*(1-storm),false);
+      pool(p.x,p.z,reach*.75,reach*.75,0,.37,false);
+    }
     if(!s.sled&&(!photo||!s.lens))pool(s.x,s.z,.87,1.57,-s.heading,.56/(1+s.lift*2),false);
     if(s.stage>0){
       const p=s.companion;
       pool(p.x,p.z,.72,1.31,-p.heading,.51,false);
     }
+    skyline(s,pads,depth);
     townPads(s,reduce?0:s.time,pads,photo);
     for(const o of pads)if(o.human)humanShade(o.human,pool);
     if(s.ufo)pads.push(s.ufo);
@@ -457,9 +513,17 @@ export function createSoftwareView(canvas,wolf,maps) {
     }
     const sortDepth=p=>p.front!=null?p.front:p.pool?depth(p)+.02:p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
     const visible=[...s.solids.filter(o=>!o.sled&&!o.weston&&!o.junction&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
-      .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
+      .filter(p=>depth(p)>1.1&&(depth(p)<73||p.distantFir||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
+      if(o.distantFir){
+        const [u,v]=point(o.x,o.y-1,o.z),top=point(o.x,o.y+o.h,o.z)[1],size=v-top;
+        if(u+size<0||u-size>w||size<2)return;
+        ctx.globalAlpha=(196-depth(o))/138;
+        ctx.drawImage(fir(s.season),u-size*.295,top,size*.59,size);
+        ctx.globalAlpha=1;
+        return;
+      }
       if(o.tree)o=seasonalTree(o,s.season);
       if(o.pool){
         const y=height(o.x,o.z)+.03;
@@ -481,10 +545,12 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(o.front!=null&&o.piece){drawBuilding(ctx,o,point,day);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
-      if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.32:.115)*o.h)return;
+      if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.44:.115)*o.h)return;
       const lift=o.lift||0;
       const [u,v]=project(o,lift),top=project(o,lift+(o.h??1.6))[1],size=v-top;
       if(size<1||u<-size*2||u>w+size*2)return;
+      // A close billboard can cover the entire chase camera on a slope.
+      if(o.tree&&s.sled&&size>h*1.35&&Math.abs(u-w*.5)<w*.24+size*.29)return;
       if(o.chip){
         ctx.save();ctx.translate(u,v);ctx.rotate(o.angle);ctx.fillStyle='#'+o.paint.toString(16);
         ctx.fillRect(-size*.5,-size*.16,size,size*.32);ctx.restore();return;
@@ -767,6 +833,10 @@ export function createSoftwareView(canvas,wolf,maps) {
       }else if(o.tree||o.planter)ctx.drawImage(fir(s.season),u-size*.29,top,size*.58,size);
       else if(o.w){
         const scale=size/o.h,span=scale*(Math.abs(dx)*o.d+Math.abs(dz)*o.w);
+        if(o.lot&&size>12){
+          cityFacade(ctx,o,u,top,span,size,scale,day,storm,s.season);
+          return;
+        }
         ctx.fillStyle=o.cabin||o.fixture?'#674331':'#182c41';ctx.fillRect(u-span,top,span*2,size);
         ctx.fillStyle=s.season?'#42484a':'#8ba9be';ctx.fillRect(u-span,top,span*2,Math.max(1,.32*scale));
         ctx.fillStyle=day>.8&&storm<.2?'#769bb0':'#edb975';
@@ -806,26 +876,45 @@ export function createSoftwareView(canvas,wolf,maps) {
       }
     }
     const lateral=p=>(p.z-z)*dx-(p.x-x)*dz;
-    const pavement=townSurface(ctx,s,depth,project,lateral);
+    const pavement=townSurface(ctx,s,depth,project,lateral,photo);
     let previous,next=0,far=980;
     for(let d=980;d>.4;d*=.915){
-      const row=[];
+      const row=[],haze=46*d/(d+66);
       for(let i=-25;i<=25;i++){
         const side=i*d*.094;
         const u=x+d*dx-side*dz,v=z+d*dz+side*dx;
-        const pos=point(u,height(u,v),v);
+        const shore=shoreDistance(u,v),pos=point(u,height(u,v,shore),v);
+        pos.shore=shore;
         if(previous&&i>-25){
-          const deck=onDeck(u,v),ice=!deck&&shoreDistance(u,v)<=0;
+          const deck=onDeck(u,v),ice=!deck&&shore<=0;
           const path=deck||northPath(u,v)<2.4||pathDistance(u,v)<2.4||(!ice&&trailDistance(u,v)<2.4);
           const fragile=ice&&thinIceAt(u,v,s.relay.lake);
           const water=ice&&current(u,v);
+          const tint=Math.max(0,Math.min(48,Math.round(haze+2.1*Math.sin(.26*u+.1*v)+1.5*Math.cos(.16*v-.15*u))));
           const field=s.season?palette[Math.floor(3.99+2*Math.sin(u*.31+v*.22)+1.9*Math.sin(v*.61))]:
-            runDistance(u,v)<0?'#8d8878':d>110?'#233f57':d>46?'#34526a':d>25?'#486883':snowColor;
+            runDistance(u,v)<0?'#8d8878':snowTint[tint];
           const track=s.season?(deck?'#696e6f':day>.5?'#947455':'#524333'):'#92a5af';
-          ctx.fillStyle=ctx.strokeStyle=water?'#11465b':fragile?'#197680':path?track:ice?iceColor:field;
-          ctx.beginPath();ctx.moveTo(...row.at(-1));ctx.lineTo(...pos);
-          ctx.lineTo(...previous[i+25]);ctx.lineTo(...previous[i+24]);
+          const a=row.at(-1),b=previous[i+25],c=previous[i+24];
+          const coast=!deck&&((a.shore<=0)!==ice||(b.shore<=0)!==ice||(c.shore<=0)!==ice);
+          const lake=water?'#11465b':fragile?'#197680':iceTint[tint];
+          ctx.fillStyle=ctx.strokeStyle=path?track:ice&&!coast?lake:field;
+          ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...pos);ctx.lineTo(...b);ctx.lineTo(...c);
           ctx.closePath();ctx.fill();ctx.stroke();
+          if(coast){
+            // Interpolate the shoreline inside a quad so a curving bank
+            // doesn't stair-step across the whole width of a terrain cell.
+            ctx.fillStyle=ctx.strokeStyle=lake;ctx.beginPath();
+            let p=c;
+            for(const q of [a,pos,b,c]){
+              if((p.shore<=0)!==(q.shore<=0)){
+                const t=p.shore/(p.shore-q.shore);
+                ctx.lineTo(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);
+              }
+              if(q.shore<=0)ctx.lineTo(...q);
+              p=q;
+            }
+            ctx.closePath();ctx.fill();ctx.stroke();
+          }
         }
         row.push(pos);
       }
@@ -865,7 +954,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       ctx.stroke();ctx.lineWidth=1;
     }
     const goal=destination(s);
-    if(!photo&&goal&&(s.vision||s.time-s.howl<scentDuration(s))){
+    if(!photo&&goal&&!goal.roadTown&&(s.vision||s.time-s.howl<scentDuration(s))){
       ctx.fillStyle='#ffc175';
       for(const p of scentTrail(s,goal)){
         if(depth(p)>1.4)ctx.fillRect(...project(p,.2),4,4);

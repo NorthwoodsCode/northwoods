@@ -1,4 +1,6 @@
 import {distance,ground,inBounds,places} from './region.js';
+import {northRoute} from './waystations.js';
+import {tomahawkBridge} from './north-roads.js';
 import {current} from './travel.js';
 import {floats} from './fleet.js';
 export const solid=o=>!o.broken||o.weapon===0||o.kind==='fuse'||!!o.job;
@@ -192,7 +194,11 @@ export function scentTrail(s,goal){
   if(!goal)return [];
   const path=s.path;
   if(!path||path.goal!==goal||distance(s,path)>1.8||distance(goal,path.end)>2||path.until<s.time){
-    s.path={x:s.x,z:s.z,goal,end:{x:goal.x,z:goal.z},until:s.time+1.2,points:route(s,s,goal).slice(0,42)};
+    // The far rail extends beyond the local search grid at Tomahawk.
+    // Aim for the deck until the west bank is within the search window.
+    const crossing=goal===northRoute.at(-1)&&s.x>tomahawkBridge.x+3&&distance(s,tomahawkBridge)<42;
+    const points=route(s,s,crossing?tomahawkBridge:goal).slice(0,42);
+    s.path={x:s.x,z:s.z,goal,end:{x:goal.x,z:goal.z},until:s.time+1.2,points};
   }
   return s.path.points;
 }

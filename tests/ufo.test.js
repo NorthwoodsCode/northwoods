@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startExplore,advanceExplore,action,streamValley,prompt,progress,resumeExplore,ground,distance} from '../site/lib/roam.js';
-import {nearbySled,rideStep,vehicles} from '../site/lib/free-ride.js';
+import {mountSled,nearbySled,rideStep,vehicles} from '../site/lib/free-ride.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {gpsPath} from '../site/lib/gps.js';
 import {pilotSaucer} from '../site/lib/ufo-art.js';
-import {ufoStep} from '../site/lib/ufo.js';
+import {hijackSeconds,ufoStep} from '../site/lib/ufo.js';
 import {badges} from '../site/lib/journal.js';
 
 const reload=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
@@ -141,4 +141,95 @@ test('a pre-UFO save can occupy the bay, and sightings stay separate from the pl
   assert.ok(!badges(s).includes('Close encounter'));
   const pose=pilotSaucer(p,s.time,true);
   assert.equal(pose.spin,0);assert.ok(pose.y>p.flight.y);
+});
+
+function sighting(s,scan=true,reduce=true){
+  s.events.ufoWait=s.until=0;
+  ufoStep(s,.1,reduce,()=>scan?.2:.9);
+  assert.equal(s.ufo?.scan,scan);
+  return s.ufo;
+}
+
+test('a scan over the lake can be hijacked on foot, flown and recovered without moving the fleet UFO',()=>{
+  const s=startExplore(),home=ship(s),origin={x:s.x,z:s.z};
+  const pin=s.waypoint={x:31,z:80,name:'GPS pin',pin:true};
+  const p=sighting(s),wait=s.events.ufoWait;
+  assert.ok(hijackSeconds(s)>0);
+  assert.equal(prompt(s),'Ride snowmobile');
+  action(s,'take');
+  const craft=s.sled;
+  assert.equal(s.ufo,null);assert.equal(hijackSeconds(s),0);
+  assert.equal(craft.type,'ufo');assert.notEqual(craft,home);
+  assert.equal(distance(p,craft),0);
+  assert.ok(Math.abs(pilotSaucer(craft,s.time,true).y-p.y)<1e-6);
+  assert.deepEqual([home.x,home.z,home.ridden],[185,218,undefined]);
+  assert.equal(s.waypoint,pin);
+  assert.ok(!badges(s).includes('Close encounter'));
+  advanceExplore(s,{},2);
+  assert.equal(altitude(craft),30);
+  action(s,'boost');advanceExplore(s,{},.2);
+  assert.match(s.message,/Landing blocked/);
+  advanceExplore(s,{forward:1,right:.25},1);
+  assert.ok(distance(p,craft)>5&&craft.heading>0);
+  assert.equal(s.events.ufoWait,wait);
+  const back=reload(s);
+  assert.equal(distance(back,origin),0);assert.ok(!back.sled);
+  assert.deepEqual(back.waypoint,pin);
+  action(s,'recover');
+  assert.equal(distance(s,origin),0);assert.ok(!s.sled);
+  assert.deepEqual(s.sleds.filter(v=>v.type==='ufo'),[home]);
+});
+
+test('a flyby transfers control from a moving rider and leaves the old vehicle safely parked',()=>{
+  const s=startExplore(),ride=s.sleds[0];
+  mountSled(s,ride);s.cx=null;streamValley(s);
+  const p=sighting(s,false,false);
+  assert.equal(hijackSeconds(s),0);
+  advanceExplore(s,{},2);advanceExplore(s,{forward:1},.6);
+  assert.ok(ride.speed>1&&hijackSeconds(s)>0);
+  const parking={x:ride.x,z:ride.z};
+  action(s,'swap');
+  assert.equal(s.sled.type,'ufo');assert.equal(distance(s,p),0);
+  assert.equal(ride.speed,0);assert.ok(s.footprints.has(ride));
+  action(s,'shiftUp');advanceExplore(s,{forward:1},3.5);
+  assert.equal(altitude(s.sled),35);
+  assert.equal(distance(ride,parking),0);
+  const back=reload(s);
+  assert.equal(back.sled.home,ride.home);assert.equal(distance(back,parking),0);
+  action(s,'recover');
+  assert.equal(s.sled,ride);assert.equal(distance(s,parking),0);
+  assert.ok(!s.footprints.has(ride));
+});
+
+test('a safe landing keeps the latest hijacked UFO across saves without duplicating the parked one',()=>{
+  let s=startExplore();
+  for(const x of [185,174]){
+    Object.assign(s,{x,z:230,yaw:0});s.cx=null;streamValley(s);
+    const p=sighting(s);
+    action(s,'take');advanceExplore(s,{},2);
+    assert.equal(s.sled.flight.clear,true);
+    action(s,'boost');advanceExplore(s,{},2.5);
+    assert.equal(s.sled.flight,null);
+    assert.equal(s.sleds.filter(v=>v.type==='ufo').length,2);
+    const captured=s.sled;
+    action(s,'interact');s.waypoint=captured;
+    s=reload(s);
+    assert.equal(s.sleds.filter(v=>v.type==='ufo').length,2);
+    assert.equal(distance(s.waypoint,p),0);
+    assert.equal(nearbySled(s),s.waypoint);
+    assert.equal(prompt(s),'Board UFO');
+    action(s,'interact');assert.equal(s.sled.home,captured.home);
+    action(s,'interact');
+  }
+});
+
+test('a missed or interrupted sighting leaves ordinary actions alone',()=>{
+  const s=startExplore(),p=sighting(s);
+  for(const blocked of [{room:{}},{boss:{}},{stage:2},{lift:1},{events:{run:{}}}]){
+    assert.equal(hijackSeconds({...s,...blocked}),0);
+  }
+  ufoStep(s,p.duration,true);
+  assert.equal(hijackSeconds(s),0);
+  assert.equal(prompt(s),'Ride snowmobile');
+  action(s,'take');assert.equal(s.sled,s.sleds[0]);
 });

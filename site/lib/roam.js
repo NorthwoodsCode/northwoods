@@ -1,7 +1,7 @@
 import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './detours.js';
 import {loadGarage,saveGarage} from './garage.js';
 import {loadReputation,saveReputation} from './reputation.js';
-import {ufoStep} from './ufo.js';
+import {ufoStep,hijackSeconds} from './ufo.js';
 import {ghostStep} from './ghosts.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
 import {dartRecord} from './darts.js';
@@ -20,6 +20,7 @@ import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveIns
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel,current} from './travel.js';
 import {pinAccess} from './gps.js';
+import {roadTowns} from './north-roads.js';
 import {loadOutings,saveOutings,outingStep,outingPrompt,outingAction,outingHint} from './outings.js';
 import {backwater} from './outing-sites.js';
 import {loadRumors,saveRumors,nearbyRumor,rumorPrompt,investigate} from './rumors.js';
@@ -35,7 +36,7 @@ import {loadJobs,saveJobs,jobTarget,snowGoal} from './snow-jobs.js';
 import {vehicleName} from './fleet.js';
 import {pedestrianStep} from './pedestrian-impacts.js';
 import {loadStunts} from './stunts.js';
-import {nearbyMotorist,takePrompt,takeWheel,returnVehicles,parkingPose,vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,stepImpacts,parkedSolids} from './free-ride.js';
+import {nearbyMotorist,takePrompt,takeWheel,hijackUfo,returnVehicles,parkingPose,vehicles,reconcileBays,fleet,saveSleds,loadSleds,nearbySled,mountSled,rideAction,rideStep,stepImpacts,parkedSolids} from './free-ride.js';
 import {firstLight,cycle,winterTime,advanceWinter} from './winter.js';
 import {cabinsAndRails,lakesideProps,highwayRails} from './waystations.js';
 import {roadProps,deerCamp,campCenter} from './roads.js';
@@ -158,6 +159,7 @@ export function objective(s){
   if(onDuty(s))return patrolHint(s);
   if(calling(s))return callHint(s);
   if(s.book.track)return jobHint(s);
+  if(s.waypoint?.roadTown)return 'Route to '+s.waypoint.name;
   if(s.waypoint?.outing)return outingHint(s);
   if(tracking(s))return eventHint(s);
   if(fishingSpots.includes(s.waypoint))return 'Ice fishing · '+s.waypoint.lake;
@@ -207,6 +209,11 @@ function useOutdoors(s,label){
 function note(s,text,duration=2.6){s.message=text;s.until=s.time+duration;}
 export function action(s,key){
   if(s.casino||s.darts||s.fishing)return;
+  if(key===(s.sled?'swap':'take')&&hijackSeconds(s)){
+    hijackUfo(s);s.cx=null;streamValley(s);
+    note(s,'UFO hijacked · Land to keep it',3);
+    return;
+  }
   if(s.sled){
     const previous=s.sled,hint=rideAction(s,key);
     if(s.sled!==previous){s.cx=null;streamValley(s);}
@@ -859,6 +866,7 @@ export function progress(s){
   // A sign can share the name of a shop. Restore local pins only by ID.
   const waypoint=s.waypoint?.outing||s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
+    roadTown:s.waypoint?.roadTown||undefined,
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
     detours:saveDetours(s),reputation:saveReputation(s),garage:saveGarage(s),
     outings:saveOutings(s),rumors:saveRumors(s),junction:saveIncidents(s),club:casinoRecord(s.club),dartStats:dartRecord(s.dartStats),catches:catchLog(s.catches),stunts:loadStunts(s.stunts),stories:saveStories(s),deerCamp:saveCamp(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
@@ -900,12 +908,19 @@ export function resumeExplore(data){
   // wolf and escort point just clear of the nearest wall before streaming.
   s.trail=data.trail.map(p=>({...p}));
   const additions=[...westonLots,...storefronts,...lakesideProps,...forestProps,...townProps.filter(o=>o.z> -280),...roadProps,casinoHall,...Object.values(campBuildings),...highwayRails,lookout,beacon,outpost];
-  for(const p of [s,s.companion,...s.trail])for(const o of additions)outsideBox(p,o,.001);
+  for(const p of [s,s.companion,...s.trail])for(const o of additions){
+    // A rail can border a solid river fixture. Move legacy saves onto
+    // the deck, never into the narrow gap between the two structures.
+    if(o.deckSide&&Math.abs(p.x-o.x)<o.w+.63&&Math.abs(p.z-o.z)<o.d+.63)
+      p.z=o.z+o.deckSide*(o.d+.631);
+    else outsideBox(p,o,.001);
+  }
   streamValley(s);
   s.club=casinoRecord(data.club);
   s.dartStats=dartRecord(data.dartStats);
   s.catches=catchLog(data.catches);
   s.waypoint=[junction,...shops,watersmeet,deerCamp,...fishingSpots,...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
+  if(data.roadTown===true)s.waypoint=roadTowns.find(p=>p.name===data.waypoint)??null;
   if(data.tour)s.waypoint=tourStops.find(p=>p.tour===data.tour)??s.waypoint;
   if(onMap(data.pin))s.waypoint={x:data.pin.x,z:data.pin.z,pin:true,name:'GPS pin'};
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
@@ -920,7 +935,7 @@ export function resumeExplore(data){
   loadCall(s,data.lastCall);loadRoad(s,data.highway);
   if(data.sleds?.length){
     loadSleds(s,data.sleds);s.cx=null;
-    if(!s.waypoint)s.waypoint=s.sleds.find(p=>p.source&&p.name===data.waypoint)??null;
+    if(!s.waypoint)s.waypoint=s.sleds.find(p=>p.name===data.waypoint)??null;
   }
   // Resolve a mounted save first, while rider and sled still coincide.
   const scene={solids:s.structures.filter(o=>o.weston||o.junction||o.casino||o.deerCamp||o.z< -266&&o.z> -393&&o.x> -65&&o.x<245)};

@@ -1,3 +1,5 @@
+import {northRoads} from './north-roads.js';
+import {boards,reflectors,routeMarks,signPanel} from './road-guide.js';
 import {circle} from './street-detail.js';
 import {cityStreets} from './downtown.js';
 import {westonPavement} from './weston.js';
@@ -22,6 +24,9 @@ export function townPads(s,t,pads,photo){
     pads.push({x:human.x,z:human.z,human});
   });
   visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
+  for(const line of [boards,reflectors]){
+    for(const p of line)if(distance(s,p)<72)pads.push(p);
+  }
   // The river skyline is visible before the tower's collision tile loads.
   if(distance(s,tower)<460&&!s.solids.includes(tower))pads.push(tower);
   if(distance(s,city)>78)return;
@@ -33,7 +38,7 @@ export function townPads(s,t,pads,photo){
 const snow='#dfedf4',timber='#75432c',amber='#ffbd60',ink='#1b283b',red='#c13c31';
 // Clip the painted surfaces to the terrain strip being drawn so the
 // straight edges stay straight even on the coarse software terrain mesh.
-export function townSurface(ctx,s,depth,project,lateral){
+export function townSurface(ctx,s,depth,project,lateral,photo){
   const shapes=[];
   function patch(x,z,w,d,color){
     polygon([{x:x-w,z:z-d},{x:x+w,z:z-d},{x:x+w,z:z+d},{x:x-w,z:z+d}],color);
@@ -122,10 +127,40 @@ export function townSurface(ctx,s,depth,project,lateral){
       patch(x,z,horizontal?n*.6:.06,horizontal?.06:n*.6,'#ffd186');
     }
   }
+  // Finish each layer along the whole road before painting the next.
+  // This prevents transverse seams between adjacent shoulder panels.
+  const pavementStart=shapes.length;
+  for(const {points} of northRoads){
+    let prev;
+    for(let i=0;i<points.length;i++){
+      const p=points[i];
+      if(distance(s,p)>70){prev=null;continue;}
+      const a=points[i-1]??p,b=points[i+1]??p,length=distance(a,b);
+      const edge=d=>({x:p.x+(a.z-b.z)*d/length,z:p.z+(b.x-a.x)*d/length});
+      if(prev){
+        const strip=(u,v,color)=>polygon([prev(u),prev(v),edge(v),edge(u)],color);
+        strip(-4.15,4.15,s.season?rut:bed);
+        strip(-3.42,3.42,day&&!wet?'#516172':'#334356');
+        for(const k of [-1,1]){
+          for(const d of [.88,2.46])strip(k*d-.18,k*d+.18,day&&!wet?'#465665':'#2a384a');
+          strip(k*3,k*3.12,'#e0e6e2');
+          strip(k*.072,k*.188,'#f5b64b');
+        }
+      }
+      prev=edge;
+    }
+  }
+  const layers=new Map();
+  for(const p of shapes.splice(pavementStart)){
+    if(!layers.has(p.color))layers.set(p.color,[]);
+    layers.get(p.color).push(p);
+  }
+  for(const parts of layers.values())shapes.push(...parts);
   for(const p of bridges)if(distance(s,p)<92){
     patch(p.x,p.z,deckHalf,deckWidth,'#526376');
     patch(p.x,p.z,deckHalf,.08,'#ffd186');
   }
+  if(!photo)routeMarks(s,quad=>polygon(quad,'#ffda48'));
   // Place cross braces at the near end of each span in the depth sort.
   // Use deck-height samples on the rail itself, never the river below it.
   const beams=[];
@@ -183,6 +218,21 @@ export function townSurface(ctx,s,depth,project,lateral){
   };
 }
 export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
+  if(o.board||o.reflector){
+    ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
+    ctx.fillStyle='#425565';
+    if(o.board){
+      const front=-(dx*Math.sin(o.yaw)+dz*Math.cos(o.yaw));
+      const width=4.6*Math.abs(front);
+      for(const k of [-1,1])ctx.fillRect(k*width*.32-.06,-3.61,.12,3.61);
+      if(front>0)ctx.drawImage(signPanel(o),-width*.5,-3.8,width,1.7);
+      else ctx.fillRect(-width*.5,-3.8,width,1.7);
+    }else{
+      ctx.fillRect(-.05,-1.14,.1,1.14);
+      ctx.fillStyle=amber;ctx.fillRect(-.067,-1.14,.134,.18);
+    }
+    ctx.restore();return true;
+  }
   if(!o.high&&o.lot!=='grand'&&o.lot!=='clinic'&&!o.stage&&!o.squareTree&&!o.streetSign&&!o.smash&&!o.road&&!o.store&&o.bulb==null&&!fixtures.has(o.fixture))return false;
   ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
   function box(x,y,w,h,color){
@@ -337,4 +387,39 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
     box(0,1.22,.95,.13,red);oval(0,1.43,.11,.075,o.fixture==='snowman'?amber:ink);
   }
   ctx.restore();return true;
+}
+
+// Flat storefronts in the software view share a cornice, inset window
+// frames, stripe awnings and evening window light with the 3D street.
+export function cityFacade(c,o,x,y,half,height,scale,day,storm,season){
+  c.save();c.translate(x-half,y);c.scale(scale,scale);
+  const w=2*half/scale,h=height/scale;
+  const brick=['#9d5240','#935642','#9a6446','#6a6762'][Math.abs(Math.floor(o.x))%4];
+  const wall=c.createLinearGradient(0,0,w,h);
+  wall.addColorStop(0,brick);wall.addColorStop(1,'#382f34');
+  c.fillStyle=wall;c.fillRect(0,0,w,h);
+  c.fillStyle='#281f2a57';
+  if(scale>9)for(let i=.6;i<h;i+=.34)c.fillRect(0,i,w,.027);
+  c.fillStyle=ink;c.fillRect(0,.28,w,.23);c.fillRect(0,h-3.11,w,.34);
+  c.fillStyle=season?'#89817c':snow;c.fillRect(-.07,0,w+.14,.3);
+  const count=Math.max(1,Math.floor(w/2.72)),bay=w/count;
+  for(let i=0;i<count;i++){
+    const center=(i+.5)*bay;
+    for(let j=h-3.85;j>1.8;j-=3.1){
+      c.fillStyle='#482d2a';c.fillRect(center-.84,j-1.87,1.68,2.05);
+      c.fillStyle=Math.sin(i*51+j*16+o.x)>.16&&day<.64?'#ffca82':'#7893a9';
+      c.fillRect(center-.68,j-1.72,1.36,1.68);
+      c.fillStyle='#1b3047';c.fillRect(center-.04,j-1.72,.08,1.73);c.fillRect(center-.7,j-1.12,1.4,.09);
+      c.fillStyle='#dbc1a5';c.fillRect(center-.93,j,1.86,.15);
+    }
+    c.fillStyle=ink;c.fillRect(i*bay+.12,h-2.6,bay-.24,2.6);
+    c.fillStyle=day<.6?'#ffc477':'#80a3b4';
+    c.fillRect(i*bay+.27,h-2.4,bay-.54,1.8);
+    c.fillStyle='#d7eef659';c.fillRect(i*bay+.27,h-2.4,bay-.54,.38);
+  }
+  for(let i=0;i<count*4;i++){
+    c.fillStyle=i%2?'#e9d3a3':'#933323';c.fillRect(i*bay/4,h-2.99,bay/4+.01,.5);
+  }
+  c.fillStyle='rgba(6,22,44,'+(.5*(1-day)+storm*.14)+')';c.fillRect(0,0,w,h);
+  c.restore();
 }

@@ -15,6 +15,7 @@ import {ram} from './roadside.js';
 import {trailDistance} from './lakeland.js';
 import {sledDistance,trailHalfWidth} from './sled-trails.js';
 import {onDeck,northPath,pathDistance} from './waystations.js';
+import {roadSample} from './north-roads.js';
 import {roadClearance,campCenter} from './roads.js';
 import {onThinIce,current} from './travel.js';
 import {dockDistance} from './frontier.js';
@@ -29,10 +30,11 @@ import {pickup,loggingRig,sleds} from './town-sites.js';
 export {current,vehicles};
 
 const {sin,cos,atan2,exp,PI}=Math;
+const capturedHome='Random sighting';
 const bays=[
   ['Pack den',-2.6,20.3,-.12],['Spruce cabin',-49,66,0],
   ['Fishing huts',-23,-76,.02],['Wausau riverfront',64,-340,0],
-  ['Tomahawk landing',84,-436,0],['Minocqua',30,-461,0],
+  ['Tomahawk landing',84,-435,0],['Minocqua',30,-461,0],
   ['Rhinelander',175,-566,-.09],['Eagle River',243,-674,.1],
   ['Eagle River trail',249,-653,0],['Conover',211,-820,-.08],
   ['Boulder Junction',111,-861,0],['Land O’ Lakes',248,-931,0],
@@ -40,7 +42,7 @@ const bays=[
   ['Conover depot',221,-814,0,'pickup'],
   ['Den trail',6.6,20.5,0,'atv'],['Supper club',185,-104,PI,'atv'],
   ['Eagle River landing',254,-662,0,'atv'],
-  ['Spruce turnout',-53,60,0,'suv'],['East Wausau',176,-391,-PI/2,'suv'],
+  ['Spruce turnout',-53,60,0,'suv'],['East Wausau',188,-391,-PI/2,'suv'],
   ['Grove road',-30,37,PI/2,'sedan'],['Downtown',-34,-334,PI/2,'sedan'],
   ['Marathon freight',-125,-462,PI/2,'semi'],['Conover yard',195,-806,-PI/2,'semi'],
   ['Den overlook',-7,21,.3,'utv'],['Conover trail',194,-825,-PI/2,'utv'],
@@ -147,7 +149,7 @@ function borrow(s,source){
 export function returnVehicles(s){
   for(let i=s.sleds.length-1;i>=0;i--){
     const p=s.sleds[i],v=p.source;
-    if(!v||p===s.sled||p===s.waypoint||distance(p,s)<105||distance(v,s)<105)continue;
+    if(!v||p===s.sled||p===s.sled?.flight?.pickup||p===s.waypoint||distance(p,s)<105||distance(v,s)<105)continue;
     if(!trafficClear(s,v.x,v.z,3.5)||s.sleds.some(o=>o!==p&&distance(o,v)<6))continue;
     s.sleds.splice(i,1);
     v.borrowed=false;
@@ -324,6 +326,39 @@ function park(p){
   if(p.type==='plow')p.blade=false;
   p.brakeUntil=0;p.pulse=p.braking=p.firstPerson=p.cinematic=p.rear=p.drifting=false;
 }
+
+// A sighting can be over deep water or a roof. Until the first safe
+// touchdown, the last grounded position is Timber's original ride or paws.
+export function hijackUfo(s){
+  const {x,y,z}=s.ufo;
+  const pickup=s.sled??{x:s.x,z:s.z,heading:s.heading};
+  if(s.sled){
+    park(s.sled);
+    s.pitch=s.sled.homePitch;
+  }
+  const p=vehicle(capturedHome,x,z,s.yaw,'ufo');
+  s.ufo=null;
+  s.sleds.push(p);
+  mountSled(s,p);
+  p.mount=1;
+  flightControl(s,p);
+  p.flight.pickup=pickup;
+  p.flight.y=Math.max(ground(x,z)+4,y-vehicles.ufo.hull);
+  s.stuntNotice=null;
+}
+
+function returnToPickup(s,p){
+  const pickup=p.flight.pickup;
+  s.sleds.splice(s.sleds.indexOf(p),1);
+  s.sled=null;
+  s.pitch=p.homePitch;
+  align(s,pickup);
+  if(pickup.type){
+    mountSled(s,pickup);
+    pickup.mount=1;
+  }
+}
+
 export function dismountSled(s){
   const p=s.sled;
   if(p.flight||p.sinking)return 'Wait for safe ground';
@@ -392,6 +427,10 @@ export function rideAction(s,key){
   if(key==='brake'){if(p.pace>3)p.pitch=-.088*Math.sign(p.speed);parkRide(p);s.vx=s.vz=s.skid=s.pace=s.turn=0;p.pulse=false;p.braking=true;p.brakeUntil=s.time+.42;}
   if(key==='recover'){
     s.stuntNotice=null;
+    if(p.flight?.pickup){
+      returnToPickup(s,p);
+      return 'Back at the pickup spot';
+    }
     const damaged=p.damage;
     if(!recoverSled(s)&&!damaged)return 'No room to recover · Try backing out';
     p.damage=0;p.burning=0;p.wrecked=false;p.sinking=0;s.stress=0;s.pitch=.21;remember(s,'recover');
@@ -411,7 +450,7 @@ const powder={name:'Deep powder',powder:true,limit:.7,traction:.64,grip:5};
 export function surface(s){
   const {x,z}=s;
   if(floats(s.sled))return current(x,z)?water:glide;
-  if(westonStreet(x,z)||apron(x,z)<0||onDeck(x,z)||dockDistance(x,z)<=0)return trail;
+  if(roadSample(x,z)?.gap<3.6||westonStreet(x,z)||apron(x,z)<0||onDeck(x,z)||dockDistance(x,z)<=0)return trail;
   if(shoreDistance(x,z)<0)return onThinIce(s)?thin:ice;
   if(streetAt(x,z)||plowed(s)||sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||
     roadClearance(x,z)<0||runDistance(x,z)<3)return trail;
@@ -460,7 +499,18 @@ export function rideStep(s,input,dt){
   const p=s.sled;
   if(p.type==='heli'||p.type==='plane')p.rotor=((p.rotor||0)+dt*21)%(2*PI);
   if(p.flight?.powered){
+    const pickup=p.flight.pickup;
     cruise(s,p,input,dt,()=>fits(s,p.x,p.z,p.heading,p,.35)&&exitSpot(s,p));
+    // Keep one captured craft in addition to the Pine Junction ship.
+    if(pickup&&!p.flight){
+      const prior=s.sleds.find(o=>o!==p&&o.home===capturedHome);
+      if(prior){
+        if(s.waypoint===prior)s.waypoint=s.path=null;
+        stopShove(s,prior);
+        s.sleds.splice(s.sleds.indexOf(prior),1);
+        s.cx=null;
+      }
+    }
     return;
   }
   if(p.flight){
@@ -593,18 +643,22 @@ export function rideStep(s,input,dt){
 // Store only machines Timber moved. Never resume with throttle, momentum or
 // an active burst. Old valley saves simply use the original parking bays.
 export function parkingPose(p){
-  const {x,z,heading}=p.flight||p.sinking?p.anchor:p;
+  const {x,z,heading}=p.flight?.pickup??(p.flight||p.sinking?p.anchor:p);
   return {x,z,heading};
 }
 export function saveSleds(s){
-  return s.sleds.filter(p=>p.ridden).map(p=>({
-    home:p.home,...parkingPose(p),riding:s.sled===p,damage:p.damage,
+  const riding=s.sled?.flight?.pickup??s.sled;
+  return s.sleds.filter(p=>p.ridden&&!p.flight?.pickup).map(p=>({
+    home:p.home,...parkingPose(p),riding:riding===p,damage:p.damage,
     wrecked:!!(p.wrecked||p.burning),blade:p.type==='plow'&&s.sled===p?!!p.blade:undefined,recharge:p.boost?rechargeDuration:p.recharge
   }));
 }
 export function loadSleds(s,records){
-  if(!Array.isArray(records)||records.length>bays.length+s.motorists.length)return;
+  if(!Array.isArray(records)||records.length>bays.length+s.motorists.length+1)return;
   // Trust the authored roster for type and service equipment, never the save.
+  const ship=records.find(o=>o?.home===capturedHome);
+  if(ship&&[ship.x,ship.z,ship.heading].every(Number.isFinite)&&inBounds(ship.x,ship.z))
+    s.sleds.push(vehicle(capturedHome,ship.x,ship.z,ship.heading,'ufo'));
   for(const v of s.motorists){
     const r=records.find(o=>o?.home===v.owner);
     if(!v.borrowed&&r&&[r.x,r.z,r.heading].every(Number.isFinite)&&inBounds(r.x,r.z))borrow(s,v);

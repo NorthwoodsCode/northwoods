@@ -12,11 +12,12 @@ import {northEdge,tracks,trailDistance} from './lakeland.js';
 import {current,thinZones,thinRadius,thinIceAt} from './travel.js';
 import {boatBlocked} from './free-ride.js';
 import {vehicles,floats} from './fleet.js';
+import {roadSample} from './north-roads.js';
 
 const step=2,left=-radius-step,top=northEdge-step;
 const width=Math.ceil(2*radius/step)+3,height=Math.ceil((radius-northEdge)/step)+3;
 const col=x=>Math.round((x-left)/step),row=z=>Math.round((z-top)/step);
-const road=1,trail=2,ice=4,river=8,deck=16;
+const road=1,trail=2,ice=4,river=8,deck=16,centre=32;
 let network;
 function build(){
   const grid=routeGrid(width,height),surface=new Uint8Array(width*height);
@@ -38,6 +39,10 @@ function build(){
   for(const path of sledTrails)line(path.points,trail);
   for(const path of tracks)line(path.map(([x,z])=>({x,z})),trail);
   for(const p of bridges)paint(p.x,p.z,deckHalf,1,deck|road);
+  for(let j=row(-966);j<=row(-364);j++)for(let i=col(4);i<=col(304);i++){
+    const sample=roadSample(left+i*step,top+j*step);
+    if(sample?.gap<3.3)surface[j*width+i]|=sample.gap<1.45?road|centre:road;
+  }
   for(const p of thinZones)paint(p.x,p.z,thinRadius,thinRadius,ice);
   for(let j=row(-495);j<=row(-297);j++)for(let i=col(18);i<=col(80);i++){
     if(current(left+i*step,top+j*step))surface[j*width+i]|=river;
@@ -50,6 +55,8 @@ function highwayAt(x,z){
   return z>=roadBounds.north&&z<=roadBounds.south&&lanes.some(p=>Math.abs(x-p.x)<=p.w+3&&Math.abs(z-p.z)<=p.d+3);
 }
 export function wayName(p,type,angle){
+  const highway=roadSample(p.x,p.z);
+  if(highway?.gap<3.6)return highway.name;
   // Sample the outgoing direction at intersections, where a cross
   // street can be closer to the sample than the road we're taking.
   const horizontal=Math.abs(Math.sin(angle))>Math.abs(Math.cos(angle));
@@ -60,8 +67,9 @@ export function wayName(p,type,angle){
   if(sled&&type==='sled')return sled;
   return street?.name??(highwayAt(p.x,p.z)?'WIS 29':sled||'');
 }
-export function profile(s){
+export function profile(s,goal){
   const type=s.sled?.type,boat=floats(s.sled);
+  const byRoad=!boat&&(!!goal?.roadTown||!!type&&type!=='sled'&&Math.min(s.z,goal?.z)<-410);
   const padding=type?vehicles[type].radius+.48:.95;
   // Lower costs keep sleds on the connected groomed network, while
   // four-wheelers can cut across open ground without a long detour.
@@ -69,16 +77,19 @@ export function profile(s){
     type==='atv'||type==='utv'?[1,1,1.65]:type?[1,2.9,3.75]:[1,1,1.09];
   const factor=bits=>{
     if(bits&deck)return 1;
+    if(byRoad)return bits&centre?1:bits&road?1.35:bits&trail?5:7;
     if(bits&road)return bits&trail?Math.min(asphalt,groomed):asphalt;
     return bits&trail?groomed:open;
   };
   function weight(x,z){
     if(thinIceAt(x,z,s.relay.lake))return 16;
+    const gap=roadSample(x,z)?.gap;
+    if(gap<3.4)return byRoad?1+gap*gap*.14:asphalt;
     const path=sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3;
     const street=streetAt(x,z)||westonStreet(x,z)||highwayAt(x,z);
     return factor((path?trail:0)|(street?road:0));
   }
-  return {type,boat,padding,open,factor,weight:boat?null:weight,avoid:boat?boatBlocked:current};
+  return {type,boat,padding,open,byRoad,factor,weight:boat?null:weight,avoid:boat?boatBlocked:current};
 }
 
 export function networkRoute(s,goal,mode){
@@ -114,8 +125,11 @@ export function networkRoute(s,goal,mode){
   };
   // Weight the heuristic more strongly on cross-county trips to cap
   // work on large open areas. Refine each local leg without this bias.
-  const far=Math.hypot(goal.x-s.x,goal.z-s.z)>320;
-  const ids=searchGrid(grid,start,(goal.x-left)/step,(goal.z-top)/step,.75,cost,
-    {limit:45000,bias:mode.boat?1.05:far?Math.max(1.4,mode.open*.98):1.2});
+  const range=Math.hypot(goal.x-s.x,goal.z-s.z);
+  // Away from streets (especially the den across Lake Wausau), avoid
+  // flooding the entire lake with equally costly off-road candidates.
+  const approach=range>210&&!(surface[start]&road);
+  const bias=mode.boat?1.05:mode.byRoad?(approach?4:1.12):range>320?Math.max(1.4,mode.open*.98):1.2;
+  const ids=searchGrid(grid,start,(goal.x-left)/step,(goal.z-top)/step,.75,cost,{limit:45000,bias});
   return ids.map(id=>({x:left+(id%width)*step,z:top+Math.floor(id/width)*step}));
 }

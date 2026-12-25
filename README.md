@@ -63,6 +63,8 @@ Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jp
 
 The GPS favors roads for cars and connected groomed trails for snowmobiles. It can change bridges if the approach or deck becomes blocked. Pins on known buildings lead to a door or driveway. If a destination is inaccessible, the GPS marks the last reachable point in orange. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
 
+**Driving between towns** — Open **M → Town routes** or tap the minimap and choose **Town routes**. Tap a town dot or choose a name. For **Land O’ Lakes**, head north on Third Street from downtown Wausau, cross WIS 29 and follow US 51. Keep right at the Merrill fork. The left branch crosses the Tomahawk bridge toward Minocqua. Follow the gold arrows and turn prompts to the town stop. Select the highlighted town in the list again to clear the route. The driving map uses compressed game distances. **Northwoods ↑** still offers expeditions and unlocked fast travel.
+
 **Live minimap** — Tap the diagonal arrows beside the map or press **Z** to expand it while moving. Use **+** and **−**, the mouse wheel over the map or **]** and **[** to zoom. Tap the range between the buttons or press **0** for automatic zoom, which shows more ground at speed and zooms in near turns and destinations. Manual zoom holds until you select **Auto**. The compass button or **O** switches between north up and heading up. The browser remembers the orientation. Look for street and trail names, nearby services and the edge marker for a distant destination. Orange circles warn of thin ice.
 
 | Action | Keyboard and mouse | Standard controller |
@@ -96,11 +98,14 @@ In Explore, choose **Map → Town stops → Travel to Pine Junction**. You’ll 
 
 Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings**. Three of nine leads are active at a time. Start with **Cattle class** by the airstrip. Walk up to the question mark, then follow the new prompt. Each completed encounter pays $25 in game cash. The Bigfoot sighting requires a saved photo from 4–24 metres away. Two other leads unlock a lab and a hidden casino entrance. The two casino locations share the same play chips and unfinished hand. Your bank account only accepts job and encounter cash.
 
-**Random UFO sightings** can happen outdoors on foot or while riding, even after you finish Cattle class. Watch for a saucer crossing a gap in the trees or scanning the snow with a turquoise beam. It can keep pace with your sled for a few seconds. Press **F** or tap the camera to freeze the scene, frame the ship until the viewfinder says **UFO**, then choose **Save PNG** to earn the **Close encounter** badge in your Journal. Your GPS pin stays in place.
+**Random UFO sightings** can happen outdoors on foot or while riding, even after you finish Cattle class. Watch for a saucer crossing a gap in the trees or scanning the snow with a turquoise beam. It can keep pace with your sled for a few seconds.
+
+- **Hijack UFO** during either sighting. Press **T** or tap the turquoise button before the countdown ends. On a controller, use **D-pad left** on foot or **right bumper** while riding. Timber takes the controls in midair and leaves his previous ride parked. Fly to flat, open land and choose **Land** when the display says **Clear**. You keep the last saucer you landed alongside the Pine Junction UFO. Before that first landing, **Recover** or a reload returns Timber to his previous ride or spot on foot.
+- **Photograph the UFO** to earn the **Close encounter** badge. Press **F** or tap the camera to freeze the scene, frame the ship until the viewfinder says **UFO**, then choose **Save PNG**. You can close the camera and hijack the same ship. Your GPS pin stays in place.
 
 **Map → Fleet → More** shows the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, UFO, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
 
-**Fly the UFO** from the snow just west of the Pine Junction helipad. It’s available from the start. The **Close encounter** badge still requires a photo of a random sighting.
+**Fly the parked UFO** from the snow just west of the Pine Junction helipad. It’s available from the start. If you hijacked a UFO in midair, start at step 2.
 
 1. Walk up and use **Board UFO** (**E** or controller **B**). Press **Space**, controller **X** or **Take off** for vertical lift.
 2. Use **W/S** to fly forward or reverse and **A/D** to turn, or use the left stick. Release to coast to a hover. **Shift**, left trigger or **Brake** stops you faster. Top speed is 120 mph.
@@ -138,7 +143,7 @@ In **Explore**, open **Map → Journal → Outings** or press **J** and choose *
 - **Bald eagle and beaver.** Follow either river marker on foot. Open Photo mode at the marker to frame the animal and select **Save PNG** to log its portrait. Watch the beaver carry branches and the pool spread behind the dam. These photos are separate from the original wildlife album.
 - **Folklore.** Follow a lead from the Hodag Hideaway board in Rhinelander or choose any of the seven sightings. Follow the White Buck slowly and stop near the birches. Watch for the Jackalope by standing still. Every encounter adds an ink sketch. Return to the board with all seven for the brass scale. These are fictional stories in Timber’s world. The North Line has its own ending.
 - **Travel to Weston** starts on Schofield Avenue. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. The west turning circle is surrounded by spruce trees. The houses are on the east end. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The game compresses the distances and uses fictional houses and storefronts. Look for the blue glass crown on Dudley Tower across the river in Wausau.
-- **Say hi** to Brandon and Amanda outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Xena, a calico cat with white angel wings, sits beside Maple, the yellow Lab. Walk up the driveway for all four greetings. Photo mode hides the speech bubbles.
+- **Say hi** to Brandon and Amanda outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Xena, a light-grey cat with a white chest and white angel wings, sits beside Maple, the yellow Lab. Walk up the driveway for all four greetings. Photo mode hides the speech bubbles.
 
 ### Ice fishing
 
@@ -187,6 +192,7 @@ Open **Map → Fleet** and choose a vehicle type. The list shows the nearest par
 | --- | --- | --- | --- |
 | Enter, take the wheel or exit | E | B or ○ | Tap the vehicle prompt |
 | Take the wheel when another action is offered | T | D-pad left | Take wheel |
+| Hijack a random UFO during a flyby or scan | T | D-pad left on foot, right bumper while riding | Hijack UFO |
 | Switch to a nearby vehicle | T | Right bumper | Switch to… |
 | Throttle, reverse and steer | W/S and A/D | Left stick or right trigger for throttle | Drag the stick |
 | Drift through a turn | Hold X and steer | Hold A and steer | Hold Drift and steer |
@@ -711,7 +717,7 @@ Run `npm run test:browser -- --ghosts` or `--ghosts-webgl` for the midnight Gran
 
 Run `npm run test:browser -- --seasons` or `--seasons-webgl` to switch through all four seasons, check the forecast and resume a saved trail.
 
-Run `npm run test:browser -- --trails` for the Canvas sled trail and UFO photo checks with reduced motion. Use `--trails-webgl` for the animated WebGL encounter. Both checks verify the badge after a reload.
+Run `npm run test:browser -- --trails` for the Canvas sled trail and UFO photo checks with reduced motion. Use `--trails-webgl` for the animated WebGL encounter. Both checks verify hijacking on foot and while riding, recovery and the photo badge after a reload.
 
 Run `npm run test:browser -- --drift` to check a two-thumb slide, keyboard and gamepad controls on the runway. Use `--drift-webgl` for the WebGL touch test.
 

@@ -94,14 +94,12 @@ export function groundLights(parent){
         porch.intensity=alpha*39*Math.min(1,(7.8-range)*.45);
       });
       porch.intensity*=Math.min(1,(second-nearest)*.85);
-      // The raised pavement covers the wolf and vehicle shadows on the
-      // terrain. Restore them over the aprons, including in low quality.
-      if(westonEdge(s.x,s.z)>48&&apron(s.x,s.z)>48)return;
+      // Ground the chassis even at quality levels without shadow maps.
+      // The terrain shader already handles paws outside raised aprons.
       for(const p of [...s.sleds,...s.motorists]){
         if(p.hidden||p.flight||p.type==='ufo'||(p.x-s.x)**2+(p.z-s.z)**2>38**2)continue;
-        if(westonEdge(p.x,p.z)>0&&apron(p.x,p.z)>0)continue;
         const {radius,tail}=vehicles[p.type];
-        put(p.x,p.z,radius*1.77,tail*1.45,-p.heading,.65,false);
+        put(p.x,p.z,radius*2.05,tail*1.52,-p.heading,.77,false);
       }
       if(!s.sled&&!s.lift&&(!photo||!s.lens)&&(westonEdge(s.x,s.z)<0||apron(s.x,s.z)<0))
         put(s.x,s.z,.85,1.53,-s.heading,.59,false);

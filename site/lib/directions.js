@@ -1,3 +1,4 @@
+import {merrillFork} from './north-roads.js';
 import {distance} from './region.js';
 import {bridgeAt,wayName} from './route-network.js';
 
@@ -21,6 +22,21 @@ export function maneuvers(start,points,type){
     const degrees=Math.abs(delta)*180/Math.PI;
     const entering=bridge&&deck!==bridge;
     deck=bridge;
+    // Both lanes bend right approaching the Merrill fork. Compare the
+    // outbound branch after the split instead of the local bend angle.
+    if(distance(p,merrillFork)<13&&line[b].z<line[a].z){
+      if(distance(p,merrillFork)<=distance(line[i-1],merrillFork)&&
+        distance(p,merrillFork)<distance(line[i+1],merrillFork)&&distance(p,merrillFork)<4){
+        let j=b;
+        while(j<line.length-1&&at[j]-at[i]<17)j++;
+        if(line[j].z<merrillFork.z-6){
+          const west=line[j].x<merrillFork.x;
+          cues.push({index:i,point:p,kind:west?'Keep left':'Keep right',arrow:west?'↖':'↗',
+            name:west?'Minocqua Road':'US 51',out,after:at.at(-1)-at[i],score:180});
+        }
+      }
+      continue;
+    }
     if(!entering&&(degrees<29||at[i]-at[a]<3.5||at[b]-at[i]<3.5))continue;
     const name=wayName(line[b],type,out),before=wayName(line[a],type,angle(line[a],p));
     const change=name&&name!==before;
@@ -53,11 +69,18 @@ export function guidance(s,path,goal){
   }
   if(path.rerouted>s.time)return 'Route updated';
   const next=path.points[7];
-  if(s.sled&&next&&s.pace>1.5&&Math.abs(wrap(angle(s,next)-s.heading))>2.6)
+  if(s.sled&&next&&(s.pace>1.5||goal?.roadTown)&&Math.abs(wrap(angle(s,next)-s.heading))>2.6)
     return '↶  Turn around when clear';
   if(path.partial)return 'Closest reachable approach';
   const turn=path.turn,d=path.turnDistance;
-  if(!turn||d>Math.max(s.sled?42:24,Math.min(125,s.pace*4.5)))return '';
+  if(!turn||d>Math.max(s.sled?42:24,Math.min(125,s.pace*4.5))){
+    if(!goal?.roadTown)return '';
+    if(path.remaining<20)return 'Arriving · '+goal.name;
+    const ahead=next??path.points.at(-1)??goal,heading=angle(s,ahead);
+    const road=wayName(ahead,path.mode.type,heading);
+    const toward=['north','east','south','west'][(Math.round(2*heading/Math.PI)+4)%4];
+    return 'Head '+toward+(road?' on '+short(road):'');
+  }
   const when=d<3?' now':' in '+Math.round(d)+' m';
   return turn.arrow+'  '+turn.kind+when+(turn.name?' · '+turn.name:'');
 }

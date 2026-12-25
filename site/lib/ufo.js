@@ -20,11 +20,22 @@ function opening(s,side){
   }
 }
 
+function busy(s){
+  return s.room||s.stage===2||s.boss||s.events.run||s.sled?.flight||distance(s,pasture)<52;
+}
+
+// Both flybys and scans can pick Timber up, even while pacing a moving sled.
+// The button and the input handler use the same live window.
+export function hijackSeconds(s){
+  const p=s.ufo;
+  if(!p?.arrived||busy(s)||s.sled?.sinking||s.lift||s.vertical||s.dash>s.time||!inBounds(p.x,p.z))return 0;
+  return max(0,Math.ceil(p.duration-p.age));
+}
+
 // Count outdoor play time only. Save the delay across short sessions,
 // but never restore a ship in flight or take over the player's pin.
 export function ufoStep(s,dt,reduce,random=Math.random){
-  const busy=s.room||s.stage===2||s.boss||s.events.run||s.sled?.flight||distance(s,pasture)<52;
-  if(busy){s.ufo=null;return;}
+  if(busy(s)){s.ufo=null;return;}
   if(!s.ufo){
     const m=s.events;
     m.ufoWait??=32+random()*45;
@@ -60,10 +71,11 @@ export function ufoStep(s,dt,reduce,random=Math.random){
   p.y+=(altitude-p.y)*blend;
   p.spin=t*.87;
   p.beam=p.scan?(reduce?1:smooth((t-1.3)/.8)*smooth((left-1.8)/.85)):0;
-  // Let it descend into the frame before inviting a photo. Opening the
+  // Let it descend into the frame before offering the choice. Opening the
   // camera freezes the world at exactly the moment the player taps.
-  if(!p.notice&&(reduce||t>1.9)&&left>4&&s.time>=s.until){
-    p.notice=p.scan?'UFO scanning the snow · Try Photo mode':'UFO flyby · Try Photo mode';
+  p.arrived=reduce||t>1.9;
+  if(!p.notice&&p.arrived&&left>4&&s.time>=s.until){
+    p.notice=(p.scan?'UFO scan':'UFO flyby')+' · Hijack or take a photo';
     s.message=p.notice;s.until=s.time+4;
     quip(s,'saucer');
   }

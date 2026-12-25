@@ -1,3 +1,4 @@
+import {ramps} from '../site/lib/ramps.js';
 import {sledTrail} from '../site/lib/frontier.js';
 import {conover} from '../site/lib/lakeland.js';
 import test from 'node:test';
@@ -164,7 +165,8 @@ test('a sustained attempt to drive out of a two-sided jam frees the vehicle with
 test('recovery checks the path across the raised edge of the East Wausau ramp',()=>{
   const s=driveFromBay('East Wausau');
   advanceExplore(s,{forward:1,right:-.06},4);
-  assert.ok(s.x>=158&&s.x<159);
+  const ramp=ramps.find(p=>p.id==='road'),edge=ramp.x+ramp.length;
+  assert.ok(s.x>=edge&&s.x<edge+1);
   action(s,'recover');
   const start={x:s.x,z:s.z};
   advanceExplore(s,{forward:1},1);

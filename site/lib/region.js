@@ -12,6 +12,7 @@ import {lots,signs,stage,squareTrees,streetAt,streetLamps,squareHalf} from './do
 import {city} from './geography.js';
 import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
 import {towns,watersmeet,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
+import {roadSample,roadGrade} from './north-roads.js';
 import {gradeRoad,roadRegion,roadClearance} from './roads.js';
 import {crossings,bridges,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance,riverX,northPath,northRoute} from './waystations.js';
 
@@ -67,7 +68,10 @@ const yards=[...cabins,...northRoute,...barns,supper,pickup,...additions.filter(
 const clubHeight=yards.find(p=>p.fixture==='musky').y;
 const turnoutHeight=yards.find(p=>p.fixture==='pickup').y;
 const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:p.grade??naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
-export function terrainHeight(x,z,d=shoreDistance(x,z),trail){
+export function terrainHeight(x,z,d=shoreDistance(x,z),trail,road=roadSample(x,z)){
+  return roadGrade(x,z,baseHeight(x,z,d,trail),road);
+}
+function baseHeight(x,z,d,trail){
   let y=naturalGround(x,z,d,trail);
   if(z< -500){
     for(const p of landings){
@@ -135,11 +139,14 @@ export function regionAt(p){
   if(p.z< -500){
     if(distance(p,watersmeet)<26)return watersmeet.name;
     for(const town of towns)if(distance(p,town)<(town.id==='iceRun'?94:64))return town.name;
-    return 'Northern forest';
+    const road=roadSample(p.x,p.z);
+    return road?.gap<3.6?road.name:'Northern forest';
   }
   if(p.z< -384)for(const q of northRoute)if(distance(p,q)<9)return q.name;
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
+  const highway=roadSample(p.x,p.z);
+  if(highway?.gap<3.6)return highway.name;
   if(apron(p.x,p.z)<0)return junction.name;
   const weston=westonStreet(p.x,p.z);
   if(weston)return weston.name;
@@ -237,7 +244,7 @@ export function createTile(cx,cz){
     }
     // Check the final position and radius after aligning plantation trees
     // and sizing ledges. Keep a shoulder clear for the chase camera.
-    if(sledDistance(p.x,p.z)>trailHalfWidth+1.4+p.r)props.push(p);
+    if(sledDistance(p.x,p.z)>trailHalfWidth+1.4+p.r&&!(roadSample(p.x,p.z)?.gap<5.6+p.r))props.push(p);
   }
   for(const p of fixedTrees)if(Math.round(p.x/cellSize)===cx&&Math.round(p.z/cellSize)===cz)
     props.push({...p,tree:true,type:1,angle:0,y:ground(p.x,p.z)});

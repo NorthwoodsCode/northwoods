@@ -2454,6 +2454,23 @@ async function gpsControls(webgl=false){
   assert.equal(await page.textContent('#miniAuto'),manual);
   await page.tap('#miniAuto');
   assert.equal(await page.getAttribute('#miniAuto','aria-pressed'),'true');
+  await page.tap('#miniExpand');
+  await page.tap('#openMap');
+  await page.tap('#roadView');
+  await page.waitForSelector('#roadList:visible');
+  assert.equal(await page.locator('#roadList button').count(),13);
+  await shot('town-routes');
+  await page.locator('#roadList button').filter({hasText:'Land O’ Lakes'}).tap();
+  await page.waitForSelector('#roamGoal:has-text("Route to Land O’ Lakes")');
+  await page.waitForSelector('#roamTurn:visible');
+  await page.tap('#openMap');
+  await page.waitForSelector('#roadList:visible');
+  await page.setViewportSize({width:568,height:320});
+  await shot('town-routes-small');
+  const clear=page.locator('#roadList [aria-pressed=true]');
+  assert.match(await clear.textContent(),/Clear · Land O’ Lakes/);
+  await clear.tap();
+  await page.waitForSelector('#roamGoal:has-text("Free ride")');
   await page.close();
   console.log('Saved GPS pin, road distance, turn cue and minimap controls passed in '+(webgl?'WebGL':'Canvas'));
 }
@@ -2480,6 +2497,7 @@ async function sledTrailControls(webgl=false){
   assert.equal(await page.textContent('#sledGround'),'Packed trail');
   await shot('forest');
   await page.waitForSelector('#roamToast:has-text("UFO")');
+  await page.waitForSelector('#sledSwap:has-text("Hijack UFO")');
   await shot('saucer');
   await page.tap('#roamPhoto');
   await page.waitForSelector('#photoSubject:has-text("UFO")');
@@ -2487,12 +2505,35 @@ async function sledTrailControls(webgl=false){
   await Promise.all([page.waitForEvent('download'),page.tap('#roamSave')]);
   await page.waitForSelector('#photoSubject:has-text("Close encounter")');
   await page.tap('#roamBack');
+  await page.tap('#sledSwap');
+  await page.waitForSelector('#sledBoost:has-text("Land")');
+  assert.equal(await page.textContent('#vehicleName'),'UFO');
+  assert.ok(await page.isHidden('#sledSwap'));
+  await page.tap('#shiftUp');
+  await page.waitForSelector('#gearNumber:has-text("35 m")');
+  await shot('hijacked');
+  await page.tap('#sledRecover');
+  await page.waitForSelector('#vehicleName:has-text("Snowmobile")');
   await page.tap('#openMap');await shot('sled-map');
   await page.tap('#northToggle');await shot('north-sled-map');
   await page.reload();await page.waitForSelector('#sledHud:visible');
   await page.keyboard.press('j');await page.waitForSelector('#badges:has-text("Close encounter")');
   await page.close();assert.deepEqual(errors,[]);
-  console.log('Sled trail, UFO photo and journal reload passed in '+(webgl?'WebGL':'Canvas'));
+  const walker=await mobilePage(webgl),den=startExplore();
+  if(webgl)walker.setDefaultTimeout(90000);
+  den.events.ufoWait=.3;
+  await walker.addInitScript(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,progress(den)]);
+  await walker.goto(url+'#explore');
+  await walker.waitForSelector('#roamTake:has-text("Hijack UFO")');
+  assert.match(await walker.textContent('#roamInteract'),/Ride snowmobile/);
+  if(process.env.NORTHWOODS_PREVIEW)await walker.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/hijack-foot'+(webgl?'-gl':'')+'.png'});
+  await walker.keyboard.press('t');
+  await walker.waitForSelector('#sledBoost:has-text("Land")');
+  await walker.keyboard.down('w');
+  await walker.waitForFunction(()=>Number(document.querySelector('#sledSpeed').textContent)>5);
+  await walker.keyboard.up('w');
+  await walker.close();assert.deepEqual(errors,[]);
+  console.log('Sled trail, UFO photo, hijacking and journal reload passed in '+(webgl?'WebGL':'Canvas'));
 }
 async function garageControls(webgl=false){
   const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
