@@ -651,6 +651,11 @@ async function junctionControls(webgl=false){
   await page.keyboard.up('s');await page.tap('#roamInteract');
   await page.tap('#openMap');await page.tap('#allVehicles');
   await page.tap('#fleetNext');await sizes();
+  for(const [type,name] of [['viper','Dodge Viper'],['hummer','GMC Hummer EV']]){
+    await page.tap('#track-'+type);
+    await page.waitForSelector('#roamGoal:has-text("'+name+'")');
+    await page.tap('#openMap');await page.tap('#allVehicles');await page.tap('#fleetNext');
+  }
   await page.waitForSelector('#track-cycle');await page.tap('#fleetNext');
   await shot('fleet');await sizes();
   await page.tap('#track-heli');await page.waitForSelector('#roamGoal:has-text("helicopter")');

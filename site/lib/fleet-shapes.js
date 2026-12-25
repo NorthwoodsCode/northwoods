@@ -1,5 +1,6 @@
 // A single set of metre-scale panels for the two renderers. +Z is the
 // nose. Glass is drawn separately so a driver can see through the cab.
+import {viperBody} from './viper.js';
 import {vehicles} from './fleet.js';
 const black=0x121d28,iron=0x293747,chrome=0xd3e3e8,steel=0x708697,
   glass=0x20445d,cream=0xfff2ce,amber=0xff9a29,red=0xe52d29;
@@ -34,7 +35,80 @@ export function fleetShapes(type){
       box(x,bottom-.01,(front+back)*.5,.139,.075,length+.08,chrome);
     }
   }
-  if(type==='cart'){
+  if(type==='viper'){
+    const panel=(color,points,layer='body')=>{
+      parts.push({points,color,layer});
+    };
+    viperBody(paint,panel,box,light);
+  }else if(type==='hummer'){
+    // Wide crew cab, black removable roof panels and an open ribbed bed.
+    box(0,.539,0,1.814,.372,5.14,black);
+    box(0,.914,.04,2.082,.745,2.284,paint);
+    box(0,1.184,1.914,2.08,.352,1.493,paint);
+    box(0,1.377,1.896,1.475,.078,1.289,paint,.043);
+    box(0,1.327,1.068,1.942,.147,.384,iron);
+    box(0,1.983,.011,1.956,.119,2.312,black);
+    for(const z of [-.62,.035,.69])box(0,2.052,z,1.73,.023,.59,iron);
+    window(0,1.633,1.209,1.855,.699,.073,-.381);
+    window(0,1.605,-1.104,1.884,.664,.062);
+    box(0,.724,2.412,1.686,.734,.428,paint);
+    box(0,1.146,2.642,2.055,.262,.097,black);
+    light(0,1.173,2.702,1.965,.106,.024,0xd7faff);
+    for(let i=-3;i<=3;i++)box(i*.22,1.166,2.718,.032,.144,.028,iron);
+    box(0,.882,2.621,1.453,.228,.097,iron);
+    for(let i=-5;i<=5;i++)box(i*.117,.889,2.679,.071,.151,.033,black);
+    box(0,.621,2.603,2.164,.237,.312,black);
+    box(0,.487,2.603,1.169,.214,.316,steel,-.31);
+    box(0,.866,-1.829,1.995,.21,1.542,black);
+    for(let i=-6;i<=6;i++)box(i*.119,.977,-1.847,.069,.043,1.467,iron);
+    box(0,1.009,-2.611,2.023,.68,.173,paint);
+    box(0,1.353,-2.615,2.041,.055,.174,black);
+    box(0,1.224,-2.705,.571,.097,.029,iron);
+    // Raised block letters on the tailgate, read from behind the truck.
+    for(const [i,letter] of [...'HUMMER'].entries()){
+      const stroke=(x,y,w,h)=>box((2.5-i)*.224-x,.977+y,-2.703,w,h,.022,iron);
+      stroke(-.073,0,.037,.155);
+      if(letter==='R'){
+        stroke(.073,.033,.037,.089);
+        box((2.5-i)*.224-.05,.939,-2.703,.036,.101,.022,iron,0,-.72);
+      }else if(letter!=='E')stroke(.073,0,.037,.155);
+      if(letter==='M')stroke(0,.017,.036,.109);
+      if('MER'.includes(letter))stroke(0,.061,.158,.032);
+      if('HER'.includes(letter))stroke(0,0,.153,.032);
+      if('UE'.includes(letter))stroke(0,-.061,.166,.032);
+    }
+    box(0,.575,-2.582,2.182,.246,.344,black);
+    box(0,.572,-2.758,.491,.162,.019,steel);
+    light(0,1.94,-1.167,.516,.05,.037,red);
+    for(const side of sides){
+      const x=side*.986;
+      box(x,1.19,-1.84,.176,.327,1.589,paint);
+      box(x,1.358,-1.834,.181,.064,1.601,black);
+      box(x,1.123,-2.589,.194,.512,.231,black);
+      light(x,1.134,-2.722,.108,.39,.053,red);
+      light(x,1.136,-2.751,.113,.04,.013,cream);
+      box(x,1.617,.019,.046,.656,2.18,glass,0,0,'glass');
+      box(x,1.611,1.088,.046,.594,.232,glass,-.381,0,'glass');
+      for(const z of [-1.067,-.033])box(x,1.657,z,.132,.706,.153,black);
+      box(x,1.629,1.202,.113,.721,.095,black,-.381);
+      box(x,1.327,.099,.182,.081,2.54,black);
+      box(side*1.123,1.499,1.049,.269,.184,.182,black);
+      box(side*1.129,1.498,.949,.227,.12,.029,steel);
+      for(const z of [-.801,.27])box(side*1.057,1.164,z,.058,.063,.261,black);
+      box(side*1.05,.478,0,.224,.121,2.336,black);
+      box(side*1.045,.896,-.038,.018,.653,.024,iron);
+      for(const z of axles){
+        box(x,1.038,z,.318,.172,.891,black);
+        for(const end of sides)box(x,.818,z+end*.545,.292,.529,.154,black,-end*.56);
+      }
+      box(x,.808,2.375,.188,.714,.48,paint);
+      light(side*.973,1.062,2.7,.097,.28,.039,cream);
+      light(side*.896,.873,2.642,.183,.092,.045,cream);
+      box(side*.795,.588,2.758,.17,.087,.052,red);
+      box(side*.794,.589,-2.754,.16,.063,.052,red);
+      for(let i=0;i<2;i++)light(side*(.736+.123*i),1.98,1.163,.081,.045,.04,amber);
+    }
+  }else if(type==='cart'){
     box(0,.41,0,1.39,.29,2.75,paint);
     box(0,.73,1.03,1.38,.49,.69,paint,.17);
     box(0,.74,-.61,1.32,.19,.68,cream);
@@ -264,7 +338,7 @@ export function fleetShapes(type){
     box(0,1.548,-1.793,.279,.279,.486,paint);
   }
   for(const z of axles??[])for(const side of track?sides:[0]){
-    box(side*track,wheel,z,type==='cycle'?.079:type==='motorbike'?.174:type==='monster'||type==='dozer'?.51:type==='utv'?.366:.301,2*wheel,2*wheel,black,0,0,'wheel');
+    box(side*track,wheel,z,type==='hummer'?.376:type==='viper'?.318:type==='cycle'?.079:type==='motorbike'?.174:type==='monster'||type==='dozer'?.51:type==='utv'?.366:.301,2*wheel,2*wheel,black,0,0,'wheel');
   }
   cache.set(type,parts);return parts;
 }

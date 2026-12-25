@@ -2,6 +2,7 @@ import {accessories,paintCSS} from './garage.js';
 import {services} from './town-life.js';
 import {rescueBody} from './service-art.js';
 import {vehicles} from './fleet.js';
+import {paintChassis} from './fleet-raster.js';
 import {fleetShapes} from './fleet-shapes.js';
 import {paintDial} from './snowmobile.js';
 
@@ -13,9 +14,15 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
   const custom=paintCSS(p);
   const paint=custom||(service?ink(service.paint):plow?'#ec7a24':p.role==='logs'?'#267657':p.role==='local'?'#2575a4':truck?'#db492d':'#98c636');
   const steel='#93a8b7',dark='#162332',glass='#254558',rubber='#0a1522';
-  const cos=Math.cos(p.heading-yaw),sin=Math.sin(yaw-p.heading),faces=[];
+  const spec=vehicles[p.type],detailed=p.type==='viper'||p.type==='hummer';
+  // Match the handedness of the 3D chassis, including tailgate lettering.
+  const cos=Math.cos(p.heading-yaw),sin=Math.sin(yaw-p.heading)*(detailed?-1:1),faces=[];
+  if(detailed){
+    const project=local;
+    local=(x,y,z,depth)=>project(-x,y,z,depth);
+  }
   function face(color,...points){
-    const depth=points.reduce((sum,[x,y,z])=>sum+x*sin+z*cos,0)/points.length;
+    const depth=detailed?0:points.reduce((sum,[x,y,z])=>sum+x*sin+z*cos,0)/points.length;
     faces.push({color,depth,points});
   }
   function block(x,y,z,w,h,d,front,top=front,side=front){
@@ -25,13 +32,15 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
     face(side,[m,l,u],[m,l,v],[m,t,v],[m,t,u]);
     face(top,[a,t,u],[b,t,u],[b,t,v],[a,t,v]);
   }
-  const spec=vehicles[p.type];
   if(spec.paint){
     for(const shape of fleetShapes(p.type)){
       const o=shape.layer==='rotor'?{...shape,roll:p.type==='plane'?p.rotor||0:0}:shape;
       if(o.layer==='wheel'){
         const {x,z,w}=o,r=o.y*(p.damage>=2&&z>0&&x>=0?.63:1);
-        block(x,r,z,w/2,r*.86,r*.85,rubber,dark);
+        if(detailed){
+          const edge=(side,i)=>[x+side*w/2,r+Math.sin(i*Math.PI/7)*r,z+Math.cos(i*Math.PI/7)*r];
+          for(let i=0;i<14;i++)face(rubber,edge(-1,i),edge(1,i),edge(1,i+1),edge(-1,i+1));
+        }else block(x,r,z,w/2,r*.86,r*.85,rubber,dark);
         if(!x||x*sin<0)for(const [size,color] of [[1,rubber],[.61,steel],[.51,dark],[.24,steel]]){
           face(color,...Array.from({length:14},(_,i)=>{
             const a=i*Math.PI/7+p.travel/r;
@@ -41,6 +50,10 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
         continue;
       }
       const paint=custom&&o.color===spec.paint?custom:'#'+o.color.toString(16).padStart(6,'0');
+      if(o.points){
+        face(paint,...o.points);
+        continue;
+      }
       const {x,y,z,w,h,d,tilt,roll}=o;
       const ca=Math.cos(tilt),sa=Math.sin(tilt),cb=Math.cos(roll),sb=Math.sin(roll);
       const corner=(a,b,k)=>{
@@ -126,11 +139,17 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
   }
   c.closePath();c.fillStyle='#05172c62';if(!p.flight)c.fill();
   c.strokeStyle='#06121f66';c.lineWidth=Math.max(.5,.013*unit);
+  if(detailed){
+    paintChassis(c,faces,local);
+    if(!passengers)return;
+  }
   const panes=passengers?[]:null;
   for(const {color,points} of faces.sort((a,b)=>b.depth-a.depth)){
-    c.fillStyle=color;c.beginPath();
-    for(const corner of points)c.lineTo(...local(...corner));
-    c.closePath();c.fill();c.stroke();
+    if(!detailed){
+      c.fillStyle=color;c.beginPath();
+      for(const corner of points)c.lineTo(...local(...corner));
+      c.closePath();c.fill();c.stroke();
+    }
     if(panes&&(color===glass||color==='#20445d'))panes.push(points);
   }
   if(panes?.length){
@@ -147,7 +166,13 @@ export function offroadCockpit(c,p,w,h){
   const truck=vehicles[p.type].cab,scale=Math.min(w/520,h/600);
   c.translate(w/2,h*.72);c.scale(scale,scale);
   if(truck){
-    c.fillStyle=paintCSS(p)||vehicles[p.type].color;c.fillRect(-340,-38,850,109);
+    const spec=vehicles[p.type];
+    c.fillStyle=paintCSS(p)||(p.type==='viper'?'#'+spec.paint.toString(16):spec.color);
+    c.fillRect(-340,-38,850,109);
+    if(p.type==='viper'){
+      c.fillStyle='#fff';
+      for(const side of [-1,1])c.fillRect(90+side*62,-38,89,55);
+    }
     c.fillStyle='#233343';c.fillRect(-w/scale,17,2*w/scale,h/scale);
   }else{
     c.fillStyle=vehicles[p.type].color;c.beginPath();c.roundRect(-203,0,406,280,28);c.fill();

@@ -25,6 +25,10 @@ export const vehicles={
     height:2.57,track:.85,base:1.5,tail:2.41,eye:[0,1.93,-.05],seat:.86},
   plow:{label:'Snowplow',action:'Drive snowplow',color:'#ffbf43',radius:1.18,offsets:[-1.55,-.78,0,.78,1.55,2.12],turn:1.27,
     height:2.26,track:.91,base:1.5,tail:2.53,eye:[.39,1.72,.012],cab:true,ramSpeed:4},
+  viper:chassis('Dodge Viper','Drive Dodge Viper',0xe31724,1,2.24,1.26,2.08,.783,.344,1.26,[.35,1.063,-.47],
+    {speed:1.93,mass:1.54,color:'#ff6965',tailLight:.689}),
+  hummer:chassis('GMC Hummer EV','Drive GMC Hummer EV',0xffcf13,1.18,2.76,2.08,1.46,.944,.476,1.72,[.44,1.745,.29],
+    {speed:1.33,mass:4.1,ramSpeed:3.5,tailLight:1.102}),
   cruiser:chassis('Police cruiser','Drive cruiser',0x617db0,.98,2.31,1.68,1.94,.8,.34,1.37,[.39,1.23,.04],{speed:1.64,mass:1.6}),
   tow:chassis('Tow truck','Drive tow truck',0xf68e26,1.09,2.96,2.52,1.23,.91,.48,1.81,[.4,1.82,.53],{speed:1.03,mass:3.2,ramSpeed:4.5}),
   cycle:chassis('Bicycle','Pedal bicycle',0xfbd338,.49,1.03,1.19,3.4,0,.345,.683,[0,1.86,-.15],{speed:.53,mass:.16,cab:false,seat:.96}),
@@ -43,5 +47,5 @@ export const vehicles={
 export const floats=p=>p?.type==='boat'||p?.type==='jetski';
 export function vehicleName(p){
   const name=vehicles[p.type].label;
-  return name==='ATV'||name==='SUV'||name==='UFO'?name:name.toLowerCase();
+  return p.type==='viper'||p.type==='hummer'||name==='ATV'||name==='SUV'||name==='UFO'?name:name.toLowerCase();
 }

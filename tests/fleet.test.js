@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {action,advanceExplore,distance,progress,prompt,resumeExplore,startExplore,streamValley} from '../site/lib/roam.js';
 import {boatBlocked,current,mountSled,nearbySled,nearestVehicle,surface,vehicles} from '../site/lib/free-ride.js';
+import {fleetShapes} from '../site/lib/fleet-shapes.js';
 import {gpsPath} from '../site/lib/gps.js';
 import {bridges} from '../site/lib/waystations.js';
 
 const restore=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
-const types=['suv','sedan','semi','utv','boat'];
+const types=['suv','sedan','semi','utv','boat','viper','hummer'];
 
 test('each new type can be pinned, driven, parked and found again across saves',()=>{
   for(const type of types){
@@ -46,7 +47,7 @@ function driveFrom(type,x,z){
   mountSled(s,p);s.cx=null;streamValley(s);
   return s;
 }
-test('the sedan leads on packed roads, the side-by-side turns tightly and the semi turns wide',()=>{
+test('the Viper leads on packed roads, the side-by-side turns tightly and the semi turns wide',()=>{
   function run(type){
     const s=driveFrom(type,170,-395);
     advanceExplore(s,{forward:1},3.8);
@@ -55,8 +56,36 @@ test('the sedan leads on packed roads, the side-by-side turns tightly and the se
     return {speed,yaw:s.heading-Math.PI/2};
   }
   const sedan=run('sedan'),suv=run('suv'),semi=run('semi'),utv=run('utv');
+  assert.ok(run('viper').speed>sedan.speed);
   assert.ok(sedan.speed>suv.speed&&suv.speed>semi.speed&&semi.speed>0);
   assert.ok(utv.yaw>suv.yaw&&suv.yaw>semi.yaw&&semi.yaw>0);
+});
+
+test('the Hummer pulls away from the Viper in deep powder',()=>{
+  const runs=['viper','hummer'].map(type=>{
+    const s=driveFrom(type,-64,11);
+    assert.ok(surface(s).powder);
+    advanceExplore(s,{forward:1},1.25);
+    assert.ok(surface(s).powder);
+    return s.pace;
+  });
+  assert.ok(runs[0]>0&&runs[1]>runs[0]);
+});
+
+test('the Viper has two separate white stripes across the red hood, roof and rear deck',()=>{
+  assert.equal(vehicles.viper.paint,0xe31724);
+  assert.equal(vehicles.hummer.paint,0xffcf13);
+  for(const type of ['viper','hummer']){
+    const shapes=fleetShapes(type);
+    assert.ok(shapes.some(o=>o.color===vehicles[type].paint));
+    assert.equal(shapes.filter(o=>o.layer==='wheel').length,4);
+  }
+  const stripes=fleetShapes('viper').filter(o=>o.points&&o.color===0xffffff);
+  for(const z of [1.3,-.65,-2]){
+    const cut=stripes.filter(o=>o.points.some(p=>p[2]<z)&&o.points.some(p=>p[2]>z));
+    assert.equal(cut.length,2);
+    for(const side of [-1,1])assert.ok(cut.some(o=>o.points.every(p=>p[0]*side>0)));
+  }
 });
 
 test('airboats cross open water and stop at shore, while land drivers get a bridge route',()=>{

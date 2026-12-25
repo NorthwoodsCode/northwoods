@@ -53,7 +53,9 @@ const bays=[
   ['Rusty Musky west',sleds.x-.55,sleds.z-1.3,PI],['Rusty Musky east',sleds.x+3.4,sleds.z-1.3,PI],
   ['Hatley deer camp',campCenter.x-10,campCenter.z+12,PI,'pickup'],
   ['Hatley blind trail',campCenter.x+10,campCenter.z+12,PI,'atv'],...newBays,
-  ['Pine Junction · West of helipad',185,218,0,'ufo']
+  ['Pine Junction · West of helipad',185,218,0,'ufo'],
+  ['Wausau · Fourth St',203.35,-343,0,'viper'],
+  ['Wausau · Grand Theater',199.35,-326,PI,'hummer']
 ];
 function vehicle(home,x,z,heading,type='sled',role){
   return {home,type,role,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,
@@ -460,6 +462,12 @@ export function surface(s){
 // tighter lock and keeps its acceleration in powder. Share the boost clock.
 function handling(p){
   const {limit,traction,grip}=p.surface;
+  if(p.type==='viper'){
+    const paved=p.surface===trail;
+    return {limit:paved?vehicles.viper.speed:limit*.86,traction:traction*(paved?1.39:.74),grip:grip*(paved?1.28:.86)};
+  }
+  if(p.type==='hummer')return {limit:vehicles.hummer.speed*(p.surface===powder?.83:limit),
+    traction:Math.max(1,traction*1.13),grip:grip*1.32};
   if(vehicles[p.type].speed){
     const heavy=['tractor','monster','dozer','train'].includes(p.type);
     return {limit:vehicles[p.type].speed*(heavy?1:limit),traction:heavy?.96:traction,grip:heavy?grip*1.45:grip};

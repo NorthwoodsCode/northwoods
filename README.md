@@ -103,7 +103,9 @@ Open **Map → Fleet → Town** to pin a shop or look under **Strange sightings*
 - **Hijack UFO** during either sighting. Press **T** or tap the turquoise button before the countdown ends. On a controller, use **D-pad left** on foot or **right bumper** while riding. Timber takes the controls in midair and leaves his previous ride parked. Fly to flat, open land and choose **Land** when the display says **Clear**. You keep the last saucer you landed alongside the Pine Junction UFO. Before that first landing, **Recover** or a reload returns Timber to his previous ride or spot on foot.
 - **Photograph the UFO** to earn the **Close encounter** badge. Press **F** or tap the camera to freeze the scene, frame the ship until the viewfinder says **UFO**, then choose **Save PNG**. You can close the camera and hijack the same ship. Your GPS pin stays in place.
 
-**Map → Fleet → More** shows the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, UFO, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
+**Map → Fleet → More** lets you pin the nearest **Dodge Viper** or **GMC Hummer EV**. Look on Fourth Street by Wausau’s Grand Theater or at Three Owners in Pine Junction. Walk up and press **E** or tap **Drive**. The red Viper with twin white stripes is quickest on packed roads. The yellow Hummer pickup keeps its grip in deep snow.
+
+The same page lists the patrol cruiser, tow truck, bicycle, motorcycle, golf cart and tractor. Choose **Special** for the monster truck, bulldozer, helicopter, bush plane, UFO, freight locomotive and jet ski. **Classic** returns to the first page. Pin a vehicle for directions.
 
 **Fly the parked UFO** from the snow just west of the Pine Junction helipad. It’s available from the start. If you hijacked a UFO in midair, start at step 2.
 
@@ -239,13 +241,13 @@ Try the signed trail on the east side of Eagle River. Follow the diamonds around
 
 Glancing hits let you slide past posts, trees and walls. If you hit an obstacle head-on, back up and steer away. If you're wedged in both directions, hold forward or reverse for 1.25 seconds to free the vehicle automatically. Damage stays until you use **Recover** or **Repair** (**G** or **left bumper**). Manual recovery looks for a recent clear stretch or a nearby spot with room to drive and get out.
 
-The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 52 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 56 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
 
 ### Garage and handling
 
-In Explore, stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 43 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
+In Explore, stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 47 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
 
 Pick a paint finish and spend cash from jobs or encounters on parts. Your registration, color, parts and cargo stay with that individual vehicle across saves. Parts are sold only for compatible models.
 

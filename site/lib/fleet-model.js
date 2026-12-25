@@ -11,7 +11,7 @@ const rubber=0x101925,steel=0x8799a6,chrome=0xe0edf7;
 // Consolidate all rigid panels in a batch, split off glass for cockpit view.
 export function fleetModel(kit,type){
   const {part,box,lamp}=kit;
-  const {wheel:r,eye:[x,y,z],cab,track,tail}=vehicles[type];
+  const {wheel:r,eye:[x,y,z],cab,track,tail,tailLight}=vehicles[type];
   const sled=new T.Group(),body=new T.Group(),windows=new T.Group(),wheels=[];
   const fan=new T.Group(),steering=new T.Group();
   const shade=kit.shadow(track*5,tail*2.83,.88);
@@ -19,8 +19,22 @@ export function fleetModel(kit,type){
   const tire=r&&new T.CylinderGeometry(.5,.5,1,20).rotateZ(PI/2);
   const shapes=fleetShapes(type);
   for(const layer of ['glass','body','lamp']){
+    // Keep each curved finish in one batch, including the factory
+    // paint, so the garage can recolor it without changing the stripes.
+    const panels=new Map();
     for(const o of shapes)if(o.layer===layer){
-      part(o.x,o.y,o.z,o.w,o.h,o.d,o.color,o.roll,box,layer==='lamp'?lamp:kit.solid,o.tilt);
+      if(!o.points){
+        part(o.x,o.y,o.z,o.w,o.h,o.d,o.color,o.roll,box,layer==='lamp'?lamp:kit.solid,o.tilt);
+        continue;
+      }
+      if(!panels.has(o.color))panels.set(o.color,[]);
+      for(const i of [0,1,2,0,2,3])panels.get(o.color).push(...o.points[i]);
+    }
+    for(const [color,vertices] of panels){
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.computeVertexNormals();
+      part(0,0,0,1,1,1,color,0,geo,kit.solid);
     }
     kit.build(layer==='glass'?windows:body);
   }
@@ -32,20 +46,23 @@ export function fleetModel(kit,type){
     kit.build(rotor);
   }
   if(r){
-    const wheel=new T.Group();
+    const wheel=new T.Group(),sport=type==='viper';
     for(const o of shapes)if(o.layer==='wheel'){
       if(!wheel.children.length){
         part(0,0,0,o.w,2*r,2*r,rubber,0,tire);
-        for(let i=0;i<20;i++){
+        if(!sport)for(let i=0;i<20;i++){
           const a=i*PI/10;
           part(0,r*cos(a),r*sin(a),o.w+.012,.041,.093,0x25323c,0,kit.cube,kit.solid,a);
         }
-        part(0,0,0,o.w+.024,1.21*r,1.21*r,steel,0,tire);
-        part(0,0,0,o.w+.034,1.01*r,1.01*r,rubber,0,tire);
+        const rim=sport?1.51:1.21;
+        part(0,0,0,o.w+.024,rim*r,rim*r,steel,0,tire);
+        part(0,0,0,o.w+.034,(rim-.2)*r,(rim-.2)*r,rubber,0,tire);
         part(0,0,0,o.w+.047,.47*r,.47*r,chrome,0,tire);
-        for(let i=0;i<7;i++){
-          const a=i*2*PI/7;
-          part(0,.344*r*cos(a),.344*r*sin(a),o.w+.052,.32*r,.068,chrome,0,kit.cube,kit.solid,a);
+        const count=sport?5:7,offset=sport?.412:.344;
+        for(let i=0;i<count;i++){
+          const a=i*2*PI/count;
+          part(0,offset*r*cos(a),offset*r*sin(a),o.w+.052,(sport?.55:.32)*r,.068,
+            type==='hummer'?0x405060:chrome,0,kit.cube,kit.solid,a);
         }
         kit.build(wheel);
       }
@@ -62,11 +79,11 @@ export function fleetModel(kit,type){
     }
     kit.build(fan);
   }
-  const lights=[-1,1].map(side=>kit.halo(side*track*.82,type==='semi'?.684:type==='suv'?1.164:.784,-tail,.94,0xff3014));
+  const lights=[-1,1].map(side=>kit.halo(side*track*.82,tailLight??(type==='semi'?.684:type==='suv'?1.164:.784),-tail,.94,0xff3014));
   body.add(...lights);
   // Fit instruments relative to the driver's eye so the larger tractor
   // and low sedan both have a clear view over the lip of the hood.
-  const panelY=y-(cab?.366:.571),panelZ=z+(cab?.613:.773);
+  const panelY=y-(type==='viper'?.322:cab?.366:.571),panelZ=z+(cab?.613:.773);
   part(x,panelY-.091,panelZ+.091,cab?.74:.58,.249,.23,rubber,0,box);
   kit.build(body);
   steering.position.set(x,panelY-.175,panelZ-.197);

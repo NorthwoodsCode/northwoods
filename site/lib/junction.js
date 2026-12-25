@@ -27,7 +27,8 @@ export const newBays=[
   ['Tavern parking',276,207,0,'cart'],['Farm supply',290,207,0,'tractor'],
   ['Junction motors',307,207,0,'monster'],['Junction yard',324,207,0,'dozer'],
   ['County helipad',198,218,0,'heli'],['Junction runway',218,227,Math.PI/2,'plane'],
-  ['Freight platform',281,rail.z,Math.PI/2,'train'],['Lake Wausau ice',36,-68,0,'jetski']
+  ['Freight platform',281,rail.z,Math.PI/2,'train'],['Lake Wausau ice',36,-68,0,'jetski'],
+  ['Three Owners · West',312,207,0,'viper'],['Three Owners · East',318,207,0,'hummer']
 ];
 const atLeftCounter=x=>x< -1.3;
 export function businessPrompt(s){

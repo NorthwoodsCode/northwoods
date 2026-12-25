@@ -15,7 +15,7 @@ export const parts=[
 ];
 export const registerable=p=>!!p&&!p.source&&!floats(p)&&!vehicles[p.type].air&&!['cycle','train'].includes(p.type);
 // Metres above the ground and behind the centre of each vehicle.
-export const mounts={sled:[.95,1.25],pickup:[1.02,1.5],plow:[1.02,1.5],utv:[1.04,1.29],atv:[1.03,.79],suv:[2.19,.53]};
+export const mounts={hummer:[1.03,1.92],sled:[.95,1.25],pickup:[1.02,1.5],plow:[1.02,1.5],utv:[1.04,1.29],atv:[1.03,.79],suv:[2.19,.53]};
 export const fitsPart=(p,id)=>id==='rack'?!!mounts[p.type]:id!=='winch'||!['plow','cruiser','tow','motorbike'].includes(p.type);
 export const paintCode=p=>finishes[p.kit?.finish??0][1];
 export const paintCSS=p=>paintCode(p)?'#'+paintCode(p).toString(16).padStart(6,'0'):'';
@@ -81,7 +81,7 @@ export function serviceVehicle(s,p,id,value){
 export function accessories(p,part){
   const spec=vehicles[p.type];
   if(p.kit.lights){
-    const top=spec.height+(p.type==='sled'?.33:0),front=spec.cab?.23:spec.base*.76;
+    const top=spec.height+(p.type==='sled'?.33:0),front=p.type==='viper'?-.36:spec.cab?.23:spec.base*.76;
     part('lights',0,top,front,.81,.16,.17,0x162435);
     for(let i=-2;i<=2;i++)part('lights',i*.145,top,front+.09,.122,.094,.05,0xdaffff,true);
   }

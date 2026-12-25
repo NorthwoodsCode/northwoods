@@ -117,11 +117,17 @@ test('aircraft take off, fly and land, and reload at the departure point while a
     action(s,'interact');assert.equal(s.sled,null);
   }
 });
-test('locomotive stays on the spur, jet ski floats and all twelve bodies have valid geometry',()=>{
+test('locomotive stays on the spur, jet ski floats and all Junction vehicles have valid geometry',()=>{
   for(const [,,,,type] of newBays){
     const shapes=fleetShapes(type);
     assert.ok(shapes.length>5);
-    for(const o of shapes)for(const v of ['x','y','z','w','h','d','color','roll','tilt'])assert.ok(Number.isFinite(o[v]),type+' '+v);
+    for(const o of shapes){
+      if(o.points){
+        assert.equal(o.points.length,4);
+        assert.ok(o.points.every(p=>p.length===3&&p.every(Number.isFinite)));
+        assert.ok(Number.isFinite(o.color));
+      }else for(const v of ['x','y','z','w','h','d','color','roll','tilt'])assert.ok(Number.isFinite(o[v]),type+' '+v);
+    }
   }
   const s=drive('train');
   advanceExplore(s,{forward:1,right:1},9);

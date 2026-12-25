@@ -108,9 +108,11 @@ export function createSoftwareView(canvas,wolf,maps) {
     friend.coat.show(time,0);
     drawWolf(friend.rig,friend.meshes);
   }
-  function point(x,y,z) {
+  function point(x,y,z,withDepth=false) {
     v.set(x,y,z).applyMatrix4(vp);
-    return [(v.x+1)*w/2,(1-v.y)*h/2];
+    const screen=[(v.x+1)*w/2,(1-v.y)*h/2];
+    if(withDepth)screen.push(v.z);
+    return screen;
   }
   function ground(run,camera) {
     const {horizon:sky,lake,fir}=maps;
@@ -570,11 +572,11 @@ export function createSoftwareView(canvas,wolf,maps) {
         const ramp=o.machine&&rampAt(o.x,o.z);
         const {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):!reduce&&o.pitch||0,bank:!reduce&&o.bank||0};
         const pivot=o.flight?o.h*.48:0,y=height(o.x,o.z)+lift;
-        const local=(side,up,along)=>{
+        const local=(side,up,along,withDepth=false)=>{
           const a=side*Math.cos(bank)+(up-pivot)*Math.sin(bank);
           const b=(up-pivot)*Math.cos(bank)-side*Math.sin(bank);
           const d=along*Math.cos(pitch)-b*Math.sin(pitch);
-          return point(o.x+g*a+f*d,y+pivot+b*Math.cos(pitch)+along*Math.sin(pitch),o.z+f*a-g*d);
+          return point(o.x+g*a+f*d,y+pivot+b*Math.cos(pitch)+along*Math.sin(pitch),o.z+f*a-g*d,withDepth);
         };
         function passengers(alpha){
           for(const seat of o.passengers){
