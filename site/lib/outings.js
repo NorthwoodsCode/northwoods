@@ -1,6 +1,6 @@
 import {distance,ground} from './region.js';
 import {earn} from './outfit.js';
-import {clearStep,route} from './navigation.js';
+import {clearStep,route,reachedStop} from './navigation.js';
 import {westonTour} from './weston.js';
 import {tales,taleEnd,hideaway,fishRoute,river,pool} from './outing-sites.js';
 
@@ -172,7 +172,7 @@ export function outingStep(s,dt,reduce=false){
   }
   if(o.active!==id){o.active=id;o.elapsed=o.still=0;o.seen=false;}
   if(!id)return;
-  if(id==='weston'&&distance(s,p)<4){
+  if(id==='weston'&&reachedStop(s,p,4)){
     setGoal(s,westonTour[p.index+1]??null);
     return s.waypoint?.hint??'Annabelle Court · Weston';
   }

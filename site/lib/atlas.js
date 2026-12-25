@@ -13,9 +13,9 @@ import {barns} from './habitats.js';
 import {patches,available} from './outfit.js';
 import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance,distance} from './region.js';
 import {thinZones,thinRadius} from './travel.js';
-import {autoRange} from './minimap.js';
+import {updateRange} from './minimap.js';
 import {miniDetails} from './minimap-art.js';
-import {gpsPath} from './gps.js';
+import {gpsGuide} from './gps.js';
 import {sledTrails} from './sled-trails.js';
 import {vehicles} from './free-ride.js';
 import {floats} from './fleet.js';
@@ -136,10 +136,17 @@ function streetsAndTrails(c){
   line(northRoute,'#c0affc',5);
   for(const path of tracks)line(path.map(([x,z])=>({x,z})),'#d5a56f',3);
   c.lineJoin=c.lineCap='round';
-  for(const trail of sledTrails)line(trail.points,groomed,4.6);
+  for(const trail of sledTrails){
+    line(trail.points,'#103d46',5.8);
+    line(trail.points,groomed,3.6);
+  }
   line(gates,'#8ce6e1',3);
   c.fillStyle=chalk;
-  for(const p of bridges)c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
+  for(const p of bridges){
+    c.fillStyle='#213b48';c.fillRect(p.x-deckHalf,p.z-4,deckHalf*2,8);
+    c.fillStyle=chalk;c.fillRect(p.x-deckHalf,p.z-3,deckHalf*2,6);
+    c.fillStyle='#6e8894';c.fillRect(p.x-deckHalf,p.z-2,deckHalf*2,4);
+  }
   c.fillStyle='#d7ac79';
   for(const p of cabins)c.fillRect(p.x-5,p.z-5,10,10);
   for(const p of [...lakeHuts,...barns])c.fillRect(p.x-p.w,p.z-p.d,p.w*2,p.d*2);
@@ -168,7 +175,8 @@ function remainingStops(s,target){
 export function drawMap(canvas,s,base,full=false,north=false,view={}){
   const ctx=canvas.getContext('2d'),w=view.expanded?Math.max(194,canvas.clientWidth):canvas.width;
   const target=s.sled&&!s.waypoint&&!s.book.track?null:destination(s);
-  if(!full)view.range=view.manual??autoRange(s,target);
+  const guide=gpsGuide(s,target);
+  if(!full)updateRange(s,target,guide,view);
   const scale=full?w/(north?720:radius*2):w/(2*view.range);
   const angle=!full&&view.headingUp?s.heading:0;
   const centerX=full?0:s.x,centerZ=full?(north?-660:0):s.z;
@@ -197,13 +205,24 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
     }
     ctx.restore();
   }
-  const route=gpsPath(s,target);
-  if(route.length){
+  if(guide){
+    const {points,preview}=guide;
+    const end=points.at(-1)??s;
     ctx.save();ctx.lineJoin=ctx.lineCap='round';
+    if(preview.length){
+      ctx.beginPath();ctx.moveTo(x(end),z(end));
+      for(const p of preview)ctx.lineTo(x(p),z(p));
+      ctx.setLineDash([6,7]);ctx.strokeStyle='#041826';ctx.lineWidth=6;ctx.stroke();
+      ctx.strokeStyle=water?'#8ee5ff':gold;ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);
+    }
     ctx.beginPath();ctx.moveTo(x(s),z(s));
-    for(const point of route)ctx.lineTo(x(point),z(point));
-    ctx.strokeStyle='#081c2c';ctx.lineWidth=full?9:8;ctx.stroke();
-    ctx.strokeStyle=water?'#69cdff':gold;ctx.lineWidth=full?5:4;ctx.stroke();
+    for(const p of points)ctx.lineTo(x(p),z(p));
+    ctx.strokeStyle='#041826';ctx.lineWidth=view.expanded?8:11;ctx.stroke();
+    ctx.strokeStyle=water?'#8ee5ff':gold;ctx.lineWidth=view.expanded?4.5:6;ctx.stroke();
+    if(guide.partial){
+      const stop=preview.at(-1)??end;
+      mark(stop,8,'#041826');mark(stop,5,'#ff9669');
+    }
     ctx.restore();
   }
   if(full){
@@ -249,10 +268,8 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
     ctx.fillRect(-w/2+176,w/2-45,42,5);
     ctx.fillText('Sled trails',-w/2+230,w/2-34);
     ctx.shadowBlur=0;
-    if(target){
-      ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.setLineDash([7,8]);
-      const end=route.at(-1)??s;
-      ctx.beginPath();ctx.moveTo(x(end),z(end));ctx.lineTo(x(target),z(target));ctx.stroke();ctx.setLineDash([]);
+    if(guide){
+      ctx.fillStyle=gold;ctx.fillText('GPS · dashed = estimate',-w/2+500,w/2-34);
     }
   }
   const stopsAhead=remainingStops(s,target);
@@ -327,6 +344,7 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
   }
   for(const p of s.sleds){
     if(p===s.sled||!full&&distance(s,p)>view.range*(view.expanded?1.45:1))continue;
+    if(!full&&guide&&!view.expanded&&p!==target&&distance(s,p)>16)continue;
     ctx.save();ctx.translate(x(p),z(p));ctx.rotate(Math.PI/4);
     const r=full?9:5;
     ctx.fillStyle=p.kit?'#fff3b8':'#052d43';ctx.fillRect(-r-2,-r-2,2*r+4,2*r+4);
@@ -334,7 +352,7 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
     ctx.restore();
   }
   if(!full)for(const p of s.motorists){
-    if(p.hidden)continue;
+    if(p.hidden||guide&&!view.expanded&&distance(s,p)>20)continue;
     ctx.save();ctx.translate(x(p),z(p));ctx.rotate(p.heading);
     ctx.fillStyle='#092436';ctx.fillRect(-3,-5,6,10);
     ctx.fillStyle=services[p.role]?'#ff536d':p.role==='plow'?'#ffcb71':chalk;ctx.fillRect(-2,-4,4,6);
@@ -347,7 +365,7 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
     ctx.fillRect(x(c)-r*.16,z(c)+r*.31,r*.32,r*.32);
   }
   if(s.stage>=2)mark(s.companion,full?7:5,mint);
-  if(!full)miniDetails(ctx,x,z,w,angle,view.expanded,scale,target);
+  if(!full)miniDetails(ctx,x,z,w,angle,view.expanded,scale,target,guide);
   ctx.save();ctx.translate(x(s),z(s));ctx.rotate(s.yaw);
   if(full)ctx.scale(1.8,1.8);
   ctx.fillStyle='#b9faff55';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,30,-2.16,-.98);ctx.fill();

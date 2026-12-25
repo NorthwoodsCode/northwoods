@@ -1,14 +1,130 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startExplore,streamValley,action,progress,resumeExplore,prompt,advanceExplore} from '../site/lib/roam.js';
-import {mapPin,gpsPath} from '../site/lib/gps.js';
-import {current,nearestVehicle} from '../site/lib/free-ride.js';
-import {clearStep} from '../site/lib/navigation.js';
+import {mapPin,gpsPath,gpsGuide,pinAccess} from '../site/lib/gps.js';
+import {current,nearestVehicle,mountSled} from '../site/lib/free-ride.js';
+import {clearStep,reachedStop} from '../site/lib/navigation.js';
+import {bridgeAt} from '../site/lib/route-network.js';
+import {guidance,maneuvers,routeMetres} from '../site/lib/directions.js';
 import {distance} from '../site/lib/region.js';
 import {onThinIce} from '../site/lib/travel.js';
 import {westonStreet} from '../site/lib/weston.js';
 import {ridingTrail} from '../site/lib/sled-trails.js';
-import {autoRange,zoomRange,minRange,maxRange} from '../site/lib/minimap.js';
+import {autoRange,zoomRange,minRange,maxRange,updateRange} from '../site/lib/minimap.js';
+
+function drive(x,z,type='sled'){
+  const s=startExplore();
+  mountSled(s,Object.assign(s.sleds.find(p=>p.type===type),{x,z,heading:Math.PI/2}));
+  s.cx=null;streamValley(s);
+  return s;
+}
+function moveTo(s,{x,z}){
+  s.x=s.sled.x=x;s.z=s.sled.z=z;
+  s.time+=.19;streamValley(s);
+}
+
+test('the whole route estimate predicts driven metres across trails, streets and bridges in each season',()=>{
+  for(const season of [0,1,2,3])for(const [x,z,X,Z,type,trail] of [
+    [0,27,10,151,'sled',true],[0,27,194,201,'sled',true],
+    [242,-267,300,-237,'pickup'],[49,-336,69,-336,'suv']
+  ]){
+    const s=drive(x,z,type),goal={x:X,z:Z,pin:true};
+    s.season=season;
+    const initial=gpsGuide(s,goal),estimate=initial.remaining;
+    assert.ok(initial.estimated&&estimate>distance(s,goal));
+    let length=0,previous=estimate;
+    const names=new Set();
+    for(let i=0;i<140&&distance(s,goal)>1.5;i++){
+      const guide=gpsGuide(s,goal);
+      assert.ok(guide.remaining<previous+4);
+      assert.ok(guide.points.length&&!guide.partial);
+      previous=guide.remaining;
+      for(const p of guide.points.slice(0,5)){
+        if(trail){assert.ok(ridingTrail(p));names.add(ridingTrail(p));}
+        assert.ok(!current(p.x,p.z)&&clearStep(s,p.x,p.z,guide.mode.padding));
+        length+=distance(s,p);moveTo(s,p);
+      }
+    }
+    assert.ok(distance(s,goal)<=1.5);
+    assert.ok(Math.abs(estimate-length)/length<.05,estimate+' vs '+length);
+    assert.equal(gpsGuide(s,goal).estimated,false);
+    if(X===194)for(const name of ['Spruce Loop','Red Pine Loop','Junction Spur'])assert.ok(names.has(name));
+  }
+});
+
+test('turn cues look beyond crossing streets, anticipate speed and suppress grid wobble',()=>{
+  const s=drive(242,-267,'pickup'),goal={x:300,z:-237};
+  const path=gpsGuide(s,goal);
+  assert.match(guidance(s,path,goal),/Turn right in \d+ m · Von Kanel St/);
+  assert.equal(path.cues[1].name,'Annabelle Ct');
+  assert.equal(path.cues[1].kind,'Turn left');
+  assert.match(routeMetres(path),/^≈ 8\d m/);
+  const far={...path,turnDistance:70};
+  assert.equal(guidance(s,far,goal),'');
+  s.pace=22;assert.match(guidance(s,far,goal),/70 m/);
+  s.heading=-Math.PI/2;assert.match(guidance(s,path,goal),/Turn around/);
+  const straight=Array.from({length:40},(_,i)=>({x:i+1,z:100+(i%2)}));
+  assert.deepEqual(maneuvers({x:0,z:100},straight,'pickup'),[]);
+});
+
+test('leaving the route or blocking a deck triggers a new path without switching bridges on progress',()=>{
+  const s=drive(-16,-382,'pickup'),goal={x:86,z:-395};
+  const bridge=p=>[...p.points,...p.preview].map(bridgeAt).find(Boolean)?.name;
+  const p=gpsGuide(s,goal);
+  assert.equal(bridge(p),'WIS 29 bridge');
+  moveTo(s,p.points[2]);assert.equal(gpsGuide(s,goal),p);
+  s.solids.push({x:28,z:-395,d:3,w:2,h:3});
+  s.time+=.5;
+  const next=gpsGuide(s,goal);
+  assert.equal(bridge(next),'Scott Street bridge');
+  assert.match(guidance(s,next,goal),/Route updated/);
+  moveTo(s,{x:242,z:-267});
+  assert.notEqual(gpsGuide(s,goal),next);
+  assert.equal(s.gps.origin.x,242);
+});
+
+test('pins resolve to entrances and cannot auto-clear through a wall or across the current',()=>{
+  const s=startExplore(),pin={x:292,z:-244,pin:true,name:'GPS pin'};
+  const entrance=pinAccess(pin);
+  assert.equal(entrance.name,'Driveway');
+  assert.equal(pinAccess({x:276,z:186,pin:true}).name,'No Vacancy');
+  s.waypoint=pin;
+  const r=resumeExplore(JSON.parse(JSON.stringify(progress(s))));
+  assert.deepEqual(r.waypoint,pin);
+  Object.assign(r,{x:entrance.x,z:entrance.z+1});streamValley(r);
+  advanceExplore(r,{},.04);assert.equal(r.waypoint,null);
+  s.solids=[{x:0,z:20.5,w:1,d:.1,h:3}];
+  s.waypoint={x:0,z:19,pin:true};
+  advanceExplore(s,{},.05);assert.ok(s.waypoint);
+  s.solids=[];
+  assert.equal(reachedStop(s,s.waypoint,3.5),true);
+  Object.assign(s,{x:52,z:-336});
+  assert.equal(reachedStop(s,{x:65,z:-336},15),false);
+});
+
+test('blocked destinations show a reachable stop instead of a line through the wall',()=>{
+  const s=drive(242,-267,'pickup'),goal={x:252,z:-267,pin:true};
+  s.solids=[{...goal,w:3,d:3,h:4}];
+  const plan=gpsGuide(s,goal);
+  assert.ok(plan.partial&&plan.points.length);
+  assert.equal(plan.preview.length,0);
+  assert.ok(plan.points.every(p=>clearStep(s,p.x,p.z,plan.mode.padding)));
+  assert.match(routeMetres(plan),/access point/);
+  assert.match(guidance(s,plan,goal),/Park and continue/);
+});
+
+test('automatic zoom follows turns and arrival, manual zoom remains fixed',()=>{
+  const s=drive(242,-267,'pickup'),goal={x:300,z:-237};
+  const path=gpsGuide(s,goal),view={manual:114};
+  s.pace=19;
+  const open=autoRange(s,goal);
+  assert.ok(autoRange(s,goal,path)<open);
+  assert.ok(autoRange(s,goal,{remaining:8,turnDistance:Infinity})<open);
+  updateRange(s,goal,path,view);s.time+=.5;s.pace=2;
+  updateRange(s,goal,path,view);assert.equal(view.range,114);
+  view.manual=null;s.time+=.5;updateRange(s,goal,path,view);
+  assert.ok(view.range<114);
+});
 
 test('both atlas projections drop pins that survive a reload and clear on arrival',()=>{
   const s=startExplore();

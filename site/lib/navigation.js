@@ -1,4 +1,6 @@
-import {distance,ground,inBounds} from './region.js';
+import {distance,ground,inBounds,places} from './region.js';
+import {current} from './travel.js';
+import {floats} from './fleet.js';
 export const solid=o=>!o.broken||o.weapon===0||o.kind==='fuse'||!!o.job;
 
 // Bucket the static collision shapes when a row of tiles changes. Keep
@@ -58,6 +60,24 @@ export function nearSolids(s,x,z,r=.63){
 export function clearStep(s,x,z,padding=.63,ignoreSled=null,ramming=false,altitude=-Infinity){
   return !obstacle(s,x,z,padding,ignoreSled,ramming,altitude);
 }
+// A small radius alone can advance a tour on the wrong side of a wall.
+// Require clear access to the stop. Actions such as boarding still own
+// their interaction checks and are never completed by this predicate.
+export function reachedStop(s,goal,range){
+  const d=distance(s,goal);
+  if(d>=range)return false;
+  if(s.sled?.flight)return !!goal.pin;
+  const steps=Math.max(1,Math.ceil(d/.28));
+  for(let i=1;i<=steps;i++){
+    const x=s.x+(goal.x-s.x)*i/steps,z=s.z+(goal.z-s.z)*i/steps;
+    if(!floats(s.sled)&&current(x,z))return false;
+    const wall=obstacle(s,x,z,.12);
+    // The lake relay and ice hollow occupy their landmark coordinates.
+    // Reaching the landmark's own edge counts. Intervening walls do not.
+    if(wall&&!(wall.r&&wall.x===goal.x&&wall.z===goal.z&&places.includes(goal)))return false;
+  }
+  return true;
+}
 export function obstacle(s,x,z,padding,ignoreSled,ramming,altitude){
   if(!inBounds(x,z))return true;
   for(const o of nearSolids(s,x,z,padding)){
@@ -68,12 +88,15 @@ export function obstacle(s,x,z,padding,ignoreSled,ramming,altitude){
   }
 }
 
-// A* search on a metre grid. Reuse buffers between calls. A blocked
-// destination (e.g. a crystal) resolves to the nearest reachable approach.
+// Both navigation scales use the same A* and diagonal clearance checks.
+// The companion and scent trail keep their own metre grid and limits.
+export function routeGrid(width,height){
+  const n=width*height;
+  return {width,height,blocked:new Uint8Array(n),cost:new Float32Array(n),
+    parent:new Int32Array(n),offsets:[1,-1,width,-width,width+1,width-1,-width+1,-width-1]};
+}
 const span=97,half=48,center=half*span+half;
-const blocked=new Uint8Array(span*span),cost=new Float32Array(span*span);
-const weights=new Float32Array(span*span);
-const parent=new Int16Array(span*span),heap=[];
+const local=routeGrid(span,span),weights=new Float32Array(span*span),heap=[];
 function push(id,value){
   let i=heap.length;
   while(i>0){
@@ -97,57 +120,73 @@ function pop(){
   }
   return top.id;
 }
-const offsets=[1,-1,span,-span,span+1,span-1,-span+1,-span-1];
-export function route(s,from,goal,{padding=.95,avoid=null,arrival=.8,weight=null}={}){
-  const left=from.x-half,top=from.z-half;
-  const X=goal.x-left,Z=goal.z-top;
-  blocked.fill(0);cost.fill(Infinity);heap.length=0;
-  if(weight)weights.fill(0);
-  for(const o of s.solids){
+export function blockShapes(grid,solids,left,top,step,padding){
+  const {width,height,blocked}=grid;
+  for(const o of solids){
     if(!solid(o))continue;
-    const x=o.x-left,z=o.z-top,w=(o.w??o.r)+padding,d=(o.d??o.r)+padding;
-    if(x+w<0||x-w>=span||z+d<0||z-d>=span)continue;
-    for(let j=Math.max(0,Math.ceil(z-d));j<=Math.min(span-1,z+d);j++)
-      for(let i=Math.max(0,Math.ceil(x-w));i<=Math.min(span-1,x+w);i++)
-        if(o.w||(i-x)**2+(j-z)**2<=w*w)blocked[j*span+i]=1;
+    const x=(o.x-left)/step,z=(o.z-top)/step,w=((o.w??o.r)+padding)/step,d=((o.d??o.r)+padding)/step;
+    if(x+w<0||x-w>=width||z+d<0||z-d>=height)continue;
+    for(let j=Math.max(0,Math.ceil(z-d));j<=Math.min(height-1,z+d);j++)
+      for(let i=Math.max(0,Math.ceil(x-w));i<=Math.min(width-1,x+w);i++)
+        if(o.w||(i-x)**2+(j-z)**2<=w*w)blocked[j*width+i]=1;
   }
-  if(avoid)for(let j=0;j<span;j++)for(let i=0;i<span;i++){
-    if(avoid(left+i,top+j))blocked[j*span+i]=1;
-  }
-  let best=center,remain=distance(from,goal);
-  cost[center]=0;push(center,remain);
-  while(heap.length){
+}
+
+export function searchGrid(grid,start,X,Z,arrival,factor,{edge=Infinity,limit=Infinity,bias=1,accept}={}){
+  const {width,height,blocked,parent,cost,offsets}=grid;
+  cost.fill(Infinity);heap.length=0;
+  const initial=Math.hypot(start%width-X,Math.floor(start/width)-Z);
+  let best=start,remain=initial;
+  cost[start]=0;push(start,remain);
+  while(heap.length&&limit>0){
     const id=pop();
     if(blocked[id]===2)continue;
-    blocked[id]=2;
-    const x=id%span,z=Math.floor(id/span),d=Math.hypot(x-X,z-Z);
+    blocked[id]=2;limit--;
+    const x=id%width,z=Math.floor(id/width),d=Math.hypot(x-X,z-Z);
     if(d<remain){remain=d;best=id;}
-    if(d<arrival)break;
-    if(x===0||x===span-1||z===0||z===span-1){
-      if(d<=distance(from,goal)-42)break;
+    if(d<arrival&&(!accept||accept(x,z))){best=id;break;}
+    if(x===0||x===width-1||z===0||z===height-1){
+      if(d<=initial-edge)break;
       continue;
     }
     for(const k of offsets){
       const next=id+k;
       if(blocked[next])continue;
-      const diagonal=Math.abs(k)===span-1||Math.abs(k)===span+1;
+      const diagonal=Math.abs(k)===width-1||Math.abs(k)===width+1;
       if(diagonal){
-        const row=k<0?-span:span;
+        const row=k<0?-width:width;
         if(blocked[id+row]===1||blocked[next-row]===1)continue;
       }
-      const u=next%span,v=Math.floor(next/span);
-      if(!inBounds(u+left,v+top))continue;
-      // Surface weights are at least one. Evaluate only the cells we visit.
-      const factor=weight?(weights[next]||=weight(u+left,v+top)):1;
-      const nextCost=cost[id]+(diagonal?Math.SQRT2:1)*factor;
+      const u=next%width,v=Math.floor(next/width);
+      // Visit cardinal neighbours first. A blocked shoreline or channel
+      // also rules out a diagonal between them without sampling the
+      // whole water surface on every update.
+      const weight=factor(next,u,v);
+      if(weight===Infinity){blocked[next]=1;continue;}
+      const nextCost=cost[id]+(diagonal?Math.SQRT2:1)*weight;
       if(nextCost>=cost[next]-.0001)continue;
       cost[next]=nextCost;parent[next]=id;
-      push(next,nextCost+Math.hypot(u-X,v-Z));
+      push(next,nextCost+bias*Math.hypot(u-X,v-Z));
     }
   }
-  const points=[];
-  for(let i=best;i!==center;i=parent[i])points.push({x:left+i%span,z:top+Math.floor(i/span)});
-  return points.reverse();
+  const ids=[];
+  for(let i=best;i!==start;i=parent[i])ids.push(i);
+  return ids.reverse();
+}
+
+export function route(s,from,goal,{padding=.95,avoid=null,arrival=.8,weight=null,accept=null}={}){
+  const left=from.x-half,top=from.z-half;
+  local.blocked.fill(0);
+  blockShapes(local,s.solids,left,top,1,padding);
+  weights.fill(0);
+  const factor=(id,x,z)=>{
+    if(weights[id])return weights[id];
+    if(!inBounds(x+left,z+top)||avoid?.(x+left,z+top))return Infinity;
+    return weights[id]=weight?weight(x+left,z+top):1;
+  };
+  const ids=searchGrid(local,center,goal.x-left,goal.z-top,arrival,factor,
+    {edge:42,accept:accept&&((x,z)=>accept(left+x,top+z))});
+  return ids.map(i=>({x:left+i%span,z:top+Math.floor(i/span)}));
 }
 export function scentTrail(s,goal){
   if(!goal)return [];

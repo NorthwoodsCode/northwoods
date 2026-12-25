@@ -15,10 +15,11 @@ import {evade} from './combat.js';
 import {worksites,workshopHint} from './steam.js';
 import {clamp,weapons} from './mechanics.js';
 import {createHerds,updateDeer,sighting,ranges} from './deer.js';
-import {clearStep,clearSight,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
+import {clearStep,clearSight,reachedStop,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel,current} from './travel.js';
+import {pinAccess} from './gps.js';
 import {loadOutings,saveOutings,outingStep,outingPrompt,outingAction,outingHint} from './outings.js';
 import {backwater} from './outing-sites.js';
 import {loadRumors,saveRumors,nearbyRumor,rumorPrompt,investigate} from './rumors.js';
@@ -111,7 +112,7 @@ export function destination(s){
   if(s.book.track)return jobGoal(s);
   if(s.waypoint===deerCamp)return campGoal(s);
   if(s.waypoint?.outing==='fish'&&s.outings.fish===3&&distance(s,s.outings.angler)>13)return s.outings.angler;
-  if(s.waypoint)return jobTarget(s)??s.waypoint;
+  if(s.waypoint)return jobTarget(s)??pinAccess(s.waypoint);
   return s.stage===3?repairTarget(s):[prison,s.companion,den][s.stage];
 }
 export function travelToTown(s,p){
@@ -164,6 +165,7 @@ export function objective(s){
   if(s.waypoint===watersmeet)return 'Aurora Casino · Watersmeet, MI';
   if(s.waypoint===deerCamp)return campHint(s);
   if(s.waypoint?.tour)return 'Downtown · '+s.waypoint.name;
+  if(s.waypoint?.pin&&pinAccess(s.waypoint).access)return 'GPS · '+pinAccess(s.waypoint).name;
   if(s.waypoint?.rumor)return s.waypoint.name+' · '+rumorPrompt(s,s.waypoint);
   if(s.waypoint?.storyId)return s.waypoint.name;
   if(s.waypoint?.signId!=null)return 'Read the sign · '+s.waypoint.name;
@@ -820,13 +822,19 @@ function step(s,input,dt){
     if(!currentScene(s)&&distance(s,deerCamp)<5)s.waypoint=s.path=null;
   }else if(s.waypoint?.tour){
     const p=s.waypoint;
-    if(distance(s,p)<(p.tour==='grand'?3.5:6.5)){
+    if(reachedStop(s,p,p.tour==='grand'?3.5:6.5)){
       const tour=downtownRoute(s),next=tour.indexOf(p)+1;
       s.waypoint=tour[next]??null;
       s.path=s.gps=null;
       note(s,s.waypoint?p.name+' · '+next+' / '+tour.length:'Grand Theater · Downtown tour complete');
     }
-  }else if(s.waypoint&&!fishingSpots.includes(s.waypoint)&&!s.waypoint.outing&&!s.waypoint.junction&&!s.waypoint.rumor&&!s.waypoint.storyId&&s.waypoint.signId==null&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.snowJob&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&distance(s,s.waypoint)<(s.waypoint.store?1.9:5)){
+  }else if(s.waypoint?.pin){
+    const stop=pinAccess(s.waypoint);
+    if(reachedStop(s,stop,stop.access?2:3.5)){
+      note(s,'Arrived · '+stop.name);
+      s.waypoint=s.path=s.gps=null;
+    }
+  }else if(s.waypoint&&!fishingSpots.includes(s.waypoint)&&!s.waypoint.outing&&!s.waypoint.junction&&!s.waypoint.rumor&&!s.waypoint.storyId&&s.waypoint.signId==null&&!s.sleds.includes(s.waypoint)&&!s.waypoint.roadside&&!s.waypoint.snowJob&&!s.waypoint.branch&&!s.waypoint.event&&s.waypoint.patch==null&&!s.waypoint.camp&&!s.waypoint.key&&!s.waypoint.buck&&reachedStop(s,s.waypoint,s.waypoint.store?1.9:5)){
     note(s,s.waypoint.hint??'Arrived · '+s.waypoint.name,s.waypoint.hint?5:2.6);s.waypoint=null;
   }
   for(const site of places)if(!s.found.has(site.name)&&distance(site,s)<5){

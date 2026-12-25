@@ -1,14 +1,15 @@
-import {route} from './navigation.js';
-import {vehicles,current,boatBlocked} from './free-ride.js';
-import {floats} from './fleet.js';
-import {streetAt} from './downtown.js';
-import {westonStreet} from './weston.js';
-import {lanes,roadBounds} from './roads.js';
-import {trailHalfWidth,sledDistance,trailApproach} from './sled-trails.js';
-import {thinZones,thinIceAt} from './travel.js';
-import {distance,radius} from './region.js';
-import {northEdge,trailDistance} from './lakeland.js';
-import {bridges,deckHalf,riverX} from './waystations.js';
+import {route,obstacle} from './navigation.js';
+import {clearApproach} from './free-ride.js';
+import {vehicles} from './fleet.js';
+import {blocks,distance,places,radius} from './region.js';
+import {northEdge,casinoHall,watersmeet} from './lakeland.js';
+import {rail,shops,storefronts} from './junction.js';
+import {street} from './district.js';
+import {clinic,hut,warming,supper,musky} from './town-sites.js';
+import {westonLots} from './weston.js';
+import {deckHalf} from './waystations.js';
+import {networkRoute,profile,bridgeAt} from './route-network.js';
+import {maneuvers} from './directions.js';
 
 // Invert the two atlas projections. The real Wisconsin reference has no pins.
 export function mapPin(u,v,north){
@@ -16,56 +17,155 @@ export function mapPin(u,v,north){
   return {x:(u-.5)*extent,z:Math.max(northEdge,(v-.5)*extent-(north?660:0)),pin:true,name:'GPS pin'};
 }
 
-// Land vehicles need a bridge. Aim for the near entrance first,
-// then stay between the bridge rails until the far end is clear.
-function crossing(s,goal){
-  if(s.z> -282||s.z< -495||goal.z> -282)return goal;
-  const bank=Math.sign(s.x-riverX(s.z)),end=Math.sign(goal.x-riverX(Math.max(-495,goal.z)));
-  for(const p of bridges){
-    if(Math.abs(s.z-p.z)<3&&Math.abs(s.x-p.x)<deckHalf+1)
-      return Math.abs(goal.z-p.z)<3&&Math.abs(goal.x-p.x)<deckHalf?goal:{x:p.x+end*(deckHalf+3),z:p.z};
-  }
-  if(bank===end)return goal;
-  let next=goal,best=Infinity;
-  for(const p of bridges){
-    const entry={x:p.x+bank*(deckHalf+3),z:p.z};
-    const cost=distance(s,entry)+distance(p,goal);
-    if(cost<best){next=distance(s,entry)<3?p:entry;best=cost;}
-  }
-  return next;
+// Preserve the original map click in saves. Only route to a different
+// location when the building has an authored public side or entrance.
+const entrances=[
+  ...street.map(p=>[p.block,p]),
+  [blocks.find(b=>b.lot==='clinic'),clinic],[hut,warming],[supper,musky],[casinoHall,watersmeet],
+  ...storefronts.map((b,i)=>[b,shops[i]]),
+  ...westonLots.map(b=>[b,{x:b.x+(b.title?0:1.67),z:b.z+b.side*(b.d+2),name:b.title||'Driveway'}])
+].map(([building,{x,z,name}])=>({building,stop:{x,z,name,pin:true,access:true}}));
+export function pinAccess(goal){
+  if(!goal?.pin||goal.access)return goal;
+  return entrances.find(({building:b})=>Math.abs(goal.x-b.x)<=b.w&&Math.abs(goal.z-b.z)<=b.d)?.stop??goal;
 }
 
-const onRoad=(x,z)=>streetAt(x,z)||westonStreet(x,z)||
-  (z>=roadBounds.north&&z<=roadBounds.south&&lanes.some(p=>Math.abs(x-p.x)<=p.w+3&&Math.abs(z-p.z)<=p.d+3));
-const onTrail=(x,z)=>sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3;
-// Prefer the route the player joined. It remains possible to leave a road
-// for a driveway, cut around a parked truck or reach an off-trail pin.
-function localWeight(s){
-  if(floats(s.sled)||s.sled?.flight)return null;
-  const follow=s.sled?.type==='sled'&&onTrail(s.x,s.z)?onTrail:
-    s.sled&&onRoad(s.x,s.z)?onRoad:null;
-  const ice=thinZones.some(p=>distance(s,p)<80);
-  if(!follow&&!ice)return null;
-  return (x,z)=>ice&&thinIceAt(x,z,s.relay.lake)?8:follow&&!follow(x,z)?2.4:1;
+// The local leg must reach a usable part of the bridge before turning
+// across it. Keep the selected deck until we drive off the route.
+function splitLeg(s,goal,plan){
+  let length=0,previous=s;
+  for(let i=0;i<plan.length;i++){
+    const p=plan[i],bridge=bridgeAt(p);
+    length+=distance(previous,p);previous=p;
+    if(bridge&&bridgeAt(s)!==bridge&&Math.abs(s.x-bridge.x)>deckHalf+3){
+      const entry={x:bridge.x+Math.sign(s.x-bridge.x)*(deckHalf+2),z:bridge.z};
+      if(distance(s,entry)<45&&distance(s,entry)>3)return {target:entry,preview:plan.slice(i)};
+    }
+    if(length>=40&&i<plan.length-5)return {target:p,preview:plan.slice(i+1)};
+  }
+  return {target:goal,preview:[]};
 }
 
-// Route only through loaded collision tiles. Keep this cache separate from
-// the companion's scent trail and discard it when switching vehicles.
+function localLeg(s,goal,plan,mode){
+  const {target,preview}=splitLeg(s,goal,plan);
+  const parked=target===goal&&s.sleds.includes(goal);
+  const landmark=places.includes(target)&&obstacle(s,target.x,target.z,0);
+  const arrival=parked?Math.max(3.1,vehicles[goal.type].tail+.8):
+    landmark?.r&&landmark.x===target.x&&landmark.z===target.z?landmark.r+mode.padding+.85:.8;
+  const accept=parked?(x,z)=>clearApproach(s,goal,Math.hypot(x-goal.x,z-goal.z),{x,z}):null;
+  const avoid=mode.boat||s.z< -249&&s.z> -543?mode.avoid:null;
+  const points=route(s,s,target,{padding:mode.padding,avoid,arrival,accept,weight:mode.weight});
+  const end=points.at(-1)??s;
+  const reached=distance(end,target)<arrival&&(!accept||accept(end.x,end.z));
+  // Never join a dead end to the far side of a wall with a solid line.
+  return {points,preview:reached?preview:[],reached};
+}
+
+function finish(s,goal,mode,leg){
+  const {points,preview,reached}=leg;
+  const last=preview.at(-1)??points.at(-1)??s;
+  const gap=distance(last,goal);
+  const partial=!reached||preview.length>0&&gap>2;
+  const after=preview.length&&gap<2?gap:0;
+  const path={...leg,partial,mode,vehicle:s.sled,end:{x:goal.x,z:goal.z},lake:s.relay.lake,
+    origin:{x:s.x,z:s.z},check:s.time+.42,retry:s.time+2,solids:s.solids,
+    remaining:0,rerouted:0,air:!!s.sled?.flight};
+  // Sum metres independently of the surface penalties used for pathfinding.
+  const line=[...points,...preview];
+  let tail=after,prev;
+  for(const p of line){
+    if(prev)tail+=distance(prev,p);
+    prev=p;
+  }
+  path.tail=tail;
+  path.cues=maneuvers(path.origin,line,mode.type);
+  return path;
+}
+
+function planTrip(s,goal,mode,spine){
+  if(mode.type==='ufo'||s.sled?.flight)
+    return finish(s,goal,mode,{points:[goal],preview:[],reached:true});
+  if(mode.type==='train'){
+    const stop={x:Math.max(rail.start,Math.min(rail.end,goal.x)),z:rail.z};
+    return finish(s,goal,mode,{points:[stop],preview:[],reached:distance(stop,goal)<2});
+  }
+  // Short trips normally only need the collision grid. A crossing or
+  // long way around a building may exceed it even for a nearby pin.
+  const nearby=distance(s,goal)<42;
+  let leg;
+  if(!spine&&nearby){
+    leg=localLeg(s,goal,[],mode);
+    if(leg.reached?leg.points.length<48:distance(leg.points.at(-1)??s,goal)<3)
+      return finish(s,goal,mode,leg);
+  }
+  const plan=spine??networkRoute(s,goal,mode);
+  leg=localLeg(s,goal,plan,mode);
+  if(!leg.reached&&spine&&plan.length)return planTrip(s,goal,mode);
+  return finish(s,goal,mode,leg);
+}
+
+function blockedAhead(s,path){
+  // Validate the entrance AND the visible part of the deck before
+  // committing to a crossing. A queue or wreck can be past the local leg.
+  for(const line of [path.points,path.preview]){
+    for(const p of line){
+      if(Math.abs(p.x-s.x)>56||Math.abs(p.z-s.z)>56)break;
+      const wall=obstacle(s,p.x,p.z,path.mode.padding);
+      if(wall&&!(line===path.preview&&wall.job==='river'))return true;
+    }
+  }
+  return false;
+}
+
+// Match against a short forward window. An overpass or a later bend of
+// the same loop must not count as driving the intervening kilometres.
+function advance(s,path){
+  const {points,mode}=path;
+  let best=distance(s,path.origin),passed=0;
+  for(let i=0;i<Math.min(16,points.length);i++){
+    const d=distance(s,points[i]);
+    if(d<best){best=d;passed=i+1;}
+  }
+  if(best>(mode.type?4.5:2.7))return false;
+  for(let i=0;i<passed;i++){
+    if(points.length>1)path.tail-=distance(points[0],points[1]);
+    path.origin=points.shift();
+    path.index=(path.index??0)+1;
+  }
+  return true;
+}
+
+export function gpsGuide(s,goal){
+  if(!goal||s.room){s.gps=null;return null;}
+  goal=pinAccess(goal);
+  let path=s.gps;
+  const direct=s.sled?.type==='ufo'||s.sled?.flight;
+  const same=path&&path.vehicle===s.sled&&path.mode.type===s.sled?.type&&
+    path.air===!!s.sled?.flight&&distance(path.end,goal)<1&&path.lake===s.relay.lake;
+  if(!same)path=planTrip(s,goal,profile(s));
+  else if(!direct&&path.mode.type!=='train'){
+    const off=!advance(s,path);
+    const check=path.solids!==s.solids||s.time>=path.check;
+    if(check){path.check=s.time+.42;path.solids=s.solids;}
+    if(off||check&&blockedAhead(s,path)){
+      path=planTrip(s,goal,path.mode);
+      path.rerouted=s.time+1.25;
+    }else if(path.points.length<10&&path.preview.length){
+      const until=path.rerouted;
+      path=planTrip(s,goal,path.mode,path.points.concat(path.preview));
+      path.rerouted=until;
+    }else if(path.partial&&s.time>=path.retry)path=planTrip(s,goal,path.mode);
+  }
+  s.gps=path;
+  const first=path.points[0]??path.preview[0]??path.origin;
+  path.remaining=Math.max(0,path.tail+distance(s,first));
+  const index=path.index??0;
+  path.turn=path.cues.find(c=>c.index>index);
+  path.turnDistance=path.turn?Math.max(0,path.remaining-path.turn.after):Infinity;
+  path.estimated=!!path.preview.length;
+  return path;
+}
+
 export function gpsPath(s,goal){
-  if(!goal||s.room)return [];
-  if(s.sled?.type==='ufo')return [goal];
-  const path=s.gps;
-  if(path&&path.vehicle===s.sled&&distance(path.end,goal)<1&&distance(path,s)<1.6&&path.until>s.time)
-    return path.points;
-  const padding=s.sled?vehicles[s.sled.type].radius+.48:.95;
-  const boat=floats(s.sled);
-  const avoid=boat?boatBlocked:s.sled&&s.z< -249&&s.z> -543?current:null;
-  let target=s.sled&&!boat?crossing(s,goal):goal;
-  if(target===goal&&s.sled?.type==='sled'&&sledDistance(s.x,s.z)<trailHalfWidth&&sledDistance(goal.x,goal.z)<trailHalfWidth)
-    target=trailApproach(s,goal);
-  // Approach a parked machine from the near side, inside interaction range.
-  const arrival=target===goal&&s.sleds.includes(goal)?Math.max(3.1,vehicles[goal.type].tail+.8):.8;
-  const points=route(s,s,target,{padding,avoid,arrival,weight:localWeight(s)});
-  s.gps={vehicle:s.sled,x:s.x,z:s.z,end:{x:goal.x,z:goal.z},points,until:s.time+.9};
-  return points;
+  return gpsGuide(s,goal)?.points??[];
 }

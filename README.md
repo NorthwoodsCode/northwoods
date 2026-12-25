@@ -59,9 +59,11 @@ Select **Explore** on the title screen or [start Explore locally](http://127.0.0
 
 At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
 
-Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose a place, select **Track deer** or tap anywhere on **Game trails** to drop a GPS pin. The gold line skirts nearby obstacles and favors roads while driving and groomed trails when snowmobiling. Watercraft use a blue route. A gold arrow marks the next leg of guided routes in Weston, downtown Wausau and on WIS 29. The distance beside the compass arrow is measured in a straight line to the current target. For distant points, the dashed line on the full map shows the remaining bearing. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
+Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose a place, select **Track deer** or tap anywhere on **Game trails** to drop a GPS pin. The compass shows metres remaining along the route. A solid gold line marks the stretch checked against nearby obstacles. A dashed line and **≈** mean the rest of the trip is an estimate. Watercraft follow blue routes. A turn arrow marks the next junction or crossing. The distance in the turn instruction counts down to that maneuver, while the distance underneath counts down to the stop.
 
-**Live minimap** — Tap the diagonal arrows beside the map or press **Z** to expand it while moving. Use **+** and **−**, the mouse wheel over the map or **]** and **[** to zoom. Tap the range between the buttons or press **0** for automatic zoom, which shows more ground at speed and closes in on a parked vehicle. The compass button or **O** switches between north up and heading up. The browser remembers the orientation. Look for street and trail names, nearby services and the edge marker for a distant destination. Orange circles warn of thin ice.
+The GPS favors roads for cars and connected groomed trails for snowmobiles. It can change bridges if the approach or deck becomes blocked. Pins on known buildings lead to a door or driveway. If a destination is inaccessible, the GPS marks the last reachable point in orange. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
+
+**Live minimap** — Tap the diagonal arrows beside the map or press **Z** to expand it while moving. Use **+** and **−**, the mouse wheel over the map or **]** and **[** to zoom. Tap the range between the buttons or press **0** for automatic zoom, which shows more ground at speed and zooms in near turns and destinations. Manual zoom holds until you select **Auto**. The compass button or **O** switches between north up and heading up. The browser remembers the orientation. Look for street and trail names, nearby services and the edge marker for a distant destination. Orange circles warn of thin ice.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |
@@ -716,6 +718,8 @@ Run `npm run test:browser -- --drift` to check a two-thumb slide, keyboard and g
 Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dialogue, all seven games, chip and round persistence, mobile layouts and controller support.
 
 Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
+
+Run `npm run test:browser -- --gps` or `--gps-webgl` to restore a saved drive to Annabelle Court and check the remaining distance, the next turn and manual zoom.
 
 Run `npm run test:browser -- --touch` to check live minimap controls, small-screen layouts, independent thumb controls and recovery after missed releases.
 

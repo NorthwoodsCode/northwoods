@@ -169,9 +169,9 @@ export function vehicleLabel(p){
 export function takePrompt(p){
   return 'Take wheel · '+vehicleLabel(p);
 }
-function clearApproach(s,p,d){
+export function clearApproach(s,p,d,from=s){
   for(let t=.3;t<d;t+=.3){
-    if(!clearStep(s,s.x+t*(p.x-s.x)/d,s.z+t*(p.z-s.z)/d,.34,p))return false;
+    if(!clearStep(s,from.x+t*(p.x-from.x)/d,from.z+t*(p.z-from.z)/d,.34,p))return false;
   }
   return true;
 }

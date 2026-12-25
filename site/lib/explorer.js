@@ -14,7 +14,8 @@ import {neighbor} from './traffic.js';
 import {serviceDesk} from './service-desk.js';
 import {weaponWheel} from './weapon-wheel.js';
 import {explorePointers} from './explore-pointers.js';
-import {mapPin,gpsPath} from './gps.js';
+import {mapPin,gpsGuide} from './gps.js';
+import {guidance,routeMetres} from './directions.js';
 import {hoverMin,hoverMax} from './airfield.js';
 import {ridingTrail} from './sled-trails.js';
 import {vehicles,specialControl,nearestVehicle,nearbySled,nearbyMotorist,vehicleLabel} from './free-ride.js';
@@ -794,7 +795,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('iceStress').firstElementChild.style.transform='scaleX('+s.stress+')';
     const touring=s.sled&&!s.waypoint&&!s.book.track;
     text($('roamGoal'),touring?s.sled.type==='ufo'?'UFO':ridingTrail(s)||'Free ride':objective(s));
-    const path=touring?[]:gpsPath(s,target);
+    const navigation=touring?null:gpsGuide(s,target);
+    const path=navigation?.points??[];
     const ahead=path[Math.min(path.length-1,s.sled?11:5)]??target;
     const bearing=ahead?Math.atan2(ahead.x-s.x,s.z-ahead.z)-s.yaw:0;
     const facing=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8];
@@ -825,7 +827,15 @@ export function explorer({exit,save,inviteFeedback,audio}){
     // objective pointing to that objective even when an encounter appears.
     const detour=s.book.track||s.waypoint?'':detourHint(s);
     text($('roamDetour'),touring?'':detour);
-    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?facing+'  '+Math.round(distance(s,target))+' m   ·   '+hint:s.found.size+' / '+places.length+' places discovered');
+    const tracked=s.book.track||s.waypoint;
+    const instruction=tracked&&!combat&&!event&&!person?guidance(s,navigation,target):'';
+    text($('roamTurn'),instruction);
+    $('roamTurn').classList.toggle('alert',!!navigation?.partial);
+    const metric=navigation?routeMetres(navigation):'';
+    const detail=hint==='Follow GPS'||s.waypoint?.pin&&!s.sled&&hint==='Howl to track'?'remaining':hint;
+    const arrow=navigation?.partial&&!path.length?'':facing+'  ';
+    const distanceLine=arrow+metric+(navigation?.partial&&instruction?'':detail==='remaining'?' remaining':'   ·   '+detail);
+    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:s.found.size+' / '+places.length+' places discovered');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;

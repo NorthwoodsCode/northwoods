@@ -243,6 +243,7 @@ async function drivingControls(page){
   await page.tap('#openMap');await page.tap('#atlas',{position:{x:36,y:65}});
   await page.waitForSelector('#roamGoal:has-text("GPS pin")');
   await page.reload();await page.waitForSelector('#roamGoal:has-text("GPS pin")');
+  assert.match(await page.textContent('#roamBearing'),/\d+ m/);
   await page.tap('#openMap');await page.tap('#findAtv');
   await page.waitForSelector('#roamGoal:has-text("parked ATV")');
   await page.keyboard.down('c');await page.keyboard.down('d');
@@ -2423,6 +2424,39 @@ async function outingControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Journal, rescue reload, Weston streets and river lens passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function gpsControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore();
+  if(webgl)page.setDefaultTimeout(90000);
+  mountSled(s,Object.assign(s.sleds.find(p=>p.type==='pickup'),{x:242,z:-267,heading:Math.PI/2}));
+  s.waypoint={x:300,z:-237,pin:true,name:'GPS pin'};
+  await page.addInitScript(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),progress(s));
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamTurn:has-text("Von Kanel")');
+  await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
+  assert.match(await page.textContent('#roamTurn'),/Turn right/);
+  assert.match(await page.textContent('#roamBearing'),/≈ 8\d m/);
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.png'});
+  };
+  await shot('gps-phone');
+  await page.tap('#miniExpand');
+  await page.tap('#miniOrient');
+  await shot('gps-tall');
+  await page.tap('#miniIn');
+  const manual=await page.textContent('#miniAuto');
+  await page.setViewportSize({width:844,height:390});
+  await shot('gps-wide');
+  await page.setViewportSize({width:1260,height:720});
+  await shot('gps-expanded');
+  await page.tap('#miniExpand');
+  await page.tap('#miniExpand');
+  assert.equal(await page.textContent('#miniAuto'),manual);
+  await page.tap('#miniAuto');
+  assert.equal(await page.getAttribute('#miniAuto','aria-pressed'),'true');
+  await page.close();
+  console.log('Saved GPS pin, road distance, turn cue and minimap controls passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function sledTrailControls(webgl=false){
   const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
   if(webgl)page.setDefaultTimeout(90000);
@@ -2732,6 +2766,7 @@ export function selectChecks(args){
   const webgl=check=>check.bind(null,true);
   const both=check=>[check,webgl(check)];
   const targeted={
+    '--gps':[gpsControls],'--gps-webgl':[webgl(gpsControls)],
     '--seasons':[seasonControls],'--seasons-webgl':[webgl(seasonControls)],
     '--season-journey':[journeySeasonControls],
     '--ghosts':[ghostControls],'--ghosts-webgl':[webgl(ghostControls)],

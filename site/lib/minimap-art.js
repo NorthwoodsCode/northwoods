@@ -6,6 +6,7 @@ import {cityStreets} from './downtown.js';
 import {streets,westonLots} from './weston.js';
 import {sledTrails} from './sled-trails.js';
 import {roadBridge,deerCamp} from './roads.js';
+import {routeMetres} from './directions.js';
 
 const gold='#ffc175',ice='#90ffed',ink='#041826';
 const symbols={
@@ -35,7 +36,7 @@ const names=[
 ];
 
 // This layer is drawn in screen space so the compass and type stay upright.
-export function miniDetails(ctx,x,z,w,angle,expanded,scale,target){
+export function miniDetails(ctx,x,z,w,angle,expanded,scale,target,guide){
   const sin=Math.sin(angle),cos=Math.cos(angle),half=w/2;
   const project=p=>[cos*x(p)+sin*z(p),cos*z(p)-sin*x(p)];
   const inside=(a,b,r)=>expanded?Math.max(Math.abs(a),Math.abs(b))+r<half-4:Math.hypot(a,b)+r<half;
@@ -54,7 +55,47 @@ export function miniDetails(ctx,x,z,w,angle,expanded,scale,target){
   }
   ctx.save();ctx.rotate(angle);
   ctx.textAlign='center';ctx.textBaseline='middle';
+  taken.push([nx,ny,12,12],[0,half-13,34,15]);
+  if(guide?.turn){
+    const [a,b]=project(guide.turn.point),r=expanded?10:14;
+    if(inside(a,b,r)&&fits(a,b,r,r)){
+      taken.push([a,b,r,r]);
+      ctx.save();ctx.translate(a,b);ctx.rotate(guide.turn.out-angle);
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.fillStyle=gold;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.stroke();
+      ctx.scale(r/10,r/10);ctx.lineCap=ctx.lineJoin='round';
+      ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-5);
+      ctx.moveTo(-4,-1);ctx.lineTo(0,-5);ctx.lineTo(4,-1);ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // Reserve the actual breadcrumb line ahead of service icons and names.
+  // Stop once the route leaves the visible area on long northern trips.
+  if(expanded&&guide){
+    for(const points of [guide.points,guide.preview]){
+      for(const p of points){
+        const [a,b]=project(p);
+        if(!inside(a,b,0))break;
+        taken.push([a,b,4,4]);
+      }
+    }
+  }
+  if(expanded&&guide&&pin){
+    const text=routeMetres(guide);
+    ctx.font='bold 12px Manrope, sans-serif';
+    const dx=ctx.measureText(text).width/2+6;
+    for(const [u,b] of [[pin.a,pin.b-22],[pin.a,pin.b+22],[pin.a-dx-16,pin.b],
+      [pin.a+dx+16,pin.b],[half-dx-8,half-22]]){
+      const a=Math.max(-half+dx+6,Math.min(half-dx-6,u));
+      if(Math.abs(b)>half-19||!fits(a,b,dx,9))continue;
+      taken.push([a,b,dx,9]);
+      ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(a-dx,b-9,dx*2,18,5);ctx.fill();
+      ctx.fillStyle=gold;ctx.fillText(text,a,b);
+      break;
+    }
+  }
   for(const [p,icon] of services){
+    if(!expanded&&guide&&target!==p)continue;
     const [a,b]=project(p),r=expanded?10:12;
     if(!inside(a,b,r)||!fits(a,b,r,r))continue;
     taken.push([a,b,r,r]);
@@ -69,7 +110,9 @@ export function miniDetails(ctx,x,z,w,angle,expanded,scale,target){
     // Reserve space for the scale and the atlas shortcut.
     taken.push([0,half-15,half,17],[nx,ny,13,13]);
     ctx.font='bold 12px Manrope, sans-serif';
-    for(const {name,points,trail} of names){
+    const upcoming=guide?.turn?.name;
+    const labels=upcoming?[...names].sort((a,b)=>Number(b.name===upcoming)-Number(a.name===upcoming)):names;
+    for(const {name,points,trail} of labels){
       if(!trail&&scale<1.6)continue;
       const dx=ctx.measureText(name).width/2+5;
       for(const p of points){
@@ -77,7 +120,7 @@ export function miniDetails(ctx,x,z,w,angle,expanded,scale,target){
         if(Math.abs(a)+dx>half-6||Math.abs(b)>half-17||!fits(a,b,dx,11))continue;
         taken.push([a,b,dx,11]);
         ctx.fillStyle='#041826de';ctx.beginPath();ctx.roundRect(a-dx,b-9,dx*2,18,5);ctx.fill();
-        ctx.fillStyle=trail?ice:'#f3f9ff';ctx.fillText(name,a,b);
+        ctx.fillStyle=name===upcoming?gold:trail?ice:'#f3f9ff';ctx.fillText(name,a,b);
         break;
       }
     }

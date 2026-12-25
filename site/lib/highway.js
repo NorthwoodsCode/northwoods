@@ -1,3 +1,4 @@
+import {reachedStop} from './navigation.js';
 import {distance} from './region.js';
 import {highways,junction,marker,warning} from './roads.js';
 
@@ -93,7 +94,7 @@ function deerStep(s){
 export function roadStep(s){
   deerStep(s);
   const p=s.waypoint;
-  if(!p?.branch||distance(s,p)>3.25)return;
+  if(!p?.branch||!reachedStop(s,p,3.25))return;
   const route=highways[p.branch],index=p.index+(p.back?-1:1);
   if(route[index]){
     s.waypoint=pin(p.branch,index,p.back);s.path=null;

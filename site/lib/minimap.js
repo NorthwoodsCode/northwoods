@@ -1,10 +1,24 @@
 // The live map has its own camera. Manual zoom stays fixed at speed and
 // transfers between the small and large displays without moving the pin.
 export const minRange=18,maxRange=340;
-export function autoRange(s,target){
+export function autoRange(s,target,guide){
   const range=s.sled?Math.min(158,66+s.pace*2.8):76;
+  if(guide){
+    const turn=guide.turnDistance,stop=guide.remaining;
+    // Keep enough ground in front of a fast vehicle to see the exit
+    // through the junction. Only tighten at the destination on approach.
+    const floor=s.sled?Math.min(65,24+s.pace*1.4):22;
+    return Math.min(range,Math.max(floor,Math.min(turn*1.45+14,stop*1.35+8)));
+  }
   if(!s.sleds.includes(target))return range;
   return Math.min(range,Math.max(22,Math.hypot(target.x-s.x,target.z-s.z)*1.25));
+}
+export function updateRange(s,target,guide,view){
+  const auto=autoRange(s,target,guide);
+  const elapsed=s.time-view.zoomTime;
+  const blend=elapsed>=0&&elapsed<1?1-Math.exp(-elapsed*5):1;
+  view.range=view.manual??(view.range+(auto-view.range)*blend||auto);
+  view.zoomTime=s.time;
 }
 export function zoomRange(range,direction){
   return Math.min(maxRange,Math.max(minRange,Math.round(range*(direction>0?2/3:1.5))));
