@@ -43,9 +43,9 @@ export function pedestrianStep(s,reduce,random=Math.random){
 // Ballistic arcs with a lower rebound on each landing. Return to the
 // original walking route only after standing up, even if Timber hops out.
 export function fallingActors(s,t,draw){
-  return (x,z,yaw,coat,step,skate,size,key)=>{
+  return (x,z,yaw,coat,step,skate,size,key,action)=>{
     const h=s.falls?.get(key);
-    if(!h)return draw(x,z,yaw,coat,step,skate,size,0,0,key?.hair);
+    if(!h)return draw(x,z,yaw,coat,step,skate,size,0,0,key,action);
     const age=s.time-h.at,stand=max(0,min(1,(age-h.air-.9)/.6));
     const back=stand<1?0:max(0,min(1,(age-h.air-1.5)/max(.01,h.back)));
     const slide=1-(1-min(1,age/h.air))**2;
@@ -63,6 +63,6 @@ export function fallingActors(s,t,draw){
     }
     const u=h.x+h.dx*slide,v=h.z+h.dz*slide;
     const angle=back>0?atan2(x-u,z-v):atan2(h.dx,h.dz);
-    draw(u+(x-u)*back,v+(z-v)*back,angle,coat,back>0?sin(t*14):.7,skate,size,tilt,lift,key?.hair);
+    draw(u+(x-u)*back,v+(z-v)*back,angle,coat,back>0?sin(t*14):.7,skate,size,tilt,lift,key,action);
   };
 }

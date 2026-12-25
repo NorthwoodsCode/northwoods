@@ -1,3 +1,4 @@
+import {printPerson} from './people-canvas.js';
 // Original travel prints, also used for the still views and Canvas scenery.
 import {seedStream} from './seed.js';
 import {visits,lanternRows} from './winter-lights.js';
@@ -125,13 +126,7 @@ export function fireCrew(c,x,y,scale){
   }
   c.fillStyle='#fff2d5';c.font='600 26px Barlow, sans-serif';c.textAlign='center';
   c.fillText('CONOVER FIRE',98,-89,172);
-  for(const u of [211,235]){
-    rect(ink,u,-52,19,55);rect(yellow,u,-24,19,8);
-  }
-  rect(ink,206,-97,54,54);
-  for(const j of [-89,-58])rect(yellow,206,j,54,6);
-  circle('#ba795a',233,-110,16);circle(yellow,233,-123,18);rect(yellow,209,-119,47,6);
-  line(ink,14,206,-88,196,-57);line(ink,14,257,-89,278,-80,287,-114);line(yellow,6,276,-101,290,-97);
+  printPerson(c,233,1,142,{key:'Conover volunteer',role:'fire',wave:1,coat:0x333649});
   c.restore();
 }
 export function printView(c,hill,lit=true,close=1,rows=lanternRows,maps=null){
@@ -165,9 +160,8 @@ export function printView(c,hill,lit=true,close=1,rows=lanternRows,maps=null){
     for(let j=0;j<3;j++)line('#809dc9',1,295,350+7*j,681,350+7*j);
     for(let i=0;i<13;i++){
       const x=331+i*29,y=342+rnd()*28;
-      line('#242943',3,x-4,y,x,y-8,x+4,y);
-      line(i%3?'#ab4345':'#0e515b',7,x,y-7,x-3,y-16);
-      circle('#1b2644',x-4,y-19,4);
+      printPerson(c,x,y,23,{key:'Conover park '+i,coat:i%3?0xab4345:0x0e515b,
+        yaw:i%2?1.1:-.9,role:'skater',step:Math.sin(i*2.1)});
     }
     for(const x of [315,655]){
       line('#1a2640',5,x,340,x,194);

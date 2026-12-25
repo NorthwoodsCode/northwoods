@@ -1,3 +1,5 @@
+import {cast} from '../site/lib/people.js';
+import {Vector3} from '../site/vendor/three.module.min.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startExplore,advanceExplore,progress,resumeExplore,action,destination,objective,prompt,
@@ -30,7 +32,7 @@ function render(s,t=s.time){
     assert.ok([x,y,z,w,h,d,c].every(Number.isFinite)&&w>0&&h>0&&d>0);
     count[(lit?2:0)+(round?1:0)]++;
   };
-  storyScenes(s,t,(...p)=>actors.push(p.at(-1)),part,(...p)=>labels.push(p[5]));
+  storyScenes(s,t,(...p)=>actors.push(p[7]),part,(...p)=>labels.push(p[5]));
   westonPavement(s,part);
   assert.ok(count.every((n,i)=>n<=[1024,256,160,192][i]),count.join('/'));
   return {count,actors,labels};
@@ -171,7 +173,15 @@ test('the last north-side driveway has four greeters, with Xena beside Maple and
   const home=westonLots.filter(p=>!p.title&&p.z<turn.z&&p.side===1).sort((a,b)=>b.x-a.x)[0];
   const draw=(t,photo=false)=>{
     const parts=[],labels=[];
-    drivewayScene(s,t,(...p)=>parts.push(p),(...p)=>labels.push(p),photo);
+    const people=cast();
+    drivewayScene(s,t,(...p)=>parts.push(p),(...p)=>labels.push(p),photo,(x,z,yaw,coat,step,skate,size,key,action)=>{
+      const r=people.actor({x,z,yaw,coat,key,t,...action});
+      const arm=r.limb.find(o=>o.k===action.wave);
+      const wrist=r.mesh.skeleton.bones[arm.hand];
+      const tip=wrist.localToWorld(new Vector3(0,-.15,0));
+      parts.push([tip.x,tip.y,tip.z]);
+    });
+    people.dispose();
     return {parts,labels};
   };
   const start=draw(0),later=draw(.42);

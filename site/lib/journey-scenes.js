@@ -1,3 +1,4 @@
+import {cast} from './people.js';
 import * as T from '../vendor/three.module.min.js';
 import {snowmobileModel,modelGroup as group} from './sled-model.js';
 import {winterKit} from './winter-scenes.js';
@@ -190,22 +191,18 @@ function park(k,tick,winter){
     for(let j=-3;j<=3;j++)q.part(j*.126,.375,0,.109,.097,1.58,j%2?0xbf3821:0xb2672c);
     q.part(0,.55,-.77,1.23,.11,.14,red);
   },slope(rx+2.3,sites.hill.z-1));
-  for(let i=0;i<5;i++){
-    const walker=group(k,0,0,0,q=>{
-      const c=[red,0xff9914,0x175da4,0x794281,pine][i];
-      q.part(0,.961,0,.51,.75,.342,c,0,box);q.part(0,1.492,0,.372,.41,.372,0xe3a274,0,ball);
-      q.part(0,1.646,0,.435,.23,.398,c,0,ball);
-      for(const side of [-1,1])q.part(side*.357,1.04,0,.17,.632,.17,c,side*.55,box);
-    });
-    const legs=[-1,1].map(side=>group(k,0,0,0,q=>{
-      q.part(side*.144,-.298,0,.176,.64,.21,iron,0,box);q.part(side*.144,-.62,.052,.19,.14,.31,0x191624,0,box);
-    }));
-    tick.push(s=>{
-      const a=i*1.27+s.time*.31;
-      walker.position.set(rx+5.6*cos(a),y+.107,rz+7*sin(a));walker.rotation.y=Math.atan2(-5.6*sin(a),7*cos(a));
-      legs.forEach((leg,j)=>{leg.position.copy(walker.position);leg.position.y+=.645;leg.rotation.set(.38*sin(a*15+j*PI),walker.rotation.y,0,'YXZ');});
-    });
-  }
+  const locals=cast(k.scene);
+  tick.push((s,id,still)=>{
+    locals.begin();
+    const t=still?0:s.time;
+    for(let i=0;i<5;i++){
+      const a=i*1.27+t*.31;
+      locals.actor({key:'Conover park '+i,coat:[red,0xff9914,0x175da4,0x794281,pine][i],
+        role:winter?'skater':'',season:s.season,t,x:rx+5.6*cos(a),y:y+(winter?.144:.107),z:rz+7*sin(a),
+        yaw:Math.atan2(-5.6*sin(a),7*cos(a)),step:sin(a*15),phase:a*15,
+        distance:Math.hypot(s.x-rx-5.6*cos(a),s.z-rz-7*sin(a))});
+    }
+  });
   const stars=group(k,rx,rz+5,0,q=>{
     const pts=[[-6,14],[-3,14.4],[0,13.7],[2,12],[7,12.4],[6,9],[2.9,9.3]];
     const line=pts.map(([x,y])=>{
@@ -387,7 +384,12 @@ function regional(k,tick,id,winter){
     group(k,0,-4,0,q=>sign(q,'ST. GERMAIN','SNOWMOBILE RACING',6));
     for(const side of [-1,1]){
       const sled=snowmobile(k,side*3,2,side*-.29,side);
-      tick.push((s,active)=>{sled.position.x=side*3+(active?1.24*sin(s.age*2+side):0);});
+      const racers=cast(sled);
+      tick.push((s,active,still)=>{
+        sled.position.x=side*3+(active?1.24*sin(s.age*2+side):0);
+        racers.begin();
+        racers.actor({key:'Racer '+side,role:'rider',coat:side>0?red:0xffb30d,t:still?0:s.time,z:-.78,y:.065});
+      });
     }
   }else if(id==='minocqua'){
     for(let z=-43;z<=3;z++){

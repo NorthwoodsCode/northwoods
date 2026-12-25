@@ -1,3 +1,4 @@
+import {printPerson} from './people-canvas.js';
 import {pockets,colorOf,symbols,cardLabel,handTotal} from './casino.js';
 
 const {PI,sin,cos,min,max}=Math,turn=PI*2;
@@ -112,65 +113,12 @@ function hall(b,w,h,portrait){
   g.restore();
 }
 
-// Megan is drawn in a 400-unit standing pose. Each forearm pivots at the
-// elbow and the torso leans with her cheer while the planted foot stays put.
-function megan(b,x,y,height,t){
-  const {g,oval,rect,path,grad,star}=b;
-  const scale=height/400,skin='#edab7f',shade='#bd664b',hair='#46212b',gold='#ffda76';
-  const wave=sin(t*4.2),bounce=4*wave;
-  g.save();g.translate(x,y);g.scale(scale,scale);
-  g.lineCap='round';g.lineJoin='round';
-  oval(3,397,60,7,'#0705128c');
-  const silk=grad(-39,0,40,0,'#620c34','#d61944','#fa5663','#bc123a','#480d30');
-  // Fitted velvet jumpsuit, flared hems and heels.
-  path('M-28 183 Q-39 211 -21 278 L-33 378 Q-11 386 3 379 L1 281 10 204 Z',silk,'#540e29',2);
-  path('M-27 380 L-31 389 -48 395 Q-48 400 -19 397 L-9 391 -8 398 -5 398 -6 380Z',ink);
-  path('M-29 203 Q-18 248 -12 286 L-27 371',null,'#ff8e8988',3);
-  path('M-6 192 L19 282 35 383 Q56 388 73 375 L42 279 Q46 205 28 183Z',silk,'#540e29',2);
-  path('M40 382 L44 398 47 398 48 388 Q56 400 74 397 Q77 395 65 389 L59 380Z',ink);
-  path('M9 213 L28 282 46 373',null,'#ff9c8688',3);
-  g.translate(0,bounce);g.rotate(.024*wave);
-  path('M-15 13 Q-55 12 -46 70 Q-61 108 -29 129 Q-48 111 -19 82 L25 108 Q56 77 36 41 Q42 3 -15 13',hair);
-  path('M-22 16 Q-59 9 -55 57 Q-50 81 -74 84 Q-43 96 -37 69 L-25 28',grad(-58,0,-28,0,hair,'#ab5434',hair));
-  for(const k of [-1,1]){
-    g.save();g.scale(k,1);g.translate(30,104);g.rotate(k*.09*wave-.08);
-    path('M-5 -8 Q12 -10 47 -38 Q56 -40 59 -30 Q37 2 5 14Z',skin,shade,1.4);
-    g.translate(51,-31);g.rotate(.24*wave*k+.19);
-    path('M-6 1 Q-13 -19 -6 -54 L3 -55 Q13 -24 8 1 Q4 10 -6 6Z',skin);
-    path('M-6 -49 Q-20 -64 -16 -68 Q-13 -70 -9 -64 L-11 -79 Q-9 -83 -6 -78 L-3 -68 -3 -84 Q0 -88 2 -83 L3 -69 6 -81 Q9 -84 10 -79 L8 -64 13 -73 Q16 -75 16 -70 Q13 -57 4 -49Z',skin,shade,1.2);
-    rect(-9,-52,16,5,2,gold,'#a16832');
-    rect(-9,-45,16,2,1,gold);
-    g.restore();
-  }
-  path('M-12 68 L-13 87 -32 98 1 144 32 97 12 87 12 68Z',skin);
-  path('M-12 73 L11 70 12 83 -12 90Z',shade);
-  path('M-26 91 L1 125 25 91 39 99 Q29 112 36 127 Q19 154 35 192 Q-3 222 -35 192 Q-19 155 -33 135 Q-41 123 -36 113 L-41 101Z',silk,'#7c1135',2);
-  path('M-26 92 L1 125 25 92 M-16 91 Q0 116 16 91',null,gold,2);
-  star(0,108,6,gold);
-  for(let i=0;i<31;i++){
-    const a=i*41%50-25,h=129+i*31%42;
-    star(a,h,1.1+1.6*(1+sin(t*5+i)),ivory);
-  }
-  path('M-28 174 Q0 182 28 174 L30 182 Q0 190 -30 182Z',gold,'#844b32');
-  rect(-9,174,18,14,3,'#302032',gold,2);star(0,181,6,gold);
-  g.translate(0,48);g.rotate(-.12+.05*wave);
-  oval(0,-5,34,40,hair);
-  for(const k of [-1,1]){
-    oval(28*k,7,6,9,skin);oval(31*k,19,5,8,null,gold,2);
-  }
-  path('M-27 -20 Q-33 9 -18 25 Q-2 45 16 26 Q34 9 27 -19 Q8 -43 -27 -20',grad(-32,0,28,0,'#ca7655','#ffc296','#f2a57b'));
-  path('M-30 4 Q-41 -41 -3 -44 Q36 -48 31 2 Q15 -6 13 -26 Q6 -11 -30 -6Z',hair);
-  path('M-29 -14 Q-9 -18 7 -36 Q-17 -33 -29 -14','#995035');
-  for(const k of [-1,1]){
-    g.save();g.scale(k,1);
-    path('M6 -6 Q13 -13 21 -7 M6 4 Q12 -3 20 3 L23 0',null,hair,2.8);
-    oval(18,10,6,3,'#da515967');
-    g.restore();
-  }
-  path('M-11 13 Q0 17 12 12 Q0 37 -11 13','#7f1028');
-  path('M-8 14 Q0 17 9 14 Q1 23 -8 14','#fff2e6');
-  path('M0 3 L-2 9 1 9',null,shade,1.3);
-  g.restore();
+function megan({g,oval,star},x,y,height,t){
+  oval(x,y+height*.99,height*.14,height*.018,'#0705128c');
+  printPerson(g,x,y+height,height,{key:'Megan B.',role:'host',coat:0xce2041,season:2,
+    yaw:-.19,look:.18,step:.12,t,talking:true});
+  for(let j=0;j<3;j++)star(x+height*(.167+.055*j),y+height*(.21-.036*j+.02*sin(3*t+j)),
+    height*(.012+.003*sin(t*4+j)),ivory);
 }
 
 function wheel(b,x,y,r,c,t,mini=false){

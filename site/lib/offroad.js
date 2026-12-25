@@ -156,7 +156,7 @@ export function offroadModel(kit,type,role){
   panel(dash.position.x,dash.position.y-.026,dash.position.z+.06,.44,.219,.098,dark,.38);
   kit.build(body);
   let last;
-  return {sled,body,update(p,reduce,cockpit){
+  return {sled,body,windows,update(p,reduce,cockpit){
     shade.visible=!p.flight;
     windows.visible=!cockpit;
     for(const hub of wheels){

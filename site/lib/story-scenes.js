@@ -29,7 +29,7 @@ export function storyScenes(s,t,person,part,sign,photo=false){
   detourScene(s,t,person,part,sign,photo);
   junctionScene(s,t,person,part,sign,photo);
   outingScene(s,t,person,part,sign,photo);
-  if(part)westonScene(s,t,part,sign,photo);
+  if(part)westonScene(s,t,part,sign,photo,person);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);
   if(part)for(const {x,z,yaw} of trailStakes){

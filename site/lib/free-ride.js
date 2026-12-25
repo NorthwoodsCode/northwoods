@@ -193,7 +193,8 @@ export function takeWheel(s,v){
     const f=sin(v.heading),g=cos(v.heading);
     const side=(s.x-v.x)*g+(s.z-v.z)*f>0?-1:1;
     const x=v.x+side*g*1.65,z=v.z+side*f*1.65;
-    if(clearStep(s,x,z,.4))s.handoff={x,z,heading:v.heading-side*PI/2,at:s.time,coat:w?.driver.coat??u?.service.coat??0x178d9c};
+    const driver=w?.driver??u?.crew[0]??v;
+    if(clearStep(s,x,z,.4))s.handoff={x,z,name:driver.name,job:driver.job,heading:v.heading-side*PI/2,at:s.time,coat:w?.driver.coat??u?.service.coat??0x178d9c};
   }
   if(w&&w.phase==='boarding'){w.phase='inside';w.driver.hidden=true;}
   if(u&&u.phase!=='on scene'){

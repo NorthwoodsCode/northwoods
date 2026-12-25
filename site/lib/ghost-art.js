@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {glow} from './weapons.js';
-import {ghostForm} from './ghost-forms.js';
+import {cast} from './people.js';
+import {ghostForm,ghostPerson} from './ghost-forms.js';
 
 const {cos,sin}=Math;
 const pose=new T.Object3D();
@@ -63,13 +64,19 @@ function spirit(parent){
       }`
   });
   const body=new T.InstancedMesh(geometry,material,limit),color=new T.Color();
-  const light=glow(parent);
+  const light=glow(parent),figures=cast(body,true);
   body.frustumCulled=false;parent.add(body);
   return (p,camera,vision,reduce)=>{
-    body.visible=!!p;
+    figures.begin();body.visible=!!p;
     if(!p){light(0,0,0,1,0,0);return;}
     const alpha=ghostOpacity(p,vision,reduce);
     light(p.x,p.y+1,p.z,2.1,0x67deff,alpha*(vision?.94:.54),.75);
+    const human=ghostPerson(p);
+    if(human){
+      human.distance=camera.position.distanceTo(p);
+      const {mesh}=figures.actor(human);
+      mesh.material.opacity=alpha;
+    }
     body.count=0;
     for(const q of layers(p,camera,reduce)){
       body.setMatrixAt(body.count,q.matrix);
@@ -90,7 +97,7 @@ export function haunting(parent){
 
 // Project the three radius vectors, then take the major and minor axes
 // of their screen ellipse. Skis, poles and paws turn with the actor.
-export function drawGhost(ctx,p,point,camera,vision,reduce){
+export function drawGhost(ctx,p,point,camera,vision,reduce,people){
   const alpha=ghostOpacity(p,vision,reduce);
   const [x,y]=point(p.x,p.y+1,p.z);
   const radius=2.1*(point(p.x,p.y,p.z)[1]-y);
@@ -100,6 +107,8 @@ export function drawGhost(ctx,p,point,camera,vision,reduce){
   glow.addColorStop(0,'#79edff83');glow.addColorStop(1,'#87caff00');
   ctx.globalAlpha=alpha;ctx.fillStyle=glow;
   ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+  const human=ghostPerson(p);
+  if(human)people.draw(ctx,human,point,camera);
   for(const q of layers(p,camera,reduce)){
     const e=q.matrix.elements,[u,v]=point(e[12],e[13],e[14]);
     let xx=0,xy=0,yy=0;

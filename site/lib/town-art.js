@@ -3,6 +3,7 @@ import {downtownArt} from './downtown-art.js';
 // Collision, lighting and the two rendering paths share the same site data.
 import {sceneModels} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
+import {cast,townPerson} from './people.js';
 import {fallingActors} from './pedestrian-impacts.js';
 import * as T from '../vendor/three.module.min.js';
 import {batch,label} from './settlement.js';
@@ -188,83 +189,17 @@ function roadside(parent,light,textures){
   };
 }
 
-// Skaters, onlookers and travelers share an articulated winter outfit.
-// Write the moving limbs into the same two instance buffers each frame.
+// All moving people, including named scenes, use the same animated rig.
 function people(parent,textures){
-  const scenes=sceneModels(parent,textures);
-  const fabric=new T.MeshStandardMaterial({roughness:.92});
-  const wool=new T.InstancedMesh(new T.SphereGeometry(1,10,7),fabric,480);
-  const legs=new T.InstancedMesh(new T.CylinderGeometry(.82,1,1,7),fabric,336);
-  for(const mesh of [wool,legs]){mesh.frustumCulled=false;parent.add(mesh);}
-  const root=new T.Object3D(),part=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
-  const u=new T.Vector3(),v=new T.Vector3(),up=new T.Vector3(0,1,0);
-  function add(mesh,paint){
-    part.updateMatrix();matrix.multiplyMatrices(root.matrix,part.matrix);
-    mesh.setMatrixAt(mesh.count,matrix);mesh.setColorAt(mesh.count++,color.setHex(paint));
-  }
-  function body(x,y,z,w,h,d,paint){
-    part.position.set(x,y,z);part.scale.set(w,h,d);part.rotation.set(0,0,0);add(wool,paint);
-  }
-  function limb(a,b,r,paint){
-    u.fromArray(a);v.fromArray(b).sub(u);
-    part.position.copy(u).addScaledVector(v,.5);part.scale.set(r,v.length(),r);
-    part.quaternion.setFromUnitVectors(up,v.normalize());add(legs,paint);
-  }
-  function person(x,z,yaw,coat,step,skate=false,size=1,tilt=0,lift=0,hair){
-    root.rotation.set(tilt,yaw,0,'YXZ');
-    root.position.set(x,ground(x,z)+lift,z);
-    root.scale.setScalar(size);
-    if(tilt){
-      // Rotate around the hips, keeping the lowest limb above the snow.
-      root.position.y+=size*(.95*(Math.abs(cos(tilt))-cos(tilt))+.26*Math.abs(sin(tilt)));
-      root.position.x-=size*.95*sin(yaw)*sin(tilt);
-      root.position.z-=size*.95*cos(yaw)*sin(tilt);
-    }
-    root.updateMatrix();
-    const lean=skate?.11:0,scarf=coat===red?cream:0xff9628;
-    body(0,1.054,lean,.287,.463,.215,coat);
-    body(0,.813,lean*.47,.273,.184,.201,coat);
-    if(hair){
-      // Amanda wears her hair loose over the shoulders of her green coat.
-      body(0,1.53,-.075,.219,.297,.17,hair);
-      body(0,1.57,.027,.159,.202,.155,0xe6a579);
-      body(0,1.719,-.003,.19,.126,.168,hair);
-      body(-.062,1.709,.103,.122,.063,.073,hair);
-      for(const side of [-1,1]){
-        body(side*.171,1.505,.048,.062,.232,.12,hair);
-        body(side*.064,1.582,.172,.015,.019,.01,iron);
-        body(side*.154,1.482,.133,.018,.024,.018,cream);
-      }
-      body(0,1.495,.17,.038,.01,.01,0x963f37);
-      body(0,1.371,.076,.204,.072,.155,cream);
-      body(.089,1.175,.204,.065,.21,.035,cream);
-      for(const y of [.86,1.04,1.22])body(-.044,y,.213,.023,.023,.014,cream);
-    }else{
-      body(0,1.553,lean*2,.166,.214,.158,0xba7d51);
-      body(0,1.698,lean*2,.191,.146,.18,coat);
-      body(0,1.846,lean*2,.074,.081,.074,snow);
-      body(0,1.615,lean*2,.194,.062,.179,cream);
-      body(0,1.405,lean*1.6,.207,.104,.201,scarf);
-    }
-    for(const side of [-1,1]){
-      const f=step*side,foot=.1+Math.max(0,f)*.12;
-      const knee=[side*.119,.419,.094+f*.135],end=[side*(.136+Math.abs(f)*lean),foot,f*.26];
-      limb([side*.127,.841,0],knee,.111,iron);
-      limb(knee,end,.095,iron);body(end[0],foot,end[2]+.05,.111,.093,.181,boot);
-      if(skate)limb([end[0],foot-.081,end[2]-.127],[end[0],foot-.081,end[2]+.193],.021,snow);
-      const elbow=[side*(.33+lean*1.3),1.073,-f*.136],hand=[side*(.34+lean*2.7),.882+lean,.071-f*.247];
-      limb([.194*side,1.302,lean],elbow,.113,coat);limb(elbow,hand,.092,coat);
-      body(...hand,.091,.115,.089,boot);
-    }
-  }
+  const scenes=sceneModels(parent,textures),crowd=cast(parent);
   return (s,t,photo)=>{
-    wool.count=legs.count=0;
-    const draw=fallingActors(s,t,person);
+    crowd.begin();
+    const draw=fallingActors(s,t,(...args)=>{
+      const p=townPerson(s,t,...args);
+      p.y??=ground(p.x,p.z);
+      crowd.actor(p);
+    });
     visitors(s,t,draw);drawResidents(s,t,draw);scenes(s,t,draw,photo);
-    for(const mesh of [wool,legs]){
-      mesh.visible=mesh.count>0;
-      if(mesh.visible){mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;}
-    }
   };
 }
 

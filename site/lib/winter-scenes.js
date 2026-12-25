@@ -1,3 +1,4 @@
+import {cast} from './people.js';
 import * as T from '../vendor/three.module.min.js';
 import {seedStream} from './seed.js';
 import {trailHeight,walkLength,lanternRows} from './winter-lights.js';
@@ -169,7 +170,7 @@ export function winterScene(hill,maps,low){
     if(!hill&&side===1)part(x-.69,y+.248,z,.87,.51,.67,white,0,box,ice);
   }
   // The sled follows the grade of the same snow mesh as the paw contacts.
-  const sled=new T.Group(),skaters=[];scene.add(sled);
+  const sled=new T.Group(),skaters=[],rinkCast=cast(scene);scene.add(sled);
   function plank(x,y,z,w,h,d,color){
     const m=new T.Mesh(box,new T.MeshPhongMaterial({color}));
     m.scale.set(w,h,d);m.position.set(x,y,z);sled.add(m);return m;
@@ -212,28 +213,8 @@ export function winterScene(hill,maps,low){
       }
     }
     for(let i=0;i<8;i++){
-      const person=new T.Group();scene.add(person);
-      const piece=(geo,color,x,dy,w,h,d)=>{
-        const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color}));
-        mesh.scale.set(w,h,d);mesh.position.set(x,dy,0);person.add(mesh);return mesh;
-      };
-      const tint=[0xc53236,0x19314f,0xeaa234,0x1b6666][i%4];
-      piece(ball,tint,0,1.09,.58,.88,.47);
-      piece(ball,0xc18462,.06,1.59,.36,.4,.37);
-      piece(ball,metal,.06,1.74,.43,.26,.43);
-      piece(ball,white,.05,1.89,.12,.12,.12);
-      piece(ball,white,0,1.39,.46,.14,.44);
-      const feet=shadow(1.94,1.15,.82);
-      const legs=[];
-      for(const side of [-1,1]){
-        const leg=new T.Group();leg.position.set(side*.119,.83,0);person.add(leg);
-        const trouser=piece(box,metal,0,-.355,.16,.746,.199);
-        const boot=piece(box,0x181526,0,-.735,.171,.157,.31);
-        boot.position.z=.043;leg.add(trouser,boot);legs.push(leg);
-        piece(ball,tint,side*.33,1.06,.19,.6,.2).rotation.z=side*.58;
-      }
-      person.scale.setScalar(.86+rnd()*.21);
-      skaters.push({person,legs,feet});
+      skaters.push({coat:[0xc53236,0x19314f,0xeaa234,0x1b6666][i%4],
+        size:.86+rnd()*.21,feet:shadow(1.94,1.15,.82)});
     }
     cabin(16.5,-34,1.23,0xae3a31);cabin(-17,-33,1.24,0x215e69);
   }
@@ -305,12 +286,13 @@ export function winterScene(hill,maps,low){
         glass.color.setHex(shine.visible?0xffffff:0x697cac);
       }
       snowflakes.material.uniforms.time.value=reduce?0:s.time;
-      skaters.forEach(({person,legs,feet},i)=>{
+      rinkCast.begin();
+      skaters.forEach(({coat,size,feet},i)=>{
         const time=reduce?0:s.time,angle=i*Math.PI*.25+time*.24;
-        person.position.set(9*Math.sin(angle),floor(-35)+.71,-35+4*Math.cos(angle));
-        feet.position.copy(person.position);feet.position.y+=.009;
-        person.rotation.y=angle+1.57;person.rotation.z=-.08+.06*Math.cos(time*4+i);
-        legs.forEach((leg,j)=>{leg.rotation.z=(j?1:-1)*(.18+.139*Math.cos(time*4+i));leg.rotation.x=(j?1:-1)*.392*Math.sin(time*4+i);});
+        const x=9*Math.sin(angle),y=floor(-35)+.71,z=-35+4*Math.cos(angle);
+        feet.position.set(x,y+.009,z);
+        rinkCast.actor({key:'Eagle River '+i,role:'skater',coat,x,y:y+.037,z,size,
+          t:time,step:Math.sin(time*4+i),yaw:Math.atan2(9*Math.cos(angle),-4*Math.sin(angle)),detail:!low});
       });
       glow.visible=s.light>0;
       glow.children.forEach(m=>m.material.opacity=s.light*.76);

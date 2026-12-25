@@ -68,6 +68,8 @@ The live minimap has its own zoom and orientation in `lib/minimap.js`. The compa
 
 ### Traffic, residents and roadside calls
 
+`lib/human-model.js` builds each human as a single skinned mesh with 17 joints. A character's name or stable identifier determines their features across seasons and saves. `lib/people.js` poses the joints from simulation state and pools the meshes separately from the saved actors. WebGL switches to the detailed model within 11 metres and keeps it until 14 metres. `lib/people-canvas.js` uses projected height to choose detail and draws the same posed geometry into a reusable depth buffer. The casino and winter travel illustrations use this renderer too.
+
 `lib/vehicle-impacts.js` transfers momentum on the primary driving move. A sliding parked vehicle updates its own collision buckets and saves the displaced position. Motorists pause their route during a slide and return to its original position when clear. `lib/pedestrian-impacts.js` checks the same actor positions as both renderers, suspends affected walkers and samples the bounce and recovery from simulation time. Circuit drivers save their displaced positions separately from route progress so they can resume at rest without spawning inside Timber. Pedestrian falls are transient.
 
 `lib/traffic.js` moves ten drivers along seven circuits using distance along the lane, a turn radius and a speed limit. Each driver checks headway, nearby obstacles, weather and upcoming bends. Vehicle and player contact uses a moving capsule outside the streamed collision index. Forty-one walkers follow paths between local stops, reacting to shifts, power, squalls and nearby players. Both renderers use the same positions and strides. The outdoor simulation updates these actors at up to 30 Hz.

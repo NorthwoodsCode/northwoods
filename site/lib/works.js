@@ -1,4 +1,5 @@
-import {counter} from './shop-art.js';
+import {cast} from './people.js';
+import {counter,counterStaff} from './shop-art.js';
 import {outdoorArt} from './trail-art.js';
 import {hazard,opponent} from './combat.js';
 import {worksites,powered,gauges,dialAt} from './steam.js';
@@ -544,8 +545,9 @@ function steamPort(parent,sun,p,textures){
 }
 
 function businesses(inside,sun,textures){
-  const stores=new Map();
-  return s=>{
+  const stores=new Map(),staff=cast(inside);
+  return (s,t)=>{
+    staff.begin();
     for(const group of stores.values())group.visible=false;
     const o=s.room.door;
     if(!o.junction)return;
@@ -561,6 +563,7 @@ function businesses(inside,sun,textures){
       b.finish();stores.set(o,b.group);
     }
     stores.get(o).visible=true;
+    for(const person of counterStaff(s,t))staff.actor(person);
   };
 }
 export function fieldWorks(parent,inside,sun){

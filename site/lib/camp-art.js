@@ -32,58 +32,13 @@ export function campAnimals(s,t){
   return [];
 }
 
-function hunter(part,p,key,t,yaw,pose){
-  const actor=hunters[key],warden=key==='warden',ron=key==='ron',barb=key==='barb';
-  const size=ron?1.12:barb?.94:1,coat=actor.coat,cap=warden?green:orange;
-  const box=frame(part,p.x,ground(p.x,p.z)+(key==='dale'?2.28:0),p.z,yaw,size);
-  const step=p.stride||0,nod=pose==='sleep'?.19+.045*sin(t*2):0;
-  const face=key==='chad'||barb?0xe1a67b:warden?0x95583a:0xb97451;
-  const wide=ron?.69:.57,bob=Math.abs(step)*.04;
-  for(const k of [-1,1]){
-    const gait=k*step;
-    box(k*.15,.53,gait*.09,.252,.69,.265,warden?green:0x354037,true,0,gait*.33);
-    box(k*.15,.14+Math.max(0,gait)*.09,.04+gait*.21,.257,.266,.406,boot,true);
-    box(k*.15,.065+Math.max(0,gait)*.09,.05+gait*.21,.253,.093,.398,iron);
-    box(k*.15,.29,gait*.17,.26,.13,.29,wood);
-  }
-  box(0,1.06+bob,0,wide+.09,.89,.49,coat,true);
-  box(0,1.09+bob,0,wide,.59,.46,coat);
-  box(0,.84,0,wide+.02,.09,.49,boot);
-  for(const k of [-1,1]){
-    box(k*wide*.264,1.17+bob,.013,wide*.42,.54,.48,cap);
-    box(k*wide*.264,1.07+bob,.267,wide*.38,.14,.059,warden?iron:cedar);
-    box(k*wide*.264,1.25+bob,.26,wide*.42,.048,.019,warden?yellow:cream);
-    const lift=pose==='wave'&&k>0?1.04+.14*sin(t*6):pose==='look'?.61:ron&&k<0?.26:0;
-    const a=k*(wide*.5+.07);
-    box(a,1.191+bob,.014,.218,.48,.253,coat,true,-k*lift*.67);
-    box(a+k*lift*.16,.97+lift*.47,.155-k*step*.07,.194,.45,.232,coat,true,k*lift*.4,-.59-lift*1.48);
-    box(a+k*lift*.265,.834+lift*.74,.26-k*step*.14,.202,.215,.215,boot,true);
-  }
-  // Hat brim, ear flaps, stubble, and a blaze-orange safety vest.
-  box(0,1.42+bob,0,.49,.165,.45,warden?iron:coat,true);
-  box(0,1.61+bob-nod,.03+nod,.365,.416,.35,face,true,0,nod);
-  if(!barb&&!warden)box(0,1.49+bob-nod,.155+nod,.344,.238,.208,key==='dale'?0xc1ad91:wood,true);
-  for(const k of [-1,1]){
-    box(k*.077,1.63+bob-nod,.194+nod,.045,.035,.036,boot,true);
-    if(barb)box(k*.17,1.51,.013,.113,.37,.217,wood,true);
-    if(key==='gary'||key==='chad')box(k*.089,1.637+bob,.213,.145,.084,.041,iron,true);
-  }
-  box(0,1.59+bob-nod,.207+nod,.088,.087,.084,face,true);
-  box(0,1.779+bob-nod,nod,.436,.265,.431,cap,true);
-  box(0,1.732+bob-nod,.105+nod,.44,.061,.421,cap,false,0,nod);
-  if(warden){
-    box(0,1.79,.211,.109,.109,.039,yellow,true);
-    box(-.133,1.34,.281,.083,.117,.037,yellow,true);
-    box(.229,1.37,.274,.118,.207,.073,iron);
-    box(.266,1.54,.274,.022,.162,.02,iron);
-  }
-  else if(ron)box(-.43,1.24,.3,.187,.24,.19,red);
-  else{
-    // Slung, with the stock down. No weapon is equipped by the player.
-    box(-.09,1.22,-.284,.113,1.19,.107,wood,false,-.37);
-    box(.18,1.92,-.284,.052,.55,.059,iron,false,-.37);
-    box(-.24,.826,-.284,.185,.44,.12,cedar,false,-.37);
-  }
+function equipment(part,p,key,yaw){
+  if(key==='warden'||key==='ron')return;
+  const box=frame(part,p.x,ground(p.x,p.z)+(key==='dale'?2.28:0),p.z,yaw);
+  // Keep the slung stock behind the jacket.
+  box(-.09,1.22,-.19,.085,1.19,.077,wood,false,-.37);
+  box(.18,1.92,-.19,.039,.55,.043,iron,false,-.37);
+  box(-.24,.826,-.19,.134,.44,.085,cedar,false,-.37);
 }
 function lodge(part,sign){
   const {x,z}=campBuildings.lodge,y=ground(x,z),box=frame(part,x,y,z);
@@ -224,14 +179,13 @@ export function campScene(s,t,person,part,sign,photo){
     const pos=hunterPosition(s,key,t),active=p?.host===key;
     const face=Math.atan2(s.x-pos.x,s.z-pos.z);
     const yaw=id==='warden'&&c.started&&key!=='warden'?face+PI:distance(s,pos)<4.5?face:Math.atan2(campCenter.x-pos.x,campCenter.z-pos.z)+.19*sin(t*.92);
-    if(!part||s.falls?.has(actor)){
-      if(key!=='dale'&&!(key==='ron'&&id==='privy'&&age<0))
-        person(pos.x,pos.z,yaw,actor.coat,pos.stride||0,false,1,actor);
-      continue;
-    }
+    if(!part&&(key==='dale'||key==='ron'&&id==='privy'&&age<0))continue;
     const pose=active&&id==='sleep'&&age<0?'sleep':active&&age>=0?'wave':
       key==='chad'&&id==='tree'||key==='barb'&&id==='opener'?'look':null;
-    hunter(part,pos,key,t,yaw,pose);
+    person(pos.x,pos.z,yaw,actor.coat,pos.stride||0,false,1,actor,
+      {role:key==='warden'?'warden':'hunter',pose,wave:pose==='wave'?1:0,
+       y:ground(pos.x,pos.z)+(key==='dale'?2.28:0)});
+    if(part&&!s.falls?.has(actor))equipment(part,pos,key,yaw);
   }
   if(!part)return;
   lodge(part,sign);

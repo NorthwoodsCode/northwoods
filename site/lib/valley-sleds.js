@@ -1,3 +1,4 @@
+import {cast,occupants} from './people.js';
 import {accessories,loadSize,paintCode} from './garage.js';
 import {buildRamps} from './ramp-art.js';
 import {airPose} from './stunts.js';
@@ -159,6 +160,27 @@ function impressions(group){
   };
 }
 
+function seatPassengers(model,passengers){
+  if(!model.riders&&!passengers.length)return;
+  if(!model.riders){
+    model.riders=cast(model.body);
+    // Cab panes share the fleet's solid material. Clone once so the tint
+    // applies only to the occupied vehicle, including its side windows.
+    model.windows?.traverse(o=>{
+      if(!o.material)return;
+      o.material=o.material.clone();o.material.transparent=true;
+    });
+  }
+  model.riders.begin();
+  for(const p of passengers)model.riders.actor(p);
+  model.windows?.traverse(o=>{
+    if(o.material){
+      o.material.opacity=passengers.length?.32:1;
+      o.material.depthWrite=!passengers.length;
+    }
+  });
+}
+
 export function valleySleds(group,low){
   const kit=winterKit(),pools={},marks=impressions(group),roads=roadsideArt(group,kit);
   buildRamps(kit,group);
@@ -186,6 +208,7 @@ export function valleySleds(group,low){
         if(role)model.service=trafficKit(kit,model.sled,role,p.type);
         group.add(model.sled);pool.push(model);
       }
+      seatPassengers(model,occupants(s,p,reduce?0:s.time));
       paintBody(model,p);
       if(p.kit||model.accessories)fitAccessories(kit,model,p);
       model.sled.visible=true;model.service?.(p,reduce,s.time);

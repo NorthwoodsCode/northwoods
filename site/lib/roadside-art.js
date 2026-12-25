@@ -7,23 +7,10 @@ import {fragments} from './roadside.js';
 
 const iron=0x203344,snow=0xe3f4ff,orange=0xff7923;
 export function trafficKit(kit,sled,role,type){
-  const {part,box,ball,lamp}=kit;
-  const jacket=0x178d9c,service=services[role];
+  const {part,box,lamp}=kit;
+  const service=services[role];
   const blade=role==='plow'?new T.Group():null;
-  if(role==='rider'){
-    part(0,1.33,-.29,.66,.97,.52,jacket,0,ball,undefined,.23);
-    part(0,1.81,-.15,.46,.49,.48,iron,0,ball);
-    part(0,1.86,-.12,.47,.12,.48,orange,0,ball);
-    part(0,1.79,-.005,.41,.19,.27,0x8ddce9,0,ball);
-    for(const side of [-1,1]){
-      part(.31*side,1.46,-.14,.19,.54,.24,jacket,side*.11,box,undefined,-.45);
-      part(.37*side,1.35,.16,.18,.19,.51,jacket,0,box);
-      part(.39*side,1.32,.38,.2,.19,.22,iron,0,ball);
-      part(.42*side,1,-.24,.2,.26,.56,iron,0,box);
-      part(.48*side,.84,-.06,.2,.52,.24,iron,0,box,undefined,.38);
-      part(.49*side,.64,-.05,.22,.16,.42,0x141c26,0,box);
-    }
-  }else if(role==='logs'){
+  if(role==='logs'){
     const rig=type==='semi',lift=rig?.32:0,center=rig?-1.96:-1.49,length=rig?2.14:1.62;
     const log=new T.CylinderGeometry(.5,.5,1,9).rotateX(Math.PI/2);
     for(let i=0;i<3;i++)for(let j=0;j<4-i;j++){

@@ -1,3 +1,5 @@
+import {occupants} from './people.js';
+import {canvasPeople} from './people-canvas.js';
 import {dartShacks} from './dart-venues.js';
 import {seasons,seasonalTree} from './seasons.js';
 import {seedStream} from './seed.js';
@@ -6,7 +8,7 @@ import {fishingSpots} from './ice-fishing.js';
 import {paintRamp,rampRows} from './ramp-art.js';
 import {airPose} from './stunts.js';
 import {rampAt} from './ramps.js';
-import {counter} from './shop-art.js';
+import {counter,counterStaff} from './shop-art.js';
 import {drawPiece} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {accessories,paintCSS} from './garage.js';
@@ -89,6 +91,7 @@ function wolfMeshes(root,belt){
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
 export function createSoftwareView(canvas,wolf,maps) {
+  const people=canvasPeople();
   const mechanism=wolfMeshes(wolf.root);
   const pelt=winterWolf(wolf,{},true,false,true);
   const meshes=wolfMeshes(wolf.root,harness(wolf));
@@ -162,7 +165,7 @@ export function createSoftwareView(canvas,wolf,maps) {
   }
   // The fallback projects nearby terrain strips and sorted silhouettes in
   // the same camera frame and world coordinates as the collision model.
-  function cutaway(s){
+  function cutaway(s,camera,reduce){
     const {mill,z}=s.room;
     ctx.fillStyle='#151824';ctx.fillRect(0,0,w,h);
     const polygon=(color,...points)=>{
@@ -182,7 +185,10 @@ export function createSoftwareView(canvas,wolf,maps) {
     if(s.room.door.junction){
       const shape=round=>(x,y,z,width,h,d,col)=>drawPiece(ctx,{x,y,z,width,h,d,col,round},point,0);
       counter(s.room.door,shape(false),shape(true),(name,x,y,z,width)=>
-        drawPiece(ctx,{x,y,z,width,h:.78,name,style:'board'},point,0));
+        drawPiece(ctx,{x,y,z,width,h:.78,name,style:'board'},point,0),()=>{
+          people.begin();
+          for(const p of counterStaff(s,reduce?0:s.time))people.draw(ctx,p,point,camera);
+        });
       drawWolf(wolf,meshes,s.medallion===2);return {x:0,y:0,locked:false};
     }
     polygon('#281e21',[-1.6,0,end],[1.6,0,end],[1.6,4,end],[-1.6,4,end]);
@@ -345,7 +351,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     ctx.restore();
   }
   function valley(camera,s,photo,reduce){
-    if(s.room)return cutaway(s);
+    if(s.room)return cutaway(s,camera,reduce);
     const x=camera.position.x,z=camera.position.z;
     // Cinematic framing looks slightly ahead of the driver. Clip the
     // terrain and scenery against the camera's actual viewing direction.
@@ -374,6 +380,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       return rgb(grass[0]*light+gold*46,grass[1]*light+gold*13,grass[2]*light+26*(1-day));
     });
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    people.begin();
     townPads(s,reduce?0:s.time,pads,photo);
     if(s.ufo)pads.push(s.ufo);
     if(s.ghosts)for(const ghost of s.ghosts.active)pads.push({x:ghost.x,z:ghost.z,ghost});
@@ -391,7 +398,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         if(distance(s,p)<68)pads.push({...pilotSaucer(p,s.time,reduce),saucer:true});
         continue;
       }
-      if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,lift:p.flight?p.flight.y-height(p.x,p.z):-Math.min(1.5,p.sinking||0),machine:true,h:p.role?2.24:vehicles[p.type].height,
+      if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,passengers:occupants(s,p,reduce?0:s.time),lift:p.flight?p.flight.y-height(p.x,p.z):-Math.min(1.5,p.sinking||0),machine:true,h:p.role?2.24:vehicles[p.type].height,
         rotor:reduce?0:p.rotor,flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
     }
     for(const mark of s.snowTracks)if(distance(s,mark)<36)pads.push({...mark,tread:true,h:.1});
@@ -431,7 +438,11 @@ export function createSoftwareView(canvas,wolf,maps) {
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
       if(o.tree)o=seasonalTree(o,s.season);
-      if(o.ghost){drawGhost(ctx,o.ghost,point,camera,s.vision,reduce);return;}
+      if(o.human){
+        o.human.y??=height(o.x,o.z);
+        people.draw(ctx,o.human,point,camera);return;
+      }
+      if(o.ghost){drawGhost(ctx,o.ghost,point,camera,s.vision,reduce,people);return;}
       if(o===s.ufo||o.saucer){drawSaucer(ctx,o,point,yaw);return;}
       if(o.rampRow){paintRamp(ctx,o,point);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
@@ -465,6 +476,12 @@ export function createSoftwareView(canvas,wolf,maps) {
           const d=along*Math.cos(pitch)-b*Math.sin(pitch);
           return point(o.x+g*a+f*d,y+pivot+b*Math.cos(pitch)+along*Math.sin(pitch),o.z+f*a-g*d);
         };
+        function passengers(alpha){
+          for(const seat of o.passengers){
+            const pose={...seat,x:o.x-g*seat.x+f*seat.z,y:y+seat.y,z:o.z-f*seat.x-g*seat.z,yaw:Math.PI-o.heading};
+            people.draw(ctx,pose,point,camera,alpha);
+          }
+        }
         const stroke=(a,b,r,color)=>{
           ctx.strokeStyle=color;ctx.lineWidth=Math.max(.6,r*unit);
           ctx.beginPath();ctx.moveTo(...local(...a));ctx.lineTo(...local(...b));ctx.stroke();
@@ -507,7 +524,7 @@ export function createSoftwareView(canvas,wolf,maps) {
           const ink='rgba(23,60,82,'+(.24+.35*o.skid)+')';
           for(const side of sides)stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264+.09*o.skid,ink);
         }else if(o.type!=='sled'){
-          drawOffroad(ctx,o,local,yaw,unit);
+          drawOffroad(ctx,o,local,yaw,unit,o.passengers.length?()=>passengers(.8):null);
         }else{
           const orange=paintCSS(o)||'#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
           const panel=(color,...corners)=>{
@@ -533,16 +550,7 @@ export function createSoftwareView(canvas,wolf,maps) {
             panel('#112338',[-.43,.82,-1.5],[.43,.82,-1.5],[.43,.96,.4],[-.43,.96,.4]);
             stroke([-.35,.65,-1.61],[.35,.65,-1.61],.13,lit);
           }
-          if(o.role==='rider'){
-            ctx.lineCap='round';
-            stroke([0,1,-.41],[0,1.54,-.21],.54,'#188d9f');
-            for(const side of [-1,1]){
-              stroke([side*.23,1.45,-.21],[side*.41,1.33,.34],.19,'#188d9f');
-              stroke([side*.42,.68,-.1],[side*.39,1,-.27],.26,dark);
-            }
-            stroke([0,1.7,-.16],[0,1.86,-.13],.41,dark);
-            stroke([-.14,1.81,-.04],[.14,1.81,-.04],.1,orange);
-          }
+          if(o.role==='rider')passengers(1);
           if(o.kit)accessories(o,(_,x,y,z,w,h,d,color)=>{
             const ink='#'+color.toString(16).padStart(6,'0');
             panel(ink,[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z]);

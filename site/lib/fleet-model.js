@@ -82,7 +82,7 @@ export function fleetModel(kit,type){
   const dash=new T.Mesh(new T.PlaneGeometry(.397,.166),new T.MeshBasicMaterial({map:gauge}));
   dash.position.set(x,panelY,panelZ-.061);dash.rotation.set(.32,PI,0);body.add(dash);
   let last;
-  return {sled,body,update(p,reduce,cockpit){
+  return {sled,body,windows,update(p,reduce,cockpit){
     shade.visible=!p.flight;
     windows.visible=!cockpit;
     body.position.y=reduce?0:-p.compression;

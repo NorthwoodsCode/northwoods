@@ -1,3 +1,4 @@
+import {cast} from './people.js';
 import * as T from '../vendor/three.module.min.js';
 
 // Bevel the unit box without softening the six broad faces. Shared across
@@ -141,78 +142,12 @@ export function fireStation({scene,part,halo,texture,floor,box,cube,ball,lamp}){
   label.position.set(x,y+1.688,z+.071);scene.add(label);
   const fill=new T.PointLight(0xffba78,13,7,1.6);
   fill.position.set(-2.77,y+2.27,z+2.83);scene.add(fill);
-  return greeter({part,box,ball,scene,lamp,round,enamel},-2.15,floor(22.7),22.7);
-}
-
-// The volunteer's elbow is the pivot for the greeting. The boots and upper
-// arm stay planted, including when reduced motion freezes the gesture.
-function greeter({part,box,ball,scene,lamp,round,enamel},x,y,z){
-  const cloth=0x333649,black=0x181921,helmet=0xffbb15,skin=0xc78864;
-  const body=(u,v,t,w,h,d,col,geo=ball,roll=0,mat)=>
-    part(x+u,y+v,z+t,w,h,d,col,roll,geo,mat);
-  const tape=(u,v,t,w,d,roll=0)=>{
-    body(u,v,t,w,.083,d,0xceeb3b,round,roll,lamp);
-    body(u,v,t,w+.005,.039,d+.005,0xfff9e0,round,roll,lamp);
-  };
-  for(const side of [-1,1]){
-    const u=side*.156;
-    body(u,.106,.046,.23,.227,.409,black,box);
-    body(u,.035,.05,.237,.071,.421,black,box);
-    body(u,.35,0,.234,.513,.275,cloth,round);
-    body(u,.477,.046,.238,.255,.286,black);
-    body(u*.836,.668,0,.261,.531,.301,cloth,round,side*.112);
-    body(u,.559,-.004,.252,.102,.282,cloth);
-    tape(u,.257,0,.24,.292);
+  const volunteer=cast(scene);
+  function greet(time,reduce){
+    volunteer.begin();
+    volunteer.actor({key:'Conover volunteer',role:'fire',coat:0x333649,wave:1,
+      x:-2.15,y:floor(22.7),z:22.7,t:reduce?0:time});
   }
-  const coat=new T.LatheGeometry([[0,.745],[.267,.745],[.283,.78],[.261,.983],[.265,1.16],
-    [.314,1.321],[.295,1.393],[.189,1.47],[0,1.49]].map(v=>new T.Vector2(...v)),20);
-  body(0,0,0,1,1,.736,cloth,coat);
-  tape(0,.825,0,.577,.438);tape(0,1.265,0,.62,.456);
-  for(const side of [-1,1]){
-    body(side*.179,.983,.153,.177,.18,.095,cloth,box);
-    body(side*.179,1.056,.154,.194,.055,.115,black,box);
-    body(side*.263,1.321,0,.233,.258,.318,cloth);
-  }
-  body(0,1.111,.206,.047,.704,.039,black,box);
-  for(let i=0;i<4;i++)body(.01,.925+i*.132,.234,.082,.031,.034,0xa4a8ad,box);
-  body(-.164,1.318,.208,.12,.209,.071,black,box);
-  for(let i=0;i<3;i++)body(-.164,1.33-i*.021,.251,.078,.009,.007,0xc0b28c,box);
-  body(-.19,1.465,.204,.018,.148,.017,black,round);
-  body(-.346,1.187,0,.199,.396,.24,cloth,round,-.284);
-  body(-.403,1.018,0,.226,.231,.239,cloth);
-  body(-.4,.894,.027,.207,.33,.236,cloth,round);
-  tape(-.401,.803,.027,.211,.241);
-  body(-.414,.686,.059,.169,.241,.214,black);
-  body(-.358,.699,.146,.074,.159,.084,black,ball,-.31);
-  body(.395,1.225,0,.227,.427,.233,cloth,round,.917);
-  body(.556,1.113,0,.23,.25,.257,cloth);
-  const elbow=new T.Group();elbow.position.set(x+.556,y+1.112,z);scene.add(elbow);
-  function sleeve(geo,col,u,v,t,w,h,d,angle=0){
-    const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:col}));
-    mesh.scale.set(w,h,d);mesh.position.set(u,v,t);mesh.rotation.z=angle;elbow.add(mesh);
-  }
-  sleeve(round,cloth,0,.16,0,.197,.35,.216);
-  sleeve(round,0xe0f444,0,.254,0,.21,.078,.223);
-  sleeve(round,0xffffff,0,.254,0,.216,.041,.23);
-  sleeve(round,black,0,.36,0,.171,.13,.173);
-  sleeve(ball,black,0,.453,0,.182,.191,.122);
-  for(let i=0;i<4;i++)sleeve(ball,black,(i-1.5)*.043,.539,0,.05,i===3?.097:.145,.058,(1.5-i)*.121);
-  sleeve(ball,black,-.092,.453,.02,.072,.126,.078,.47);
-  body(0,1.482,0,.417,.179,.367,black,round);
-  body(0,1.656,0,.359,.435,.351,black);
-  body(0,1.649,.104,.266,.341,.239,skin);
-  for(const side of [-1,1]){
-    body(side*.059,1.677,.213,.032,.019,.018,black);
-    body(side*.058,1.704,.208,.071,.014,.014,0x573732,ball,side*.145);
-    body(side*.13,1.656,.104,.046,.088,.06,skin);
-  }
-  body(0,1.641,.22,.043,.061,.043,skin);
-  body(0,1.584,.217,.074,.014,.015,0x753d31);
-  body(0,1.815,-.032,.542,.056,.611,black);
-  body(0,1.834,-.032,.54,.057,.613,helmet,ball,0,enamel);
-  body(0,1.836,0,.42,.364,.441,helmet,ball,0,enamel);
-  body(0,1.896,0,.047,.282,.425,helmet,ball,0,enamel);
-  body(0,1.909,.197,.149,.146,.041,black,box);
-  body(0,1.913,.223,.077,.079,.015,0xffe79b,box,.785,lamp);
-  return (time,reduce)=>{elbow.rotation.z=reduce?-.12:-.13+.189*Math.sin(time*3.5);};
+  greet(0,true);
+  return greet;
 }

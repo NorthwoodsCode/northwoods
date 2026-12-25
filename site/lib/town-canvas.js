@@ -4,6 +4,7 @@ import {junctionPavement} from './junction-art.js';
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
 import {scenePads} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
+import {townPerson} from './people.js';
 import {fallingActors} from './pedestrian-impacts.js';
 import {lanes,mountainBay} from './roads.js';
 import {sledTrails,trailHalfWidth} from './sled-trails.js';
@@ -15,8 +16,9 @@ import {blocks,city,distance} from './region.js';
 const tower=blocks.find(p=>p.high);
 const fixtures=new Set(townProps.map(o=>o.fixture));
 export function townPads(s,t,pads,photo){
-  const person=fallingActors(s,t,(x,z,yaw,coat,step,skate,size=1,tilt=0,lift=0,hair)=>{
-    pads.push({x,z,h:1.93*size,coat,step,skate,tilt,lift,yaw,hair});
+  const person=fallingActors(s,t,(...args)=>{
+    const human=townPerson(s,t,...args);
+    pads.push({x:human.x,z:human.z,human});
   });
   visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
   // The river skyline is visible before the tower's collision tile loads.
@@ -173,7 +175,7 @@ export function townSurface(ctx,s,depth,project,lateral){
   };
 }
 export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
-  if(!o.high&&o.lot!=='grand'&&o.lot!=='clinic'&&!o.stage&&!o.squareTree&&!o.streetSign&&!o.smash&&!o.road&&!o.store&&o.bulb==null&&!o.coat&&!fixtures.has(o.fixture))return false;
+  if(!o.high&&o.lot!=='grand'&&o.lot!=='clinic'&&!o.stage&&!o.squareTree&&!o.streetSign&&!o.smash&&!o.road&&!o.store&&o.bulb==null&&!fixtures.has(o.fixture))return false;
   ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
   function box(x,y,w,h,color){
     ctx.fillStyle=color;ctx.fillRect(x-w/2,-y-h/2,w,h);
@@ -297,41 +299,6 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
     if(o.side?o.side*dx<0:dz<0){
       box(0,1.4,1.6,2.8,ink);box(0,1.68,1.22,1.33,amber);
       sign(o.name.toUpperCase(),3,5.2,'#16404b','#ffebbb');
-    }
-  }else if(o.coat){
-    const coat='#'+o.coat.toString(16).padStart(6,'0');
-    ctx.scale(o.h/1.93,o.h/1.93);
-    if(o.tilt){
-      ctx.translate(0,-.95*Math.abs(Math.cos(o.tilt))-.26*Math.abs(Math.sin(o.tilt)));
-      ctx.rotate(o.tilt*(Math.sin(o.yaw)*dz-Math.cos(o.yaw)*dx>0?1:-1));
-      ctx.translate(0,.95);
-    }
-    for(const side of [-1,1]){
-      const reach=side*(o.skate?.44:.33),foot=side*(.14+Math.abs(o.step)*.12);
-      ctx.lineCap='round';ctx.lineWidth=.18;
-      ctx.beginPath();ctx.moveTo(.12*side,-.85);ctx.lineTo(foot,-.12);
-      ctx.strokeStyle=ink;ctx.stroke();
-      const hand=1.06+side*o.step*.17;
-      ctx.beginPath();ctx.moveTo(.18*side,-1.24);ctx.lineTo(reach,-hand);
-      ctx.strokeStyle=coat;ctx.stroke();
-      oval(reach,hand,.1,.11,ink);oval(foot,.09,.17,.1,ink);
-    }
-    oval(0,1.05,.31,.5,coat);
-    if(o.hair){
-      const hair='#'+o.hair.toString(16).padStart(6,'0');
-      oval(0,1.55,.236,.315,hair);
-      if(dx*Math.sin(o.yaw)+dz*Math.cos(o.yaw)<0){
-        oval(0,1.56,.15,.19,'#e6a579');
-        oval(-.046,1.726,.147,.073,hair);
-        for(const side of [-1,1])oval(side*.063,1.578,.015,.018,ink);
-        oval(0,1.49,.042,.012,'#963f37');
-        box(.082,1.2,.115,.35,'#ffdf9d');
-      }
-      box(0,1.37,.391,.084,'#ffdf9d');
-    }else{
-      oval(0,1.58,.18,.22,'#b8835d');
-      oval(0,1.72,.21,.16,coat);oval(0,1.88,.07,.07,snow);
-      box(0,1.65,.41,.09,snow);box(0,1.38,.53,.16,amber);
     }
   }else if(o.fixture==='musky'||o.fixture==='warming'){
     const club=o.fixture==='musky',lit=club?!blackout(s):s.relay.city,h=o.h*.63;

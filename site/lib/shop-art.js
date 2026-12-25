@@ -1,5 +1,5 @@
 // Shared counter and stock for WebGL and the Canvas cutaway.
-export function counter(o,box,round,sign){
+export function counter(o,box,round,sign,staff){
   const wood=0x9b5937,cream=0xffe2ac,teal=0x19545a,ink=0x1e2d3b,gold=0xeaad47;
   const color=o.color;
   box(0,2,-4,8.3,4,.16,color);
@@ -30,17 +30,7 @@ export function counter(o,box,round,sign){
       }
     }
   }
-  for(const [x,z,coat] of [[0,-3.23,color],[2.54,-2.86,0xc45835]]){
-    round(x,1.13,z,.77,.96,.48,coat);
-    round(x,1.86,z,.49,.61,.496,0xcd9064);
-    round(x,2.069,z,.54,.27,.534,ink);
-    for(const k of [-1,1]){
-      round(x+k*.097,1.909,z+.239,.05,.07,.055,ink);
-      round(x+k*.38,1.17,z+.23,.21,.54,.25,coat);
-      round(x+k*.362,1.052,z+.43,.217,.182,.19,0xcd9064);
-    }
-    box(x,1.5,z+.25,.49,.092,.1,gold);
-  }
+  staff?.();
   box(0,.48,-2.425,7.82,.96,.64,color);
   for(let i=-12;i<=12;i++)box(i*.31,.48,-2.086,.27,.94,.053,i%2?wood:0x75402d);
   box(0,1,-2.423,7.99,.133,.844,cream);
@@ -51,4 +41,14 @@ export function counter(o,box,round,sign){
     box(-2.47,1.902,-2.59,.136,1.77,.136,gold);
     round(-2.47,2.758,-2.59,.62,.815,.212,gold);
   }
+}
+
+export function counterStaff(s,t){
+  const {x,z,door:o}=s.room;
+  const role={sheriff:'police',hospital:'medic',bar:'tavern',lab:'lab'}[o.id]||'clerk';
+  return [0,2.54].map((u,i)=>({
+    key:o.name+' '+i,role,t,season:2,coat:i?0xc45835:o.color,x:u,y:0,z:-3.24,
+    yaw:i?-.51:0,look:Math.atan2(x-u,z+3.24)+(i?.51:0),
+    talking:!i&&s.until>s.time,pose:'counter'
+  }));
 }

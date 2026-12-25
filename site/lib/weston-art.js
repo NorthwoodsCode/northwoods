@@ -11,10 +11,10 @@ const blades=[
   [277.3,-241,'Annabelle Ct','EAST END',false]
 ];
 
-export function westonScene(s,t,part,sign,photo){
+export function westonScene(s,t,part,sign,photo,person){
   if(westonEdge(s.x,s.z)>70)return;
   const near=(x,z,r)=>Math.hypot(x-s.x,z-s.z)<r;
-  drivewayScene(s,t,part,sign,photo);
+  drivewayScene(s,t,part,sign,photo,person);
   const box=(x,y,z,w,h,d,col,roll=0,lit=false)=>part(x,y+10.6,z,w,h,d,col,false,0,roll,0,lit);
   for(const [x,z,name,line,east] of blades){
     box(x,1.63,z,.11,3.26,.11,steel);

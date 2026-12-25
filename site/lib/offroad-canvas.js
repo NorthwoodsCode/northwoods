@@ -7,7 +7,7 @@ import {paintDial} from './snowmobile.js';
 
 // Draw projected faces back to front. Heading, wheelbase and dimensions
 // follow the same vehicles used by the WebGL renderer.
-export function drawOffroad(c,p,local,yaw,unit){
+export function drawOffroad(c,p,local,yaw,unit,passengers){
   const plow=p.role==='plow'||p.type==='plow',truck=p.type==='pickup'||plow;
   const service=services[p.role],ink=color=>'#'+color.toString(16).padStart(6,'0');
   const custom=paintCSS(p);
@@ -126,10 +126,21 @@ export function drawOffroad(c,p,local,yaw,unit){
   }
   c.closePath();c.fillStyle='#05172c62';if(!p.flight)c.fill();
   c.strokeStyle='#06121f66';c.lineWidth=Math.max(.5,.013*unit);
+  const panes=passengers?[]:null;
   for(const {color,points} of faces.sort((a,b)=>b.depth-a.depth)){
     c.fillStyle=color;c.beginPath();
     for(const corner of points)c.lineTo(...local(...corner));
     c.closePath();c.fill();c.stroke();
+    if(panes&&(color===glass||color==='#20445d'))panes.push(points);
+  }
+  if(panes?.length){
+    c.save();c.beginPath();
+    for(const points of panes){
+      c.moveTo(...local(...points[0]));
+      for(const corner of points.slice(1))c.lineTo(...local(...corner));
+      c.closePath();
+    }
+    c.clip();passengers();c.restore();
   }
 }
 export function offroadCockpit(c,p,w,h){
