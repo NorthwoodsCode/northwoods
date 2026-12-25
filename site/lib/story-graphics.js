@@ -1,3 +1,4 @@
+import {finishBoxes,brick,shingles} from './street-detail.js';
 import {campLight} from './camp-light.js';
 import {campAnimals} from './camp-art.js';
 import * as T from '../vendor/three.module.min.js';
@@ -34,19 +35,42 @@ function paint(c,name,line,style){
   c.font='bold 58px sans-serif';c.fillStyle=shop||casino?'#ffcf79':'#31251a';
   c.fillText(line,w/2,194,w-68);
 }
-export function sceneModels(parent,textures){
+export function sceneModels(parent,textures,light){
   const lighting=campLight(parent,textures);
   const material=new T.MeshStandardMaterial({roughness:.91});
   const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,1024);
-  const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),material,256);
+  const finish=new T.InstancedBufferAttribute(new Float32Array(boxes.count),1);
+  boxes.geometry.setAttribute('finish',finish);
+  finishBoxes(material,light);
+  const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),new T.MeshStandardMaterial({roughness:.91}),256);
   const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),192);
-  const windows=new T.InstancedMesh(boxes.geometry,bulbs.material,160);
+  const glass=new T.MeshBasicMaterial();
+  // Give broad lit panes a sill, dark edges and partly lowered blinds.
+  // Small bulbs and the moving story markers keep their original paint.
+  glass.onBeforeCompile=shader=>{
+    const varying='varying vec4 pane;\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      pane=vec4(position.xy,length(instanceMatrix[1].xyz),instanceMatrix[3].x);`);
+    shader.fragmentShader=varying+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      if(pane.z>.51&&diffuseColor.r>.91&&diffuseColor.b<.46){
+        vec2 st=pane.xy+.5;
+        float shade=.54+.17*sin(2.7*pane.w);
+        float blinds=smoothstep(shade,shade+.021,st.y);
+        vec2 edge=smoothstep(vec2(0.),vec2(.13),.5-abs(pane.xy));
+        outgoingLight*=.31+.63*edge.x*edge.y+.21*st.y;
+        outgoingLight*=1.-blinds*(.4+.16*sin(138.*st.y));
+      }
+      #include <opaque_fragment>`);
+  };
+  const windows=new T.InstancedMesh(boxes.geometry,glass,160);
   const batches=[boxes,rounds,bulbs,windows];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
   for(const mesh of batches){mesh.frustumCulled=false;parent.add(mesh);}
-  function part(x,y,z,w,h,d,paint,round,yaw=0,roll=0,pitch=0,lit=false){
+  function part(x,y,z,w,h,d,paint,round,yaw=0,roll=0,pitch=0,lit=false,surface=0){
     const mesh=lit?(round?bulbs:windows):round?rounds:boxes;
+    if(mesh===boxes)finish.setX(mesh.count,surface);
     pose.rotation.set(pitch,yaw,roll,'YXZ');
     pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();
     mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,color.setHex(paint));
@@ -80,6 +104,7 @@ export function sceneModels(parent,textures){
     storyScenes(s,t,person,part,sign,photo);
     junctionPavement(s,part);
     westonPavement(s,part);
+    finish.needsUpdate=true;
     for(const mesh of batches){
       mesh.visible=mesh.count>0;
       if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
@@ -90,12 +115,45 @@ export function sceneModels(parent,textures){
 }
 
 export function scenePads(s,t,person,pads,photo){
-  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch)=>pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch});
+  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX)=>pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX});
   const sign=(x,y,z,width,h,name,line,style)=>pads.push({piece:true,x,y,z,width,h,style,name,line});
   storyScenes(s,t,person,part,sign,photo);
   const deer=storyDeer(s,t);
   if(deer)pads.push(deer);
   pads.push(...campAnimals(s,t));
+}
+// Project the actual corners so the trim and raised door panels line up
+// with the front wall even when the camera looks down on a house.
+const faces=[[4,5,7,6],[1,0,2,3],[6,7,3,2],[0,1,5,4],[5,1,3,7],[0,4,6,2]];
+export function drawBuilding(ctx,o,point,day){
+  const c=Math.cos(o.roll),s=Math.sin(o.roll),corners=[];
+  for(let i=0;i<8;i++){
+    const x=i&1?o.width/2:-o.width/2,y=i&2?o.h/2:-o.h/2;
+    corners.push(point(o.x+c*x-s*y,o.y+s*x+c*y,o.z+(i&4?o.d/2:-o.d/2)));
+  }
+  for(const [i,face] of faces.entries()){
+    const [a,b,d,e]=face.map(k=>corners[k]);
+    if((b[0]-a[0])*(e[1]-a[1])>=(b[1]-a[1])*(e[0]-a[0]))continue;
+    const light=(.51+.49*day)*[.91,.91,1,.5,.74,.74][i];
+    const scale=o.lit?1:light;
+    ctx.fillStyle='rgb('+((o.col>>16)*scale)+' '+(((o.col>>8)&255)*scale)+' '+((o.col&255)*scale)+')';
+    if(o.lit&&o.h>.51&&i<2){
+      const glass=ctx.createLinearGradient(0,e[1],0,a[1]);
+      glass.addColorStop(0,'#b07949');glass.addColorStop(.42,ctx.fillStyle);glass.addColorStop(1,'#be7341');
+      ctx.fillStyle=glass;
+    }
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...d);ctx.lineTo(...e);ctx.closePath();ctx.fill();
+    if(!o.surface||i===3||(i===2)!==(o.surface===shingles))continue;
+    const rows=Math.ceil(i===2?o.d*4:o.h*(o.surface===brick?6:5));
+    if(Math.hypot(e[1]-a[1],e[0]-a[0])<2*rows)continue;
+    ctx.beginPath();
+    for(let j=1;j<rows;j++){
+      const v=j/rows;
+      ctx.moveTo(a[0]+(e[0]-a[0])*v,a[1]+(e[1]-a[1])*v);
+      ctx.lineTo(b[0]+(d[0]-b[0])*v,b[1]+(d[1]-b[1])*v);
+    }
+    ctx.save();ctx.lineWidth=.85;ctx.strokeStyle=o.surface===brick?'#eed6ae45':'#081b3161';ctx.stroke();ctx.restore();
+  }
 }
 export function drawPiece(ctx,o,point,yaw){
   const {x,y,z,width,h,d,style}=o;
@@ -118,7 +176,9 @@ export function drawPiece(ctx,o,point,yaw){
       ctx.beginPath();ctx.ellipse(u,v,span/2,size/2,0,0,Math.PI*2);ctx.fill();
     }else{
       ctx.fillRect(u-span/2,v-size/2,span,size);
-      ctx.fillStyle='#09203940';ctx.fillRect(u-span/2,v+size*.18,span,size*.32);
+      if(!o.lit){
+        ctx.fillStyle='#09203932';ctx.fillRect(u-span/2,v+size*.18,span,size*.32);
+      }
     }
   }
   ctx.restore();

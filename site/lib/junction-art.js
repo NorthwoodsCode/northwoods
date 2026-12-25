@@ -1,3 +1,4 @@
+import {brick,asphalt,slab} from './street-detail.js';
 import {distance,ground} from './region.js';
 import {apron,shops,rail} from './junction.js';
 import {leads,rumors} from './rumors.js';
@@ -72,13 +73,13 @@ export function junctionScene(s,t,person,part,sign,photo){
   }
 }
 function mainStreet(s,part,sign){
-  const lit=!s.junction.outage,glass=lit?0xffcf83:0x1b3248;
+  const lit=!s.junction.outage&&s.sky.day<.4,glass=lit?0xffcf83:s.junction.outage?0x1b3248:0x637f8f;
   for(const o of shops){
     if(distance(s,o)>64)continue;
     const x=o.x;
-    const box=(dx,y,z,w,h,d,col,light=false)=>part(x+dx,10+y,190.4+z,w,h,d,col,false,0,0,0,light);
-    box(0,2.54,-4.4,10.6,5.08,8.8,o.color);
-    box(0,5.24,-4.4,10.94,.32,9.22,snow);
+    const box=(dx,y,z,w,h,d,col,light=false,surface=0)=>part(x+dx,10+y,190.4+z,w,h,d,col,false,0,0,0,light,surface,x);
+    box(0,2.54,-4.4,10.6,5.08,8.8,o.color,false,brick);
+    box(0,5.24,-4.4,10.94,.32,9.22,s.season?ink:snow);
     box(0,4.12,.091,9.56,1.69,.24,ink);
     sign(x,14.12,190.71,6.41,1.58,o.name,o.kind,'board');
     box(0,3.033,.55,10.89,.22,1.37,cream);
@@ -104,7 +105,7 @@ function mainStreet(s,part,sign){
       part(x,y+4.51,z+.36,.28,.14,1.26,ink);
       part(x,y+4.36,z+.87,.54,.21,.77,glass,false,0,0,0,lit);
     }else if(o.smash==='glass'){
-      part(x,y+1.49,z-1,3.26,1.94,.06,glass,false,0,0,0,lit);
+      part(x+.13,y+1.49,z-1,3.26,1.94,.06,glass,false,0,0,0,lit,0,x-3);
     }else{
       for(const k of sides)part(x+k*1.07,y+.66,z,.17,1.32,.21,cedar);
       for(const h of [.37,.93])part(x,y+h,z,2.33,.261,.14,0xbd7a3c);
@@ -116,11 +117,11 @@ function mainStreet(s,part,sign){
 // WebGL draws the same spans as boxes, with the painted strips just above.
 export function junctionPavement(s,part){
   if(apron(s.x,s.z)>=60)return;
-  for(const o of shops)if(distance(s,o)<64)part(o.x,10.046,192.41,10.94,.084,3.71,0x9aaeb9);
+  for(const o of shops)if(distance(s,o)<64)part(o.x,10.046,192.41,10.94,.084,3.71,0x9aaeb9,false,0,0,0,false,slab);
   for(let x=rail.start;x<=rail.end;x+=6){
     if(Math.abs(s.x-x)>62)continue;
-    part(x,10.011,227,6,.018,11.3,0x445466);
-    part(x,10.025,201,6,.047,7,0x596571);
+    part(x,10.011,227,6,.018,11.3,0x445466,false,0,0,0,false,asphalt);
+    part(x,10.025,201,6,.047,7,0x596571,false,0,0,0,false,asphalt);
     for(let i=0;i<4;i++)part(x-2.25+i*1.5,10.04,rail.z,.27,.079,2.54,cedar);
     for(const k of sides){
       part(x,10.091,rail.z+k*.74,6,.13,.109,ink);

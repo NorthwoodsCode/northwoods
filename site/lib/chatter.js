@@ -10,10 +10,10 @@ import {casinoAsides,exchanges,roulette,scanner,tableTalk,zeroHit,zeroMiss} from
 
 const callbacks={
   crash:[
-    'You hit something. Before you tell me it came out of nowhere, I can see a house number.',
-    'Same tree? Give me a minute. I gotta switch from parts to landscaping.',
-    'I ordered another bumper. You want it mounted, or should I just leave it by the tree?',
-    'See the boat in the waiting room photo? That’s the S.S. Just A Scratch. You paid for it.'
+    'You hit something. I know whose fence it was. He’s still on the other end of it.',
+    'Same tree? I’ll just put a little hinge on the bumper this time.',
+    'I ordered another bumper. Guy at the warehouse said, “Tell Timber I said hi.”',
+    'We’re naming the waiting room after you. Come see the plaque. It used to say STOP.'
   ],
   paid:[
     'You plowed my driveway shut. My in-laws were due at four. How do I tip you?',
@@ -23,17 +23,17 @@ const callbacks={
   rescue:[
     'You got ’em moving again. Did they tell you that’s never happened before?',
     'Twice now you’ve beat us there. Where do you sleep, under the truck?',
-    'Dispatch put you on the schedule. You’re on call till you learn to say no.'
+    'Dispatch put you down as a K-9. Payroll wants the names of the other eight.'
   ],
   purchase:[
-    'Here’s your receipt. Other end, please. I still need these fingers.',
+    'Here’s your receipt. If you bury it, that’s where the warranty starts.',
     'Last time you said you wanted a bag, I had to follow you outside with it.',
     'I can’t do another return on something you buried.'
   ]
 };
 const neighborTalk={
   friend:[
-    'I saved your seat. I had to tell three people it was wet.',
+    'I saved your seat. Had to tell everybody you were in the bathroom. They can see you out by the tree.',
     'My mother calls you her granddog now. You’re getting a card. Act surprised. There’s cash in it.'
   ],
   trusted:[
@@ -54,7 +54,28 @@ const neighborTalk={
 };
 const eventNames=[...Object.keys(callbacks),'tree','ram','ice','freight','jump','switch','recover','park','boost','blade','mix','heat'];
 const bounded=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1000000):0;
-const decks={...neighborTalk,...voices,...exchanges,...scanner,...ghostLines,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
+// The first visit keeps the mitten exchange. Return visits use the
+// same four speakers, in the same order, with a new payoff.
+const driveway=[
+  null,
+  ['Hi, Timber! Vet says you’ve been getting two dinners.',
+   'Hi! Two? Which one of you lied to the vet?',
+   'Hi! *nudges a third bowl under the truck*',
+   'Hi! *sits in the fourth*'],
+  ['Hi, Timber! I finally got that gate dog-proofed.',
+   'Hi! Show him how long it took you, Maple.',
+   'Hi! *lifts latch with nose*',
+   'Hi! *flies over it anyway*'],
+  ['Hi! Somebody signed us up for a monthly box of tennis balls.',
+   'Hi! Brandon, look at the signature.',
+   'Hi! *puts one paw over the other*',
+   'Hi! *licks the ink off Maple’s paw*'],
+  ['Hi! We got a camera to see who keeps digging up the yard.',
+   'Hi! We’ve got six hours of this.',
+   'Hi! *holds a leaf over the lens*',
+   'Hi! *hands Maple a bigger leaf*']
+];
+const decks={driveway,...neighborTalk,...voices,...exchanges,...scanner,...ghostLines,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
 // Give the new roll call its own saved position. Old howl counts would
 // skip Todd's introduction and send his follow-up straight to the radio.
 const timberDeck=key=>key==='howl'?'Timber/rollCall':'Timber/'+key;
@@ -357,7 +378,8 @@ export function sayHi(s,greeters){
   const c=s.chatter;
   if(c.caption?.channel==='greeting'&&s.time<c.caption.end)return;
   s.until=0;c.aside=c.reply=null;
-  c.lines=greeters.map(({name,line})=>({who:name,line,channel:'greeting'}));
+  const lines=take(c,'driveway');
+  c.lines=greeters.map(({name,line},i)=>({who:name,line:lines?.[i]??line,channel:'greeting'}));
   showCaption(s,c.lines.shift());
 }
 function ghostTalk(s){

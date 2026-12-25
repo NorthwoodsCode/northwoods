@@ -218,7 +218,7 @@ function downtown(group,maps,{climate,sunRay,season}){
         vec2 face=vec2(abs(n.z)>.5?size.x:size.z,size.y);
         vec2 grid=st*max(vec2(1.),floor((face+.01)/vec2(2.45,3.2)));
         vec2 cell=fract(grid);
-        float room=hash(floor(grid)+floor(size.xy+.01)*12.);
+        float room=hash(floor(grid)+floor(size.xy+.01)*12.+floor(n.xz*5.+.5));
         float lit=step(.53-restored*.3,room);
         float wear=texture2D(stone,st*face*.45).g;
         float masonry=hash(floor(size.xy*3.+.01));
@@ -239,7 +239,18 @@ function downtown(group,maps,{climate,sunRay,season}){
         windowColor+=vec3(.03,.06,.09)*step(room,.53)*(.52+.28*sin(9.*cell.y+room));
         vec3 daylight=vec3(.09,.199,.28)+vec3(.19,.253,.312)*st.y+.059*room;
         daylight=mix(daylight,vec3(.035,.15,.27)+vec3(.19,.34,.43)*st.y+.036*room,glass);
+        // Reflect the horizon in the upper glass and recess each sill.
+        vec3 view=normalize(cameraPosition-p);
+        float raking=pow(1.-abs(dot(view,n)),3.);
+        daylight=mix(daylight,winterHaze(),.38*raking);
+        float frame=max(opening.x-(.32+.1*glass),opening.y-(.265+.08*glass));
+        float nearWall=1.-smoothstep(24.,67.,d);
+        wall*=1.-.49*nearWall*(1.-smoothstep(.008,.046,frame));
+        float blind=step(.61,room)*smoothstep(.5,.78,cell.y)*nearWall;
+        windowColor*=1.-blind*(.23+.15*sin(cell.y*128.));
         windowColor=mix(daylight,windowColor,.12+.88*lamplight());
+        windowColor*=1.-nearWall*(.4*smoothstep(-.049,.001,frame)+.13*step(.64,cell.y));
+        wall+=warm*lit*lamplight()*.17*exp(-abs(frame)*12.)*nearWall;
         wall+=vec3(.169,.148,.119)*climate.x*max(dot(n,sunRay),0.);
         vec3 color=mix(wall,windowColor,glassArea*step(3.,size.y));
         color+=vec3(.095,.109,.116)*step(cell.y,.04);

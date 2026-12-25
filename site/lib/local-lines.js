@@ -1,26 +1,26 @@
 // A name is the stable key across saves, shift changes and vehicle swaps.
 // Lines are short enough for a single subtitle on a phone.
 export const voices={
-  'Joey North':['We have a pet fee. I took it off when I saw whose name was on the credit card.','They want me to check you for fleas. Can we just say I did?','The vacancy sign’s been broken since ’83.','Somebody left antlers in the shower again.'],
+  'Joey North':['We’ve got one room left. The bed’s a little short.','They want me to check you for fleas. Can we just say I did?','Your room’s ready. We put the good pillows in the safe.','The guy next door says you’re scratching at the wall. Could you quit? He’s scratching back.'],
   'Iris Lake':['We need two forms of ID. You’ve handed me a collar and a picture of you wearing it.','We had to put the deposit slips up high.','Your signature has four toes.','I’ve got a guy trying to refinance a fish house.'],
-  'Moe Hill':['The plane seats four. Five, if one of you can sit perfectly still and hold this door shut.','If the prop stops, we’re a sled.','Pull up before the trees. Ideally well before.','The helicopter’s easier to park. Harder to find where the hat went.'],
-  'Rae Winter':['We caught you on the security camera, Timber. Everybody’s rooting for you except the guy who owns the store.','We sold out of tennis balls. Again.','Go around the back. They’re dealing cards.','My shift ends whenever you leave.'],
+  'Moe Hill':['If the engine quits, just pull that red handle above you.','If the prop stops, we’re a sled.','Pull up before the trees. Ideally well before.','The helicopter’s easier to park. Harder to find where the hat went.'],
+  'Rae Winter':['You know we sell those little bags for picking up after your dog?','I found a tennis ball under the freezer. Did you still want me to call somebody about the other 38?','Go around the back. They’re dealing cards.','My shift ends whenever you leave.'],
   Amanda:[
-    'Timber, it’s good to see you. The chair by the window still has your dent in it.',
+    'Timber, last week we agreed you’d stop chasing every thought you had.',
     'You could’ve just said “the couch,” Timber. You didn’t have to drag it in here.',
-    'I put a little fountain in the waiting room. You’re the first one to bring a fishing pole.',
+    'That exercise where we name five things we can smell? Let’s leave the other clients out of it.',
     'You can have a quiet minute here. I’ll tell the squirrel you’re in a meeting.'
   ],
   'Mara Pike':[
     'I gave Cal the coordinates to my best fishing spot. He’s sitting in the frozen food aisle at Trig’s.',
-    'Cal thinks I’m using his lucky lure. I’m using his hole.',
+    'Cal asked me to keep an eye on his line. It’s on the bottom of my boot. I’ll know.',
     'Cal keeps a photograph of the one that got away. It’s a picture of the lake.',
     'If anyone asks, I was never here. If I catch one, take a picture.'
   ],
   'Cal Gray':[
-    'See that gap between the shacks? That’s where I parked. That’s also where I used to keep my keys.',
+    'I put a bell on the end of my rod so I could fish in my sleep.',
     'I guarantee you’ll see fish. We go past the Pick ’n Save on the way home.',
-    'My granddad marked his best spot with an X on the boat.',
+    'I took my grandson fishing. He put the fish on speaker so his mom could hear it flop.',
     'No bites yet. Nice to get out of the house and sit in a smaller house.'
   ],
   'Ida West':[
@@ -30,13 +30,13 @@ export const voices={
     'You can hang your coat right… Oh. Sorry.'
   ],
   'Jo Lam':[
-    'You want your usual? Twelve orders of bacon and a glass of water with my hand still in it?',
+    'Timber, you’ve been staring at that man’s steak for twenty minutes.',
     'If I leave the whole pot, will you let me sit down?',
-    'The pie’s gone. I can bring you a fork and a minute to think.',
+    'You ordered two forks and a slice of pie. I admire your optimism.',
     'You want a box for that bone, or are you walking it home?'
   ],
   'Vic Hall':[
-    'A health inspector found a wolf hair in the soup. I told him I’d get you a hat.',
+    'We let you lick ONE plate. Why are there twenty more at the back door?',
     'We tried a smaller plate once. People ordered a second plate.',
     'The special is yesterday’s special. Yesterday went pretty well.',
     'Somebody asked if the walleye was local. I said it’s been here longer than I have.'
@@ -54,13 +54,13 @@ export const voices={
     'My husband brings me flowers from here. Pays full price, too.'
   ],
   'Luz Hill':[
-    'The check-engine light’s been on so long the plastic around it’s tan.',
+    'I took it around the block. It pulls hard left by the bakery.',
     'I can get that rattle down to where only you can hear it.',
     'I found the rattle. You owe me a quarter. Actually, it’s yours.',
     'I’ll put the seat back where you had it. How long are your legs?'
   ],
   'June Ash':[
-    'Got a call about a wolf with a dead squirrel in his collar. You told me that was a tie.',
+    'I put my phone number on your collar. Why is the pizza guy calling me?',
     'They asked if you were housebroken. I said I’d only seen you go in the ditch.',
     'I put up a wildlife camera. So far it’s just me going back to adjust it.',
     'If you see a loose dog, call me. Use your own judgment on the family stuff.'
@@ -78,13 +78,13 @@ export const voices={
     'You can take the lead. Everybody seems to follow you anyway.'
   ],
   'Bo Fox':[
-    'I groomed that trail at four. At four-oh-one somebody signed it in cursive with a snowmobile.',
+    'I groomed that trail for three hours. Why are there paw prints down the middle?',
     'See those little ridges? That’s my handwriting.',
     'I traded shifts with my brother. He doesn’t work here, so we’ll see.',
     'Best compliment I ever got was a guy asleep in his sled.'
   ],
   'Lee Snow':[
-    'Someone took a bite out of every doughnut in the case. We’re calling it a sampler.',
+    'I saved you a bear claw. That all right?',
     'Rose makes the rye. I handle the important part. Butter.',
     'I get up at three to make something people sleep through.',
     'I made a wolf-shaped bun. Sold it as a rabbit. Ears got away from me.'
@@ -96,7 +96,7 @@ export const voices={
     'I’ve got eight pens in this pocket. None of them started the day with me.'
   ],
   'Phil Berg':[
-    'Just a little off the ears? Last time I did your back I burned out a Shop-Vac.',
+    'How do you want it, Timber? Take a little off the sides?',
     'The chair’s been in the family three generations. It still squeaks in German.',
     'You can keep the sideburns. I wouldn’t know where to stop.',
     'Town news is free. You pay me to keep yours quiet.'
@@ -138,7 +138,7 @@ export const voices={
     'My good gloves are drying. These are my good gloves from last year.'
   ],
   'Sam Lou':[
-    'You’re six weeks late with “Call of the Wild.” I know you got the message. You answered.',
+    'Somebody’s been returning books through the slot one page at a time.',
     'Somebody returned a cookbook with a slice of pie. We’ve renewed it.',
     'The town history has a waiting list. People like to check who got left out.',
     'I found a bookmark in a mystery that said it was Frank. There’s no Frank.'
@@ -180,7 +180,7 @@ export const voices={
     'I put out a dish for pennies. Somebody’s left me a button and a trout fly.'
   ],
   'Kim Birch':[
-    'I followed a set of tracks for two hours and found my truck running with the door open.',
+    'I followed your tracks four miles. You walked right back to where you started.',
     'Long stride, favors the left. That’s my mail carrier.',
     'I can tell you where the deer went. Ask the deer why.',
     'You’re easy to follow until you get in the sedan.'
@@ -240,7 +240,7 @@ export const voices={
     'I’ve flown the mail in worse. The mail’s never asked me to.'
   ],
   'Joy Cruz':[
-    'All I said was “show me your good side.” I can’t send that to the paper.',
+    'Everybody say cheese! Timber, why’d you bring a cooler?',
     'My best shot of the northern lights has my thumb in it.',
     'I asked for a candid picture. Everybody took their hats off first.',
     'You blinked. Fair enough, I took about a hundred.'
@@ -252,25 +252,25 @@ export const voices={
     'I fixed the hum. Now everybody can hear the clock.'
   ],
   'Rose Novak':[
-    'I made a cake shaped just like you. I had to turn it around in the window. Traffic was backing up.',
+    'I made a cake that looks exactly like you. What do you think?',
     'I wrote “Happy Retirement, Don” on three cakes. He keeps coming back on Monday.',
     'That smell’s cardamom. Lee thinks the recipe’s a secret.',
     'I set one aside for you. It was the only one that looked like a bone.'
   ],
   'Ben Vang':[
-    'Your front end’s pulling hard to the right. So’s the tree. I’d start by separating those two.',
+    'Didn’t I just fix this truck? I watched you leave.',
     'You know the little picture of a gas pump? That one’s a suggestion to stop.',
     'Did you hit it or did it fall on you? I’ve got two different forms.',
-    'My labor rate goes up a little if you hold the flashlight.'
+    'We put your old bumper by the door. Keeps the door open. First time it’s stopped anything.'
   ],
   'Joan Park':[
-    'The waiter said you wanted your eggs the way you had ’em last time. I’m not climbing that tree again.',
+    'Would you mind telling me how you got inside the walk-in cooler?',
     'My mother wrote down every ingredient. For amounts she just drew her hands.',
     'I can hear Ana sharpening a knife. Somebody asked for ketchup.',
     'I hid a piece of pie in the vegetable drawer. It’s been safe for hours.'
   ],
   'Pat Diaz':[
-    'You can’t buy a lottery ticket with a dead mouse. Wisconsin changed that in March.',
+    'Timber, I can’t sell you one hot dog every time you come in wearing a different hat.',
     'You’re back. Did you remember what you came in for?',
     'I keep biscuits under the counter. You’re the first customer who’s noticed.',
     'That little bell’s been broken a year. Folks say ding when they come in.'
@@ -378,7 +378,7 @@ export const voices={
     'Traffic’s moving. I’ve got time to stop for receipts.'
   ],
   'Dale Roe':[
-    'A log came off my truck. Guy behind me pulled over and started measuring it for a mantel.',
+    'I lost a log on 29. Timber, have you seen it?',
     'Hauling the same amount of pine as last week. Smells better today.',
     'I found a blue strap. Anybody missing a blue strap?',
     'Mill says I’m early. Putting that over the radio for my dad.'
@@ -396,19 +396,19 @@ export const voices={
     'That’s the third time I’ve passed that hat. Going back for it.'
   ],
   'Emil Fox':[
-    'My GPS just said “make a legal U-turn.” It left a hell of a pause before “legal.”',
+    'My GPS just said “In two hundred feet, make a U-turn.”',
     'Sawdust in the cab again. Smells like Monday.',
     'Somebody let Dale know his gloves are on the dashboard.',
     'That little rattle was my lunch. Fixed it at the red light.'
   ],
   'Liz Bell':[
-    'Lady on Annabelle Court wants the plow to do her driveway. Says she knows the mayor.',
+    'A guy on Annabelle Court wants me to plow around his snowman.',
     'Shoulder’s open again. Working on the turn lane.',
     'I’ll make another pass by the stop. Kids built a pretty good fort.',
     'Somebody’s cleared the driveway I was saving for last. I owe you one.'
   ],
   'Nate Wood':[
-    'I marked six trees for the mill. Timber, how many did you mark?',
+    'I put orange paint on six trees this morning. Which ones did you mark?',
     'Saw fresh tracks along the tree line. Somebody’s out early.',
     'I’ll pick up the trail signs on my way back.',
     'One of those pines is older than the road. I let it go first.'
@@ -418,39 +418,40 @@ export const voices={
 // The first personal line can get a reply. Tips, urgent calls and later
 // lines must never trigger an unrelated punch line.
 export const comebacks={
-  'Joey North':'Charge the guy with me. He’s the one who pissed in the pool.',
+  Amanda:'This one had a tail.',
+  'Joey North':'That’s fine. I turn around three times and lose about half my length.',
   'Iris Lake':'Flip it over. There’s a picture of me without it.',
-  'Moe Hill':'I can do still. You used the word “sit” and I’m already doing it.',
-  'Rae Winter':'Did you get the part where the door says PULL and I do it with my ass?',
+  'Moe Hill':'I did. You’re gonna have to talk louder. I’m outside now.',
+  'Rae Winter':'Good. I’ve been using the ones from produce and it’s a hell of a walk back.',
   'Mara Pike':'Don’t laugh. He’s two over the limit.',
-  'Cal Gray':'You want me to dive down there for the keys or just hit Unlock?',
+  'Cal Gray':'It rang twice. You said “Tell him I’m in a meeting.”',
   'Ida West':'That’s my designated driver.',
-  'Jo Lam':'Could you jiggle the ice a little? That’s my favorite part.',
-  'Vic Hall':'Vic, I’ve been wearing the hat.',
+  'Jo Lam':'He’s already switched hands twice. I’m wearing him down.',
+  'Vic Hall':'Word got out I do the cast iron.',
   'Kay Cole':'You tell him. He’s still pretty sore about the first one.',
   'Min Park':'Did he look like he knew?',
-  'Luz Hill':'I put a piece of tape on it. Now the tape says CHECK ENGINE.',
-  'June Ash':'I said it was a clip-on.',
+  'Luz Hill':'Did you try it without me in it?',
+  'June Ash':'If he rings again, tell him we’re the third birch after the culvert.',
   'Theo Brooks':'You can stay. There’s a bowl by the steps.',
   'Nell Moss':'The trail’s a loop, Nell.',
-  'Bo Fox':'How’s the penmanship? I’m trying to get a loan.',
-  'Lee Snow':'You’re welcome. I did the bagels too.',
+  'Bo Fox':'You left a stripe about my size marked “Fresh Tracks.”',
+  'Lee Snow':'Which one? I’d like to know what side to pass him on.',
   'Tina Lo':'That’s a nine-dollar lure. I’d have left the ear.',
-  'Phil Berg':'You kept the hair. I saw that sweater.',
+  'Phil Berg':'Leave the ears. I’m listening to a divorce two blocks over.',
   'Luis Marin':'Send me the one where I’m smiling. I need it for my badge.',
   'Ana Dale':'I’m the reason it says “serves eight” in pencil.',
   'Max Reed':'Max. That’s a pontoon.',
   'Tim Lee':'Good. Last time I had to eat through a very firm pillow.',
   'Rosa Hill':'Have him keep talking so I know which table.',
   'Sol Page':'I thought that was a trailer.',
-  'Sam Lou':'I’m on the last page. It’s in a couple places.',
+  'Sam Lou':'I can explain the first one. After that it was just really good.',
   'Dee Lake':'You got the mustard right. Little heavy on the yellow around my ass.',
   'Ivy Cobb':'I knew he was alive. The fart was asking for help.',
   'Wes Lin':'Take a break. By noon it’ll be a fish.',
   'Ada Wolf':'Mine dug a hole under the fence. We’ve got options.',
   'Mo Boyd':'I can tell you what all four had for breakfast.',
   'Vera Kay':'That’s in my neck. Bring it around back.',
-  'Kim Birch':'How far back did you start to suspect?',
+  'Kim Birch':'I was trying to get comfortable.',
   'Eli Hart':'Was it a red shovel? I can explain the red shovel.',
   'Bea Reed':'He asked a very good question. I gave him a head start.',
   'Oli King':'Well, did he get it?',
@@ -460,21 +461,21 @@ export const comebacks={
   'Cam Day':'How many times did you get out to put it back?',
   'Gus Oak':'You put a sandwich in his hand, Gus.',
   'Kit Song':'You said that about the last plane.',
-  'Joy Cruz':'Did you try the classifieds?',
+  'Joy Cruz':'Last time you said that, I stood here for forty minutes and went home hungry.',
   'Al Roy':'I could hear Canada before. Now Canada can hear me.',
-  'Rose Novak':'I saw a guy take the long way across the street just to see if it followed him.',
-  'Ben Vang':'Can you leave the little pine tree? It smells good in here.',
-  'Joan Park':'Then quit writing “any style.”',
-  'Pat Diaz':'Grandfather me in. Check the date on the mouse.',
+  'Rose Novak':'Turn it around. I can’t tell from this end.',
+  'Ben Vang':'You should’ve kept watching.',
+  'Joan Park':'I’ll tell you how I got in if you tell me how long I’ve been missing.',
+  'Pat Diaz':'I’m his brother.',
   'Lou Beck':'The big one knows. He’s counting them every time I yawn.',
   'Ed Falk':'Tell him I’m trying to pass on the left.',
   'Noah Lai':'Count again. One of those is a snowman in a Carhartt.',
   'Ruth Avery':'I’ll be right over. I love this guy.',
   'Del Chen':'You keep meeting the same walleye. Put him down as a dependent.',
-  'Dale Roe':'That’s my uncle. Tell him the nice ones are on the bottom.',
+  'Dale Roe':'I’m bringing it back. I just can’t get it through the gate sideways.',
   'Fran Yang':'It is. We switch in ten minutes.',
   'Reed Dunn':'I can see the guy. I can also see why you closed the trail.',
-  'Emil Fox':'Mine just keeps saying my name.',
-  'Liz Bell':'Mom. The mayor is her cat.',
-  'Nate Wood':'All six. Plus your thermos. That was a height thing.'
+  'Emil Fox':'Mine says “Oh, you know what? We wanted that one.”',
+  'Liz Bell':'That’s Brandon. He’s waiting for the dog to pick a spot.',
+  'Nate Wood':'I did the other color.'
 };

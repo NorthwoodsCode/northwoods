@@ -60,9 +60,9 @@ export const tableTalk={
 // First and second speaker alternate. Pair each exchange with neighbors
 // who actually share a route, including the fish huts and the 400 Block.
 export const exchanges={
-  'Pine Junction':['Is that a runway or a parking lot?|Depends on which end the wolf starts at.','I put a lock on the helicopter.|Where’d you get the padlock?|Dollar Holler.|You’re gonna want to look up.'],
+  'Pine Junction':['How long’s the wait at the motel?|Two nights.|For a room?|For the wolf to take his head off my pillow.','I put a lock on the helicopter.|Where’d you get the padlock?|Dollar Holler.|You’re gonna want to look up.'],
   lake:[
-    'You swore you’d fish here alone. Why’s your brother here?|He’s my ride.',
+    'You put the plug in the boat, right?|I was hoping that’s what you swam back for.',
     'That your bobber going under?|Yours. I’ve been watching it all morning.|Well, holler if it does it again.',
     'How deep are we here?|Up to the radio.|What?|That’s my truck.'
   ],
@@ -89,7 +89,7 @@ export const exchanges={
   Rhinelander:[
     'Is that a Hodag on your trail cam?|Run it back. See that white patch?|Yeah.|That’s Dale’s ass.',
     'Your brother still welding?|He made a bird feeder last Sunday.|How many birds?|Two. Took four of us to hang it.',
-    'How’s the new mural coming?|I’m waiting for a cloud to move.|Which one?|The one I painted yesterday.'
+    'You still owe me for that portrait.|Doesn’t look like me.|Your own dog growled at it.'
   ],
   'Eagle River':[
     'How fast does that sled go?|You a cop?|No.|You my wife’s cousin?|Which side?|Thirty-five.',
@@ -109,7 +109,7 @@ export const exchanges={
   'Land O’ Lakes':[
     'You get a window seat on that flight?|I got to hold the door shut.',
     'You get that picture of the eagle?|Got a hell of a shot of the back of your hat.',
-    'Heard you flew down for breakfast.|Took twelve minutes.|And back?|Had to wait for the fog. Tuesday.'
+    'You fly down for breakfast again?|Yep. Twelve minutes.|How long to drive?|Nine.'
   ]
 };
 
@@ -156,7 +156,7 @@ export const scanner={
   night:[
     'Unit Twelve, caller sees two glowing eyes in the woods.|Tell him to blink.|He did. They went away.|Tell him to open the window.',
     'There’s a guy in shorts on the shoulder.|Does he need a ride?|No, he’s getting his mail.',
-    'Beacon visible to the north. Keep the channel clear for late runs.',
+    'Unit Twelve, why are you parked at the cemetery?|Speed trap.|Anybody moving?|I’ll call you first.',
     'Night crew, somebody left chili in the fridge. Initials on the lid are a warning.',
     'Check on the guy asleep in his truck.|He’s awake. Wife’s in the doorway saying goodbye.'
   ],
@@ -176,16 +176,16 @@ export const scanner={
   ],
   cleared:[
     'Road’s clear. Driver tried to tip the wolf. Wolf sat, shook hands and took the whole mitten.',
-    'Call complete. Local assistance appreciated. We’ll keep a biscuit at the desk.',
+    'All clear. The wolf shook himself dry in the ambulance. Can you send a second ambulance?',
     'Everyone accounted for. Sending the crew back.',
-    'Unit clear. One motorist would like to know where to send a thank-you card.',
+    'Driver wants to know where to send the thank-you card.|Put it in any mailbox. He checks ’em all.',
     'Incident closed. Somebody found the good flashlight on the way out.'
   ],
   patrol:[
     'I ran the wolf’s tags. He’s current.|On his license?|Distemper. I’ll run the truck.',
     'Caller says there’s a wolf at her back door.|Is she safe?|She’d like to know if he can have ham.',
     'Check the tracks behind the station.|Boots or paws?|Snow tires.',
-    'Parking complaint outside the bakery. Somebody’s saved a space with a lawn chair.',
+    'Parking complaint at the bakery. Someone’s holding a spot with a lawn chair.|Move it.|My dad’s in it.',
     'Can you get the driver’s name?|Tag says Timber.|Address?|Hang on. He thinks we’re playing.'
   ]
 };

@@ -15,7 +15,7 @@ import {evade} from './combat.js';
 import {worksites,workshopHint} from './steam.js';
 import {clamp,weapons} from './mechanics.js';
 import {createHerds,updateDeer,sighting,ranges} from './deer.js';
-import {clearStep,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
+import {clearStep,clearSight,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
 import {travel,current} from './travel.js';
@@ -384,25 +384,41 @@ function outsideBox(p,o,margin=0){
   const dx=p.x-o.x,dz=p.z-o.z;
   const x=o.w+.63-Math.abs(dx),z=o.d+.63-Math.abs(dz);
   if(x>0&&z>0){
-    if(x<z){p.x+=Math.sign(dx||1)*(x+margin);if('vx' in p)p.vx=0;}
-    else{p.z+=Math.sign(dz||1)*(z+margin);if('vz' in p)p.vz=0;}
+    if(x<z){p.x+=Math.sign(dx||1)*(x+margin);if(p.vx*dx<0)p.vx=0;}
+    else{p.z+=Math.sign(dz||1)*(z+margin);if(p.vz*dz<0)p.vz=0;}
+    return true;
   }
+  return false;
 }
-function collide(s,p){
+function separate(s,p){
+  let hit=false;
   for(const o of nearSolids(s,p.x,p.z)){
     if(!solid(o)||p.lift>o.h+.06)continue;
-    if(o.w){outsideBox(p,o);continue;}
+    if(o.w){if(outsideBox(p,o,.0001))hit=true;continue;}
     const dx=p.x-o.x,dz=p.z-o.z,r=.63+o.r;
     if(Math.abs(dx)>=r||Math.abs(dz)>=r)continue;
     const len=hypot(dx,dz);
     if(len>=r)continue;
     const nx=len?dx/len:1,nz=len?dz/len:0;
-    p.x+=nx*(r-len);p.z+=nz*(r-len);
+    hit=true;
+    p.x+=nx*(r-len+.0001);p.z+=nz*(r-len+.0001);
     const into=Math.min(0,p.vx*nx+p.vz*nz);
     if(p===s&&o.tree&&into< -3.8&&(!s.shake||s.time-s.shake.time>.85)){
       s.shake={x:o.x,z:o.z,h:o.h,time:s.time};
     }
     p.vx-=into*nx;p.vz-=into*nz;
+  }
+  return hit;
+}
+function collide(s,p,x,z){
+  // A trunk can push a paw back into a wall we already tested. Recheck
+  // the new bucket and, in a tight wedge, keep the clear axis of the step.
+  let pass=0;
+  while(pass<3&&separate(s,p))pass++;
+  if(pass===3&&!p.lift&&!clearStep(s,p.x,p.z)){
+    if(clearStep(s,x,p.z)){p.x=x;p.vx=0;}
+    else if(clearStep(s,p.x,z)){p.z=z;p.vz=0;}
+    else if(clearStep(s,x,z)){p.x=x;p.z=z;p.vx=p.vz=0;}
   }
   if(s.boss){
     for(const stack of s.boss.stacks){
@@ -649,7 +665,7 @@ function accompany(s,dt){
     const gap=distance(p,point),stride=Math.min(gap,dt*(backwater(s,p.x,p.z)?.58:1)*Math.min(14,Math.max(helping?4:scouting?6:2.3,s.pace+d*.88)));
     if(gap>.01){
       p.x+=stride*(point.x-p.x)/gap;p.z+=stride*(point.z-p.z)/gap;
-      collide(s,p);
+      collide(s,p,x,z);
     }
   }
   const watching=s.deer.find(o=>Math.abs(o.x-p.x)<9&&distance(p,o)<9);
@@ -714,6 +730,45 @@ function followTimber(s,input,dt){
   s.yaw+=turn;view.turn+=turn;
   s.pitch+=(restingPitch-s.pitch)*(1-exp(-dt*(input.reduce?1.7:3.2)));
 }
+// Only the rig follows a speaker. Turning the player or adjusting the
+// chase camera here would bend a held walking direction.
+function listen(s,dt,reduce){
+  if(reduce||s.sled||s.room){s.attention=null;return;}
+  const a=s.attention??={yaw:0,pitch:0,wag:0,next:0};
+  const quiet=s.pace<1.8&&!s.aim&&!s.vision&&!s.lift&&!s.boss&&s.time-s.howl>1.6;
+  if(!quiet)a.target=null;
+  else if(s.time>=a.next||a.target&&(a.target.hidden||distance(s,a.target)>5.5)){
+    a.next=s.time+.12;
+    const speaker=s.time<s.until&&s.message.startsWith(s.chatter.lastPerson+' · ')?
+      s.chatter.lastPerson:s.chatter.caption?.who;
+    let best=5;
+    a.target=null;
+    function notice(p,height,familiar){
+      const dx=p.x-s.x,dz=p.z-s.z;
+      if(Math.abs(dx)>5||Math.abs(dz)>5||p.hidden||s.falls?.has(p))return;
+      const range=hypot(dx,dz),front=dx*sin(s.heading)-dz*cos(s.heading);
+      if(range<.35||range>5||front<-.12*range)return;
+      const speaking=speaker&&p.name===speaker;
+      const rank=range-(speaking?6:0)-(p===a.last ? .45 : 0);
+      if(rank>=best)return;
+      const eye=ground(s.x,s.z)+1.21,y=ground(p.x,p.z)+height;
+      if(!clearSight(s,{x:s.x,y:eye,z:s.z},{x:p.x,y,z:p.z},range))return;
+      best=rank;a.target=p;
+      a.up=clamp(atan2(y-eye,Math.max(.8,range-.7)),-.48,.33);
+      a.pleased=familiar?1:speaking?.68:.26;
+    }
+    for(const p of s.people)notice(p,1.64,s.reputation.bond[p.name]?.visits===3);
+    if(s.stage>=2)notice(s.companion,1,true);
+    if(Math.abs(s.x-greeters[0].x)<9)
+      for(const [i,p] of greeters.entries())notice(p,[1.7,1.6,.63,.41][i],true);
+    a.last=a.target;
+  }
+  const angle=a.target?atan2(a.target.x-s.x,s.z-a.target.z)-s.heading:0;
+  const blend=1-exp(-dt*7);
+  a.yaw+=(clamp(atan2(sin(angle),cos(angle)),-1.04,1.04)-a.yaw)*blend;
+  a.pitch+=((a.target?a.up:0)-a.pitch)*blend;
+  a.wag+=((a.target?a.pleased:0)-a.wag)*(1-exp(-dt*4));
+}
 function step(s,input,dt){
   s.time+=dt;
   advanceWinter(s,dt);
@@ -729,7 +784,7 @@ function step(s,input,dt){
   }else{
     const {x,z}=s,alert=travel(s,input,dt,walkingYaw(s,input));
     if(alert)note(s,alert,1.65);
-    streamValley(s);collide(s,s);walkAroundTraffic(s);
+    streamValley(s);collide(s,s,x,z);walkAroundTraffic(s);
     track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
     followTimber(s,input,dt);
   }
@@ -785,6 +840,7 @@ export function advanceExplore(s,input,seconds){
   if(s.room||s.sled)s.walkView=null;
   const count=Math.ceil(seconds*90);
   for(let i=0;i<count;i++)step(s,input,seconds/count);
+  listen(s,seconds,input.reduce);
 }
 // Save the last grounded position and discoveries. Held controls, airborne
 // velocity and active projectiles are deliberately transient.

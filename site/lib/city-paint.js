@@ -19,6 +19,11 @@ export const cityPaint=`
       float tire=abs(abs(lane-1.74)-.86);
       float rut=1.-smoothstep(.09,.28,tire+.08*dust);
       vec3 asphalt=snow*vec3(.42,.44,.48)*(.86+.52*powder-.26*rut);
+      asphalt*=paving(q,d,4.);
+      if(season>0.){
+        float wet=climate.z*smoothstep(.05,.5,powder+dust);
+        asphalt=mix(asphalt,winterHaze()*.42,wet*.64*pow(1.-abs(ray.y),3.));
+      }
       float grit=smoothstep(2.86,3.77,lane+.24*dust+.13*drift);
       float divider=(1.-smoothstep(.049,.09,abs(lane-.12)))*smoothstep(7.5,8.,corner);
       asphalt+=vec3(.54,.32,.067)*divider;

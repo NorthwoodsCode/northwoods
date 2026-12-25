@@ -1,3 +1,4 @@
+import {streetPools,humanShade} from './ground-light.js';
 import {occupants} from './people.js';
 import {canvasPeople} from './people-canvas.js';
 import {dartShacks} from './dart-venues.js';
@@ -9,7 +10,7 @@ import {paintRamp,rampRows} from './ramp-art.js';
 import {airPose} from './stunts.js';
 import {rampAt} from './ramps.js';
 import {counter,counterStaff} from './shop-art.js';
-import {drawPiece} from './story-graphics.js';
+import {drawPiece,drawBuilding} from './story-graphics.js';
 import {snowSections,snowParts} from './snow-jobs.js';
 import {accessories,paintCSS} from './garage.js';
 import {drawSaucer,pilotSaucer} from './ufo-art.js';
@@ -380,8 +381,18 @@ export function createSoftwareView(canvas,wolf,maps) {
       return rgb(grass[0]*light+gold*46,grass[1]*light+gold*13,grass[2]*light+26*(1-day));
     });
     const pads=[{...city,pad:true,h:1},{...secondPlate,pad:true,h:1}];
+    function pool(x,z,rx,rz,angle,alpha,warm){
+      if((x-s.x)**2+(z-s.z)**2<38**2)pads.push({x,z,pool:true,rx,rz,angle,alpha,warm});
+    }
     people.begin();
+    streetPools(s,pool);
+    if(!s.sled&&(!photo||!s.lens))pool(s.x,s.z,.87,1.57,-s.heading,.56/(1+s.lift*2),false);
+    if(s.stage>0){
+      const p=s.companion;
+      pool(p.x,p.z,.72,1.31,-p.heading,.51,false);
+    }
     townPads(s,reduce?0:s.time,pads,photo);
+    for(const o of pads)if(o.human)humanShade(o.human,pool);
     if(s.ufo)pads.push(s.ufo);
     if(s.ghosts)for(const ghost of s.ghosts.active)pads.push({x:ghost.x,z:ghost.z,ghost});
     for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
@@ -397,6 +408,10 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(p.type==='ufo'){
         if(distance(s,p)<68)pads.push({...pilotSaucer(p,s.time,reduce),saucer:true});
         continue;
+      }
+      if(!p.flight&&!p.sinking){
+        const {radius,tail}=vehicles[p.type];
+        pool(p.x,p.z,radius*1.77,tail*1.45,-p.heading,.61,false);
       }
       if(p!==s.sled||p.flight||!p.firstPerson||p.rear||photo)pads.push({...p,passengers:occupants(s,p,reduce?0:s.time),lift:p.flight?p.flight.y-height(p.x,p.z):-Math.min(1.5,p.sinking||0),machine:true,h:p.role?2.24:vehicles[p.type].height,
         rotor:reduce?0:p.rotor,flash:reduce?0:Math.sin(s.time*9),travel:reduce&&p.type==='boat'?0:p.travel});
@@ -432,12 +447,30 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(distance(s,p)<(p.kind==='leaves'?15:38))pads.push(p);
     // Sort a long vehicle by its nearest tire, otherwise the next row
     // of snow paints over the bumper and rear axle.
-    const sortDepth=p=>p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
+    for(const o of pads)if(o.facadeX!=null){
+      const reach=.5*(Math.abs(dx)*(o.width+Math.abs(o.roll)*o.h)+Math.abs(dz)*o.d);
+      if(depth(o)-reach<.3)continue;
+      // All trim on a wall shares the same depth reference at its centre.
+      // Otherwise a wide wall's near corner can paint over its own door.
+      o.front=Math.abs(dz)>.54?(o.facadeX-x)*dx+(o.z-z)*dz-.5*Math.abs(dz)*o.d:
+        depth(o)-.5*Math.abs(dx)*o.width;
+    }
+    const sortDepth=p=>p.front!=null?p.front:p.pool?depth(p)+.02:p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
     const visible=[...s.solids.filter(o=>!o.sled&&!o.weston&&!o.junction&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
       if(o.tree)o=seasonalTree(o,s.season);
+      if(o.pool){
+        const y=height(o.x,o.z)+.03;
+        const c=Math.cos(o.angle),f=Math.sin(o.angle);
+        const [u,v]=point(o.x,y,o.z),[a,b]=point(o.x+c,y,o.z-f),[j,k]=point(o.x+f,y,o.z+c);
+        ctx.save();ctx.transform((a-u)*o.rx,(b-v)*o.rx,(j-u)*o.rz,(k-v)*o.rz,u,v);
+        const grad=ctx.createRadialGradient(0,0,0,0,0,1);
+        grad.addColorStop(0,o.warm?'#ffb869':'#09192b');
+        grad.addColorStop(1,o.warm?'#ffb86900':'#09192b00');
+        ctx.globalAlpha=o.alpha;ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore();return;
+      }
       if(o.human){
         o.human.y??=height(o.x,o.z);
         people.draw(ctx,o.human,point,camera);return;
@@ -445,6 +478,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(o.ghost){drawGhost(ctx,o.ghost,point,camera,s.vision,reduce,people);return;}
       if(o===s.ufo||o.saucer){drawSaucer(ctx,o,point,yaw);return;}
       if(o.rampRow){paintRamp(ctx,o,point);return;}
+      if(o.front!=null&&o.piece){drawBuilding(ctx,o,point,day);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
       if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.32:.115)*o.h)return;

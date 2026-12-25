@@ -153,13 +153,23 @@ export function animateWolf(rig,t,speed=0,spread=0,jump=0,opening=null,duck=0,ga
       .59*strideX+(front?-.67:.59)*curl,speed);
     leg.ankle=ankle;
     const terrain=gait?.floor?.(pawX,local.z)??0;
-    plant(leg,hipX,hipY,tilt,pawX,pawY+terrain,ankle,-.93*speed*curl*curl);
+    // Match the pad to the local slope relative to the fitted body plane.
+    // Unload it smoothly as the paw rolls off its toes.
+    const padSlope=gait?.floor&&leg.planted?
+      clamp((gait.floor(pawX+.12,local.z)-gait.floor(pawX-.12,local.z))/.24,-.34,.34)*leg.load:0;
+    plant(leg,hipX,hipY,tilt,pawX,pawY+terrain,ankle,padSlope-.93*speed*curl*curl);
     if(jump){
       // Extend the forepaws and trail the hocks in flight.
       leg.upper.rotation.z=mix(leg.upper.rotation.z,front?1.04:-1.06,jump);
       leg.knee.rotation.z=mix(leg.knee.rotation.z,front?.33:-.424,jump);
       leg.hock.rotation.z=mix(leg.hock.rotation.z,front?-.34:.55,jump);
       leg.foot.rotation.z=mix(leg.foot.rotation.z,front?-1.41:.62,jump);
+      if(gait?.descent){
+        const reach=gait.descent*jump*(front?1:.48);
+        leg.upper.rotation.z+=reach*(front?-.56:.63);
+        leg.knee.rotation.z+=reach*(front?.22:-.18);
+        leg.foot.rotation.z+=reach*(front?.34:-.45);
+      }
     }
   }
 }

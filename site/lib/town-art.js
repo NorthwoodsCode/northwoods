@@ -3,6 +3,7 @@ import {downtownArt} from './downtown-art.js';
 // Collision, lighting and the two rendering paths share the same site data.
 import {sceneModels} from './story-graphics.js';
 import {drawResidents} from './traffic.js';
+import {groundLights} from './ground-light.js';
 import {cast,townPerson} from './people.js';
 import {fallingActors} from './pedestrian-impacts.js';
 import * as T from '../vendor/three.module.min.js';
@@ -190,22 +191,23 @@ function roadside(parent,light,textures){
 }
 
 // All moving people, including named scenes, use the same animated rig.
-function people(parent,textures){
-  const scenes=sceneModels(parent,textures),crowd=cast(parent);
+function people(parent,textures,light){
+  const scenes=sceneModels(parent,textures,light),crowd=cast(parent),shadows=groundLights(parent);
   return (s,t,photo)=>{
-    crowd.begin();
+    crowd.begin();shadows.begin(s,photo);
     const draw=fallingActors(s,t,(...args)=>{
       const p=townPerson(s,t,...args);
       p.y??=ground(p.x,p.z);
-      crowd.actor(p);
+      crowd.actor(p);shadows.person(p);
     });
     visitors(s,t,draw);drawResidents(s,t,draw);scenes(s,t,draw,photo);
+    shadows.finish();
   };
 }
 
 export function townArt(parent,light){
   const textures=[],house=lodge(parent,light,hut,textures),club=lodge(parent,light,supper,textures);
-  const downtown=downtownArt(parent,light,textures),plaza=square(parent,light),road=roadside(parent,light,textures),crowd=people(parent,textures);
+  const downtown=downtownArt(parent,light,textures),plaza=square(parent,light),road=roadside(parent,light,textures),crowd=people(parent,textures,light);
   return {draw(s,t,photo){
     downtown(s);house(s,s.relay.city);club(s,!blackout(s));plaza(s);road(s,t);crowd(s,t,photo);
   },dispose(){textures.forEach(texture=>texture.dispose());}};

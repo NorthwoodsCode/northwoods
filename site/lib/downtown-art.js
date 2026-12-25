@@ -1,6 +1,7 @@
 // Architectural detail around the two ends of the downtown walk.
 // The solid shells, signs and stage footprints come from the street plan.
 import * as T from '../vendor/three.module.min.js';
+import {siding} from './street-detail.js';
 import {batch,label} from './settlement.js';
 import {clinic} from './town-sites.js';
 import {blocks,ground,distance,city} from './region.js';
@@ -16,7 +17,7 @@ function counseling(parent,light,textures){
   const {box,round,rod,cone}=b;
   const pine=0x15604a,sage=0x47966f,white=0xf5f9ec,frame=0x113c36;
   const width=2*p.w,depth=2*p.d;
-  box(0,p.h/2-.25,-p.d,width,p.h+.5,depth,pine);
+  box(0,p.h/2-.25,-p.d,width,p.h+.5,depth,pine,0,0,0,siding);
   // Clapboard, white corner boards and a snow-capped cornice.
   for(let i=0;i<19;i++)box(0,.49+i*.26,.024,width,.035,.054,sage);
   for(const [y,h,overhang,tint] of [[.22,.44,.12,white],[3.2,.14,.14,white],

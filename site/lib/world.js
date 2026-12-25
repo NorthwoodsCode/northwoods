@@ -325,9 +325,26 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
   canvas.style.position='absolute';
   host.style.background='radial-gradient(ellipse at 48% 44%,#284257,#071321 70%)';
   scene.fog=new T.FogExp2(0x48657d,.042);
-  scene.add(new T.HemisphereLight(0xeaf9ff,0x5d82ab,2));
+  const skyLight=new T.HemisphereLight(0xeaf9ff,0x5d82ab,2),sources=[];
+  scene.add(skyLight);
   for(const [color,strength,x,y,z] of [[0xa0dcff,3,-3,6,-4],[0xfdd9bf,2,4,4,3],[0x71c9ff,2,0,2,4]]){
     const sun=new T.DirectionalLight(color,strength);sun.position.set(x,y,z);scene.add(sun);
+    sources.push({sun,color,strength,x,y,z});
+  }
+  // Standard materials on people, architecture and cars should share
+  // the landscape's daylight. Leave the indoor and arcade light rigs alone.
+  function daylight(sky){
+    const {day=1,gold=0,storm=0}=sky??{};
+    skyLight.intensity=sky ? 1.18+day*.64 : 2;
+    for(const [i,{sun,strength,color,x,y,z}] of sources.entries()){
+      sun.position.set(x,y,z);sun.color.setHex(color);sun.intensity=strength;
+      if(!sky)continue;
+      sun.intensity*=.29+.50*day*(1-.37*storm);
+      if(i===0&&day>.03){
+        sun.position.set(sky.sunX,Math.max(.26,sky.sunY),sky.sunZ);
+        sun.color.setRGB(1,.92-.46*gold,.81-.55*gold);
+      }else if(!i) sun.color.setHex(0x95bdff);
+    }
   }
   let view,gl;
   try{
@@ -421,6 +438,7 @@ export async function createWorld(host,{offline=false,onStep,mode="Auto"}={}) {
         w=host.clientWidth;h=host.clientHeight;view.resize(w,h);
         camera.aspect=w/h;
       }
+      daylight(options.explore&&!options.explore.room?options.explore.sky:null);
       if(options.journey)return view.journey?.(camera,options.journey,reduce)??false;
       if(options.landmark)return view.landmark?.(camera,options.landmark)??false;
       if(options.tour){

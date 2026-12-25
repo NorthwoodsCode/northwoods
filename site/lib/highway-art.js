@@ -24,7 +24,7 @@ export const roadPaint=`
       float rut=1.-smoothstep(.1,.26,abs(lane-.92)+.09*powder);
       float plow=1.-smoothstep(2.47,3.33,lane+.31*dust);
       float dash=(1.-smoothstep(.046,.094,lane))*step(.56,fract((q.x+q.y)*.135));
-      color=mix(color,color*vec3(.69,.74,.77)*(1.-.27*rut)+vec3(.52,.29,.035)*dash,plow);
+      color=mix(color,mix(color*vec3(.69,.74,.77),vec3(.176,.204,.239)*light,step(.5,season))*(1.-.27*rut)*paving(q,d,4.)+vec3(.52,.29,.035)*dash,plow);
       color+=vec3(.12,.12,.1)*(1.-smoothstep(.06,.21,abs(lane-2.45)));
     }
   }`;

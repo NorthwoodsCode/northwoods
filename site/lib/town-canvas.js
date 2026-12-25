@@ -1,3 +1,4 @@
+import {circle} from './street-detail.js';
 import {cityStreets} from './downtown.js';
 import {westonPavement} from './weston.js';
 import {junctionPavement} from './junction-art.js';
@@ -71,7 +72,14 @@ export function townSurface(ctx,s,depth,project,lateral){
       prev=edge;
     }
   }
-  for(const paving of [junctionPavement,westonPavement])paving(s,(x,y,z,w,h,d,col)=>patch(x,z,w/2,d/2,'#'+col.toString(16).padStart(6,'0')));
+  for(const paving of [junctionPavement,westonPavement])paving(s,(x,y,z,w,h,d,col,round,yaw,roll,pitch,lit,finish)=>{
+    const road=col===0x425263||col===0x445466||col===0x596571;
+    const color=road&&(wet||!day)?'#303d4c':'#'+col.toString(16).padStart(6,'0');
+    if(finish===circle){
+      polygon(Array.from({length:36},(_,i)=>({x:x+w*.5*Math.cos(i*Math.PI/18),z:z+d*.5*Math.sin(i*Math.PI/18)})),color);
+    }else patch(x,z,w/2,d/2,color);
+    if(col===0x83949c)patch(x,z,.018,d/2,'#5b717e');
+  });
   if(s.relay.city&&distance(s,rink)<52){
     patch(rink.x,rink.z,rink.w,rink.d,red);
     patch(rink.x,rink.z,rink.w-.13,rink.d-.13,'#68a4bf');
@@ -110,7 +118,7 @@ export function townSurface(ctx,s,depth,project,lateral){
     for(let i=-length;i<length;i+=6){
       const n=Math.min(6,length-i)/2;
       const x=road.x+(horizontal?i+n:0),z=road.z+(horizontal?0:i+n);
-      patch(x,z,horizontal?n:3.7,horizontal?3.7:n,'#526376');
+      patch(x,z,horizontal?n:3.7,horizontal?3.7:n,wet||!day?'#354858':'#526376');
       patch(x,z,horizontal?n*.6:.06,horizontal?.06:n*.6,'#ffd186');
     }
   }

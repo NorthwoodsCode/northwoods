@@ -5,6 +5,7 @@ import {street} from './district.js';
 import {streetAt} from './downtown.js';
 import {blocks,city,ground,distance,archZ} from './region.js';
 import {bridges,crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
+import {streetFinish,brick,roadBeam} from './street-detail.js';
 import {winterLight} from './winter-light.js';
 import {shade} from './optics.js';
 import {denStyle} from './journal.js';
@@ -16,11 +17,11 @@ const point=(...p)=>new T.Vector3(...p);
 export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
   const group=new T.Group();parent.add(group);group.position.set(center.x,y,center.z);group.rotation.y=yaw;
   const m=new T.Object3D(),parts=[[],[],[],[]];
-  function store(i,col){
-    m.updateMatrix();parts[i].push([m.matrix.clone(),new T.Color(col).convertLinearToSRGB()]);
+  function store(i,col,finish=0){
+    m.updateMatrix();parts[i].push([m.matrix.clone(),new T.Color(col).convertLinearToSRGB(),finish]);
   }
-  function box(x,y,z,w,h,d,col,rx=0,ry=0,rz=0){
-    m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(w,h,d);store(0,col);
+  function box(x,y,z,w,h,d,col,rx=0,ry=0,rz=0,finish=0){
+    m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(w,h,d);store(0,col,finish);
   }
   function rod(x,y,z,r,h,col,rx=0,rz=0){
     m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.scale.set(r,h,r);store(1,col);
@@ -40,13 +41,15 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
     const shapes=[()=>new T.BoxGeometry(),()=>new T.CylinderGeometry(1,1,1,10),
       ()=>new T.SphereGeometry(1,10,7),()=>new T.ConeGeometry(1,1,12)];
     const paint=new T.ShaderMaterial({
-      uniforms:{climate:light.climate,season:light.season,sunRay:light.sunRay,shadowDepth:light.shadowDepth,
+      uniforms:{headlight:light.headlight,lightBar:light.lightBar,roadY:light.roadY,climate:light.climate,season:light.season,sunRay:light.sunRay,shadowDepth:light.shadowDepth,
         sunMatrix:light.sunMatrix,texel:light.texel},
       vertexShader:`
+        attribute float finish;
+        varying float surface;
         varying vec3 n,p,albedo;
         void main(){
           vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
-          p=world.xyz;albedo=instanceColor;
+          p=world.xyz;albedo=instanceColor;surface=finish;
           mat3 basis=mat3(modelMatrix*instanceMatrix);
           n=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
           gl_Position=projectionMatrix*viewMatrix*world;
@@ -54,6 +57,11 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
       fragmentShader:`
         ${winterLight}
         ${shade}
+        ${streetFinish}
+        ${roadBeam}
+        uniform vec4 headlight;
+        uniform float roadY,lightBar;
+        varying float surface;
         varying vec3 n,p,albedo;
         void main(){
           float key=max(0.,dot(normalize(n),winterKey()));
@@ -61,6 +69,9 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
           float wear=fract(sin(dot(floor(p*vec3(24.,52.,21.)),vec3(43.6,9.83,18.3)))*941.43);
           float stain=sin(6.*p.x+4.*p.z+sin(p.y*1.36));
           vec3 c=albedo*(.48+.18*n.y+.36*key+.043*wood+.064*(wear-.5)+.024*stain)*vec3(.81,.92,1.);
+          if(surface>.5)c*=courses(vec2(abs(n.x)>.5?p.z:p.x,p.y),surface,distance(cameraPosition,p));
+          if(dot(headlight.zw,headlight.zw)>.5)
+            c+=vec3(.65,.44,.22)*albedo*beamAt(p.xz,headlight,lightBar)*lamplight()*(1.-smoothstep(1.,3.6,p.y-roadY));
           if(season>0.&&albedo.b>albedo.r&&albedo.b>.65&&albedo.g>.54&&albedo.r>.4&&n.y>.25){
             c=vec3(.085,.122,.136)*(.52+.51*key+.13*wear+.057*stain);
           }
@@ -76,6 +87,7 @@ export function batch(parent,light,center,y=ground(center.x,center.z),yaw=0){
     parts.forEach((items,i)=>{
       if(!items.length)return;
       const obj=new T.InstancedMesh(shapes[i](),paint,items.length);
+      obj.geometry.setAttribute('finish',new T.InstancedBufferAttribute(Float32Array.from(items,item=>item[2]),1));
       items.forEach(([matrix,color],k)=>{obj.setMatrixAt(k,matrix);obj.setColorAt(k,color);});
       group.add(obj);
     });
@@ -113,7 +125,7 @@ function mainStreet(parent,light,textures){
     const w=side?block.d:block.w;
     const b=batch(district,light,{x:x+side*block.w,z:z+(side?0:block.d)},block.y,side*PI/2);
     const {box,rod}=b;
-    box(0,2,.035,w*2,4.1,.12,colors[i]);
+    box(0,2,.035,w*2,4.1,.12,colors[i],0,0,0,brick);
     for(const sign of [-1,1]){
       const u=sign*w*.53;
       box(u,1.46,.128,w*.69,1.87,.12,amber);

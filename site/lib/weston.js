@@ -1,3 +1,4 @@
+import {asphalt,slab,circle} from './street-detail.js';
 // Weston is compressed into the strip north of WIS 29. Follow the village
 // zoning map for the junctions and both branches of the court. Lots are fiction.
 export const westonArrival={name:'Schofield Avenue',x:240,z:-267};
@@ -21,7 +22,8 @@ for(let x=249;x<274;x++){
   const t=Math.min(1,Math.max(0,(x-259)/13));
   strip(court,x,-238.6+1.6*t*t*(3-2*t),1.1,5.6);
 }
-for(const [x,z] of [[249,-238.6],[300,-237]])for(let j=-5;j<=5;j++){
+const through=streets.length,ends=[[249,-238.6],[300,-237]];
+for(const [x,z] of ends)for(let j=-5;j<=5;j++){
   strip(court,x+j,z,1.06,2*Math.sqrt(31-j*j));
 }
 export const westonEdge=(x,z)=>Math.min(
@@ -69,8 +71,14 @@ export function canGreet(s){
 }
 export function westonPavement(s,part){
   if(westonEdge(s.x,s.z)>92)return;
-  const pave=(x,z,w,d,col,level)=>part(x,10.62+level*.014,z,w,.04,d,col);
-  for(const {x,z,w,d} of streets)pave(x,z,w,d,0x425263,0);
+  const pave=(x,z,w,d,col,level)=>part(x,10.62+level*.014,z,w,.04,d,col,false,0,0,0,false,level?0:col===0x425263?asphalt:slab);
+  for(let i=0;i<through;i++){
+    const {x,z,w,d}=streets[i];
+    pave(x,z,w,d,0x425263,0);
+  }
+  // The routing grid uses strips. Draw a round edge at either end.
+  const width=2*Math.sqrt(31);
+  for(const [x,z] of ends)part(x,10.62,z,width,.04,width,0x425263,false,0,0,0,false,circle);
   for(const k of [-1,1]){
     pave(273,-267+k*.14,114,.105,0xfac555,1);
     for(const [x,width] of [[224,6],[253,33],[305,49]]){
@@ -81,7 +89,7 @@ export function westonPavement(s,part){
     for(let i=-3;i<=3;i++)pave(274+k*4.5,-267+i,.97,.54,0xdae9ea,2);
   }
   for(const p of westonLots){
-    const apron=p.title?2.4:2.1;
+    const apron=p.title?2.4:2.25;
     pave(p.x+(p.title?0:1.67),p.z+p.side*(p.d+apron/2),p.title?2*p.w:3.25,apron,0x83949c,0);
   }
 }

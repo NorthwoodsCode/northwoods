@@ -16,9 +16,15 @@ export function crown(type){
   const tau=Math.PI*2;
   for(let k=0;k<9;k++){
     const a=tau*k/8;
-    const n=point(.014*Math.sin(a),-.04,.014*Math.cos(a),[k/8,0],0,.39,0);
-    point(.002*Math.sin(a),.991,.002*Math.cos(a),[k/8,7],0,.54,0);
-    if(k)faces.push(n-2,n-1,n,n,n-1,n+1);
+    // Flared roots narrow into the trunk. Keep the first ring symmetric
+    // at the UV seam so it stays closed even on a steep bank.
+    const flare=.024+.005*Math.cos(3*a+type);
+    const trunk=[[-.055,flare],[.018,flare*.79],[.092,.013],[.44,.009],[.991,.002]];
+    for(const [j,[y,r]] of trunk.entries()){
+      const n=point(r*Math.sin(a),y,r*Math.cos(a),[k/8,y*6],0,.38+y*.18,0);
+      const prev=n-trunk.length;
+      if(k&&j)faces.push(prev-1,prev,n-1,n-1,prev,n);
+    }
   }
   const total=[79,68,88,83,71,81][type];
   for(let j=0;j<total;j++){
@@ -104,11 +110,14 @@ export function conifers(maps,low,light,focus=null,shake=null){
         ${sway}
         vec3 base=instanceMatrix[3].xyz;
         float h=length(instanceMatrix[1].xyz);
+        float lean=sin(dot(base.xz,vec2(.31,.77)));
+        p.xz+=h*position.y*position.y*vec2(.037*lean,.029*sin(base.z));
+        p.xz+=branch.z*(p.xz-base.xz)*.095*lean;
         float gust=sin(weather.x*1.83+base.z*.42)+.6*cos(weather.x*3.2+base.x);
         float shock=exp(-abs(p.z)*.6)*smoothstep(.1,2.,course);
         p.x+=h*position.y*position.y*.014*gust*weather.y;
         p.y+=branch.z*h*(.003*gust*weather.y+.012*shock*sin(p.z*2.7));
-        point=p.xyz;part=branch;st=uv;
+        point=p.xyz;part=branch;part.y*=1.+.15*lean;st=uv;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`
@@ -120,7 +129,10 @@ export function conifers(maps,low,light,focus=null,shake=null){
         vec3 shade;
         float nearLight=clearing(point);
         if(part.x<.5){
-          shade=texture2D(bark,st).rgb*vec3(.38,.46,.54);
+          vec3 wood=texture2D(bark,st).rgb;
+          float furrow=sin(94.25*st.x+wood.r*3.+st.y*1.9);
+          shade=wood*vec3(.56,.47,.39)*(.82+.13*furrow+.14*part.y);
+          shade*=.58+.42*smoothstep(.0,.41,st.y);
         }else if(part.x<1.5){
           float coverage=texture2D(mask,st).r;
           if(coverage<.19)discard;

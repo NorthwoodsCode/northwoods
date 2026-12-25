@@ -212,24 +212,40 @@ export function nearbySled(s,switching=false){
   for(const p of s.sleds){
     if(p===s.sled)continue;
     const d=distance(s,p),reach=switching?6.5:Math.max(3.5,vehicles[p.type].tail+1.1);
-    if(d>=reach||d>=range&&p!==wanted)continue;
+    if(d>=reach)continue;
+    // In a crowded bay, use the view to break close ties. A tracked
+    // vehicle still takes priority, even when the camera is behind it.
+    const ahead=((p.x-s.x)*sin(s.yaw)-(p.z-s.z)*cos(s.yaw))/Math.max(.01,d);
+    const score=d-.45*ahead;
+    if(score>=range&&p!==wanted)continue;
     if(clearApproach(s,p,d)){
       if(p===wanted)return p;
-      nearest=p;range=d;
+      nearest=p;range=score;
     }
   }
   return nearest??(switching?nearbyMotorist(s,true):null);
 }
 function exitSpot(s,p){
   const f=sin(p.heading),g=cos(p.heading);
-  const sideGap=vehicles[p.type].radius+1.07,endGap=Math.max(2.92,vehicles[p.type].tail+.9);
-  const spots=[[sideGap,0],[-sideGap,0],[sideGap,-1],[-sideGap,-1],[0,-endGap],[0,endGap]];
+  const {radius,offsets,tail}=vehicles[p.type];
+  const sideGap=radius+1.07,endGap=Math.max(2.92,tail+.9);
+  const spots=[[sideGap,0],[-sideGap,0],[sideGap,-1],[-sideGap,-1],[0,-endGap],[0,endGap],
+    [sideGap,1],[-sideGap,1],[radius+.71,0],[-radius-.71,0]];
   // In open leads the pilot can step down into shallow water and wade.
   for(const [side,along] of spots){
     const x=p.x+side*g+along*f,z=p.z+side*f-along*g;
-    if(clearStep(s,x,z,.66)&&trafficClear(s,x,z,.66)&&clearStep(s,(x+p.x)*.5,(z+p.z)*.5,.55)&&
-      (floats(p)||!current(x,z))&&
-      Math.abs(ground(x,z)-ground(p.x,p.z))<1.6)return {x,z};
+    if(offsets.some(d=>side*side+(along-d)**2<(radius+.66)**2))continue;
+    if(!clearStep(s,x,z,.66)||!trafficClear(s,x,z,.66)||(!floats(p)&&current(x,z))||
+      Math.abs(ground(x,z)-ground(p.x,p.z))>=1.6)continue;
+    // Sample the entire exit. A long chassis can straddle a fence that
+    // neither the landing point nor a single midpoint probe would catch.
+    const steps=Math.ceil(Math.hypot(side,along)/.32);
+    let i=1;
+    for(;i<steps;i++){
+      const u=p.x+(x-p.x)*i/steps,v=p.z+(z-p.z)*i/steps;
+      if(!clearStep(s,u,v,.51)||!trafficClear(s,u,v,.51))break;
+    }
+    if(i===steps)return {x,z};
   }
 }
 function align(s,p){

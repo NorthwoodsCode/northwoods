@@ -4,10 +4,10 @@ import {react} from './incidents.js';
 import {drivers,neighbors,neighborhoodWalks} from './town-life.js';
 import {vehicles} from './fleet.js';
 import {clamp} from './mechanics.js';
-import {distance} from './region.js';
+import {distance,ground} from './region.js';
 import {amanda,clinic,blackout} from './town-sites.js';
 import {street} from './district.js';
-import {clearStep} from './navigation.js';
+import {clearStep,clearSight} from './navigation.js';
 
 const {PI,sin,cos,abs,min,max,hypot}=Math;
 function circuit(x,z,length,r,north=false){
@@ -148,7 +148,8 @@ export function neighbor(s){
   let found,range=2.2;
   for(const p of s.people)if(!p.hidden&&!s.falls?.has(p)){
     const d=distance(p,s);
-    if(d<range){range=d;found=p;}
+    if(d<range&&clearSight(s,{x:s.x,z:s.z,y:ground(s.x,s.z)+1.1},
+      {x:p.x,z:p.z,y:ground(p.x,p.z)+1.55},d)){range=d;found=p;}
   }
   return found;
 }

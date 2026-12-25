@@ -1,3 +1,4 @@
+import {streetFinish,roadBeam} from './street-detail.js';
 import {cityPaint} from './city-paint.js';
 import {seasonalTree} from './seasons.js';
 import {maple} from './weston.js';
@@ -72,6 +73,9 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
   root.position.set(x,y+lift-.009,z);
   root.rotation.set(-bank*(1-air),PI/2-heading,pitch*(1-air),'YZX');
   const crouch=p.impact??0,skid=p.skid??0;
+  // Load the forelegs first on descent, then settle the hindquarters.
+  const descent=reduce?0:clamp(-(p.vertical||0)/5,0,1);
+  const settle=reduce?0:sin(PI*ease(0,.28,t-(p.landed??-2)))*crouch;
   // Correct each ankle for the snow left above or below the fitted plane.
   // Apply compression before solving the limbs so landings keep contact.
   const probe=V();
@@ -81,7 +85,7 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
   };
   rig.pose(t,ease(0,1.64,pace)*(1-.8*air),0,air,null,0,
     {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift||p.mill!=null?null:floor,
-      compression:.078*crouch+.036*skid});
+      descent,compression:.078*crouch+.036*skid+.106*settle});
   const duck=Math.max(0,Math.sin(PI*clamp(((p.dash??0)-t)/.31,0,1)));
   const flinch=clamp(1-(t-(p.hurt??-2))/.43,0,1);
   const lean=p.dashX*cos(heading)+p.dashZ*sin(heading);
@@ -111,6 +115,26 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
   rig.head.rotation.y-=.31*p.turn;
   for(const [i,joint] of rig.tail.entries())joint.rotation.y+=.123*p.turn*cos(i*.31)+.022*drive*sin(i*.46-t*3.2);
   if(p.chatter)expression(rig,p,t,reduce,focus?0:rest);
+  const attention=p.attention;
+  if(attention&&!reduce&&!focus&&!air){
+    const listen=rest*(p.chatter?.caption?.channel==='timber'?0:1);
+    const {yaw,pitch,wag}=attention;
+    // The neck leads the head, and the ears follow the speaker. Keep
+    // the roots of the tail and hind legs clear of one another.
+    rig.neck.rotation.y-=yaw*listen*.37;
+    rig.head.rotation.y-=yaw*listen*.58;
+    rig.neck.rotation.z+=pitch*listen*.43;
+    rig.head.rotation.z+=pitch*listen*.57;
+    rig.head.rotation.x+=.16*listen*wag*sin(2*t);
+    for(const {ear,s} of rig.ears){
+      ear.rotation.y+=listen*(.28*yaw+s*.16*wag);
+      ear.rotation.z-=.12*wag*listen;
+    }
+    for(const [i,joint] of rig.tail.entries()){
+      joint.rotation.z-=wag*rest*(i===0?.47:.034);
+      joint.rotation.y+=wag*rest*.186*sin(9*t-.52*i);
+    }
+  }
   if(p.howl!=null){
     const call=ease(0,.42,t-p.howl)*(1-ease(1.02,1.56,t-p.howl));
     rig.head.rotation.z+=.47*call;rig.neck.rotation.z+=.27*call;rig.jaw.rotation.z-=.22*call;
@@ -209,7 +233,7 @@ function terrain(maps,low,sun,reflection,focus){
       grains:{value:maps.graniteNormal},inclusions:{value:maps.inclusions},ignition:{value:0},
       wolves:{value:[new T.Vector4(),new T.Vector4()]},paws:{value:Array.from({length:8},()=>V())},
       weak:{value:thinZones.map(p=>new T.Vector2(p.x,p.z))},fracture:{value:V(0,0,100)},
-      lightBar:{value:0},headlight:{value:new T.Vector4(0,0,0,0)},camp:{value:new T.Vector4()},fieldLight:{value:V()},scan:{value:V()},
+      camp:{value:new T.Vector4()},fieldLight:{value:V()},scan:{value:V()},
       stress:{value:0},wake:{value:0},stabilized:{value:false},rinkOpen:{value:false},
       rink:{value:new T.Vector4(rink.x,rink.z,rink.w,rink.d)},
       denArch:{value:new T.Vector2(den.x,archZ)},
@@ -240,6 +264,8 @@ function terrain(maps,low,sun,reflection,focus){
       ${shade}
       ${moonlight}
       ${strata}
+      ${streetFinish}
+      ${roadBeam}
       uniform sampler2D rock,grains;
       uniform vec4 wolves[2];
       uniform vec3 paws[8];
@@ -439,11 +465,7 @@ function terrain(maps,low,sun,reflection,focus){
         color+=vec3(.52,.21,.035)*exp(-dot(lamp,lamp)*.42);
         color+=(vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z)*lamplight();
         if(dot(headlight.zw,headlight.zw)>.5){
-          vec2 delta=q-headlight.xy;
-          float reach=dot(delta,headlight.zw);
-          float side=abs(dot(delta,vec2(-headlight.w,headlight.z)));
-          float beam=smoothstep(1.4,3.,reach)*(1.-smoothstep(5.+lightBar*6.,21.+lightBar*13.,reach));
-          beam*=1.-smoothstep(.55,1.,side/(.88+max(0.,reach)*(.33+lightBar*.085)));
+          float beam=beamAt(q,headlight,lightBar);
           color+=vec3(1.,.83,.55)*beam*(.048+lamplight()*.34);
         }
         if(scan.z>0.){
@@ -755,7 +777,8 @@ function effects(group){
 export function valley(scene,initial,maps,low,lens,quality,renderer){
   const root=new T.Group(),group=new T.Group(),inside=new T.Group();
   scene.add(root);root.add(group,inside);
-  const {sun,lighting}=lens;
+  const {lighting}=lens;
+  const sun={...lens.sun,headlight:{value:new T.Vector4(0,0,0,0)},lightBar:{value:0},roadY:{value:0}};
   const sky=winterSky(maps,low,lighting,undefined,wausauSky);
   sky.scale.setScalar(12.8);group.add(sky);
   const focus=new T.Vector2();
@@ -815,6 +838,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
+    if(s.sled)sun.roadY.value=ground(s.x,s.z);
     lake.lightBar.value=s.sled?.kit?.lights?1:0;
     sleds(s,reduce,lake.headlight.value,photo);
     saucer(s.ufo);
@@ -849,7 +873,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){
       friend.finish.snow.value=s.season?0:.21+s.sky.snow*.52;
-      roamPose(friend,p,s.time,.61);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12);
+      roamPose(friend,p,s.time,.61,reduce);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12);
     }
     breath(s,wolf,friend,reduce||!!s.season);
     contacts(0,s,wolf);
