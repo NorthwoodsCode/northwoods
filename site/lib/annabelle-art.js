@@ -14,7 +14,7 @@ function lab(box,t){
   for(let i=0;i<5;i++){
     const u=i/4,r=.172-u*.079,turn=wag*(.68+u*.61),lift=.05+u*(.29+.32*wag);
     const dx=.15*cos(lift)*cos(turn),dy=.15*sin(lift),dz=-.15*cos(lift)*sin(turn);
-    box(-x-dx/2,y+dy/2,z+dz/2,.15+r,r,r,coat,true,-lift,0,-turn);
+    box(-x-dx/2,y+dy/2,z+dz/2,.15+r,r,r,i===4?0xffffff:coat,true,-lift,0,-turn);
     x+=dx;y+=dy;z+=dz;
   }
   box(0,.39,-.054,.453,.698,.579,coat,true,0,.36);

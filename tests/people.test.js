@@ -21,6 +21,7 @@ test('all residents have stable characteristics across wardrobe changes and save
   for(const unit of s.life.units)for(const p of unit.crew)
     assert.equal(appearance(p,p.coat).duty,unit.vehicle.role);
   const amanda=s.people.find(p=>p.name==='Amanda');
+  assert.equal(appearance(amanda,amanda.coat).skin,0xffdfce);
   assert.equal(appearance(amanda,amanda.coat).hair,amanda.hair);
   assert.equal(appearance('Amanda',amanda.coat,0,'neighbor').hair,amanda.hair);
   for(const door of shops){
@@ -109,9 +110,10 @@ test('Canvas receives posed humans by identity and spectral people keep their sp
   const s=startExplore(),pads=[];
   Object.assign(s,{x:293.67,z:-237,yaw:0,season:3});
   townPads(s,2,pads,false);
-  for(const name of ['Brandon','Amanda']){
+  for(const [name,skin] of [['Brandon',0xfbd3bb],['Amanda',0xffdfce]]){
     const p=pads.find(o=>o.human?.key?.name===name).human;
     assert.equal(p.season,3);assert.ok(p.wave);assert.equal(p.y,10.65);
+    for(const season of [0,1,2,3])assert.equal(appearance(p.key,p.coat,season,p.role).skin,skin);
   }
   for(const kind of ['usher','rider','pedestrian','keeper','angler','skater','skier','lumberjack','hiker']){
     const p=ghostPerson({kind,phase:0,x:2,y:3,z:4,yaw:0});

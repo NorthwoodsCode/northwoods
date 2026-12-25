@@ -186,6 +186,12 @@ test('the last north-side driveway has four greeters, with Xena beside Maple and
   };
   const start=draw(0),later=draw(.42);
   assert.deepEqual(start.labels.map(p=>p.slice(5,7)),[['Brandon','Hi!'],['Amanda','Hi!'],['Maple','Hi!'],['Xena','Hi!']]);
+  // Maple's tail extends to the left of her haunches as she wags.
+  for(const {parts} of [start,later]){
+    const tail=parts.filter(([x,y,,,,,,round])=>round&&x<maple.x-.36&&y<10.65+.6).sort((a,b)=>a[0]-b[0]);
+    assert.equal(tail[0][6],0xffffff);
+    assert.ok(tail.length>1&&tail.slice(1).every(part=>part[6]===0xffcf70));
+  }
   assert.ok(distance(maple,xena)>.95&&distance(maple,xena)<1.25);
   for(const p of greeters){
     assert.ok(Math.abs(p.x-home.x)<home.w&&p.z>home.z+home.d&&p.z<turn.z);

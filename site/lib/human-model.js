@@ -26,7 +26,7 @@ export function appearance(key,coat,season=0,role=''){
     winter&&!service&&(amanda?role==='neighbor':true)?'knit':!long&&!warm&&id%3===0?'cap':'';
   const hair=host?0x58311d:amanda?0x2b191e:brandon?0x522e20:name==='Dale Kowalski'?0xb4a18d:cuts[(id>>>9)%cuts.length];
   const beard=brandon||(!long&&!service&&(duty==='hunter'||duty==='lumberjack'||duty==='angler'||id%5===0));
-  const skin=host?0xe1a582:amanda?0xe6a579:brandon?0xd89061:skinTones[(id>>>13)%skinTones.length];
+  const skin=host?0xe1a582:amanda?0xffdfce:brandon?0xfbd3bb:skinTones[(id>>>13)%skinTones.length];
   const cap=amanda?cream:brandon?0x19364c:duty==='fire'?gold:duty==='hunter'?0xff6714:work?0x325141:
     helmet?0x223049:service?0x243244:[coat,0x333641,0x53566a,0x29354a][(id>>>6)%4];
   const height=host?1:amanda?.961:brandon?1.043:name==='Big Ron'?1.08:.93+.014*((id>>>4)%10);
