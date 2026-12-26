@@ -41,14 +41,14 @@ function paint(c,name,line,style){
 export function sceneModels(parent,textures,light){
   const lighting=campLight(parent,textures);
   const material=new T.MeshStandardMaterial({roughness:.91});
-  const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,1024);
+  const boxes=new T.InstancedMesh(new T.BoxGeometry(),material,3072);
   const finish=new T.InstancedBufferAttribute(new Float32Array(boxes.count),1);
   boxes.geometry.setAttribute('finish',finish);
   finishBoxes(material,light);
   const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),new T.MeshStandardMaterial({roughness:.91}),256);
   const pets=new T.InstancedMesh(new T.SphereGeometry(.5,20,14),shortFur(),96);
   const ears=new T.InstancedMesh(new T.ConeGeometry(.5,1,16),pets.material,4);
-  const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),192);
+  const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),320);
   const glass=new T.MeshBasicMaterial();
   // Give broad lit panes a sill, dark edges and partly lowered blinds.
   // Small bulbs and the moving story markers keep their original paint.
@@ -68,13 +68,14 @@ export function sceneModels(parent,textures,light){
       }
       #include <opaque_fragment>`);
   };
-  const windows=new T.InstancedMesh(boxes.geometry,glass,160);
+  const windows=new T.InstancedMesh(boxes.geometry,glass,512);
   const batches=[boxes,rounds,bulbs,windows,pets,ears];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
   for(const mesh of batches){mesh.frustumCulled=false;parent.add(mesh);}
   function part(x,y,z,w,h,d,paint,round,yaw=0,roll=0,pitch=0,lit=false,surface=0){
     const mesh=surface===petEar?ears:surface===petFur?pets:lit?(round?bulbs:windows):round?rounds:boxes;
+    if(mesh.count>=mesh.instanceMatrix.count)return;
     if(mesh===boxes)finish.setX(mesh.count,surface);
     pose.rotation.set(pitch,yaw,roll,'YXZ');
     pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();

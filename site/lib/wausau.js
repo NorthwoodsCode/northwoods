@@ -1,5 +1,7 @@
+import {distantStreets} from './metro-pavement.js';
+import {buildings as metroBuildings} from './metro.js';
 import * as T from '../vendor/three.module.min.js';
-import {blocks,city,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
+import {blocks,city,ground,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
 import {pathDistance,northPath} from './waystations.js';
 import {northEdge,trailDistance} from './lakeland.js';
 import {roadSample} from './north-roads.js';
@@ -143,6 +145,13 @@ export function background(group,maps,focus,low,water){
       }`
   }));
   group.add(distant);
+  distantStreets(group,sky);
+  // Distant skirts cover the enlarged world without growing the detailed
+  // 5x5 tile window. Match the original mesh borders at X=576 and Z=576.
+  for(const [x,z,w,d] of [[1280,0,1408,1152],[704,1280,2560,1408]]){
+    const mesh=new T.Mesh(relief(x,z,w,w/(low?16:8),true,d),distant.material);
+    group.add(mesh);
+  }
   // Lightweight distant crowns, one billboard per tree. Only the streamed
   // tiles carry the detailed branches, contact shadows and collision state.
   const crowns=new T.ShaderMaterial({
@@ -296,6 +305,25 @@ function downtown(group,maps,{climate,sunRay,season}){
   const slate=new T.Color(0x444950),snow=new T.Color(0x789ab1);
   roof.onBeforeRender=()=>roof.uniforms.paint.value.copy(season.value?slate:snow);
   instances(group,box,roof,caps);
+  // Cull whole neighbourhoods before vertex processing. Individual
+  // windows come from the same facade shader as the older downtown blocks.
+  const chunks=new Map();
+  for(const p of metroBuildings){
+    if(p.title)continue;
+    const id=Math.floor(p.x/192)+32*Math.floor(p.z/192);
+    if(!chunks.has(id))chunks.set(id,[]);
+    chunks.get(id).push(p);
+  }
+  for(const district of chunks.values()){
+    buildings.length=caps.length=0;
+    for(const p of district){
+      const {x,z,w,h,d}=p,y=ground(x,z);
+      add(buildings,x,y+h/2-.45,z,2*w,h+.9,2*d);
+      add(caps,x,y+h+.13,z,2*w+.35,.26,2*d+.35);
+    }
+    instances(group,box,facade,buildings);
+    instances(group,box,roof,caps);
+  }
   return facade.uniforms.restored;
 }
 

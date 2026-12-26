@@ -739,6 +739,8 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 #roadView[aria-pressed=true]{background:#f7b15e24}
 #roadRoutes{width:100%;min-width:0}
 #roadRoutes p+p{font-size:13px;line-height:1.45;color:#c5dee7;margin:6px 0 12px}
+#metroSwitch{width:100%;padding:7px 10px;margin-bottom:6px;color:#ffc779;border:1px solid #ffc77970;border-radius:7px;background:#f7b15e17;font-weight:700}
+#metroSwitch::after{content:' ↗'}
 #roadList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #roadList button{min-height:44px;padding:6px;background:#b4d9ed10;border-radius:7px;font-size:clamp(12px,1.2vw,14px);font-weight:700;touch-action:pan-y}
 #roadList button:hover,#roadList button[aria-pressed=true]{background:#f7b15e25;color:var(--gold)}

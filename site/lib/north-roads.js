@@ -1,3 +1,5 @@
+import {metroSample} from './metro.js';
+import {metroStops} from './metro-plan.js';
 // Explore's compressed road network. Knots give east, south and road grade
 // in metres. The two Wausau exits join WIS 29 at its existing elevation.
 const {min,max,floor,hypot}=Math;
@@ -55,9 +57,9 @@ for(const way of northRoads){
   }
 }
 export function roadSample(x,z){
-  if(z> -358||z< -973||x< -2||x>310)return;
+  if(z> -358||z< -973||x< -2||x>310)return metroSample(x,z);
   const parts=cells.get(cell(z)*1024+cell(x));
-  if(!parts)return;
+  if(!parts)return metroSample(x,z);
   let best=100,hit,t;
   for(const p of parts){
     const dx=x-p.a.x,dz=z-p.a.z;
@@ -65,12 +67,12 @@ export function roadSample(x,z){
     const sq=(dx-p.u*k)**2+(dz-p.v*k)**2;
     if(sq<best){best=sq;hit=p;t=k;}
   }
-  if(!hit)return;
+  if(!hit||best>12.96&&z< -395&&x>=195)return metroSample(x,z);
   const gap=Math.sqrt(best),{a,u,v}=hit;
   return {gap,side:(x-a.x)*v>(z-a.z)*u?-gap:gap,y:a.y+t*hit.rise,name:hit.way.name};
 }
 export function roadGrade(x,z,y,sample){
-  if(!sample)return y;
+  if(!sample||sample.segment)return y;
   // Leave the river under the bridge. Its separate deck carries the tyres.
   if(Math.abs(z-tomahawkBridge.z)<10&&Math.abs(x-tomahawkBridge.x)<25)return y;
   const t=min(1,max(0,(sample.gap-3.6)/6.4));
@@ -82,5 +84,5 @@ export const roadTowns=[
   ['Wausau',150,-336],['Merrill',109,-413],['Tomahawk',84,-441],['Minocqua',9,-466],
   ['Rhinelander',179,-573],['Eagle River',236,-672],['Conover',206,-825],
   ['Boulder Junction',116,-867],['Land O’ Lakes',249,-937],['Watersmeet, MI',299,-962],
-  ['Marathon City',-79,-285],['Weston',232,-228],['Hatley',453,-223]
-].map(([name,x,z])=>({name,x,z,roadTown:true}));
+  ['Marathon City',-79,-285],['Hatley',453,-223]
+].map(([name,x,z])=>({name,x,z,roadTown:true})).concat(metroStops.find(p=>p.name==='Weston'));

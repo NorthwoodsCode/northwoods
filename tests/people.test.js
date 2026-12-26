@@ -108,7 +108,7 @@ test('speech and greetings follow the speaker, motion settings, and proximity',(
 
 test('Canvas receives posed humans by identity and spectral people keep their special roles',()=>{
   const s=startExplore(),pads=[];
-  Object.assign(s,{x:293.67,z:-237,yaw:0,season:3});
+  Object.assign(s,{x:1493.67,z:1452,yaw:0,season:3});
   townPads(s,2,pads,false);
   for(const [name,skin] of [['Brandon',0xfbd3bb],['Amanda',0xffdfce]]){
     const p=pads.find(o=>o.human?.key?.name===name).human;

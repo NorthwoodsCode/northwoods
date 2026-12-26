@@ -1,3 +1,4 @@
+import {avenues,metroSample,streetPath,buildings} from './metro.js';
 // A two-metre cost grid connects the same roads, decks and groomed trails
 // the player sees. It includes permanent walls across the valley, but never
 // streams distant forest tiles. Only the nearby metre grid confirms a leg.
@@ -6,7 +7,7 @@ import {radius} from './region.js';
 import {bridges,deckHalf,northRoute,riverX} from './waystations.js';
 import {lanes,roadBounds,roadLine,mountainBay} from './roads.js';
 import {cityStreets,streetAt} from './downtown.js';
-import {streets,westonStreet} from './weston.js';
+import {westonStreet} from './weston.js';
 import {sledTrails,sledDistance,trailHalfWidth,ridingTrail} from './sled-trails.js';
 import {northEdge,tracks,trailDistance} from './lakeland.js';
 import {current,thinZones,thinRadius,thinIceAt} from './travel.js';
@@ -23,7 +24,7 @@ function build(){
   const grid=routeGrid(width,height),surface=new Uint8Array(width*height);
   function paint(x,z,w,d,kind){
     for(let j=row(z-d);j<=row(z+d);j++)for(let i=col(x-w);i<=col(x+w);i++)
-      surface[j*width+i]|=kind;
+      if(i>=0&&i<width&&j>=0&&j<height)surface[j*width+i]|=kind;
   }
   function line(points,kind){
     for(let i=1;i<points.length;i++){
@@ -33,7 +34,14 @@ function build(){
     }
   }
   for(const p of cityStreets)paint(p.x,p.z,p.w+2,p.d+2,road);
-  for(const p of streets)paint(p.x,p.z,Math.max(0,p.w/2-.86),Math.max(0,p.d/2-.86),road);
+  for(const way of avenues){
+    for(let i=1;i<way.points.length;i++){
+      const a=way.points[i-1],b=way.points[i];
+      if(Math.min(a.x,b.x)>radius||Math.min(a.z,b.z)>radius)continue;
+      line([a,b],road|centre);
+    }
+  }
+  const lots=buildings.filter(p=>p.x<=radius&&p.z<=radius);
   line(roadLine,road);line(northRoute,trail);
   line([mountainBay.start,mountainBay.end].map(x=>({x,z:mountainBay.z})),trail);
   for(const path of sledTrails)line(path.points,trail);
@@ -47,7 +55,7 @@ function build(){
   for(let j=row(-495);j<=row(-297);j++)for(let i=col(18);i<=col(80);i++){
     if(current(left+i*step,top+j*step))surface[j*width+i]|=river;
   }
-  return {grid,surface,water:new Uint8Array(surface.length)};
+  return {grid,surface,lots,water:new Uint8Array(surface.length)};
 }
 
 export const bridgeAt=p=>bridges.find(b=>Math.abs(p.x-b.x)<=deckHalf&&Math.abs(p.z-b.z)<=2);
@@ -55,21 +63,20 @@ function highwayAt(x,z){
   return z>=roadBounds.north&&z<=roadBounds.south&&lanes.some(p=>Math.abs(x-p.x)<=p.w+3&&Math.abs(z-p.z)<=p.d+3);
 }
 export function wayName(p,type,angle){
-  const highway=roadSample(p.x,p.z);
+  const highway=metroSample(p.x,p.z,angle)??roadSample(p.x,p.z);
   if(highway?.gap<3.6)return highway.name;
   // Sample the outgoing direction at intersections, where a cross
   // street can be closer to the sample than the road we're taking.
   const horizontal=Math.abs(Math.sin(angle))>Math.abs(Math.cos(angle));
   const aligned=o=>(o.w>o.d)===horizontal;
-  const street=cityStreets.find(o=>aligned(o)&&Math.abs(p.x-o.x)<=o.w+4&&Math.abs(p.z-o.z)<=o.d+4)??
-    streets.find(o=>(aligned(o)||o.w<2&&horizontal)&&Math.abs(p.x-o.x)<=o.w/2+.6&&Math.abs(p.z-o.z)<=o.d/2+.6);
+  const street=cityStreets.find(o=>aligned(o)&&Math.abs(p.x-o.x)<=o.w+4&&Math.abs(p.z-o.z)<=o.d+4)??westonStreet(p.x,p.z);
   const sled=ridingTrail(p);
   if(sled&&type==='sled')return sled;
   return street?.name??(highwayAt(p.x,p.z)?'WIS 29':sled||'');
 }
 export function profile(s,goal){
   const type=s.sled?.type,boat=floats(s.sled);
-  const byRoad=!boat&&(!!goal?.roadTown||!!type&&type!=='sled'&&Math.min(s.z,goal?.z)<-410);
+  const byRoad=!boat&&(!!goal?.roadTown||goal?.outing==='weston'||inMetro(s)||inMetro(goal)||!!type&&type!=='sled'&&Math.min(s.z,goal?.z)<-410);
   const padding=type?vehicles[type].radius+.48:.95;
   // Lower costs keep sleds on the connected groomed network, while
   // four-wheelers can cut across open ground without a long detour.
@@ -92,13 +99,48 @@ export function profile(s,goal){
   return {type,boat,padding,open,byRoad,factor,weight:boat?null:weight,avoid:boat?boatBlocked:current};
 }
 
+const inMetro=p=>p.x>radius||p.z>radius;
+function gate(p){
+  return p.x<0?{x:-79,z:-338}:p.z< -385?{x:202,z:-395}:{x:202,z:-278};
+}
+function onStreet(p){
+  return inMetro(p)||p.metro||metroSample(p.x,p.z)?.gap<6;
+}
 export function networkRoute(s,goal,mode){
-  const {grid,surface,water}=network??=build();
+  const a=onStreet(s),b=onStreet(goal);
+  // Join the sparse city graph at the edge of the original valley. Keep
+  // the small grid for trails, snow, the river decks and northern routes.
+  if((a||b)&&(inMetro(s)||inMetro(goal)||goal.metro)){
+    if(mode.boat)return [];
+    // The new street graph crosses the river on WIS 29 in the south.
+    // Use the original grid for nearer downtown bridges and for cuts
+    // through the blocks between Forest Street and East Bridge Street.
+    const across=(s.x<0)!==(goal.x<0);
+    if(a&&b&&across&&s.z+goal.z<900){
+      const start=inMetro(s)?gate(s):s,end=inMetro(goal)?gate(goal):goal;
+      const approach=start===s?[]:streetPath(s,start);
+      return approach.concat(valleyRoute(s,start,end,mode),end===goal?[]:streetPath(end,goal));
+    }
+    if(a&&b&&!inMetro(s)&&!inMetro(goal)&&Math.min(s.z,goal.z)< -278)
+      return valleyRoute(s,s,goal,mode);
+    if(a&&b)return streetPath(s,goal);
+    if(b){
+      const join=gate(goal);
+      return valleyRoute(s,s,join,mode).concat(streetPath(join,goal));
+    }
+    const join=gate(s);
+    return streetPath(s,join).concat(valleyRoute(s,join,goal,mode));
+  }
+  return valleyRoute(s,s,goal,mode);
+}
+function valleyRoute(s,origin,goal,mode){
+  const {grid,surface,water,lots}=network??=build();
   const {blocked}=grid;
   blocked.fill(0);
   // The two riverside photo posts sit off-centre. Their remaining lane
   // is narrower than one regional cell. The metre grid resolves the posts.
   const fixed=o=>o.job!=='river';
+  blockShapes(grid,lots,left,top,step,mode.padding);
   blockShapes(grid,s.structures.filter(fixed),left,top,step,mode.padding);
   blockShapes(grid,s.solids.filter(fixed),left,top,step,mode.padding);
   // A two-metre lattice must not leak through a thin bridge rail at an
@@ -107,11 +149,11 @@ export function networkRoute(s,goal,mode){
     if(Math.abs(top+j*step-b.z)<1.5)continue;
     blocked.fill(1,j*width+col(b.x-deckHalf),j*width+col(b.x+deckHalf)+1);
   }
-  const start=row(s.z)*width+col(s.x);
+  const start=row(origin.z)*width+col(origin.x);
   // Stay within the river corridor when crossing banks. Otherwise a
   // shortcut beyond the end of the simulated current can beat a deck.
-  const across=!mode.boat&&s.z< -297&&s.z> -495&&goal.z< -297&&goal.z> -495&&
-    (s.x-riverX(s.z))*(goal.x-riverX(goal.z))<0;
+  const across=!mode.boat&&origin.z< -297&&origin.z> -495&&goal.z< -297&&goal.z> -495&&
+    (origin.x-riverX(origin.z))*(goal.x-riverX(goal.z))<0;
   const cost=(id,u,v)=>{
     const bits=surface[id];
     if(mode.boat){
@@ -125,7 +167,7 @@ export function networkRoute(s,goal,mode){
   };
   // Weight the heuristic more strongly on cross-county trips to cap
   // work on large open areas. Refine each local leg without this bias.
-  const range=Math.hypot(goal.x-s.x,goal.z-s.z);
+  const range=Math.hypot(goal.x-origin.x,goal.z-origin.z);
   // Away from streets (especially the den across Lake Wausau), avoid
   // flooding the entire lake with equally costly off-road candidates.
   const approach=range>210&&!(surface[start]&road);

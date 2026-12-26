@@ -8,6 +8,7 @@ import {gpsGuide} from '../site/lib/gps.js';
 import {guidance} from '../site/lib/directions.js';
 import {roadTowns,northRoads,roadSample} from '../site/lib/north-roads.js';
 import {boards,routeMarks} from '../site/lib/road-guide.js';
+import {metroPin} from '../site/lib/metro-map.js';
 import {roadMapPin} from '../site/lib/atlas.js';
 
 const town=name=>roadTowns.find(p=>p.name===name);
@@ -37,7 +38,10 @@ test('the northern roads leave vehicle clearance, including the WIS 29 junction 
 test('each town has its own reachable driving stop and map target, independent of expeditions',()=>{
   const s=pickup();
   for(const goal of roadTowns){
-    assert.equal(roadMapPin((goal.x+320)/900,(goal.z+1030)/900),goal);
+    if(goal.metro){
+      assert.equal(metroPin((goal.x+550)/2500,(goal.z+540)/2500),goal);
+      assert.equal(roadMapPin((232+320)/900,(-228+1030)/900),goal);
+    }else assert.equal(roadMapPin((goal.x+320)/900,(goal.z+1030)/900),goal);
     const plan=gpsGuide(s,goal);
     assert.ok(!plan.partial,goal.name);
     assert.ok(distance(plan.preview.at(-1)??plan.points.at(-1),goal)<2,goal.name);

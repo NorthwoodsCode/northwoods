@@ -37,6 +37,11 @@ export function maneuvers(start,points,type){
       }
       continue;
     }
+    // The through road changes names at a shallow fork in Schofield.
+    if(Math.hypot(p.x-498,p.z-907)<1.15&&line[a].z<907&&line[b].x>498){
+      cues.push({index:i,point:p,kind:'Keep left',arrow:'↖',name:'Schofield Ave',out,after:at.at(-1)-at[i],score:180});
+      continue;
+    }
     if(!entering&&(degrees<29||at[i]-at[a]<3.5||at[b]-at[i]<3.5))continue;
     const name=wayName(line[b],type,out),before=wayName(line[a],type,angle(line[a],p));
     const change=name&&name!==before;

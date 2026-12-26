@@ -64,7 +64,7 @@ test('WIS 29 west and back by scent, with a Northbound save and a permanent, ind
   assert.equal(action(s,'interact'),directory);
 });
 
-test('East through Weston and Hatley, reload mid-route, then return to the same stamp',()=>{
+test('East past the Weston exit and Hatley, reload mid-route, then return to the same stamp',()=>{
   let s=resumeExplore(previous());
   s.book.stamps=0;
   assert.equal(prompt(s),'Stamp journal');
@@ -73,7 +73,7 @@ test('East through Weston and Hatley, reload mid-route, then return to the same 
   assert.equal(action(s,'interact'),directory);
   chooseRoad(s,'east');
   const seen=follow(s,warning);
-  assert.ok(seen.has('Weston'));
+  assert.ok(seen.has('Weston exit'));
   assert.equal(s.crossing.length,6);
   s=reload(s);
   const end=highways.east.at(-1);
@@ -93,7 +93,7 @@ test('an existing eastbound save rejoins at the new turn and keeps its journal p
   assert.equal(s.medallion,2);
   assert.equal(destination(s).name,'Southbound turn');
   const seen=follow(s,highways.east.at(-1));
-  assert.ok(seen.has('Weston')&&seen.has('Watch for Deer'));
+  assert.ok(seen.has('Weston exit')&&seen.has('Watch for Deer'));
 });
 
 test('Six deer cross an open lane and disperse before the next pass, outside the survey',()=>{

@@ -4,12 +4,11 @@ import {drivewayScene} from './annabelle-art.js';
 
 const snow=0xe6f3fa,trim=0xe7ddbf,glass=0x28455a,steel=0x25303b,gold=0xffc373;
 const blades=[
-  [237,-262,'Schofield Ave','CAMP PHILLIPS RD',true],
-  [279,-272,'Schofield Ave','WESTON',true],
-  [270,-262,'Von Kanel St','SCHOFIELD AVE',true],
-  [278,-255,'E Jelinek Ave','VON KANEL ST',false],
-  [270.7,-241,'Annabelle Ct','WEST END',false],
-  [277.3,-241,'Annabelle Ct','EAST END',false]
+  [1466,1179,'Schofield Ave','WESTON',true],
+  [1454,1191,'Von Kanel St','SCHOFIELD AVE',true],
+  [1465,1279,'E Jelinek Ave','VON KANEL ST',false],
+  [1456,1448,'Annabelle Ct','WEST END',false],
+  [1464,1448,'Annabelle Ct','EAST END',false]
 ];
 
 export function westonScene(s,t,part,sign,photo,person){
@@ -20,15 +19,9 @@ export function westonScene(s,t,part,sign,photo,person){
   const box=(x,y,z,w,h,d,col,roll=0,lit=false,surface=0)=>part(x,y+10.6,z,w,h,d,col,false,0,roll,0,lit,surface,facade??x);
   const dark=s.sky.day<.38,cap=s.season?0x414c58:snow;
   for(const [x,z,name,line,east] of blades){
+    if(!near(x,z,75))continue;
     box(x,1.63,z,.11,3.26,.11,steel);
     sign(x,13.6,z,3.05,1.02,name,line,'board',east?Math.PI/2:0);
-  }
-  for(const x of [237,278]){
-    box(x,3,-272,.2,6,.2,steel);box(x,5.88,-268,.15,.16,8,steel);
-    for(const z of [-269,-265]){
-      box(x,5.13,z,.52,1.4,.61,steel);
-      for(let j=0;j<3;j++)part(x-.28,16.15-j*.42,z,.13,.32,.32,[0x73291f,0x92681e,0x46ffae][j],true,0,0,0,j===2);
-    }
   }
   for(const {x,z,w,d,h,paint,title,line,side:k} of westonLots){
     if(!near(x,z,72))continue;
@@ -116,7 +109,7 @@ export function westonScene(s,t,part,sign,photo,person){
   }
   facade=null;
   // The west end uses the same streamed spruce trees as the rest of the woods.
-  for(const [x,z] of [[306,-243],[308,-238],[306,-232],[280,-231],[290,-258],[301,-245],[315,-258]]){
+  for(const [x,z] of [[1506,1446],[1508,1451],[1506,1457],[1466,1459],[1485,1439],[1501,1444],[1515,1431]]){
     if(!near(x,z,58))continue;
     box(x,2.4,z,.31,4.8,.31,0x543a2b);
     for(let j=0;j<5;j++){

@@ -17,9 +17,9 @@ function beside(s,v){
   }
   assert.fail('Unreachable '+v.owner);
 }
-test('all ten traffic vehicles, five commuters and six emergency units transfer control across a reload',()=>{
+test('all fourteen traffic vehicles, five commuters and six emergency units transfer control across a reload',()=>{
   const roster=startExplore().motorists;
-  assert.equal(new Set(roster.map(p=>p.owner)).size,21);
+  assert.equal(new Set(roster.map(p=>p.owner)).size,25);
   for(const [i,original] of roster.entries()){
     const s=startExplore(),v=s.motorists[i];
     const unit=s.life.units.find(u=>u.vehicle===v);

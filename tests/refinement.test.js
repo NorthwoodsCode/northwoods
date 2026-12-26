@@ -14,7 +14,7 @@ import {createWolf} from '../site/lib/wolf.js';
 
 function driveway(){
   const s=startExplore();
-  Object.assign(s,{x:293.67,z:-237,yaw:0,heading:0});
+  Object.assign(s,{x:1493.67,z:1452,yaw:0,heading:0});
   streamValley(s);
   return s;
 }
@@ -124,5 +124,5 @@ test('both round ends of Annabelle and the siding and roof have distinct surface
   assert.ok(ends.every(p=>p[3]===p[5]));
   s.season=2;
   scenePads(s,1,()=>{},pads,false);
-  for(const surface of [siding,shingles])assert.ok(pads.some(p=>p.facadeX===292&&p.surface===surface));
+  for(const surface of [siding,shingles])assert.ok(pads.some(p=>p.facadeX===1492&&p.surface===surface));
 });

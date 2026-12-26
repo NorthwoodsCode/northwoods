@@ -1,3 +1,4 @@
+import {alertRadio} from '../site/lib/chatter.js';
 import {cast} from '../site/lib/people.js';
 import {Vector3} from '../site/vendor/three.module.min.js';
 import test from 'node:test';
@@ -19,7 +20,7 @@ function move(s,p){
   streamValley(s);
 }
 function hike(s,p){
-  for(let i=0;i<120&&distance(s,p)>1.2;i++){
+  for(let i=0;i<520&&distance(s,p)>1.2;i++){
     s.yaw=Math.atan2(p.x-s.x,s.z-p.z);
     advanceExplore(s,{forward:1,looking:true},.08);
   }
@@ -139,15 +140,16 @@ test('Weston turn prompts, road grip, clearance, scenery and both bulbs use the 
     assert.equal(s.waypoint,p);
     hike(s,p);s=reload(s);
     assert.equal(s.waypoint,westonTour[i+1]??null);
-    assert.ok(render(s).labels.includes('Annabelle Ct'));
+    if(i>=2)assert.ok(render(s).labels.includes('Annabelle Ct'));
+    else assert.ok(render(s).labels.includes(i?'E Jelinek Ave':'Von Kanel St'));
   }
-  for(let x=249;x<=300;x++){
-    const z=x<264?-238.6:-237;
+  for(let x=1416;x<=1500;x++){
+    const z=x<1454?1451:1452;
     move(s,{x,z});
     assert.equal(surface(s).name,'Packed trail');
     assert.ok(clearStep(s,x,z,2.25));
     assert.equal(ground(x,z),10.6);
-    if(x===249||x===300)assert.equal(regionAt(s),'Annabelle Court');
+    if(x===1416||x===1500)assert.equal(regionAt(s),'Annabelle Court');
   }
   for(const p of westonLots){
     move(s,p);
@@ -157,19 +159,19 @@ test('Weston turn prompts, road grip, clearance, scenery and both bulbs use the 
 });
 test('west Annabelle has a wooded, unobstructed turning circle and no houses or driveways',()=>{
   const s=startExplore();
-  move(s,{x:249,z:-238.6});
-  assert.ok(!westonLots.some(p=>p.x<274&&p.z> -250));
+  move(s,{x:1416,z:1451});
+  assert.ok(!westonLots.some(p=>p.x<1460&&p.z>1440));
   assert.ok(westSpruces.length>10);
   for(const p of westSpruces)assert.ok(s.solids.some(o=>o.tree&&o.x===p.x&&o.z===p.z));
   for(let i=0;i<24;i++){
     const x=s.x+3.7*Math.cos(i*Math.PI/12),z=s.z+3.7*Math.sin(i*Math.PI/12);
     assert.ok(westonStreet(x,z)&&clearStep(s,x,z,2.25));
   }
-  westonPavement(s,(x,y,z,w,h,d,color)=>assert.ok(color!==0x83949c||x>=274||z< -250));
+  westonPavement(s,(x,y,z,w,h,d,color)=>assert.ok(color!==0x83949c||x>=1460||z<1440));
 });
 test('the last north-side driveway has four greeters, with Xena beside Maple and a clear road',()=>{
   const s=startExplore(),turn=westonTour.at(-1);
-  move(s,{x:293.67,z:turn.z});s.yaw=0;
+  move(s,{x:1493.67,z:turn.z});s.yaw=0;
   const home=westonLots.filter(p=>!p.title&&p.z<turn.z&&p.side===1).sort((a,b)=>b.x-a.x)[0];
   const draw=(t,photo=false)=>{
     const parts=[],labels=[];
@@ -222,19 +224,20 @@ test('the last north-side driveway has four greeters, with Xena beside Maple and
 });
 test('Say hi works after a reload with neighbors muted and lets Xena finish before dispatch',()=>{
   const original=startExplore();
-  move(original,{x:293.67,z:-237});
+  move(original,{x:1493.67,z:1452});
   original.chatter.ambient=false;original.minutes=750;original.waypoint=westonTour.at(-1);
   const s=reload(original);
   assert.equal(prompt(s),'Say hi');
   action(s,'interact');action(s,'interact');
   assert.equal(s.waypoint,westonTour.at(-1));
   s.waypoint=null;
+  alertRadio(s,s.calls[0],true);
   advanceExplore(s,{},15);
   const lines=s.chatter.history.slice().reverse();
   assert.deepEqual(lines.slice(0,4).map(o=>o.who),['Brandon','Amanda','Maple','Xena']);
   assert.ok(lines.slice(0,4).every(o=>o.line.startsWith('Hi')));
   assert.equal(lines[4].who,'Dispatch');
-  move(s,{x:293.67,z:-248.5});
+  move(s,{x:1493.67,z:1440.5});
   assert.notEqual(prompt(s),'Say hi');
 });
 test('absent and corrupt records cannot award discoveries, rescue or a waypoint',()=>{

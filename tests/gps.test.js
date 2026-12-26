@@ -26,7 +26,7 @@ function moveTo(s,{x,z}){
 test('the whole route estimate predicts driven metres across trails, streets and bridges in each season',()=>{
   for(const season of [0,1,2,3])for(const [x,z,X,Z,type,trail] of [
     [0,27,10,151,'sled',true],[0,27,194,201,'sled',true],
-    [242,-267,300,-237,'pickup'],[49,-336,69,-336,'suv']
+    [1428,1185,1500,1452,'pickup'],[49,-336,69,-336,'suv']
   ]){
     const s=drive(x,z,type),goal={x:X,z:Z,pin:true};
     s.season=season;
@@ -53,12 +53,12 @@ test('the whole route estimate predicts driven metres across trails, streets and
 });
 
 test('turn cues look beyond crossing streets, anticipate speed and suppress grid wobble',()=>{
-  const s=drive(242,-267,'pickup'),goal={x:300,z:-237};
+  const s=drive(1428,1185,'pickup'),goal={x:1500,z:1452};
   const path=gpsGuide(s,goal);
   assert.match(guidance(s,path,goal),/Turn right in \d+ m · Von Kanel St/);
   assert.equal(path.cues[1].name,'Annabelle Ct');
   assert.equal(path.cues[1].kind,'Turn left');
-  assert.match(routeMetres(path),/^≈ 8\d m/);
+  assert.match(routeMetres(path),/^≈ 33\d m/);
   const far={...path,turnDistance:70};
   assert.equal(guidance(s,far,goal),'');
   s.pace=22;assert.match(guidance(s,far,goal),/70 m/);
@@ -78,13 +78,13 @@ test('leaving the route or blocking a deck triggers a new path without switching
   const next=gpsGuide(s,goal);
   assert.equal(bridge(next),'Scott Street bridge');
   assert.match(guidance(s,next,goal),/Route updated/);
-  moveTo(s,{x:242,z:-267});
+  moveTo(s,{x:1428,z:1185});
   assert.notEqual(gpsGuide(s,goal),next);
-  assert.equal(s.gps.origin.x,242);
+  assert.equal(s.gps.origin.x,1428);
 });
 
 test('pins resolve to entrances and cannot auto-clear through a wall or across the current',()=>{
-  const s=startExplore(),pin={x:292,z:-244,pin:true,name:'GPS pin'};
+  const s=startExplore(),pin={x:1492,z:1445,pin:true,name:'GPS pin'};
   const entrance=pinAccess(pin);
   assert.equal(entrance.name,'Driveway');
   assert.equal(pinAccess({x:276,z:186,pin:true}).name,'No Vacancy');
@@ -103,7 +103,7 @@ test('pins resolve to entrances and cannot auto-clear through a wall or across t
 });
 
 test('blocked destinations show a reachable stop instead of a line through the wall',()=>{
-  const s=drive(242,-267,'pickup'),goal={x:252,z:-267,pin:true};
+  const s=drive(1428,1185,'pickup'),goal={x:1438,z:1185,pin:true};
   s.solids=[{...goal,w:3,d:3,h:4}];
   const plan=gpsGuide(s,goal);
   assert.ok(plan.partial&&plan.points.length);
@@ -114,7 +114,7 @@ test('blocked destinations show a reachable stop instead of a line through the w
 });
 
 test('automatic zoom follows turns and arrival, manual zoom remains fixed',()=>{
-  const s=drive(242,-267,'pickup'),goal={x:300,z:-237};
+  const s=drive(1428,1185,'pickup'),goal={x:1500,z:1452};
   const path=gpsGuide(s,goal),view={manual:114};
   s.pace=19;
   const open=autoRange(s,goal);
@@ -196,11 +196,11 @@ test('live directions follow Spruce Loop, Weston streets and detour around thin 
   for(const [from,goal,check] of [
     [{x:0,z:27},{x:10,z:151},p=>ridingTrail(p)],
     [{x:10,z:151},{x:0,z:27},p=>ridingTrail(p)],
-    [{x:242,z:-267},{x:300,z:-237},p=>westonStreet(p.x,p.z)],
+    [{x:1428,z:1185},{x:1500,z:1452},p=>westonStreet(p.x,p.z)],
     [{x:-63,z:-82},{x:-63,z:-116},p=>!onThinIce({...p,relay:s.relay})]
   ]){
     move(from);
-    for(let i=0;i<50&&distance(s,goal)>4;i++){
+    for(let i=0;i<80&&distance(s,goal)>4;i++){
       const leg=gpsPath(s,goal).slice(0,7);
       assert.ok(leg.length&&leg.every(check),JSON.stringify(leg));
       move(leg.at(-1));

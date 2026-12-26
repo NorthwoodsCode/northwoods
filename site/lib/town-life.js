@@ -7,7 +7,8 @@ import {blackout} from './town-sites.js';
 export const drivers=[
   ['Ed Falk','Ice guide'],['Noah Lai','Sled guide'],['Ruth Avery','County operator'],
   ['Del Chen','Accountant'],['Dale Roe','Log hauler'],['Fran Yang','Dairy farmer'],
-  ['Reed Dunn','Trail warden'],['Emil Fox','Mill driver'],['Liz Bell','Weston operator'],['Nate Wood','Forester']
+  ['Reed Dunn','Trail warden'],['Emil Fox','Mill driver'],['Liz Bell','Weston operator'],['Nate Wood','Forester'],
+  ['Lena Hall','Print shop owner'],['Miles Lee','Coach'],['Gail Page','Librarian'],['Jon Clark','Nurse']
 ];
 export const neighbors=[
   ['Mara Pike','Angler'],['Cal Gray','Fishing guide'],['Ida West','Host'],['Jo Lam','Server'],
@@ -24,6 +25,7 @@ const districts=[
   ['Eagle River',222,-685,250,'Wes Lin|Ice carver,Ada Wolf|Skater,Mo Boyd|Outfitter,Vera Kay|Clerk','Airboats glide right over the weak ice. Look west of town.'],
   ['Boulder Junction',102,-867,129,'Kim Birch|Tracker,Eli Hart|Carpenter,Bea Reed|Teacher,Oli King|Medic','Watch for paw prints in the woods.'],
   ['Conover',198,-825,219,'Ari Vale|Rail worker,Mel Lane|Engineer,Zoe Tran|Dispatcher,Cam Day|Driver','The semi is at the yard south of here. Take the turns wide.'],
+  ['Weston',1066,1209,1148,'Tess Gray|Teacher,Owen Fox|Barista,Aria Dean|Student,Sam Park|Lifeguard','Head east on Schofield Avenue, then south on Von Kanel Street for Annabelle Court.'],
   ['Land O’ Lakes',236,-939,263,'Gus Oak|Keeper,Kit Song|Pilot,Joy Cruz|Photographer,Al Roy|Technician','The beacon is easier to spot after dark.']
 ];
 const coats=[0xdb6442,0x168a87,0x3663a0,0xce9332,0x783e7c,0x528556];
@@ -32,7 +34,7 @@ export function neighborhoodWalks(){
     const [name,job]=entry.split('|'),u=x+k*2,v=end-(3-k)*1.8,side=k-1.5;
     // Keep the two busy sidewalks outside the commuter lanes.
     const curb=z+(area==='Rusty Musky'?[-.9,-1.35,1.35,1.45][k]:0);
-    const walk=offset=>area==='Wausau'?z+[-5.24,-4.53,3.83,4.11][k]:curb+side*offset;
+    const walk=offset=>area==='Weston'?z+[-6,-5.6,5.6,6][k]:area==='Wausau'?z+[-5.24,-4.53,3.83,4.11][k]:curb+side*offset;
     const path=[[u,walk(.61)],[(u+v)/2,walk(.53)],[v,walk(.75)]];
     if(k%2)path.reverse();
     return {area,name,job,tip,coat:coats[(i+k)%coats.length],open:[5,7,9,12][k],close:[14,18,20,23][k],

@@ -1,3 +1,4 @@
+import {metroGrade,metroShore,lotAt,metroSample,forecourt} from './metro.js';
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
 import {outingClearings} from './outing-sites.js';
@@ -19,7 +20,8 @@ import {crossings,bridges,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance
 const {sin,cos,hypot,abs,max,min,exp}=Math;
 const smooth=t=>{t=max(0,min(t,1));return t*t*(3-2*t);};
 export const radius=500,cellSize=32;
-export const inBounds=(x,z)=>abs(x)<=radius&&z>=northEdge&&z<=radius;
+export const eastEdge=1920,southEdge=1900;
+export const inBounds=(x,z)=>x>=-radius&&x<=(z< -500?radius:eastEdge)&&z>=northEdge&&z<=southEdge;
 export const den={x:0,z:30,name:'Pack den'};
 export const archZ=den.z+6;
 export const prison={x:0,z:-26,name:'Ice hollow'};
@@ -33,6 +35,7 @@ export const places=[den,prison,tower,ridge,grove,mountain,lake,city];
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 
 export function shoreDistance(x,z){
+  if(z>425)return metroShore(x,z);
   if(z< -500)return min(lakeEdge(x,z),abs(x-riverX(z))-17-3*cos(z*.1));
   const inlet=hypot(x*.88,z)-18+.69*sin(.42*x)+.8*sin(.53*z+.22*x);
   const creek=abs(z-6*sin(x*.148)-42*sin(x*.021)*smooth((-x-65)/90))-3.1+max(0,x);
@@ -42,7 +45,10 @@ export function shoreDistance(x,z){
   // The original rescue clearing sits on a small island in the inlet.
   const island=max(9.6-hypot(x*.73,z+27),z< -460?7-hypot(x-wildIsle.x,z-wildIsle.z):-100);
   const shore=15+z+smooth((abs(x)-14)/30)*(5*sin(.14*x)+4*cos(.076*x));
-  return min(inlet,creek,max(min(basin,river),island,16-hypot(x+42,z+37),shore));
+  // Reclaimed blocks between Washington and Forest. Blend into the
+  // existing shore instead of cutting a vertical step into the ice.
+  const fill=min(x-100,220-x,z+301,-z-226);
+  return min(inlet,creek,max(min(basin,river),island,fill,16-hypot(x+42,z+37),shore));
 }
 export function townDistance(x,z){
   return min(max(abs(x-143)-82,abs(z+328)-51),max(abs(x-2)-50,abs(z+337)-34));
@@ -69,10 +75,14 @@ const clubHeight=yards.find(p=>p.fixture==='musky').y;
 const turnoutHeight=yards.find(p=>p.fixture==='pickup').y;
 const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:p.grade??naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 export function terrainHeight(x,z,d=shoreDistance(x,z),trail,road=roadSample(x,z)){
-  return roadGrade(x,z,baseHeight(x,z,d,trail),road);
+  let y=baseHeight(x,z,d,trail);
+  if(z> -500)y=metroGrade(x,z,y,road);
+  return roadGrade(x,z,y,road);
 }
 function baseHeight(x,z,d,trail){
+  if(z>=500||x>=500&&z>=-500)return smooth(d/15)*(10.6+2.1*sin(x*.026)*cos(z*.035));
   let y=naturalGround(x,z,d,trail);
+  if(z>410||x>410&&z>=-500)y+=(smooth(d/15)*(10.6+2.1*sin(x*.026)*cos(z*.035))-y)*smooth((max(x,z)-410)/90);
   if(z< -500){
     for(const p of landings){
       const edge=max(abs(x-p.x)-p.w,abs(z-p.z)-p.d);
@@ -145,12 +155,13 @@ export function regionAt(p){
   if(p.z< -384)for(const q of northRoute)if(distance(p,q)<9)return q.name;
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
+  const road=roadRegion(p);
+  if(road==='Weston exit')return road;
+  const weston=westonStreet(p.x,p.z);
+  if(weston)return weston.name;
   const highway=roadSample(p.x,p.z);
   if(highway?.gap<3.6)return highway.name;
   if(apron(p.x,p.z)<0)return junction.name;
-  const weston=westonStreet(p.x,p.z);
-  if(weston)return weston.name;
-  const road=roadRegion(p);
   if(road)return road;
   if(abs(p.x-city.x)<=squareHalf&&abs(p.z-city.z)<=squareHalf)return 'The 400 Block';
   if(abs(p.x-78)<12&&abs(p.z+368)<8)return 'Dudley Tower';
@@ -167,6 +178,10 @@ export function regionAt(p){
   if(roadClear(p.x,p.z))return 'Lakeside road';
   const habitat=habitatAt(p.x,p.z);
   if(habitat)return habitat.name;
+  if(p.z>425||p.x>500){
+    if(shoreDistance(p.x,p.z)<=0)return p.z>1200?'Wisconsin River':'Lake Wausau';
+    return p.x>690?'Weston':p.x<0?'Rib Mountain':p.z>850?'Schofield':'Wausau';
+  }
   if(shoreDistance(p.x,p.z)<=0)return p.z< -283?'Wisconsin River':p.x< -19&&p.z> -38?'Raven creek':lake.name;
   if(distance(p,mountain)<155)return mountain.name;
   return 'Black spruce';
@@ -184,7 +199,7 @@ export const mast={x:mountain.x-5,z:mountain.z-3,h:28,r:1.65};
 mast.y=ground(mast.x,mast.z);
 export const crystals=[[-12,9],[14,-7],[-33,27],[-39,-36],[29,34],[33,-42]];
 const clearings=[...places,...newClearings,...crystals.map(([x,z])=>({x,z}))];
-const fixedTrees=[drumTree,climbTree,...westSpruces];
+const fixedTrees=[drumTree,climbTree,...westSpruces,{x:855,z:1691,h:6.5,r:.42}];
 
 // Each jittered grid belongs to exactly one tile. The border margin keeps
 // trees in adjacent tiles apart without depending on generation order.
@@ -201,7 +216,7 @@ export function createTile(cx,cz){
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
-    if(westonEdge(px,pz)<r+1||apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
+    if(lotAt(px,pz,r+2)||forecourt(px,pz)||metroSample(px,pz)?.gap<7+r||westonEdge(px,pz)<r+1||apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
     if(outingClearings.some(o=>abs(px-o.x)<o.w+r&&abs(pz-o.z)<o.d+r))continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;
@@ -256,7 +271,7 @@ export function createTile(cx,cz){
       if(!site)continue;
       const leaves=site.habitat==='hardwood';
       if(!leaves&&(!['cedar','tamarack'].includes(site.habitat)||abs(shoreDistance(px,pz))>1.6||abs(px-site.x)<2))continue;
-      if(sledDistance(px,pz)<trailHalfWidth)continue;
+      if(sledDistance(px,pz)<trailHalfWidth||metroSample(px,pz)?.gap<5||lotAt(px,pz,1))continue;
       cover.push({x:px,z:pz,y:ground(px,pz),kind:leaves?'leaves':'cattails',
         h:(leaves?.14:1.35)*(.65+detail()*.55),angle:detail()*6.28});
     }

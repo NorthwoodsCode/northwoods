@@ -6,7 +6,7 @@ import {boards,reflectors,signPanel,routeMarks} from './road-guide.js';
 // distance at forks, where the two centreline normals can disagree.
 export const highwayPaint=`
   if(highway.x<5.2){
-    float lane=highway.x,center=abs(highway.y);
+    float lane=highway.x,center=max(abs(highway.y),lane-.42);
     float aa=clamp(.55*fwidth(lane),.022,.14);
     float tires=1.-smoothstep(.06,.31,abs(abs(lane-1.67)-.79)+.08*powder);
     float gravel=lane+.17*(dust-.4)+.075*drift;

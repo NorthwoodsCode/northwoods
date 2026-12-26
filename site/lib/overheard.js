@@ -76,6 +76,10 @@ export const exchanges={
     'Heard the wolf got the county job.|My kid applied for that.|Well, the wolf passed the drug test.',
     'Was that a howl?|That was my truck starting.|Oh. Sounded healthy.'
   ],
+  Weston:[
+    'Are we meeting by the trail?|Meet me on Camp Phillips. I brought the skis.',
+    'Did you see a wolf on Schofield?|He stopped for the light before I did.'
+  ],
   Wausau:[
     'Did they fix that pothole on Stewart?|They put a cone in it.|That’s something.|You can see the tip.',
     'Did your dad enjoy the ballet at the Grand?|He stood up and yelled “Shoot it.”',

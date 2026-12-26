@@ -1,6 +1,54 @@
 // A name is the stable key across saves, shift changes and vehicle swaps.
 // Lines are short enough for a single subtitle on a phone.
 export const voices={
+  'Lena Hall':[
+    'I print the handbills for the Grand. They always save me a seat.',
+    'Fresh ink on the passenger seat. You can ride up front.',
+    'I made a poster of Rib Mountain and ran out of white paper.',
+    'The theater wants six hundred programs by curtain time.'
+  ],
+  'Miles Lee':[
+    'We practice off Alderson. Watch for the field lights.',
+    'Our goalie left both skates on the bus again.',
+    'I think you can outrun half my team.',
+    'You get a sweater if you make it to tryouts.'
+  ],
+  'Gail Page':[
+    'My trunk is full of mysteries. All due this afternoon.',
+    'That new book about Wisconsin wolves has a familiar face.',
+    'I have a trail guide if your nose needs a rest.',
+    'No late fee if you bring the cover back too.'
+  ],
+  'Jon Clark':[
+    'Just getting off shift at the medical center.',
+    'Take Ministry Parkway for the front entrance.',
+    'I can hear those tires all the way up on the fourth floor.',
+    'I keep a spare scarf in the car for the walk across the lot.'
+  ],
+  'Tess Gray':[
+    'The kids drew you on the class map.',
+    'Our field trip starts on Second Street.',
+    'I can see the ski lights from the classroom.',
+    'The whole front row wants to meet Maple.'
+  ],
+  'Owen Fox':[
+    'Two hot chocolates waiting at the counter.',
+    'The morning rush starts before the plows get here.',
+    'A fellow asked for his coffee extra north today.',
+    'I saved the end of a cinnamon roll for you.'
+  ],
+  'Aria Dean':[
+    'Our bus goes past the pool on Alta Verde.',
+    'I lost a mitten on the way to school. Any leads?',
+    'My science project was about tracks in the snow.',
+    'There is a jump rope tangled in the bike rack again.'
+  ],
+  'Sam Park':[
+    'I work over at Kennedy Park when the pool is open.',
+    'We found a toy shark in the lost and found.',
+    'The shallow end is deep enough for a dog paddle.',
+    'I trade my whistle for a pair of skis in winter.'
+  ],
   'Joey North':['We’ve got one room left. The bed’s a little short.','They want me to check you for fleas. Can we just say I did?','Your room’s ready. We put the good pillows in the safe.','The guy next door says you’re scratching at the wall. Could you quit? He’s scratching back.'],
   'Iris Lake':['We need two forms of ID. You’ve handed me a collar and a picture of you wearing it.','We had to put the deposit slips up high.','Your signature has four toes.','I’ve got a guy trying to refinance a fish house.'],
   'Moe Hill':['If the engine quits, just pull that red handle above you.','If the prop stops, we’re a sled.','Pull up before the trees. Ideally well before.','The helicopter’s easier to park. Harder to find where the hat went.'],

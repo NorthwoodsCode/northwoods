@@ -51,7 +51,11 @@ See the [pilot checklist and printable visitor cards](docs/tourism/eagle-river-c
 
 ## Explore Wausau, Wisconsin
 
-Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber can roam across 1.5 square kilometres of fictional terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
+Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber can roam across about 6.3 square kilometres of terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
+
+**Driving from Wausau to Weston**. Press **M → Town routes → Greater Wausau → Annabelle Court**. From Third Street near the 400 Block, follow the turn cues to Forest Street, take Grand Avenue south and bear left onto Schofield Avenue. Turn right onto Von Kanel Street, cross East Jelinek Avenue and turn left onto Annabelle Court. The trip covers about 2.8 km in the game. Choose **Wausau** on the same map for the trip back. **Northwoods & towns** brings back the regional routes.
+
+Look for Foundry on 3rd and the Children’s Imaginarium just south of Washington Street. In Weston, try the Municipal Center, the Aquatic Center and D.C. Everest. The [Greater Wausau map notes](docs/greater-wausau.md) describe the source data, scale and playable shortcuts.
 
 ![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
 
@@ -144,7 +148,7 @@ In **Explore**, open **Map → Journal → Outings** or press **J** and choose *
 - **Fish On!** After reuniting the pack, check the south hut at Northwoods Bait & Tackle. Turn on Vision, follow the ripples to the abandoned gear and look east for an orange parka. Walk the angler to the blue hut and light the shelter for 60 XP. If you get ahead, the compass points back to the angler.
 - **Bald eagle and beaver.** Follow either river marker on foot. Open Photo mode at the marker to frame the animal and select **Save PNG** to log its portrait. Watch the beaver carry branches and the pool spread behind the dam. These photos are separate from the original wildlife album.
 - **Folklore.** Follow a lead from the Hodag Hideaway board in Rhinelander or choose any of the seven sightings. Follow the White Buck slowly and stop near the birches. Watch for the Jackalope by standing still. Every encounter adds an ink sketch. Return to the board with all seven for the brass scale. These are fictional stories in Timber’s world. The North Line has its own ending.
-- **Travel to Weston** starts on Schofield Avenue. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. The west turning circle is surrounded by spruce trees. The houses are on the east end. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The game compresses the distances and uses fictional houses and storefronts. Look for the blue glass crown on Dudley Tower across the river in Wausau.
+- **Travel to Weston** skips the drive from downtown and starts on Schofield Avenue near Von Kanel Street. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. The west turning circle is surrounded by spruce trees. The houses are on the east end. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The family houses and nearby shop names are fictional. Look for the blue glass crown on Dudley Tower across the river in Wausau.
 - **Say hi** to Brandon and Amanda outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Xena, a light-grey cat with a white chest and white angel wings, sits beside Maple, the yellow Lab with a white-tipped tail. Walk up the driveway for all four greetings. Photo mode hides the speech bubbles.
 
 ### Ice fishing
@@ -298,11 +302,11 @@ The last section pays you automatically. Finished routes reopen at midnight on t
 
 ### Traffic and roadside help
 
-Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 72 named characters include 45 residents on walking routes, ten circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
+Open **Map → Fleet → Town** for dispatch, journeys and the resident directory. Scroll with the touchscreen, mouse or D-pad left and right. The 80 named characters include 49 residents on walking routes, 14 circuit drivers, five commuters and 12 emergency responders. Shifts, weather and active calls determine who is outside. The five commuters walk to their cars and drive between home, work and a lunch stop.
 
 Look left from the den for a rider on Lake Wausau. Two snowmobiles cross the lake. A sedan, an SUV, pickups and plows travel the highways. The little white and amber bars on the minimap show moving traffic. Drivers slow for turns, other vehicles, Timber and deer at the highway crossing.
 
-You can take the wheel of all 21 NPC vehicles, including commuter cars, working snowplows and the sheriff, fire and EMS trucks. Walk within 5.25 metres with a clear path and choose **Take wheel**. A dead battery needs a jump-start first. The original driver waits while you drive. You can park, reload and get back in. Pin the vehicle to keep it. Otherwise the driver can reclaim it once you’re over 105 metres from both the parked vehicle and the driver’s route position.
+You can take the wheel of all 25 NPC vehicles, including commuter cars, working snowplows and the sheriff, fire and EMS trucks. Walk within 5.25 metres with a clear path and choose **Take wheel**. A dead battery needs a jump-start first. The original driver waits while you drive. You can park, reload and get back in. Pin the vehicle to keep it. Otherwise the driver can reclaim it once you’re over 105 metres from both the parked vehicle and the driver’s route position.
 
 When Timber crashes into another vehicle, both vehicles bounce apart. Heavier vehicles push lighter ones farther. Parked vehicles stay where they slide. Traffic slows and rejoins its route when clear. Driving into pedestrians knocks them down. At about 20 mph and up, one in four hits on average sends them tumbling through the air with two smaller bounces. They get back up and resume their routines. Reduced motion skips the high launches.
 
@@ -342,7 +346,7 @@ Open **Map → Fleet → Town** and pin **The snowblower dispute** near the den.
 
 There are ten scenes. Four are available at a time, with another drawn from a shuffled list whenever a spot opens. The sign finder in the same menu points to the nearest unread business sign. Walk up and choose **Read sign** to collect it. There are 20 to find.
 
-The 72 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
+The 80 named locals each have their own lines. Try talking to a mechanic after a rough drive or visiting a clerk after buying supplies. Locals remember previous visits, plow jobs, collisions, purchases and rescues. People on the same street also chat with one another.
 
 - **Radio** turns subtitled dispatch calls and driver reports on or off. Hop into a snowplow to hear what the county thinks about its new operator.
 - **Neighbors** controls automatic conversations and reactions. **Talk** and rescue instructions stay available when automatic chatter is off.
@@ -462,7 +466,7 @@ The purple line on the map is a short interpretive trail within the valley. Each
 Open **Map → Town stops → WIS 29 routes** or walk up to the Wausau sign. If **Stamp journal** appears there first, stamp once and interact again. Pick a direction, then follow the compass as it changes at each turn. **Vision** lights the way. The orange lines on the Wausau map show the roads.
 
 - **West to the 45×90 Club.** Cross the river, pass Marathon City and look for red barns, silos and rows of rolled shade cloth in the [ginseng fields](art/stills/ginseng.jpg). Take County M north, County U east and Meridian Road north. At the marker, choose **Uncover brass**, then **Fit medallion**. The [medallion](art/stills/45x90.jpg) stays on Timber’s harness and works with every patrol upgrade. The turns follow [Visit Wausau’s route](https://www.visitwausau.com/45x90-club/) in a much smaller valley. The buried mechanism is fictional.
-- **East to Hatley.** Follow the orange line around downtown and turn south to Weston. Hatley is farther east and slightly farther south. Slow down at **Watch for Deer** and look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
+- **East to Hatley.** Follow the orange line around downtown, turn south and continue east past the Weston exit. Slow down at **Watch for Deer** and look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
 
 Choose **Return to Wausau** at either destination or in the route menu. Selecting an active route again stops guidance. You can switch back to US 51 in the Journal with all your stamps intact.
 

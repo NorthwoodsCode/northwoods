@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lake,mountain,city,blocks,tower} from '../site/lib/region.js';
+import {lake,mountain,city,blocks,tower,inBounds,southEdge,eastEdge} from '../site/lib/region.js';
 import {graphics} from '../site/lib/quality.js';
 import {woodsLight} from '../site/lib/moonlight.js';
 import {roamPose,roamCamera} from '../site/lib/valley.js';
@@ -237,7 +237,7 @@ test('a laser restores the station and tracers remove a crystal',()=>{
   }
 });
 
-test('the 1 × 1.5 km valley streams a bounded, repeatable set of forest tiles',()=>{
+test('the expanded valley streams a bounded, repeatable set of forest tiles',()=>{
   const s=startExplore(),first=s.tiles;
   assert.equal(radius*2,1000);
   assert.equal(radius-northEdge,1500);
@@ -246,13 +246,13 @@ test('the 1 × 1.5 km valley streams a bounded, repeatable set of forest tiles',
   s.x=21;streamValley(s);
   assert.equal([...first].filter(([id,tile])=>s.tiles.get(id)===tile).length,20);
   for(const side of [-1,1]){
-    s.z=side<0?northEdge+2:radius-2;s.x=side*(radius-2);streamValley(s);
+    s.z=side<0?northEdge+2:southEdge-2;s.x=side<0?-radius+2:eastEdge-2;streamValley(s);
     assert.equal(s.tiles.size,25);
     assert.ok(s.props.every(p=>distance(p,s)<140&&s.solids.includes(p)));
     const back=resumeExplore(progress(s));
     assert.deepEqual(back.props,s.props);
     advanceExplore(s,{right:side,forward:-side},2);
-    assert.ok(Math.abs(s.x)<=radius&&s.z>=northEdge&&s.z<=radius);
+    assert.ok(inBounds(s.x,s.z));
   }
   s.x=0;s.z=22;streamValley(s);
   assert.equal(JSON.stringify([...s.tiles.values()]),saved);

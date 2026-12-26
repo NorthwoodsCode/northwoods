@@ -1,7 +1,8 @@
 import {route,obstacle} from './navigation.js';
 import {clearApproach} from './free-ride.js';
 import {vehicles} from './fleet.js';
-import {blocks,distance,places,radius} from './region.js';
+import {blocks,distance,places,radius,eastEdge,southEdge} from './region.js';
+import {landmarks,metroStops} from './metro-plan.js';
 import {northEdge,casinoHall,watersmeet} from './lakeland.js';
 import {rail,shops,storefronts} from './junction.js';
 import {street} from './district.js';
@@ -12,14 +13,22 @@ import {networkRoute,profile,bridgeAt} from './route-network.js';
 import {maneuvers} from './directions.js';
 
 // Invert the two atlas projections. The real Wisconsin reference has no pins.
-export function mapPin(u,v,north){
+export function mapCenter(s,north){
+  if(north)return {x:0,z:-660};
+  if(!s||s.x<=radius&&s.z<=radius)return {x:0,z:0};
+  return {x:Math.max(0,Math.min(s.x,eastEdge-radius)),z:Math.max(0,Math.min(s.z,southEdge-radius))};
+}
+export function mapPin(u,v,north,s){
   const extent=north?720:2*radius;
-  return {x:(u-.5)*extent,z:Math.max(northEdge,(v-.5)*extent-(north?660:0)),pin:true,name:'GPS pin'};
+  const center=mapCenter(s,north);
+  return {x:center.x+(u-.5)*extent,z:Math.max(northEdge,center.z+(v-.5)*extent),pin:true,name:'GPS pin'};
 }
 
 // Preserve the original map click in saves. Only route to a different
 // location when the building has an authored public side or entrance.
 const entrances=[
+  ...landmarks.map(b=>[b,metroStops.find(p=>p.name===(b.kind==='hall'?'Municipal Center':
+    b.kind==='hospital'?'Marshfield Medical Center':b.title))]),
   ...street.map(p=>[p.block,p]),
   [blocks.find(b=>b.lot==='clinic'),clinic],[hut,warming],[supper,musky],[casinoHall,watersmeet],
   ...storefronts.map((b,i)=>[b,shops[i]]),

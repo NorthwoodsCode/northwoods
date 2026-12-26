@@ -6,7 +6,7 @@ export const junction={x:wausauOrigin.x,z:-395,name:'Wausau · WIS 29'};
 const roadZ=junction.z;
 export const roadBridge={x:28,z:roadZ,name:'WIS 29 bridge'};
 export const marker={x:-267,z:-484,name:'45×90 marker'};
-export const marathon=valleyTown('marathon-city'),weston=valleyTown('weston'),hatley=valleyTown('hatley');
+export const marathon=valleyTown('marathon-city'),weston={...valleyTown('weston'),name:'Weston exit'},hatley=valleyTown('hatley');
 // A plowed drive leads north off WIS 29. Arrival is on the open apron,
 // leaving both the highway and the Mountain-Bay Trail unobstructed.
 export const campCenter={x:hatley.x-32,z:hatley.z-28};

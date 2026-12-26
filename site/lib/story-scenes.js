@@ -1,3 +1,4 @@
+import {metroScene} from './metro-art.js';
 import {detourScene} from './detour-art.js';
 import {outingScene,whiteBuck} from './outings-art.js';
 import {westonScene} from './weston-art.js';
@@ -29,6 +30,7 @@ export function storyScenes(s,t,person,part,sign,photo=false){
   detourScene(s,t,person,part,sign,photo);
   junctionScene(s,t,person,part,sign,photo);
   outingScene(s,t,person,part,sign,photo);
+  if(part)metroScene(s,part,sign);
   if(part)westonScene(s,t,part,sign,photo,person);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);

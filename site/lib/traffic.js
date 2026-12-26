@@ -10,9 +10,9 @@ import {street} from './district.js';
 import {clearStep,clearSight} from './navigation.js';
 
 const {PI,sin,cos,abs,min,max,hypot}=Math;
-function circuit(x,z,length,r,north=false){
+function circuit(x,z,length,r,north=false,bearing=0){
   const half=length+PI*r;
-  return {x,z,length,r,half,lap:2*half,north};
+  return {x,z,length,r,half,lap:2*half,north,bearing};
 }
 const lake=circuit(-15.9,1,70,2.2,true),bridge=circuit(-42,-395,148,1.42);
 const farm=circuit(-323,-454,227,2.45),east=circuit(246,-223,192,2.4);
@@ -27,7 +27,11 @@ const runs=[
   ['trailhead',east,16,13,'local','stall',85],
   ['mill',east,248,11,'logs'],
   ['weston',south,39,11,'plow','frost',94],
-  ['marathon',marathon,115,13,'logs','spill',55]
+  ['marathon',marathon,115,13,'logs','spill',55],
+  ['grand',circuit(470,814,188,2.75,true,-.0459),81,12,'local'],
+  ['schofield',circuit(681,1092,125,2.81,false,-.023),32,10,'local'],
+  ['camp-phillips',circuit(1251,1184,124,2.62,true,.027),92,11,'local'],
+  ['medical',circuit(1082,1695,151,2.47),153,9,'local']
 ];
 export function trafficPose(p,d){
   const {length,r,half,north,x,z}=p.route,back=d>=half;
@@ -36,12 +40,16 @@ export function trafficPose(p,d){
   const a=back?length-along:along;
   p.x=x+(north?side:a);p.z=z+(north?-a:side);
   p.heading=(north?0:PI/2)-(back?PI:0)-angle;
+  if(p.route.bearing){
+    const dx=p.x-x,dz=p.z-z,t=p.route.bearing;
+    p.x=x+dx*cos(t)-dz*sin(t);p.z=z+dx*sin(t)+dz*cos(t);p.heading+=t;
+  }
   p.turn=angle?-.88:0;
 }
 export function traffic(){
   return runs.map(([id,route,travel,cruise,role,issue,stop],i)=>{
     const [name,job]=drivers[i];
-    const type=role==='rider'?'sled':id==='commuter'?'sedan':id==='dairy'?'suv':'pickup';
+    const type=role==='rider'?'sled':['commuter','grand','schofield','medical'].includes(id)?'sedan':['dairy','camp-phillips'].includes(id)?'suv':'pickup';
     const p={id,name,job,route,travel,cruise,role,issue,stop,type,speed:cruise,pace:cruise,
       mount:1,compression:0,slip:0,braking:false};
     trafficPose(p,travel);

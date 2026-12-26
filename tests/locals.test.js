@@ -23,14 +23,14 @@ function pass(s,dt){
 }
 test('every local has a personal voice and both radio and neighborhood decks are populated',()=>{
   const s=startExplore(),actors=[...s.people,...s.traffic];
-  assert.equal(actors.length,72);
+  assert.equal(actors.length,80);
   assert.deepEqual(Object.keys(voices).sort(),actors.map(p=>p.name).sort());
   const personal=Object.values(voices).flat();
-  assert.equal(personal.length,288);
+  assert.equal(personal.length,320);
   assert.equal(new Set(personal).size,personal.length);
   assert.equal(new Set(reactions.map(([id])=>id)).size,46);
   const conversations=Object.values(exchanges).flat();
-  assert.equal(conversations.length,32);
+  assert.equal(conversations.length,34);
   assert.ok(conversations.every(line=>line.includes('|')));
   assert.equal(Object.values(scanner).flat().length,51);
   for(const p of actors)assert.equal(voices[p.name].length,4);

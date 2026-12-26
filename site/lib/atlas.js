@@ -1,3 +1,4 @@
+import {metroDetail} from './metro-map.js';
 import {detourGoal} from './detours.js';
 import {paintCSS} from './garage.js';
 import {pool} from './outing-sites.js';
@@ -15,7 +16,8 @@ import {blocks,city,ground,lake,mountain,places,radius,runDistance,shoreDistance
 import {thinZones,thinRadius} from './travel.js';
 import {updateRange} from './minimap.js';
 import {miniDetails} from './minimap-art.js';
-import {gpsGuide} from './gps.js';
+import {gpsGuide,mapCenter} from './gps.js';
+import {metroStops} from './metro-plan.js';
 import {northRoads,roadTowns} from './north-roads.js';
 import {sledTrails} from './sled-trails.js';
 import {vehicles} from './free-ride.js';
@@ -184,14 +186,17 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
   if(!full)updateRange(s,target,guide,view);
   const scale=full?w/(north?720:radius*2):w/(2*view.range);
   const angle=!full&&view.headingUp?s.heading:0;
-  const centerX=full?0:s.x,centerZ=full?(north?-660:0):s.z;
+  const {x:centerX,z:centerZ}=full?mapCenter(s,north):s;
   const x=p=>(p.x-centerX)*scale,z=p=>(p.z-centerZ)*scale;
   ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.scale(canvas.width/w,canvas.height/w);ctx.translate(w/2,w/2);ctx.rotate(-angle);
   ctx.save();
   ctx.scale(scale,scale);ctx.translate(-centerX,-centerZ);
+  const range=full?(north?360:radius):view.range;
+  ctx.fillStyle='#10313a';ctx.fillRect(centerX-range*1.5,centerZ-range*1.5,range*3,range*3);
   ctx.drawImage(view.expanded?base.terrain:base.chart,-radius,northEdge,radius*2,radius-northEdge);
   if(view.expanded)streetsAndTrails(ctx);
+  metroDetail(ctx,centerX,centerZ,range*1.5);
   ctx.restore();
   function mark(p,r,color){
     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p),z(p),r,0,2*Math.PI);ctx.fill();
@@ -234,6 +239,10 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
     ctx.font='bold 24px Manrope, sans-serif';ctx.textAlign='center';
     ctx.fillStyle=chalk;ctx.shadowColor='#02141d';ctx.shadowBlur=6;
     if(!north){
+      if(centerX||centerZ)for(const p of metroStops){
+        ctx.fillStyle=gold;mark(p,5,gold);
+        ctx.fillText(p.name,x(p),z(p)-12);
+      }
       for(const p of [mountain,lake])ctx.fillText(p.name,x(p),z(p)-28);
       ctx.font='bold 33px Manrope, sans-serif';
       ctx.lineWidth=6;ctx.strokeStyle='#0b2635';
@@ -242,8 +251,8 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
       ctx.fillStyle='#ffd6a2';
       for(const p of [marathon,weston,hatley]){
         const labelX=Math.min(x(p)+(p===weston?32:0),w/2-ctx.measureText(p.name).width/2-10);
-        ctx.strokeText(p.name,labelX,z(p)+45);
-        ctx.fillText(p.name,labelX,z(p)+45);
+        ctx.strokeText(p===weston?'Weston ↓':p.name,labelX,z(p)+45);
+        ctx.fillText(p===weston?'Weston ↓':p.name,labelX,z(p)+45);
       }
       ctx.font='bold 24px Manrope, sans-serif';
       ctx.textAlign='right';ctx.fillStyle='#ffbf78';
@@ -387,14 +396,14 @@ export function roadMapPin(u,v){
   const {size,x,z}=roadAtlas,point={x:u*size-x,z:v*size-z};
   let nearest,range=36;
   for(const p of roadTowns){
-    const d=distance(p,point);
+    const d=distance(p.metro?weston:p,point);
     if(d<range){range=d;nearest=p;}
   }
   return nearest;
 }
 export function drawRoadMap(canvas,s,base){
   const c=canvas.getContext('2d');
-  canvas.setAttribute('aria-label','Town routes. North is up. US 51 follows Third Street north out of Wausau.');
+  canvas.setAttribute('aria-label','Town routes. North is up. Third Street leads to US 51 north. Weston is south via Grand Avenue.');
   c.save();
   const {size,x,z}=roadAtlas;
   c.scale(canvas.width/size,canvas.height/size);
@@ -422,12 +431,13 @@ export function drawRoadMap(canvas,s,base){
     c.strokeText(p.name,p.x+side*20,p.z+dy);c.fillText(p.name,p.x+side*20,p.z+dy);
   }
   c.font='bold 28px Manrope, sans-serif';
-  for(const p of roadTowns){
-    const selected=s.waypoint===p,ink=selected?'#79fff2':'#f4f6ee';
+  for(const town of roadTowns){
+    const p=town.metro?weston:town;
+    const selected=s.waypoint===town,ink=selected?'#79fff2':'#f4f6ee';
     c.beginPath();c.arc(p.x,p.z,selected?12:8,0,2*Math.PI);
     c.lineWidth=5;c.strokeStyle='#102639';c.stroke();c.fillStyle=ink;c.fill();
     const right=['Watersmeet, MI','Conover','Eagle River','Merrill','Wausau','Weston'].includes(p.name);
-    label(p,right?1:-1,p.name==='Hatley'?30:p.name==='Tomahawk'?14:p.name==='Weston'?-27:0,ink);
+    label(p,right?1:-1,p.name==='Hatley'?30:p.name==='Tomahawk'?14:p===weston?-27:0,ink);
   }
   c.font='bold 23px Manrope, sans-serif';
   label({name:'US 51',x:160,z:-688},-1,0,'#ffca81');

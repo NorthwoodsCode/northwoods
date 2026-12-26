@@ -1,3 +1,4 @@
+import {drawMetroMap,metroPin,metroDestinations} from './metro-map.js';
 import {detourHint} from './detours.js';
 import {paintCSS} from './garage.js';
 import {sketch} from './field-sketches.js';
@@ -117,7 +118,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamHud').hidden=!active();
     $('roamCamera').hidden=!photo;
     if(mapping){
-      if(s.waypoint?.roadTown&&!s.room&&s.stage!==2&&!s.boss)showRoads();
+      if(s.waypoint?.roadTown&&!s.room&&s.stage!==2&&!s.boss)
+        showRoads(s.waypoint.metro||(s.waypoint===roadTowns[0]&&(s.x>500||s.z>500)));
       else if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
       else showPlaces();
     }else if(paused){
@@ -183,7 +185,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   function atlasView(geographic){
     const canvas=$('atlas'),north=!$('northRoutes').hidden;
     $('roadView').hidden=!!s.room||s.stage===2||!!s.boss;
-    text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':'Wausau');
+    text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':s.x>500||s.z>500?'Greater Wausau':'Wausau');
     $('trailView').setAttribute('aria-pressed',String(!geographic));
     $('townView').setAttribute('aria-pressed',String(geographic));
     $('vehiclePins').hidden=geographic||!!s.room||s.stage===2||!!s.boss;
@@ -208,16 +210,20 @@ export function explorer({exit,save,inviteFeedback,audio}){
     s.book.track=s.path=s.gps=null;s.waypoint=point;
     saveTrail();pause(false);
   }
-  function showRoads(){
+  let metro=false;
+  function showRoads(local=false){
+    metro=!!local;
     outlook(false);
     $('roadView').hidden=$('roadRoutes').hidden=false;
     $('mapRoutes').hidden=$('vehiclePins').hidden=true;
-    text($('mapTitle'),'Town routes');
+    text($('mapTitle'),metro?'Greater Wausau':'Town routes');
+    text($('metroSwitch'),metro?'Northwoods & towns':'Greater Wausau');
+    text($('roadHint'),metro?'Follow Grand Ave south through Schofield. Turn east toward Weston.':'Follow the gold arrows. Third Street leads north to US 51.');
     for(const id of ['trailView','townView','roadView'])$(id).setAttribute('aria-pressed',String(id==='roadView'));
     $('atlas').classList.add('pinnable');
     $('atlas').title='Tap a town to start a route';
-    drawRoadMap($('atlas'),s,base);
-    $('roadList').replaceChildren(...roadTowns.map(p=>{
+    (metro?drawMetroMap:drawRoadMap)($('atlas'),s,base);
+    $('roadList').replaceChildren(...(metro?metroDestinations:roadTowns).map(p=>{
       const button=document.createElement('button'),active=p===s.waypoint;
       button.textContent=active?'Clear · '+p.name:p.name;
       button.setAttribute('aria-pressed',String(active));
@@ -225,18 +231,19 @@ export function explorer({exit,save,inviteFeedback,audio}){
       return button;
     }));
   }
-  $('roadView').onclick=showRoads;
+  $('roadView').onclick=()=>showRoads();
+  $('metroSwitch').onclick=()=>showRoads(!metro);
   $('atlas').onclick=e=>{
     if(s.room)return;
     const r=e.currentTarget.getBoundingClientRect();
     const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
     if(!$('roadRoutes').hidden){
-      const town=roadMapPin(u,v);
+      const town=metro?metroPin(u,v):roadMapPin(u,v);
       if(town)pin(town);
       return;
     }
     if($('trailView').getAttribute('aria-pressed')!=='true')return;
-    const point=mapPin(u,v,!$('northRoutes').hidden);
+    const point=mapPin(u,v,!$('northRoutes').hidden,s);
     const call=s.calls.find(c=>c.active&&distance(c,point)<18);
     pin(call??point);
   };

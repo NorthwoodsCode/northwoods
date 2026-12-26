@@ -22,7 +22,7 @@ function callAt(id,minutes=752){
 
 test('all traffic and pedestrian routes clear the streamed world including the turnarounds',()=>{
   const s=startExplore();
-  assert.equal(s.traffic.length,10);
+  assert.equal(s.traffic.length,14);
   const seen=new Set();
   for(const p of s.traffic){
     if(seen.has(p.route))continue;

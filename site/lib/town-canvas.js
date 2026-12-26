@@ -1,3 +1,4 @@
+import {edges} from './metro.js';
 import {northRoads} from './north-roads.js';
 import {boards,reflectors,routeMarks,signPanel} from './road-guide.js';
 import {circle} from './street-detail.js';
@@ -25,6 +26,13 @@ export function townPads(s,t,pads,photo){
     pads.push({x:human.x,z:human.z,human});
   });
   visitors(s,t,person);drawResidents(s,t,person);scenePads(s,t,person,pads,photo);
+  // Match the WebGL background shells beyond the detailed frontages.
+  for(const b of s.solids)if(b.metro&&!b.title&&distance(s,b)>42){
+    pads.push({piece:true,x:b.x,y:b.y+b.h/2-.45,z:b.z,width:2*b.w,h:b.h+.9,
+      d:2*b.d,col:0x856e60,facadeX:b.x,roll:0});
+    pads.push({piece:true,x:b.x,y:b.y+b.h+.13,z:b.z,width:2*b.w+.35,h:.26,
+      d:2*b.d+.35,col:s.season?0x414f5d:0xd6e4ed,facadeX:b.x,roll:0});
+  }
   for(const line of [boards,reflectors]){
     for(const p of line)if(distance(s,p)<72)pads.push(p);
   }
@@ -149,6 +157,20 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
         }
       }
       prev=edge;
+    }
+  }
+  for(const {a,b,u,v,length,width} of edges){
+    if(s.x<Math.min(a.x,b.x)-78||s.x>Math.max(a.x,b.x)+78||
+       s.z<Math.min(a.z,b.z)-78||s.z>Math.max(a.z,b.z)+78)continue;
+    const at=((s.x-a.x)*u+(s.z-a.z)*v)/length;
+    const point=(along,side)=>({x:a.x+(along*u-side*v)/length,z:a.z+(along*v+side*u)/length});
+    const end=Math.min(length+.5,at+78);
+    for(let j=Math.max(-.5,at-78);j<end;j+=4){
+      const k=Math.min(end,j+4);
+      const band=(lo,hi,col)=>polygon([point(j,lo),point(j,hi),point(k,hi),point(k,lo)],col);
+      band(-width,width,day&&!wet?'#516172':'#334356');
+      if(width>=3.3)band(-.10,.10,'#f5b64b');
+      for(const side of [-1,1])band(side*(width-.45),side*(width-.32),'#e2eef5');
     }
   }
   const layers=new Map();

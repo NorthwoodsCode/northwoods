@@ -1,3 +1,6 @@
+import {nearbyLots,lotAt} from './metro.js';
+import {metroStops} from './metro-plan.js';
+import {eastEdge,southEdge} from './region.js';
 import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './detours.js';
 import {loadGarage,saveGarage} from './garage.js';
 import {loadReputation,saveReputation} from './reputation.js';
@@ -25,7 +28,7 @@ import {loadOutings,saveOutings,outingStep,outingPrompt,outingAction,outingHint}
 import {backwater} from './outing-sites.js';
 import {loadRumors,saveRumors,nearbyRumor,rumorPrompt,investigate} from './rumors.js';
 import {incident,incidentStep,loadIncidents,saveIncidents,ignite} from './incidents.js';
-import {westonArrival,westonTour,westonLots,westonEdge,canGreet,greeters} from './weston.js';
+import {westonPosition,westonArrival,westonTour,westonLots,westonEdge,canGreet,greeters} from './weston.js';
 import {apron,shops,storefronts,junction} from './junction.js';
 import {traffic,residents,driveTraffic,walkTown,walkAroundTraffic,settleTraffic,neighbor,localTip} from './traffic.js';
 import {loadStories,saveStories,nearbyStory,storyPrompt,continueStory} from './local-stories.js';
@@ -77,6 +80,10 @@ export function streamValley(s){
   const reach=2.5*cellSize;
   const nearby=s.structures.filter(o=>Math.abs(o.x-cx*cellSize)<=reach+(o.w??o.r)&&
     Math.abs(o.z-cz*cellSize)<=reach+(o.d??o.r));
+  for(const b of nearbyLots(cx*cellSize,cz*cellSize,reach)){
+    b.y??=ground(b.x,b.z);
+    nearby.push(b);
+  }
   s.solids=[...props,...s.targets,...nearby,...parkedSolids(s)];
   s.collisionIndex=collisions(s.solids);
 }
@@ -444,7 +451,7 @@ function collide(s,p,x,z){
     }
   }
   if(!inBounds(p.x,p.z)){
-    p.x=clamp(p.x,-radius,radius);p.z=clamp(p.z,northEdge,radius);
+    p.x=clamp(p.x,-radius,p.z< -500?radius:eastEdge);p.z=clamp(p.z,northEdge,southEdge);
     if(s.time>s.until)note(s,'High cliffs · Turn back toward the valley');
   }
 }
@@ -866,7 +873,7 @@ export function progress(s){
   // A sign can share the name of a shop. Restore local pins only by ID.
   const waypoint=s.waypoint?.outing||s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
-    roadTown:s.waypoint?.roadTown||undefined,
+    metroVersion:1,roadTown:s.waypoint?.roadTown||undefined,
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
     detours:saveDetours(s),reputation:saveReputation(s),garage:saveGarage(s),
     outings:saveOutings(s),rumors:saveRumors(s),junction:saveIncidents(s),club:casinoRecord(s.club),dartStats:dartRecord(s.dartStats),catches:catchLog(s.catches),stunts:loadStunts(s.stunts),stories:saveStories(s),deerCamp:saveCamp(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
@@ -878,7 +885,8 @@ export function progress(s){
 // and check the full bumper-to-bumper footprint of any saved vehicle.
 function clearNewBuildings(scene,p){
   if(p.type==='boat'||p.type==='jetski'||p.type==='train')return;
-  if(westonEdge(p.x,p.z)>6&&(p.x< -55||p.x>230||p.z< -382||p.z> -280)&&apron(p.x,p.z)>5&&distance(p,campCenter)>33&&distance(p,watersmeet)>32)return;
+  if(!lotAt(p.x,p.z,5)&&westonEdge(p.x,p.z)>6&&(p.x< -55||p.x>230||p.z< -382||p.z> -280)&&apron(p.x,p.z)>5&&distance(p,campCenter)>33&&distance(p,watersmeet)>32)return;
+  scene={solids:[...scene.solids,...nearbyLots(p.x,p.z,32)]};
   const car=vehicles[p.type];
   function free(x,z){
     if(!car)return clearStep(scene,x,z);
@@ -902,6 +910,11 @@ export function resumeExplore(data){
     !Array.isArray(data.found)||!Array.isArray(data.targets)||data.targets.length!==s.targets.length||
     !Array.isArray(data.trail)||data.trail.length>100||(!data.trail.length&&data.stage>=2)||
     !data.trail.every(p=>onMap(p)&&Number.isFinite(p.lift)&&p.lift>=0&&p.lift<40))return s;
+  if(!data.metroVersion){
+    data={...westonPosition(data),companion:westonPosition(data.companion),
+      trail:data.trail.map(westonPosition),pin:westonPosition(data.pin),
+      sleds:Array.isArray(data.sleds)?data.sleds.map(westonPosition):data.sleds};
+  }
   for(const key of ['x','z','yaw','heading','stage','weapon'])s[key]=data[key];
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
   // Old saves may occupy new buildings or outdoor fixtures. Move each affected
@@ -920,7 +933,7 @@ export function resumeExplore(data){
   s.dartStats=dartRecord(data.dartStats);
   s.catches=catchLog(data.catches);
   s.waypoint=[junction,...shops,watersmeet,deerCamp,...fishingSpots,...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
-  if(data.roadTown===true)s.waypoint=roadTowns.find(p=>p.name===data.waypoint)??null;
+  if(data.roadTown===true)s.waypoint=[...roadTowns,...metroStops].find(p=>p.name===data.waypoint)??null;
   if(data.tour)s.waypoint=tourStops.find(p=>p.tour===data.tour)??s.waypoint;
   if(onMap(data.pin))s.waypoint={x:data.pin.x,z:data.pin.z,pin:true,name:'GPS pin'};
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);

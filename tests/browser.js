@@ -2409,8 +2409,8 @@ async function outingControls(webgl=false){
     await shot(name);
   };
   await page.setViewportSize({width:844,height:390});
-  await scene(274,-244,Math.PI,'court-sign','weston');
-  await scene(280,-237,Math.PI/2,'court','weston');
+  await scene(1460,1445,Math.PI,'court-sign','weston');
+  await scene(1466,1452,Math.PI/2,'court','weston');
   assert.match(await page.textContent('#roamRegion'),/Annabelle Court/);
   await scene(65,-437,0,'river','beaver');
   await page.tap('#roamPhoto');await page.waitForSelector('#roamCamera:visible');
@@ -2432,14 +2432,14 @@ async function outingControls(webgl=false){
 async function gpsControls(webgl=false){
   const page=await mobilePage(webgl),s=startExplore();
   if(webgl)page.setDefaultTimeout(90000);
-  mountSled(s,Object.assign(s.sleds.find(p=>p.type==='pickup'),{x:242,z:-267,heading:Math.PI/2}));
-  s.waypoint={x:300,z:-237,pin:true,name:'GPS pin'};
+  mountSled(s,Object.assign(s.sleds.find(p=>p.type==='pickup'),{x:1428,z:1185,heading:Math.PI/2}));
+  s.waypoint={x:1500,z:1452,pin:true,name:'GPS pin'};
   await page.addInitScript(data=>localStorage.setItem('northwoods.valley.v1',JSON.stringify(data)),progress(s));
   await page.goto(url+'#explore');
   await page.waitForSelector('#roamTurn:has-text("Von Kanel")');
   await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
   assert.match(await page.textContent('#roamTurn'),/Turn right/);
-  assert.match(await page.textContent('#roamBearing'),/≈ 8\d m/);
+  assert.match(await page.textContent('#roamBearing'),/≈ 33\d m/);
   assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
   const shot=async name=>{
     if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.png'});
@@ -2464,6 +2464,14 @@ async function gpsControls(webgl=false){
   await page.tap('#roadView');
   await page.waitForSelector('#roadList:visible');
   assert.equal(await page.locator('#roadList button').count(),13);
+  await page.tap('#metroSwitch');
+  await page.waitForSelector('#mapTitle:has-text("Greater Wausau")');
+  await shot('metro-map');
+  await page.locator('#roadList button').filter({hasText:'Annabelle Court'}).tap();
+  await page.waitForSelector('#roamGoal:has-text("Route to Annabelle Court")');
+  await page.tap('#openMap');
+  await page.waitForSelector('#roadList [aria-pressed=true]:has-text("Annabelle Court")');
+  await page.tap('#metroSwitch');
   await shot('town-routes');
   await page.locator('#roadList button').filter({hasText:'Land O’ Lakes'}).tap();
   await page.waitForSelector('#roamGoal:has-text("Route to Land O’ Lakes")');
@@ -2769,7 +2777,7 @@ async function annabelleControls(webgl=false){
   const shot=async name=>{
     if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.png'});
   };
-  Object.assign(s,{x:293.67,z:-237,yaw:0,heading:0,minutes:750});
+  Object.assign(s,{x:1493.67,z:1452,yaw:0,heading:0,minutes:750});
   await page.addInitScript(([k,data])=>localStorage.setItem(k,JSON.stringify(data)),[key,progress(s)]);
   await page.setViewportSize({width:1280,height:720});
   await page.goto(url+'#explore');
