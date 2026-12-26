@@ -5,6 +5,9 @@ import * as T from '../vendor/three.module.min.js';
 import {storyScenes,storyDeer} from './story-scenes.js';
 import {westonPavement} from './weston.js';
 import {junctionPavement} from './junction-art.js';
+import {petFur,petEar} from './annabelle-art.js';
+import {shortFur} from './short-fur.js';
+import {paintDisplay} from './store-windows.js';
 
 // Shared hand-painted sign layout. Business signs use a narrow gold rule,
 // while encounter markers and traffic signs use the county yellow.
@@ -43,6 +46,8 @@ export function sceneModels(parent,textures,light){
   boxes.geometry.setAttribute('finish',finish);
   finishBoxes(material,light);
   const rounds=new T.InstancedMesh(new T.SphereGeometry(.5,10,8),new T.MeshStandardMaterial({roughness:.91}),256);
+  const pets=new T.InstancedMesh(new T.SphereGeometry(.5,20,14),shortFur(),96);
+  const ears=new T.InstancedMesh(new T.ConeGeometry(.5,1,16),pets.material,4);
   const bulbs=new T.InstancedMesh(rounds.geometry,new T.MeshBasicMaterial(),192);
   const glass=new T.MeshBasicMaterial();
   // Give broad lit panes a sill, dark edges and partly lowered blinds.
@@ -64,12 +69,12 @@ export function sceneModels(parent,textures,light){
       #include <opaque_fragment>`);
   };
   const windows=new T.InstancedMesh(boxes.geometry,glass,160);
-  const batches=[boxes,rounds,bulbs,windows];
+  const batches=[boxes,rounds,bulbs,windows,pets,ears];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
   for(const mesh of batches){mesh.frustumCulled=false;parent.add(mesh);}
   function part(x,y,z,w,h,d,paint,round,yaw=0,roll=0,pitch=0,lit=false,surface=0){
-    const mesh=lit?(round?bulbs:windows):round?rounds:boxes;
+    const mesh=surface===petEar?ears:surface===petFur?pets:lit?(round?bulbs:windows):round?rounds:boxes;
     if(mesh===boxes)finish.setX(mesh.count,surface);
     pose.rotation.set(pitch,yaw,roll,'YXZ');
     pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.updateMatrix();
@@ -115,7 +120,8 @@ export function sceneModels(parent,textures,light){
 }
 
 export function scenePads(s,t,person,pads,photo){
-  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX)=>pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX});
+  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display)=>
+    pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display,power:display&&!s.junction.outage});
   const sign=(x,y,z,width,h,name,line,style)=>pads.push({piece:true,x,y,z,width,h,style,name,line});
   storyScenes(s,t,person,part,sign,photo);
   const deer=storyDeer(s,t);
@@ -143,6 +149,11 @@ export function drawBuilding(ctx,o,point,day){
       ctx.fillStyle=glass;
     }
     ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...d);ctx.lineTo(...e);ctx.closePath();ctx.fill();
+    if(o.display&&i===0&&b[0]-a[0]>9){
+      ctx.save();ctx.clip();
+      ctx.transform(d[0]-e[0],d[1]-e[1],a[0]-e[0],a[1]-e[1],e[0],e[1]);
+      paintDisplay(ctx,o.display,0,0,1,1,o.power);ctx.restore();
+    }
     if(!o.surface||i===3||(i===2)!==(o.surface===shingles))continue;
     const rows=Math.ceil(i===2?o.d*4:o.h*(o.surface===brick?6:5));
     if(Math.hypot(e[1]-a[1],e[0]-a[0])<2*rows)continue;

@@ -37,9 +37,11 @@ export function appearance(key,coat,season=0,role=''){
     scarf:amanda?cream:brandon?cap:[0xb23f32,0xcc8436,0x334653,cream][id%4]};
 }
 
-export function humanModel(a,detail=true,ghost=false){
+export function humanModel(a,detail=true,ghost=false,explore=false){
   const {coat,skin,hair,duty,cap,hat,service,winter,warm,trousers}=a;
   const host=duty==='host';
+  const fine=explore&&detail&&!ghost;
+  const trim=cap===cream?0xad3031:cream;
   const pos=[],rgb=[],indices=[],bones=[],weights=[],joints=[],bind=[],weave=[];
   const color=new T.Color();
   function joint(parent,x,y,z=0){
@@ -84,7 +86,7 @@ export function humanModel(a,detail=true,ghost=false){
     loft(b,c,rows,detail?10:6,b,0,slant?(p,u)=>{p[1]+=slant*u;}:null);
   }
   const build=warm?.92:winter?1.055:1;
-  const cloth=a.plaid?2:1;
+  const cloth=a.plaid?2:fine&&winter&&!service?4:1;
   const jacket=duty==='hunter'?0xf16a1c:coat;
   // A dropped hem over the pelvis, pulled waist, rib cage, shoulder seam
   // and collar. Blend the lower half into the hips as the spine twists.
@@ -102,6 +104,10 @@ export function humanModel(a,detail=true,ghost=false){
   if(detail){
     const zipper=body.map(([y,,d,z,,w])=>[y,.007,.005,z+d,0,w]);
     loft(hip,ink,zipper,6,chest);
+    if(fine&&!warm){
+      loft(hip,0xbaa67f,body.map(([y,,d,z,,w])=>[y,.002,.003,z+d+.004,0,w]),6,chest);
+      oval(chest,gold,0,1.372,.142,.009,.021,.007);
+    }
     for(const k of sides){
       const pocket=body.slice(8,11).map(([y,w,d,z,,b])=>[y,.057,.019,z+.83*d,k*.098,b]);
       if(!warm)loft(hip,jacket,pocket,10,chest,cloth);
@@ -146,6 +152,18 @@ export function humanModel(a,detail=true,ghost=false){
       [1.484,.108,.113,0,0,0,.69],[1.523,.113,.112],[1.539,.091,.091]],count,chest,1,
       (p,u,v)=>{p[1]+=.014*u-.025*Math.max(0,v);});
     if(scarf&&detail&&a.long)loft(chest,a.scarf,[[1.12,.039,.019,.138,.061],[1.23,.04,.018,.15,.067],[1.416,.046,.018,.12,.043],[1.47,.04,.018,.08,.052]]);
+    if(scarf&&fine){
+      const accent=a.scarf===cream?coat:cream;
+      loft(chest,accent,[[1.453,.13,.125],[1.463,.13,.125]],count,chest,5,
+        (p,u,v)=>{p[1]+=.014*u-.025*Math.max(0,v);});
+      if(a.long){
+        for(const y of [1.146,1.169])loft(chest,accent,[[y,.041,.021,.142,.063],[y+.011,.041,.021,.144,.064]],12);
+        for(let j=-3;j<=3;j++){
+          const x=.061+j*.011;
+          loft(chest,a.scarf,[[1.086+.007*(j%2),.004,.005,.145,x],[1.13,.006,.008,.15,x]],6);
+        }
+      }
+    }
   }else loft(chest,coat,[[1.47,.097,.087,-.009,0,0,.57],[1.503,.084,.075,-.011],[1.511,.073,.067,-.013]]);
   // From chin to crown. Recess the eye sockets, raise the bridge of the
   // nose and cheekbones, darken the temples and the underside of the jaw.
@@ -157,12 +175,13 @@ export function humanModel(a,detail=true,ghost=false){
     [1.676,.088,.1,-.004],[1.705,.089,.099,-.006],[1.737,.081,.091,-.007],
     [1.764,.064,.074,-.008],[1.783,.036,.042,-.009],[1.788,.008,.011,-.009]
   ]:[[1.536,.041,.049,.029],[1.612,.085,.096],[1.716,.091,.099,-.005],[1.78,.042,.055,-.005]];
-  loft(head,skin,skull,detail?32:8,jaw,0,(p,u,v,j)=>{
+  loft(head,skin,skull,detail?32:8,jaw,fine?6:0,(p,u,v,j)=>{
     if(v>.2){
       const side=Math.abs(u);
       if(detail&&j===6){const socket=Math.exp(-((side-.39)**2)*26);p[2]-=.006*socket;p[3]-=.34*socket;}
       if(detail&&j===5)p[2]+=.004*(1-side);
       if(detail&&j===7)p[2]+=.004;
+      if(fine&&j===5)p[2]+=.004*Math.exp(-((side-.58)**2)*24);
     }
     if(p[1]>1.701){p[0]*=.88;p[2]*=.9;}
     p[0]*=faceWidth;
@@ -174,8 +193,16 @@ export function humanModel(a,detail=true,ghost=false){
       const x=.034*k;
       oval(eyes,0x583326,x,1.658,.083,.018,.008,.005,k*.001);
       oval(eyes,0xffead9,x,1.656,.084,.016,.0059,.005,k*.001);
-      oval(eyes,ink,x,1.656,.089,.0056,.0059,.0027);
-      oval(eyes,0xffffff,x-.0017,1.658,.0916,.0015,.0015,.001);
+      if(fine){
+        const iris=[0x386269,0x825132,0x526540,0x43648c][a.id%4];
+        oval(eyes,iris,x,1.656,.089,.0061,.0063,.003);
+        oval(eyes,0x100e18,x,1.656,.0914,.0039,.0042,.0014);
+        oval(eyes,0xfffef4,x-.0023,1.658,.0928,.0017,.0017,.001);
+        oval(head,0x894e3a,.009*k,1.615,.112,.004,.002,.003);
+      }else{
+        oval(eyes,ink,x,1.656,.089,.0056,.0059,.0027);
+        oval(eyes,0xffffff,x-.0017,1.658,.0916,.0015,.0015,.001);
+      }
       oval(head,hair,x,1.675,.092,.022,.0035,.0037,-k*.0017);
       if(a.name==='Uncle Gary'||a.name==='Chad from Illinois')oval(head,ink,x,1.656,.101,.032,.019,.006);
     }
@@ -232,6 +259,11 @@ export function humanModel(a,detail=true,ghost=false){
     }
     if(hat==='knit'){
       loft(head,cap,[[1.688,.112,.128,0,0,0,.7],[1.695,.117,.131],[1.734,.114,.128],[1.739,.107,.118]],count,head,1);
+      if(fine){
+        for(const y of [1.702,1.72])loft(head,trim,[[y,.118,.132],[y+.008,.118,.132]],count,head,5);
+        oval(head,leather,.047,1.715,.121,.026,.019,.008);
+        oval(head,gold,.047,1.715,.129,.013,.008,.003);
+      }
       if(a.name==='Amanda')oval(head,0xaf3028,0,1.851,0,.042,.043,.042);
     }
   }
@@ -266,6 +298,10 @@ export function humanModel(a,detail=true,ghost=false){
       loft(shoulder,skin,[[.812,.034,.035,0,arm,1],[.997,.05,.053,0,arm,1],[1.097,.044,.047,0,arm,.5],[1.29,.06,.062,0,arm]],detail?10:6,elbow);
     }
     loft(shoulder,coat,sleeve.filter(r=>!warm||r[0]>1.15).map(([y,w,d,b,c])=>[y,w*build,d*build,0,arm,b,c]),detail?12:6,elbow,cloth);
+    if(fine&&winter&&!service){
+      loft(elbow,a.scarf,[[.822,.058,.059,0,arm],[.837,.066,.065,0,arm],[.887,.066,.066,0,arm]],12,elbow,5);
+      loft(elbow,coat,[[.849,.067,.067,0,arm],[.862,.067,.067,0,arm]],12,elbow,5);
+    }
     if(host)loft(elbow,gold,[[.84,.044,.045,0,arm],[.867,.044,.045,0,arm]]);
     if(service)loft(elbow,0xe2ea80,[[.917,.08,.08,0,arm],[.952,.081,.084,0,arm]]);
     const glove=winter||duty==='fire'||duty==='hunter'||a.helmet;
@@ -310,14 +346,25 @@ export function humanModel(a,detail=true,ghost=false){
           vec2 uv=vec2(textile.x+textile.z*.59,textile.y);
           float weave=sin(uv.x*915.)*sin(uv.y*910.);
           float fade=1.-smoothstep(.001,.007,length(fwidth(uv)));
-          diffuseColor.rgb*=1.+.14*weave*fade;
+          if(textile.w<5.5)diffuseColor.rgb*=1.+.14*weave*fade;
           if(textile.w>1.5&&textile.w<2.5){
             vec2 cell=abs(fract(uv*8.)-.5);
             vec2 line=smoothstep(vec2(.26),vec2(.28),cell);
             float stripe=1.-.37*(line.x+line.y);
             diffuseColor.rgb*=mix(1.,stripe,1.-smoothstep(.012,.052,length(fwidth(uv))));
           }
-          if(textile.w>2.5)diffuseColor.rgb*=1.+.24*fade*sin(uv.x*940.+uv.y*22.);
+          if(textile.w>2.5&&textile.w<3.5)diffuseColor.rgb*=1.+.24*fade*sin(uv.x*940.+uv.y*22.);
+          if(textile.w>3.5&&textile.w<4.5){
+            float panel=fract(uv.y*11.+.12*sin(23.*uv.x));
+            float seam=1.-smoothstep(.02,.078,abs(panel-.5));
+            diffuseColor.rgb*=1.-.32*seam+.09*sin(6.283*panel);
+          }
+          if(textile.w>4.5&&textile.w<5.5)diffuseColor.rgb*=.94+.16*fade*cos(uv.x*856.);
+          if(textile.w>5.5){
+            vec2 cheek=(vec2(abs(textile.x),textile.y)-vec2(.051,1.629))*vec2(32.,52.);
+            float flush=exp(-dot(cheek,cheek))*smoothstep(.018,.067,textile.z);
+            diffuseColor.rgb*=vec3(1.+.035*flush,1.-.095*flush,1.-.063*flush);
+          }
         }`);
     };
   }

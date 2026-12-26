@@ -228,11 +228,46 @@ function westBank(parent,light,textures){
   return b.finish();
 }
 
+// A double-faced bracket clock reads from both directions on Third Street.
+function streetClock(parent,light){
+  const lot=blocks.find(p=>p.lot==='stories');
+  const b=batch(parent,light,{x:lot.x+lot.w+1.56,z:lot.z-3.94},lot.y+5.46);
+  b.box(-1.51,0,0,.32,2.68,.54,steel);
+  for(const k of [-1,1]){
+    b.beam([-1.51,k*1.13,0],[.12,k*1.13,0],.062,steel);
+    b.beam([-1.45,k*.41,0],[-.64,k*1.13,0],.051,gold);
+    b.round(0,k*1.15,0,.135,.153,.135,gold);
+  }
+  b.rod(0,0,0,1.09,.46,steel,PI/2);
+  const hands=[];
+  for(const side of [-1,1]){
+    b.rod(0,0,.24*side,1.016,.044,gold,PI/2);
+    b.rod(0,0,.27*side,.949,.039,0xffebbf,PI/2);
+    for(let i=0;i<60;i++){
+      const a=i*PI/30;
+      b.box(.826*sin(a),.826*cos(a),.31*side,i%5?.018:.067,i%5?.065:.191,.025,steel,0,0,-a);
+    }
+    for(const hour of [false,true]){
+      const len=hour?.54:.75;
+      const hand=new T.Mesh(new T.BoxGeometry(hour?.091:.058,len+.12,.031).translate(0,len/2-.06,0),
+        new T.MeshBasicMaterial({color:steel}));
+      hand.position.z=(hour?.38:.336)*side;b.group.add(hand);
+      hands.push({hand,side,period:hour?720:60});
+    }
+    b.round(0,0,.408*side,.102,.102,.071,gold);
+  }
+  b.finish();
+  return minutes=>{
+    for(const {hand,side,period} of hands)hand.rotation.z=-side*minutes*2*PI/period;
+  };
+}
+
 export function downtownArt(parent,light,textures){
   const grand=theater(parent,light,textures),dudley=tower(parent,light,textures);
   const office=counseling(parent,light,textures);
   const stageRoof=bandshell(parent,light,textures),west=westBank(parent,light,textures);
   const streets=batch(parent,light,{x:0,z:0},0);
+  const clock=streetClock(streets.group,light);
   trees(streets);
   for(const p of signs){
     const y=ground(p.x,p.z);
@@ -262,5 +297,6 @@ export function downtownArt(parent,light,textures){
     dudley.visible=distance(s,dudley.position)<520;
     stageRoof.visible=distance(s,city)<131;
     streets.group.visible=s.x> -153&&s.x<309&&s.z< -197&&s.z> -481;
+    if(streets.group.visible)clock(s.minutes);
   };
 }

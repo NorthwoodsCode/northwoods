@@ -4,6 +4,7 @@ import {buildRamps} from './ramp-art.js';
 import {airPose} from './stunts.js';
 import {rampAt} from './ramps.js';
 import {vehicles} from './fleet.js';
+import {autoFinish,drivingMist} from './auto-finish.js';
 import {fleetModel} from './fleet-model.js';
 import {roadsideArt,trafficKit} from './roadside-art.js';
 import * as T from '../vendor/three.module.min.js';
@@ -162,41 +163,37 @@ function impressions(group){
 
 function seatPassengers(model,passengers){
   if(!model.riders&&!passengers.length)return;
-  if(!model.riders){
-    model.riders=cast(model.body);
-    // Cab panes share the fleet's solid material. Clone once so the tint
-    // applies only to the occupied vehicle, including its side windows.
-    model.windows?.traverse(o=>{
-      if(!o.material)return;
-      o.material=o.material.clone();o.material.transparent=true;
-    });
-  }
+  model.riders??=cast(model.body);
   model.riders.begin();
   for(const p of passengers)model.riders.actor(p);
   model.windows?.traverse(o=>{
     if(o.material){
+      if(o.material.transparent!==!!passengers.length){
+        o.material.transparent=!!passengers.length;
+        o.material.needsUpdate=true;
+      }
       o.material.opacity=passengers.length?.32:1;
       o.material.depthWrite=!passengers.length;
     }
   });
 }
 
-export function valleySleds(group,low){
+export function valleySleds(group,low,light,horizon){
   const kit=winterKit(),pools={},marks=impressions(group),roads=roadsideArt(group,kit);
   buildRamps(kit,group);
   // Only build machines in the visible neighbourhood. Reuse them when
   // crossing tiles or visiting another town.
-  const spray=Array.from({length:low?10:28},()=>kit.halo(0,0,0,.6,0xe6f5ff));
+  const finish=autoFinish(kit,light,horizon),mist=drivingMist(group,low);
   const glow=[-1,1].map(()=>kit.halo(0,0,0,1.4,0x2aceff));
   const smoke=Array.from({length:7},()=>{
     const puff=kit.halo(0,0,0,1,0x30343b);
     puff.material.blending=T.NormalBlending;
     return puff;
   });
-  group.add(...spray,...glow,...smoke);
+  group.add(...glow,...smoke);
   return (s,reduce,beam,photo)=>{
     for(const pool of Object.values(pools))for(const model of pool)model.sled.visible=false;
-    roads(s,reduce,photo);
+    roads(s,reduce,photo);finish.update(s);
     for(const p of [...s.sleds,...s.motorists]){
       if(p.hidden||p.type==='ufo')continue;
       if(distance(s,p)>68)continue;
@@ -205,6 +202,7 @@ export function valleySleds(group,low){
       let model=pool.find(m=>!m.sled.visible);
       if(!model){
         model=p.type==='sled'?snowmobileModel(kit):vehicles[p.type].paint?fleetModel(kit,p.type):offroadModel(kit,p.type,role);
+        finish.apply(model);
         if(role)model.service=trafficKit(kit,model.sled,role,p.type);
         group.add(model.sled);pool.push(model);
       }
@@ -217,7 +215,7 @@ export function valleySleds(group,low){
     marks(s);
     const p=s.sled?.type==='ufo'?null:s.sled;
     beam.set(0,0,0,0);
-    for(const o of spray)o.visible=!!p&&!p.flight&&!reduce&&p.pace>1;
+    mist(s,reduce);
     for(const o of glow)o.visible=!!p&&!p.flight&&!!p.boost;
     for(const puff of smoke)puff.visible=!!p?.damage&&!reduce&&!p.flight;
     if(!p||p.flight)return;
@@ -236,19 +234,6 @@ export function valleySleds(group,low){
     beam.set(p.x,p.z,f,-g);
     for(let i=0;i<2;i++){
       glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),ground(p.x,p.z)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));
-    }
-    if(!spray[0].visible)return;
-    const plowing=p.type==='plow'&&p.blade&&p.speed>0;
-    const slide=p.drifting?Math.abs(p.slip):0;
-    const intensity=Math.min(1,p.pace/(plowing?8:18)+slide*.65);
-    for(const [i,o] of spray.entries()){
-      const u=(s.time*2.6+i/spray.length)%1;
-      const side=(i%2?1:-1)*((plowing?1.22:truck?.91:.32)+u*(.6+.6*sin(i*33)))-u*p.slip*3;
-      const back=(plowing?-3.25:tail-.4)+u*p.speed*.22;
-      const x=p.x-back*f+g*side,z=p.z+back*g+f*side;
-      o.position.set(x,ground(x,z)+.13+u*(1-u)*(2+sin(i*3))*intensity,z);
-      o.scale.setScalar(.34+intensity*.59+slide*.61);
-      o.material.opacity=(1-u)*intensity*(p.surface?.powder?.95:.68);
     }
   };
 }

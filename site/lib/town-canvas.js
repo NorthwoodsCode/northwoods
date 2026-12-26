@@ -6,6 +6,7 @@ import {westonPavement} from './weston.js';
 import {junctionPavement} from './junction-art.js';
 // Depth-sorted silhouettes for the software renderer. All offsets are in metres.
 import {scenePads} from './story-graphics.js';
+import {paintDisplay} from './store-windows.js';
 import {drawResidents} from './traffic.js';
 import {townPerson} from './people.js';
 import {fallingActors} from './pedestrian-impacts.js';
@@ -391,7 +392,7 @@ export function townSilhouette(ctx,s,o,u,v,scale,dx,dz){
 
 // Flat storefronts in the software view share a cornice, inset window
 // frames, stripe awnings and evening window light with the 3D street.
-export function cityFacade(c,o,x,y,half,height,scale,day,storm,season){
+export function cityFacade(c,o,x,y,half,height,scale,day,storm,season,power){
   c.save();c.translate(x-half,y);c.scale(scale,scale);
   const w=2*half/scale,h=height/scale;
   const brick=['#9d5240','#935642','#9a6446','#6a6762'][Math.abs(Math.floor(o.x))%4];
@@ -415,6 +416,7 @@ export function cityFacade(c,o,x,y,half,height,scale,day,storm,season){
     c.fillStyle=ink;c.fillRect(i*bay+.12,h-2.6,bay-.24,2.6);
     c.fillStyle=day<.6?'#ffc477':'#80a3b4';
     c.fillRect(i*bay+.27,h-2.4,bay-.54,1.8);
+    if(scale>4)paintDisplay(c,o.lot,i*bay+.27,h-2.4,bay-.54,1.8,o.lot!=='trade'||power);
     c.fillStyle='#d7eef659';c.fillRect(i*bay+.27,h-2.4,bay-.54,.38);
   }
   for(let i=0;i<count*4;i++){

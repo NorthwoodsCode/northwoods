@@ -836,7 +836,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       else if(o.w){
         const scale=size/o.h,span=scale*(Math.abs(dx)*o.d+Math.abs(dz)*o.w);
         if(o.lot&&size>12){
-          cityFacade(ctx,o,u,top,span,size,scale,day,storm,s.season);
+          cityFacade(ctx,o,u,top,span,size,scale,day,storm,s.season,s.relay.city);
           return;
         }
         ctx.fillStyle=o.cabin||o.fixture?'#674331':'#182c41';ctx.fillRect(u-span,top,span*2,size);

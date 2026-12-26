@@ -17,7 +17,7 @@ function material(rig,sun,white,face){
   return new T.ShaderMaterial({
     uniforms:{...sun,scan:rig.finish.scan,grain:rig.finish.grain,snow:rig.finish.snow,awake:rig.power,
       moisture:{value:0},face:{value:face},white:{value:white?1:0},clock:{value:0},breeze:{value:0},
-      expression:{value:new T.Vector2()}},
+      expression:{value:new T.Vector2()},valleyFur:{value:false}},
     side:T.DoubleSide,
     vertexShader:`
       #include <skinning_pars_vertex>
@@ -48,6 +48,7 @@ function material(rig,sun,white,face){
       varying vec2 st;
       uniform sampler2D grain,face;
       uniform float snow,awake,white,clock,moisture;
+      uniform bool valleyFur;
       uniform vec2 expression;
       uniform vec3 scan;
       vec3 groom(vec2 q){
@@ -188,6 +189,18 @@ function material(rig,sun,white,face){
           col+=vec3(.067,.088,.12)*(1.-sky)*(.39+streak)*smoothstep(.14,.64,level);
           float cap=smoothstep(.27,.93,n.y)*smoothstep(.42,.9,dust+.16*clump);
           col+=vec3(.72,.85,.99)*snow*(body||kind<.5?.52:.18)*cap*(.54+.51*tips)*(1.-damp);
+          if(valleyFur){
+            // Separate the darker roots from long translucent ends. Use
+            // the existing groom so the frost stays put through a stride.
+            float guard=smoothstep(.42,.96,detail+.27*streak);
+            float tipsLit=guard*(.32+.68*tips)*sun;
+            float amber=climate.y*(1.-climate.z);
+            vec3 edgeLight=mix(vec3(.73,.87,1.),vec3(1.,.58,.24),amber);
+            col*=.92+.16*streak+.14*guard;
+            col+=edgeLight*tipsLit*(rim*.43+silk*.18+back*.14)*(1.-.72*damp);
+            float ice=smoothstep(.61,.84,dust*detail+.22*streak);
+            col+=vec3(.81,.91,1.)*snow*cap*ice*(.36+.57*glitter)*(1.-damp);
+          }
           col+=vec3(.005,.049,.042)*northernLight(P)*sky;
           if(kind>2.5&&kind<4.5){
             // Contact shade tapers into the cheek. Evaluate the chin in
@@ -457,7 +470,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
     const mesh=new T.Mesh(g,paint);mesh.name='Winter coat';
     joint.add(mesh);skin.push(mesh);
   }
-  function show(t,wind,exposed=0,chase=false,moisture=0){
+  function show(t,wind,exposed=0,chase=false,moisture=0,valleyFur=false){
     body.animate();
     scanPlane(rig,exposed);
     for(const o of shell){
@@ -472,6 +485,7 @@ export function winterWolf(rig,sun,light=false,white=false,companion=false,face=
       else g.setDrawRange(0,ranges.full);
     }
     paint.uniforms.clock.value=t;paint.uniforms.moisture.value=moisture;
+    paint.uniforms.valleyFur.value=valleyFur;
     paint.uniforms.breeze.value=wind;
     // The caption pose raises one brow and narrows the other. The natural
     // eyes are shaded on the skull, so move their lids with the same cue.

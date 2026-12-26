@@ -61,6 +61,8 @@ export function viperBody(paint,panel,box,light){
       roofLine=line;
     }
     box(k*.744,.509,-.23,.144,.42,1.314,black);
+    // Black inner arches close the gap above the tires as the body rolls.
+    for(const z of [-1.26,1.26])box(k*.58,.474,z,.077,.488,.936,black);
     box(k*.882,.197,0,.104,.116,1.686,black);
     box(k*.923,.224,-.648,.044,.092,.267,alloy);
     box(k*.951,.225,-.651,.015,.068,.203,black);
@@ -76,6 +78,8 @@ export function viperBody(paint,panel,box,light){
     light(k*.607,.546,2.215,.279,.051,.032,0xf1fbff);
     box(k*.614,.684,-2.211,.465,.172,.052,black,0,k*.073);
     light(k*.616,.695,-2.243,.388,.074,.032,0xff261e);
+    light(k*.615,.712,-2.262,.354,.018,.012,0xff8555);
+    light(k*.491,.649,-2.244,.081,.028,.031,0xffebca);
     light(k*.733,.643,-2.244,.128,.027,.03,0xff4a29);
     box(k*.593,.32,2.192,.215,.136,.046,black);
     box(k*.622,.273,-2.205,.294,.146,.089,black);

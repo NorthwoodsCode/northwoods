@@ -5,10 +5,11 @@ import {ground as surface,distance} from './region.js';
 import {sightings,visibleAnimal} from './sightings.js';
 import {forestAnimal} from './forest-fauna.js';
 import {wildlife} from './waystations.js';
+import {shortFur} from './short-fur.js';
 
 // Sections run from the base of the tail to the breast. Rounded flanks,
 // a tucked belly and dark dorsal fur read as one continuous silhouette.
-function trunk(fox=false){
+function trunk(fox=false,explore=false){
   const sections=fox?[
     [-.485,-.02,.042,.047],[-.43,-.008,.128,.119],[-.311,0,.199,.153],
     [-.188,.018,.178,.135],[-.057,.033,.147,.121],[.092,.007,.164,.132],
@@ -32,8 +33,9 @@ function trunk(fox=false){
       pos.push(x,y+h*dy,width*dz);
       if(fox){
         const bib=T.MathUtils.smoothstep(x,.22,.43);
+        const cheek=explore?.26*T.MathUtils.smoothstep(x,.4,.54)*(1-T.MathUtils.smoothstep(x,.56,.7)):0;
         tint.setHex(0xb35d2a).lerp(new T.Color(0x653420),Math.max(0,dy)**3*.61)
-          .lerp(new T.Color(0xeddbb9),T.MathUtils.smoothstep(-dy,.75-bib*.66,.93-bib*.57));
+          .lerp(new T.Color(0xeddbb9),T.MathUtils.smoothstep(-dy+cheek,.75-bib*.66,.93-bib*.57));
       }else tint.setHex(0x876248).lerp(new T.Color(0x422d29),Math.max(0,dy)**2)
         .lerp(new T.Color(0xe7d9bb),T.MathUtils.smoothstep(-dy,.65,1));
       rgb.push(tint.r,tint.g,tint.b);
@@ -68,10 +70,11 @@ function winterHair(vertexColors=false){
 
 // One draw per shared geometry across all visible herds.
 const {sin,cos,PI}=Math;
-export function drawWildlife(parent,ground=surface){
-  const fur=winterHair(),bodies=new T.InstancedMesh(trunk(),winterHair(true),8);
+export function drawWildlife(parent,ground=surface,explore=false){
+  const hair=explore?shortFur:winterHair;
+  const fur=hair(),bodies=new T.InstancedMesh(trunk(),hair(true),8);
   const capacity=9+wildlife.length+sightings.length;
-  const pelts=new T.InstancedMesh(trunk(true),bodies.material,wildlife.length);
+  const pelts=new T.InstancedMesh(trunk(true,explore),bodies.material,wildlife.length);
   const ears=new T.InstancedMesh(new T.ConeGeometry(1,1,10),fur,wildlife.length*4);
   const shapes=new T.InstancedMesh(new T.SphereGeometry(1,14,10),fur,capacity*80);
   const bone=new T.InstancedMesh(new T.CylinderGeometry(.42,1,1,8),fur,capacity*44);
@@ -117,19 +120,23 @@ export function drawWildlife(parent,ground=surface){
     part.scale.setScalar(shadow);part.updateMatrix();shadows.setMatrixAt(shadows.count++,part.matrix);
   }
   function draw(p,t,still){
+    if(explore&&still)t=0;
     const size=p.buck?1.13:.96;
     const pale=p.type==='stag',corrupt=p.type==='elk';
     const coat=pale?0xf5f5e7:corrupt?0x483552:0x886042,back=pale?0xd1dfe1:0x694832;
     const phase=p.phase,running=Math.min(1,p.pace/6),grazing=p.mode==='graze';
     const stride=Math.min(1,p.pace/1.5);
-    const rise=still?0:stride*(.026+.064*running)*sin(2*phase);
+    const rest=explore&&!still?1-stride:0;
+    const breath=rest*sin(2.46*t+p.id);
+    const rise=still?0:stride*(.026+.064*running)*sin(2*phase)+.009*breath;
     pose(p,size);
     const hip=.91+rise,shoulder=.89+rise;
     part.position.set(0,hip,0);part.rotation.set(0,0,0);part.scale.setScalar(1);
     if(pale||corrupt)oval(0,hip,0,.74,.302,.24,coat);
     else place(bodies,0xffffff);
     oval(-.705,hip,0,.072,.151,.145,cream,-.29);
-    oval(-.777,hip+.02+running*.148,0,.15,.043,.056,running>.4?cream:back,1.18-2.17*running);
+    const flick=rest*Math.max(0,sin(t*1.61+p.id))**12;
+    oval(-.777,hip+.02+running*.148+.044*flick,0,.15,.043,.056,running>.4?cream:back,1.18-2.17*running+.49*flick);
     for(const side of [-1,1])for(const front of [false,true]){
       const pulse=phase+(front?0:PI)+ (side<0?PI-running*2.28:0);
       const step=stride*(.23+.19*running)*sin(pulse);
@@ -142,6 +149,11 @@ export function drawWildlife(parent,ground=surface){
       const hockX=limb+(front?.012:-.088)+step*.6+lift*(front?.49:-.54);
       const top=[limb,legY+.04,lat],knee=[kneeX,.61+rise+lift*.5,lat];
       const hock=[hockX,.354+lift*.82,lat],ankle=[footX-.032,footY+.091,lat];
+      if(explore){
+        const width=front?.115:.158;
+        oval(limb-(front?.044:.011),legY-.054,lat,width,.244,.106,coat,step*.46);
+        oval(limb+.018,legY-.191,lat,width*.76,.152,.086,coat,step*.49);
+      }
       link(top,knee,front?.092:.134,coat);
       link(knee,hock,front?.054:.071,coat,true);
       oval(...knee,.052,.064,.046,coat);
@@ -155,20 +167,34 @@ export function drawWildlife(parent,ground=surface){
     link(base,poll,.153,coat);
     link([.585,shoulder+.075,0],[poll[0]+.04,poll[1]-.068,0],.109,belly);
     head.position.fromArray(poll);
-    head.rotation.set(0,.136*sin(t*1.7+p.id),grazing?-1.14:-.3-.11*running);
+    const listen=rest*Math.max(0,sin(.81*t+p.id))**4;
+    head.rotation.set(.081*listen,.136*sin(t*1.7+p.id)+.36*listen,grazing?-1.14:-.3-.11*running+.073*listen);
     head.updateMatrix();head.matrixWorld.multiplyMatrices(frame,head.matrix);frame=head.matrixWorld;
     oval(.057,.015,0,.192,.146,.121,coat);
     oval(.108,.114,0,.117,.048,.092,back,-.32);
     oval(.203,-.023,0,.162,.097,.088,coat,-.16);
     oval(.241,-.083,0,.113,.045,.076,cream,-.09);
     oval(.35,-.052,0,.054,.047,.072,hoof);
+    const blink=explore&&!still?1-.95*Math.max(0,cos(1.7*t+p.id))**92:1;
     for(const side of [-1,1]){
       oval(.124,.037,.105*side,.056,.041,.021,belly);
-      oval(.131,.041,.116*side,.026,.025,.015,corrupt?0xff5025:0x0c0a08);
-      oval(.142,.05,.129*side,.007,.006,.005,cream);
-      const tip=[-.134,.285,side*.217];
+      if(explore){
+        oval(.13,.04,.118*side,.04,.023*blink,.015,dark,-.28);
+        oval(.133,.042,.128*side,.024,.02*blink,.01,0x935720);
+        oval(.144,.077,.099*side,.049,.009,.009,belly,-.26);
+        oval(.178,.018,.102*side,.051,.011,.012,back,-.27);
+        oval(.294,-.055,.058*side,.076,.045,.032,cream,-.14);
+        oval(.377,-.043,.052*side,.016,.01,.013,0x090b10,.48);
+        oval(.291,-.085,.064*side,.069,.004,.015,hoof,-.065);
+      }
+      const depth=explore?.135:.116;
+      oval(.131,.041,depth*side,.026,(explore?.014:.025)*blink,.015,corrupt?0xff5025:0x0c0a08);
+      oval(.142,.041+.009*blink,(depth+.013)*side,.007,.006*blink,.005,cream);
+      const twitch=rest*Math.max(0,sin(2.4*t+p.id+side))**18;
+      const tip=[-.134+.098*twitch,.285-.052*twitch,side*(.217+.065*twitch)];
       link([-.023,.094,side*.052],tip,.062,back);
-      link([.01,.11,side*.06],[tip[0]+.025,.275,side*.218],.046,belly);
+      link([.01,.11,side*.06],[tip[0]+.025,tip[1]-.01,tip[2]+side*.001],.046,belly);
+      if(explore)link([.038,.137,side*.086],[tip[0]+.057,tip[1]-.033,tip[2]],.031,cream);
       if(!p.buck)continue;
       const beam=[[.047,.118,.06],[-.014,.259,.129],[.024,.377,.231],[.146,.437,.314],[.286,.497,.303],[.354,.546,.26]];
       for(const v of beam)v[2]*=side;
@@ -200,12 +226,15 @@ export function drawWildlife(parent,ground=surface){
     link([.386,.115,0],[.435,.032,0],.033,dark,true);
   }
   function mammal(p,t,still){
+    if(explore&&still)t=0;
     const bear=p.species==='Bear',hare=p.species==='Hare',fox=!bear&&!hare;
     const size=bear?1.65:hare?.56:1;
     pose(p,size);
     const stride=still?0:Math.min(1,p.pace/2),beat=sin(p.phase);
     const hop=hare?Math.max(0,beat)*stride*.33:0;
-    const y=(bear?.53:hare?.38:.47)+hop+.024*stride*sin(p.phase*2);
+    const breathe=explore&&!still?.009*(1-stride)*sin(t*(hare?6:3)+p.phase):0;
+    const y=(bear?.53:hare?.38:.47)+hop+.024*stride*sin(p.phase*2)+breathe;
+    const blink=explore&&!still?1-.94*Math.max(0,cos(1.58*t+p.phase))**88:1;
     const skin=bear?0x302723:hare?0xe5e1d8:0xa05124,cap=bear?0x221f20:hare?0xbdaea3:0xb86031;
     const throat=bear?0x533d33:cream;
     if(fox){
@@ -213,6 +242,7 @@ export function drawWildlife(parent,ground=surface){
       const sway=.112*sin(t*2+p.phase);
       link([-.29,y,0],[-.86,.26,sway],.118,skin);
       link([-.76,.28,sway],[-1.06,.24+stride*.14,sway*1.6],.076,cream);
+      if(explore)link([-.48,y-.027,sway*.35],[-.866,.26,sway],.131,skin);
     }else{
       oval(0,y,0,bear?.57:.425,bear?.344:.258,bear?.305:.201,skin);
       oval(-.25,y,0,.219,bear?.32:.209,bear?.273:.159,skin);
@@ -233,10 +263,15 @@ export function drawWildlife(parent,ground=surface){
       oval(.731,y+.206,0,.035,.029,.044,hoof);
       for(const side of [-1,1]){
         part.position.set(.428,y+.413,side*.109);
-        part.rotation.set(side*.33,0,.19);part.scale.set(.061,.22,.079);place(ears,dark);
+        const swivel=explore&&!still?.25*Math.max(0,sin(3*t+side))**12:0;
+        part.rotation.set(side*(.33+swivel),0,.19-swivel);part.scale.set(.061,.22,.079);place(ears,dark);
         part.position.x+=.022;part.position.y-=.012;part.scale.set(.049,.177,.058);place(ears,0xc08663);
-        oval(.566,y+.285,side*.099,.021,.018,.019,hoof);
-        oval(.578,y+.292,side*.11,.005,.005,.005,cream);
+        if(explore){
+          oval(.559,y+.307,side*.088,.032,.008,.01,belly,-.27);
+          oval(.565,y+.284,side*.097,.029,.021*blink,.018,0xd58a2f);
+        }
+        oval(.566,y+.285,side*.099,.021,.018*blink,.019,hoof);
+        oval(.578,y+.285+.007*blink,side*.11,.005,.005*blink,.005,cream);
       }
       return;
     }
@@ -253,8 +288,13 @@ export function drawWildlife(parent,ground=surface){
         oval(.414-.209*sin(tilt),h+.23,.078*side,.056,.236,.054,cap,tilt);
         oval(.433-.2*sin(tilt),h+.218,.098*side,.044,.202,.037,0xd9aea1,tilt);
       }else oval(.365,h+.127,side*.113,.066,.074,.049,skin);
-      oval(.563,h+.044,.117*side,.033,.029,.025,hoof);
-      oval(.581,h+.055,.134*side,.009,.008,.007,cream);
+      if(explore){
+        oval(.562,h+.046,.112*side,.047,.037,.022,hare?cream:throat);
+        if(bear)oval(.395,h+.135,side*.133,.044,.047,.039,throat);
+        else for(let j=-1;j<=1;j++)link([.629,h-.058,.068*side],[.599,h-.046+.043*j,.23*side],.004,belly,true);
+      }
+      oval(.563,h+.044,.117*side,.033,.029*blink,.025,hoof);
+      oval(.581,h+.044+.011*blink,.134*side,.009,.008*blink,.007,cream);
     }
   }
   return (s,reduce)=>{

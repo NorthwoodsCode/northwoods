@@ -64,7 +64,6 @@ export function offroadModel(kit,type,role){
     panel(0,.415,-2.45,.18,.11,.38,black);
     panel(0,.51,-2.59,.075,.09,.08,steel);
     panel(0,1.09,-.53,1.94,.41,.16,red);
-    panel(0,1.61,-.56,1.81,.69,.06,glass);
     panel(0,1.6,-.6,.045,.68,.045,dark);
     panel(0,1.97,.16,1.96,.15,1.7,cream);
     panel(0,1.89,-.63,.49,.08,.06,black);
@@ -93,6 +92,7 @@ export function offroadModel(kit,type,role){
       tail(side*.86,1.072,-2.407);
     }
     kit.build(body);
+    panel(0,1.61,-.56,1.81,.69,.06,glass);
     for(const x of [-.95,.95])panel(x,1.61,.27,.05,.644,1.52,glass);
     kit.build(windows);
     const windshield=new T.Mesh(new T.PlaneGeometry(1.84,.76),

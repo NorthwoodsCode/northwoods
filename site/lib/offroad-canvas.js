@@ -47,6 +47,14 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
             return [x+(Math.sign(x)||-Math.sign(sin))*(w*.5+.026-size*.023),r+Math.sin(a)*r*size,z+Math.cos(a)*r*size];
           }));
         }
+        if(detailed&&x*sin<0){
+          const edge=x+Math.sign(x)*(w*.5+.024),count=p.type==='viper'?5:7;
+          for(let j=0;j<count;j++){
+            const a=p.travel/r+j*2*Math.PI/count;
+            const spoke=(u,v)=>[edge,r+r*Math.sin(a+v)*u,z+r*Math.cos(a+v)*u];
+            face(steel,spoke(.19,-.21),spoke(.57,-.08),spoke(.57,.08),spoke(.19,.21));
+          }
+        }
         continue;
       }
       const paint=custom&&o.color===spec.paint?custom:'#'+o.color.toString(16).padStart(6,'0');

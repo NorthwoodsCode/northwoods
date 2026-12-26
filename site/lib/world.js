@@ -273,7 +273,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality) {
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.damage.value=0;
       wolf.finish.snow.value=s.season?0:s.coatSnow;
-      pelt.show(s.time,reduce||s.room?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet);
+      pelt.show(s.time,reduce||s.room?0:.58+s.sky.storm,0,moving&&!s.aim&&quality.tier<3,s.wet,true);
       const marker=area.draw(camera,s,reduce,wolf,photo);
       const {x,y,z}=wolf.root.position;
       lens.shadow(area.group,grid,x,y,z,s.minutes);

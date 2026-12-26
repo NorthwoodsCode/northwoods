@@ -47,7 +47,7 @@ export function counterStaff(s,t){
   const {x,z,door:o}=s.room;
   const role={sheriff:'police',hospital:'medic',bar:'tavern',lab:'lab'}[o.id]||'clerk';
   return [0,2.54].map((u,i)=>({
-    key:o.name+' '+i,role,t,season:2,coat:i?0xc45835:o.color,x:u,y:0,z:-3.24,
+    key:o.name+' '+i,role,t,season:2,explore:true,coat:i?0xc45835:o.color,x:u,y:0,z:-3.24,
     yaw:i?-.51:0,look:Math.atan2(x-u,z+3.24)+(i?.51:0),
     talking:!i&&s.until>s.time,pose:'counter'
   }));

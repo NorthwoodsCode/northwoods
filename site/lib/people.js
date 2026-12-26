@@ -14,7 +14,7 @@ export function townPerson(s,t,x,z,yaw,coat,step,skate,size,tilt,lift,key,action
   const pet=t&&talking&&nearby&&!s.sled&&!s.lift&&!key.moving&&!key.reaction&&!action.wave&&
     distance<1.6&&cos(toward)>.82&&s.pace<.2;
   const greeting=pet?max(0,min(1,(t-s.chatter.caption.start)*2,(s.chatter.caption.end-t)*2)):0;
-  return {x,z,yaw,coat,step:t?step:0,size,tilt,lift,key,t,distance,season:s.season,
+  return {x,z,yaw,coat,step:t?step:0,size,tilt,lift,key,t,distance,season:s.season,explore:true,
     greeting,role:skate?'skater':'',talking,running,look:nearby?clamp(atan2(sin(toward),cos(toward)),.79):0,
     down:nearby&&!s.sled?min(.19,.42/max(1,distance)):0,
     phase:key?.moving&&t?key.stride:undefined,...action};
@@ -46,6 +46,15 @@ export function poseHuman(r,p){
   head.rotation.set(sleep?.48+.04*breath:down+(ride?-.18:0)+.018*breath+talk*.059,
     .84*look+.076*glance-.1*step,.026*glance);
   head.rotation.x-=.31*crouch;
+  if(p.explore&&t&&!seat&&!sleep&&!tilt){
+    // Idle weight shift above the planted hips. A nod leads the greeting.
+    const rest=(1-min(1,abs(step)))*(1-crouch);
+    const rock=rest*sin(.97*t+phase);
+    chest.rotation.z+=.038*rock;
+    chest.rotation.y+=.057*rock;
+    head.rotation.z-=.053*rock;
+    head.rotation.x+=rest*(wave||p.talking?.061:.017)*sin(4.8*t+phase);
+  }
   eyes.scale.y=sleep?.04:t?1-.96*max(0,cos(t*1.87+phase))**160:1;
   jaw.rotation.x=talk*.093;
   for(const {k,thigh,shin,foot,shoulder,elbow,hand} of r.limb){
@@ -73,6 +82,7 @@ export function poseHuman(r,p){
     bones[shoulder].rotation.set(upper,0,spread,'ZXY');
     bones[elbow].rotation.set(fore,0,turn,'ZXY');
     bones[hand].rotation.set(raised?.32:0,raised?0:k*1.15,raised?.12*glance:0);
+    if(p.explore&&t&&raised)bones[hand].rotation.z+=k*.24*sin(5*t+phase-.45);
   }
   return mesh;
 }
@@ -91,7 +101,7 @@ export function cast(parent=null,ghost=false){
   }
   function actor(p){
     const a=appearance(p.key,p.coat,p.season,p.role);
-    const identity=[a.name,a.coat,a.duty,a.season,p.slot].join('/');
+    const identity=[a.name,a.coat,a.duty,a.season,p.slot,p.explore].join('/');
     const near=pool.get(identity+'/near');
     const detail=p.detail??((p.distance??0)<(near?.used===frame-1?14:11));
     let id=identity+(detail?'/near':'/far');
@@ -99,7 +109,7 @@ export function cast(parent=null,ghost=false){
     while(pool.get(id)?.used===frame)id+='+';
     let r=pool.get(id);
     if(!r){
-      r=humanModel(a,detail,ghost);
+      r=humanModel(a,detail,ghost,p.explore);
       parent?.add(r.mesh);pool.set(id,r);
     }
     r.used=frame;r.mesh.visible=true;
@@ -123,7 +133,7 @@ export function occupants(s,v,t){
     const coat=key.coat??0x178d9c,role=rider?'rider':'';
     const a=appearance(key,coat,s.season,role);
     const size=(rider?1:sedan?.825:.922)/a.height;
-    return {key,coat,role,size,t,season:s.season,seated:true,x:rider?0:i?-.41:.41,
+    return {key,coat,role,size,t,season:s.season,explore:true,seated:true,x:rider?0:i?-.41:.41,
       y:rider?.11:roof-1.84*a.height*size,z:rider?-.36:sedan?-.24:0,
       distance:Math.hypot(s.x-v.x,s.z-v.z)};
   });

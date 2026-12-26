@@ -425,12 +425,41 @@ function headwaters(parent,light,sign){
   }
   b.box(0,8.86,0,5.3,.41,5.3,iron);
   b.box(0,9.13,0,5.35,.18,5.35,snow);
+  // Walkway, railings and the stacked glass rings of the beacon lens.
+  for(const side of [-1,1]){
+    for(const y of [9.63,10.15]){
+      b.box(0,y,side*2.58,5.23,.074,.078,brass);
+      b.box(side*2.58,y,0,.078,.074,5.23,brass);
+    }
+    for(let j=-3;j<=3;j++){
+      b.rod(.86*j,9.66,side*2.58,.051,1.09,iron);
+      if(Math.abs(j)<3)b.rod(side*2.58,9.66,.86*j,.051,1.09,iron);
+    }
+    for(const k of [-1,1]){
+      b.round(side*2.58,10.25,k*2.58,.129,.176,.129,ivory);
+      b.beam([side*2.56,8.77,k*2.56],[side*1.04,7.14,k*1.04],.097,iron);
+    }
+  }
   b.rod(0,10.37,0,1.36,2.23,amber);
+  for(let j=-5;j<=5;j++)b.rod(0,10.37+j*.191,0,1.443-.012*Math.abs(j),.104,j%2?ivory:brass);
   for(let j=0;j<12;j++)b.rod(cos(j*PI/6)*1.53,10.37,sin(j*PI/6)*1.53,.101,2.42,iron);
   b.cone(0,12.17,0,2.32,1.54,spruce);
   b.cone(0,12.46,0,1.83,1.19,snow);
   b.rod(0,13.27,0,.113,2.21,brass);
   b.round(0,14.37,0,.27,.28,.27,ivory);
+  // A copper loon silhouettes against the sky above the border.
+  b.rod(0,14.88,0,.066,1.02,brass);
+  b.round(-.12,15.13,0,1.19,.42,.42,iron);
+  b.round(-.12,15,0,1.04,.32,.44,ivory);
+  b.round(-.27,15.24,0,.95,.29,.47,spruce);
+  b.round(.77,15.53,0,.28,.59,.29,iron);
+  b.rod(.78,15.62,0,.289,.105,ivory);
+  b.round(.87,15.99,0,.39,.32,.33,iron);
+  b.round(1.41,15.97,0,.51,.084,.104,brass);
+  for(const k of [-1,1]){
+    b.round(.99,16.06,.309*k,.057,.057,.052,amber);
+    for(let i=-2;i<=2;i++)b.round(-.27+i*.24,15.28,.46*k,.064,.053,.048,ivory);
+  }
   b.rod(0,3.4,0,.66,8.27,iron);
   const gear=wheel(b.group,light,0,3.73,2.75,1.83);
   b.box(0,6.5,2.29,8.4,1.21,.26,wood);

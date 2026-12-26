@@ -798,7 +798,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const forest=forestFixtures(group,sun),town=townArt(group,sun),roads=highwayArt(group,sun);
   const village=settlement(group,sun),north=northernSites(group,sun);
   const signs=driveArt(group);
-  const sleds=valleySleds(group,low);
+  const sleds=valleySleds(group,low,sun,maps.horizon);
   const saucer=flyingSaucer(group);
   const ghosts=haunting(group);
   const playerShips=[];
@@ -811,7 +811,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const trees=streamScene(group,land,material,maps,low,lighting,focus);
   const sites=landmarks(group,initial,maps,lighting);
   const drawEffects=effects(group),tracks=trails(group);
-  const wildlife=drawWildlife(group),snow=looseSnow(group),breath=winterBreath(group);
+  const wildlife=drawWildlife(group,ground,true),snow=looseSnow(group),breath=winterBreath(group);
   const friend=createWolf(false,true);group.add(friend.root);
   const coat=winterWolf(friend,sun,true,true,true,maps.mask);
   const foot=V();
@@ -891,7 +891,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){
       friend.finish.snow.value=s.season?0:.21+s.sky.snow*.52;
-      roamPose(friend,p,s.time,.61,reduce);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12);
+      roamPose(friend,p,s.time,.61,reduce);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12,0,true);
     }
     breath(s,wolf,friend,reduce||!!s.season);
     contacts(0,s,wolf);

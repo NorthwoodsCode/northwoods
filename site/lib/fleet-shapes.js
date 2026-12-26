@@ -57,6 +57,8 @@ export function fleetShapes(type){
     for(let i=-3;i<=3;i++)box(i*.22,1.166,2.718,.032,.144,.028,iron);
     box(0,.882,2.621,1.453,.228,.097,iron);
     for(let i=-5;i<=5;i++)box(i*.117,.889,2.679,.071,.151,.033,black);
+    for(const y of [.777,.993])box(0,y,2.697,1.45,.025,.03,steel);
+    box(0,.885,2.697,1.38,.018,.024,steel);
     box(0,.621,2.603,2.164,.237,.312,black);
     box(0,.487,2.603,1.169,.214,.316,steel,-.31);
     box(0,.866,-1.829,1.995,.21,1.542,black);
@@ -92,10 +94,12 @@ export function fleetShapes(type){
       for(const z of [-1.067,-.033])box(x,1.657,z,.132,.706,.153,black);
       box(x,1.629,1.202,.113,.721,.095,black,-.381);
       box(x,1.327,.099,.182,.081,2.54,black);
+      box(side*1.082,1.321,.099,.018,.024,2.48,steel);
       box(side*1.123,1.499,1.049,.269,.184,.182,black);
       box(side*1.129,1.498,.949,.227,.12,.029,steel);
       for(const z of [-.801,.27])box(side*1.057,1.164,z,.058,.063,.261,black);
       box(side*1.05,.478,0,.224,.121,2.336,black);
+      for(const z of [-.49,.49])box(side*1.129,.536,z,.084,.024,.779,steel);
       box(side*1.045,.896,-.038,.018,.653,.024,iron);
       for(const z of axles){
         box(x,1.038,z,.318,.172,.891,black);
@@ -104,8 +108,10 @@ export function fleetShapes(type){
       box(x,.808,2.375,.188,.714,.48,paint);
       light(side*.973,1.062,2.7,.097,.28,.039,cream);
       light(side*.896,.873,2.642,.183,.092,.045,cream);
-      box(side*.795,.588,2.758,.17,.087,.052,red);
-      box(side*.794,.589,-2.754,.16,.063,.052,red);
+      for(const end of sides){
+        box(side*.795,.588,end*2.758,.19,.109,.052,red);
+        box(side*.795,.588,end*2.781,.111,.05,.026,black);
+      }
       for(let i=0;i<2;i++)light(side*(.736+.123*i),1.98,1.163,.081,.045,.04,amber);
     }
   }else if(type==='cart'){

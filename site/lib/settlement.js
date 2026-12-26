@@ -2,6 +2,7 @@
 // Each cluster is batched once. Only the moving lift and fire need updates.
 import * as T from '../vendor/three.module.min.js';
 import {street} from './district.js';
+import {shopWindows} from './store-windows.js';
 import {streetAt} from './downtown.js';
 import {blocks,city,ground,distance,archZ} from './region.js';
 import {bridges,crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
@@ -119,6 +120,7 @@ function bench(b,x,y,z){
 function mainStreet(parent,light,textures){
   const district=new T.Group();parent.add(district);
   const shops=[{block:blocks.find(b=>b.lot==='bakery'),side:0,name:'ROSE’S BAKERY'},...street];
+  const displays=shopWindows(parent,light,textures,shops);
   const colors=[0x316450,0x9c4331,0x315276,0x813f53,0x9b6127];
   for(const [i,{block,side,name}] of shops.entries()){
     const {x,z}=block;
@@ -128,17 +130,21 @@ function mainStreet(parent,light,textures){
     box(0,2,.035,w*2,4.1,.12,colors[i],0,0,0,brick);
     for(const sign of [-1,1]){
       const u=sign*w*.53;
-      box(u,1.46,.128,w*.69,1.87,.12,amber);
+      box(u,1.46,.128,w*.69,1.87,.12,iron);
       for(let j=-2;j<=2;j++)box(u+j*w*.17,1.46,.217,.081,2,.11,iron);
       for(const h of [.56,1.98,2.43])box(u,h,.223,w*.71,.08,.1,iron);
-      for(let j=-1;j<=1;j++)box(u+j*.86,.91,.26,.63,.54+.16*j,.07,dark);
+      for(let j=-1;j<=1;j++)box(u+j*w*.17,2.21,.26,.225,.225,.043,copper,0,0,PI/4);
       for(const k of [1.23,w-.36]){
         box(sign*k,1.64,.21,.32,3.28,.37,dark);
         box(sign*k,.51,.22,.47,1.02,.51,iron);
         box(sign*k,2.89,.29,.52,.19,.49,copper);
       }
       box(u,.43,.28,w*.74,.19,.45,snow);
-      box(sign*1.25,2.33,.54,.28,.5,.24,amber);
+      box(sign*1.25,2.19,.54,.24,.4,.24,0xffcf7c);
+      for(const y of [1.98,2.4])box(sign*1.25,y,.54,.33,.055,.34,iron);
+      b.cone(sign*1.25,2.49,.54,.22,.17,copper);
+      for(const k of [-1,1])rod(sign*1.25+.115*k,2.19,.66,.019,.42,iron);
+      b.beam([sign*(w-.36),1.96,.24],[sign*(w-.36),2.73,1.24],.039,copper);
     }
     box(0,1.22,.17,1.84,2.5,.14,dark);
     box(0,1.6,.26,1.37,1.46,.08,0x456072);
@@ -165,7 +171,7 @@ function mainStreet(parent,light,textures){
     }
   }
   plaza.finish();
-  return district;
+  return s=>{district.visible=distance(s,city)<104;displays(s);};
 }
 
 function riverwalk(parent,light){
@@ -515,7 +521,7 @@ export function settlement(parent,light){
   function ivoryLight(j){return j%2?0x73ffde:0xe993ff;}
   garland.finish();den.finish();
   return {draw(s,t){
-    town.visible=distance(s,city)<104;
+    town(s);
     firewood.visible=distance(s,woodStand)<82;
     trails(s);lift(s,t);scrap(s);homes.forEach(draw=>draw(s,t));
     markers.forEach(draw=>draw(s,t));

@@ -7,6 +7,41 @@ import {paintDial} from './snowmobile.js';
 const {PI,sin,cos}=Math;
 const rubber=0x101925,steel=0x8799a6,chrome=0xe0edf7;
 
+// Average the reflections across adjacent panels, including different
+// colors of paint. Preserve hard breaks at the bumper and window pillars.
+function smoothPanels(panels){
+  const seams=new Map(),point=new T.Vector3();
+  for(const geo of panels){
+    const {normal,position}=geo.attributes;
+    for(let i=0;i<position.count;i++){
+      const key=point.fromBufferAttribute(position,i).toArray().join('/');
+      if(!seams.has(key))seams.set(key,[]);
+      seams.get(key).push({normal,i,n:new T.Vector3().fromBufferAttribute(normal,i)});
+    }
+  }
+  for(const seam of seams.values())for(const {normal,i,n} of seam){
+    point.set(0,0,0);
+    for(const neighbor of seam)if(neighbor.n.dot(n)>.67)point.add(neighbor.n);
+    point.normalize();normal.setXYZ(i,point.x,point.y,point.z);
+  }
+}
+
+function rearPlate(kit,body,sport){
+  const map=kit.texture(384,144,c=>{
+    c.fillStyle='#f5edd8';c.fillRect(0,0,384,144);
+    c.fillStyle='#ab2426';c.fillRect(0,0,384,34);
+    c.textAlign='center';c.fillStyle='#fff4e2';c.font='bold 30px sans-serif';
+    c.fillText('WISCONSIN',192,28);
+    c.fillStyle='#112a38';c.font='bold 96px monospace';
+    c.fillText(sport?'V10-51':'EV-4X4',192,122);
+    c.fillStyle='#165f42';c.fillRect(0,132,384,12);
+  });
+  const plate=new T.Mesh(new T.PlaneGeometry(sport?.306:.448,sport?.116:.154),
+    new T.MeshLambertMaterial({map}));
+  plate.position.set(0,sport?.493:.572,sport?-2.271:-2.771);plate.rotation.y=PI;
+  body.add(plate);
+}
+
 // The body follows suspension travel while wheels roll at ground level.
 // Consolidate all rigid panels in a batch, split off glass for cockpit view.
 export function fleetModel(kit,type){
@@ -30,12 +65,14 @@ export function fleetModel(kit,type){
       if(!panels.has(o.color))panels.set(o.color,[]);
       for(const i of [0,1,2,0,2,3])panels.get(o.color).push(...o.points[i]);
     }
+    const curved=[];
     for(const [color,vertices] of panels){
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-      geo.computeVertexNormals();
+      geo.computeVertexNormals();curved.push(geo);
       part(0,0,0,1,1,1,color,0,geo,kit.solid);
     }
+    if(curved.length)smoothPanels(curved);
     kit.build(layer==='glass'?windows:body);
   }
   const rotor=new T.Group();
@@ -46,7 +83,8 @@ export function fleetModel(kit,type){
     kit.build(rotor);
   }
   if(r){
-    const wheel=new T.Group(),sport=type==='viper';
+    const wheel=new T.Group(),sport=type==='viper',electric=type==='hummer';
+    if(sport||electric)rearPlate(kit,body,sport);
     for(const o of shapes)if(o.layer==='wheel'){
       if(!wheel.children.length){
         part(0,0,0,o.w,2*r,2*r,rubber,0,tire);
@@ -57,12 +95,26 @@ export function fleetModel(kit,type){
         const rim=sport?1.51:1.21;
         part(0,0,0,o.w+.024,rim*r,rim*r,steel,0,tire);
         part(0,0,0,o.w+.034,(rim-.2)*r,(rim-.2)*r,rubber,0,tire);
+        if(sport||electric){
+          // Stepped rotor behind the spokes, recessed hub and lug nuts.
+          part(0,0,0,o.w+.038,(rim-.35)*r,(rim-.35)*r,0x57616b,0,tire);
+          part(0,0,0,o.w+.041,.58*r,.58*r,0x213143,0,tire);
+          part(0,0,0,o.w+.064,.29*r,.29*r,0x213143,0,tire);
+          for(let i=0;i<(sport?6:8);i++){
+            const a=i*2*PI/(sport?6:8);
+            part(0,.191*r*cos(a),.191*r*sin(a),o.w+.071,.068*r,.068*r,chrome,0,tire);
+          }
+        }
         part(0,0,0,o.w+.047,.47*r,.47*r,chrome,0,tire);
         const count=sport?5:7,offset=sport?.412:.344;
         for(let i=0;i<count;i++){
           const a=i*2*PI/count;
           part(0,offset*r*cos(a),offset*r*sin(a),o.w+.052,(sport?.55:.32)*r,.068,
-            type==='hummer'?0x405060:chrome,0,kit.cube,kit.solid,a);
+            electric?0x263847:chrome,0,kit.cube,kit.solid,a);
+          if(sport||electric){
+            const b=a+.104;
+            part(0,offset*r*cos(b),offset*r*sin(b),o.w+.057,.51*r,.023,steel,0,kit.cube,kit.solid,b+.16);
+          }
         }
         kit.build(wheel);
       }
@@ -85,14 +137,23 @@ export function fleetModel(kit,type){
   // and low sedan both have a clear view over the lip of the hood.
   const panelY=y-(type==='viper'?.322:cab?.366:.571),panelZ=z+(cab?.613:.773);
   part(x,panelY-.091,panelZ+.091,cab?.74:.58,.249,.23,rubber,0,box);
+  if(cab){
+    // Recess the dial in a metal bezel. Keep the top of the wheel below
+    // the digits at the driver's eye point, even in the low coupe.
+    for(const k of [-1,1]){
+      part(x+k*.208,panelY,panelZ-.06,.014,.181,.017,steel,0,box,kit.solid,.32);
+      part(x,panelY+k*.087,panelZ-.06+k*.029,.421,.009,.016,steel,0,box);
+    }
+  }
   kit.build(body);
-  steering.position.set(x,panelY-.175,panelZ-.197);
+  steering.position.set(x,panelY-.222,panelZ-.197);
   if(cab){
     const rim=new T.Mesh(new T.TorusGeometry(.196,.022,8,32),new T.MeshLambertMaterial({color:rubber}));
     steering.add(rim);body.add(steering);
     part(0,0,0,.391,.052,.061,steel,0,box);
     part(0,-.099,0,.048,.18,.04,steel,0,box);
     part(0,0,0,.133,.105,.087,rubber,0,box);
+    part(0,.196,0,.021,.045,.048,type==='viper'?0xe31724:steel,0,box);
     kit.build(steering);
   }
   const gauge=kit.texture(384,160,()=>{});

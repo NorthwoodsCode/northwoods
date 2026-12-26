@@ -77,7 +77,7 @@ function mainStreet(s,part,sign){
   for(const o of shops){
     if(distance(s,o)>64)continue;
     const x=o.x;
-    const box=(dx,y,z,w,h,d,col,light=false,surface=0)=>part(x+dx,10+y,190.4+z,w,h,d,col,false,0,0,0,light,surface,x);
+    const box=(dx,y,z,w,h,d,col,light=false,surface=0,display)=>part(x+dx,10+y,190.4+z,w,h,d,col,false,0,0,0,light,surface,x,display);
     box(0,2.54,-4.4,10.6,5.08,8.8,o.color,false,brick);
     box(0,5.24,-4.4,10.94,.32,9.22,s.season?ink:snow);
     box(0,4.12,.091,9.56,1.69,.24,ink);
@@ -86,7 +86,7 @@ function mainStreet(s,part,sign){
     for(let i=-5;i<=5;i++)box(i,2.84,1.18,.97,.353,.17,i%2?o.color:cream);
     for(const k of sides){
       box(k*3.13,1.48,.091,3.48,2.16,.158,ink);
-      if(k<0)box(k*3.13,1.48,.196,3.25,1.96,.084,glass,lit);
+      if(k<0)box(k*3.13,1.48,.196,3.25,1.96,.084,glass,lit,0,o.id);
       for(const q of sides)box(k*3.13+q*.604,1.48,.26,.083,2.19,.11,ink);
       box(k*5.13,1.46,.19,.337,2.86,.356,cream);
       box(k*3.13,.398,.22,3.67,.19,.44,snow);
@@ -105,7 +105,8 @@ function mainStreet(s,part,sign){
       part(x,y+4.51,z+.36,.28,.14,1.26,ink);
       part(x,y+4.36,z+.87,.54,.21,.77,glass,false,0,0,0,lit);
     }else if(o.smash==='glass'){
-      part(x+.13,y+1.49,z-1,3.26,1.94,.06,glass,false,0,0,0,lit,0,x-3);
+      const shop=shops.find(p=>p.x===x-3);
+      part(x+.13,y+1.49,z-1,3.26,1.94,.06,glass,false,0,0,0,lit,0,x-3,shop?.id);
     }else{
       for(const k of sides)part(x+k*1.07,y+.66,z,.17,1.32,.21,cedar);
       for(const h of [.37,.93])part(x,y+h,z,2.33,.261,.14,0xbd7a3c);
