@@ -81,6 +81,14 @@ export function metroSample(x,z,angle){
 
 export const buildings=[...landmarks,...eastLandmarks,...farms,
   ...[...lots,...eastLots].map(([x,z,w,d,h])=>({x,z,w,d,h,metro:true}))];
+// Refit existing parcels without adding a second collision footprint.
+for(const [x,z,title,line,face,kind] of [
+  [3229,-1111,'Antigo Lanes','BOWLING   •   ARCADE','S','lanes'],
+  [2861,1610,'Mill Pond Tavern','SHUFFLEBOARD   •   CARDS','S','pub'],
+  [877,1259,'Pine Bend','WESTON   •   MINI GOLF','W','putts']
+]){
+  Object.assign(buildings.find(b=>b.x===x&&b.z===z),{title,line,face,kind,h:5.5});
+}
 for(const b of buildings){
   const {x,z,w,d}=b;
   index(lotsByCell,b,x-w-6,z-d-6,x+w+6,z+d+6);

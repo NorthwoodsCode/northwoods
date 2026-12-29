@@ -1,3 +1,4 @@
+import {venues} from './games/venues.js';
 import {westonArrival} from './weston.js';
 import {junction} from './junction.js';
 import {dartShacks} from './dart-venues.js';
@@ -124,11 +125,11 @@ export function tripPhoto(s,p){
 }
 
 export function canTravel(s){
-  return !s.casino&&!s.darts&&!s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
+  return !s.rec&&!s.casino&&!s.darts&&!s.fishing&&!s.sled&&!s.room&&!s.lift&&!s.vertical&&s.stage!==2&&!s.shots.some(p=>!p.done);
 }
 export function travelTo(s,p){
   const workshop=worksites.includes(p)&&powered(s,p);
-  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||p===westonArrival||p===junction||p===stewart||p===deerCamp||p===watersmeet;
+  const fishing=fishingSpots.includes(p),lake=fishing||dartShacks.includes(p),outing=lake||venues.includes(p)||p===westonArrival||p===junction||p===stewart||p===deerCamp||p===watersmeet;
   if(!canTravel(s)||outing&&s.boss||lake&&p.town&&!s.trips.visited.includes(p.town))return false;
   if(!workshop&&p!==den&&!outing&&(!towns.includes(p)||!s.trips.visited.includes(p.id)))return false;
   // Stand beside the hole so Timber does not obscure the bobber.

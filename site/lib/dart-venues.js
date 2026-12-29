@@ -18,7 +18,7 @@ export const dartBars=[
   {stop:musky,name:'Rusty Musky',rival:'Jo Lam',scatter:31}
 ];
 export function dartVenue(s){
-  if(s.darts||s.fishing||s.sled||s.room||s.boss||s.stage===2||s.lift||s.vertical||s.dash>s.time||s.shots.some(p=>!p.done))return;
+  if(s.rec||s.darts||s.fishing||s.sled||s.room||s.boss||s.stage===2||s.lift||s.vertical||s.dash>s.time||s.shots.some(p=>!p.done))return;
   const shack=dartShacks.find(p=>Math.abs(s.x-(p.hut.x-.35))<1.55&&Math.abs(s.z-p.z)<.85);
   if(shack)return shack;
   const stop=stopAt(s);

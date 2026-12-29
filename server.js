@@ -14,7 +14,7 @@ export function northwoodsServer(services={}){
     res.setHeader('X-Content-Type-Options','nosniff');
     if(!['GET','HEAD'].includes(req.method))return done(405);
     const file=path==='/'?'/index.html':path;
-    if(!/^\/(?:assets\/|lib\/|vendor\/)?[a-zA-Z0-9][\w.-]*$/.test(file)||!types[extname(file)])return done(404);
+    if(!/^\/(?:assets\/|lib\/(?:games\/)?|vendor\/)?[a-zA-Z0-9][\w.-]*$/.test(file)||!types[extname(file)])return done(404);
     try{
       let data=await readFile(root+file.slice(1));
       if(file==='/index.html'&&services.feedbackURL){

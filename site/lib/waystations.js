@@ -72,6 +72,8 @@ export const wildlife=[
   {species:'Hare',x:117,z:180},...northernWildlife
 ];
 export const camps=cabins.map(c=>({x:c.x+1,z:c.z+8,name:c.name}));
+// Both cornhole boards fit on the flat part of the clearing east of the fire.
+export const cornholeCourts=camps.map(p=>({x:p.x+3.6,z:p.z+2,name:p.name.replace(' cabin',' Campground')}));
 export const bridgeLamps=crossings.map(c=>({...c,z:c.z+1.9}));
 export const newClearings=[...openSites,...yards,...cabins,...camps,...liftLine,wreck,...wildlife,...foxTrail,...northRoute];
 

@@ -9,12 +9,42 @@ import {junctionScene} from './junction-art.js';
 import {casinoExterior} from './casino-exterior.js';
 import {campScene} from './camp-art.js';
 import {distance,ground} from './region.js';
+import {rink} from './town-sites.js';
+import {cornholeCourts} from './waystations.js';
 import {trailStakes} from './sled-trails.js';
 import {availableStories,boards,stories} from './local-stories.js';
 
 const amber=0xffb22b,red=0xc93c26,green=0x167452,blue=0x2168a3,black=0x162435,
   cream=0xffe7ae,snow=0xebf8ff,ice=0x71c4d4,wood=0x8b4c29,steel=0x6f8690;
 const {sin,cos,PI}=Math;
+
+function outdoorGames(s,part,sign){
+  for(const p of cornholeCourts){
+    if(distance(s,p)>44)continue;
+    const {x,z}=p,y=ground(x,z);
+    // Two low cornhole boards flank the standing area by the cabin.
+    for(const k of [-1,1]){
+      const u=x+k*1.37,v=z-1.35;
+      part(u,y+.22,v,.81,.12,1.48,wood,false,0,0,.18);
+      part(u,y+.3,v-.55,.72,.49,.12,wood);
+      part(u,y+.37,v-.42,.27,.048,.27,black,true,0,0,.18);
+      part(u+.14,y+.31,v+.11,.19,.085,.19,k===1?red:blue,false,.3,0,.18);
+      part(u,y+.91,z-2.42,.1,1.92,.1,wood);
+    }
+    sign(x,y+1.72,z-2.33,3.15,1.08,p.name,'CORNHOLE','board');
+  }
+  if(distance(s,rink)<38){
+    const x=rink.x+5,z=rink.z+1,y=ground(x,z);
+    for(const [i,col] of [blue,snow,red,snow].entries()){
+      const d=2.42-.61*i;
+      part(x,y+.033+i*.012,z,d,.023,d,col,true);
+    }
+    for(const k of [-1,1]){
+      part(x+k*.57,y+.17,z,.41,.22,.41,steel,true);
+      part(x+k*.57,y+.28,z,.26,.085,.15,k>0?red:blue);
+    }
+  }
+}
 
 // An extra buck uses the normal deer rig without joining the survey herds.
 const crossing=stories.find(o=>o.storyId==='deer');
@@ -40,6 +70,7 @@ export function storyScenes(s,t,person,part,sign,photo=false){
   if(part)westonScene(s,t,part,sign,photo,person);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);
+  if(part)outdoorGames(s,part,sign);
   if(part)for(const {x,z,yaw} of trailStakes){
     if((x-s.x)**2+(z-s.z)**2>48**2||metroSample(x,z)?.gap<5)continue;
     const y=ground(x,z);

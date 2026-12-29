@@ -1,3 +1,4 @@
+import {games} from '../site/lib/games/catalog.js';
 import {aimPoint} from '../site/lib/darts.js';
 import {dartBars} from '../site/lib/dart-venues.js';
 import {city} from '../site/lib/region.js';
@@ -914,6 +915,82 @@ async function storyControls(page){
   await page.tap('#roamPause');await page.tap('#roamRestart');await page.tap('#replaceTrail');
   await page.waitForSelector('#roamHud:visible');
   console.log('Local story pins, choices, resumed scene, radio preferences and sign finder passed');
+}
+async function gamesControls(){
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  await context.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args);
+    };
+  });
+  const page=await visit({},pagesURL+'#explore',true,context);
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+'.png'});
+  };
+  const tap=await controller(page);
+  const resize=async(width,height)=>{
+    await page.setViewportSize({width,height});await fit(page);
+    if(await page.isVisible('#recBoard')){
+      const b=await page.locator('#recBoard').boundingBox();
+      assert.ok(b.width>=270&&b.x>=0&&b.y>=0&&b.y+b.height<=height,JSON.stringify(b));
+    }
+  };
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#openMap');await page.tap('#townStops');await page.tap('#townGames');
+  await shot('games');await resize(320,568);await resize(568,320);
+  assert.equal(await page.locator('.gamesList [data-game]').count(),12);
+  for(const [id,game] of Object.entries(games)){
+    await page.tap('.gamesList [data-game="'+id+'"]');
+    const venues=page.locator('#district>div:not(.counterHeader) button');
+    await (id==='stars'?venues.last():venues.first()).tap();
+    await page.waitForSelector('#recRoom:visible');
+    assert.equal(await page.textContent('#recName'),game.title);
+    await resize(568,320);await resize(320,568);await resize(390,844);
+    await shot(id+'-phone');
+    if(process.env.NORTHWOODS_PREVIEW){await resize(1200,740);await shot(id);}
+    if(id==='pool'){
+      await tap(9);await page.waitForSelector('#recBreak:visible');await tap(9);
+      await page.keyboard.press('ArrowDown');assert.equal(await page.inputValue('#recPower'),'89');
+      await page.keyboard.press('Space');
+      await page.waitForSelector('#recRound:has-text("In motion")');
+    }else if(id==='bowling'){
+      await page.tap('#recAlt');assert.equal(await page.textContent('#recAlt'),'Hook right');
+      await page.tap('#recAlt');await page.tap('#recAlt');
+      const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('northwoods.valley.v1')));
+      const xp=(await save()).outfit.xp;
+      for(let i=0;i<5;i++)await page.keyboard.press('ArrowRight');
+      for(let i=0;i<12;i++){
+        await page.tap('#recPlay');
+        await page.waitForSelector('#recPlay:enabled');
+      }
+      assert.equal(await page.textContent('#recScore'),'300 pins');
+      assert.equal((await save()).outfit.xp,xp+8);
+      await page.tap('#recPlay');assert.equal(await page.textContent('#recScore'),'0 pins');
+      await page.reload();await page.waitForSelector('#roamHud:visible');
+      await controller(page);
+      assert.deepEqual((await save()).gameStats.bowling,{games:1,wins:1,best:300});
+      await page.tap('#roamInteract');
+      await page.locator('#district').getByRole('button',{name:/Bowling/}).tap();
+      await page.waitForSelector('#recRoom:visible');
+    }else if(id==='cribbage'){
+      await tap(0);await page.waitForSelector('#recRound:has-text("1 / 2")');
+      await tap(15);await tap(0);await page.waitForSelector('#recRound:has-text("Count")');
+    }else if(id==='sheepshead'){
+      await page.tap('#recPlay');await page.waitForSelector('#recRound:has-text("Bury")');
+      await page.tap('#recHelp');await resize(568,320);await page.tap('#recResume');
+    }else await page.tap('#recPlay');
+    await page.keyboard.press('Escape');await page.waitForSelector('#roamHud:visible');
+    if(id==='bowling'||id==='stars'){
+      await page.waitForSelector('#roamInteract:has-text("Play games")');
+      await page.tap('#roamInteract');await page.locator('#district').getByRole('button',{name:/Pine Run/}).tap();
+      await page.waitForSelector('#recName:has-text("Pine Run")');
+      await page.tap('#recLeave');
+    }
+    await page.keyboard.press('g');await page.waitForSelector('.gamesList');
+  }
+  await context.close();assert.deepEqual(errors,[]);
+  console.log('Recreation directory, twelve games, both arcades, rules, controller and mobile layouts passed');
 }
 async function dartsControls(){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
@@ -2366,7 +2443,7 @@ async function annabelleControls(webgl=false){
 // Keep the local full run and the three CI jobs on the same list. Each
 // group starts its own server and browser when run in a separate process.
 export function selectChecks(args){
-  const activities=[dartsControls,fishingControls,takeoverControls,stuntControls];
+  const activities=[gamesControls,dartsControls,fishingControls,takeoverControls,stuntControls];
   const groups={
     gameplay:[driftControls,junctionControls,touchRecovery,clinicControls,casinoControls,
       campControls,timberControls,...activities,feedbackChecks,loadingRecovery],
@@ -2393,7 +2470,7 @@ export function selectChecks(args){
     '--junction':[junctionControls],'--junction-webgl':[webgl(junctionControls)],
     '--flight':[flightControls],'--touch':both(touchRecovery),'--clinic':[clinicControls],
     '--casino':[casinoControls],'--camp':[campControls],'--timber':[timberControls],
-    '--darts':[dartsControls],'--fishing':[fishingControls],'--controls':[touchRecovery,fieldControls],
+    '--games':[gamesControls],'--darts':[dartsControls],'--fishing':[fishingControls],'--controls':[touchRecovery,fieldControls],
     '--menu':[menuControls],'--mobile':[mobileControls],'--software':[softwareControls],'--static':[staticControls],
     '--scenes':groups.scenes,'--takeover':both(takeoverControls),'--stunts':both(stuntControls),
     '--loading':[loadingRecovery],'--feedback':[feedbackChecks],

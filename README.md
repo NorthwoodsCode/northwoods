@@ -16,6 +16,8 @@ Select **New Game** to begin at the den. **Continue Game** resumes your last sav
 
 The map starts without a mission. Press **M** to pin a destination or choose **Track story** for the wolf rescue and Wausau repairs. Selecting a different route replaces the current one. **Clear waypoint** or **Stop tracking** keeps progress and removes the directions. Switch back to the Wausau map if the northern towns are showing.
 
+For a quick game, press **G** on foot or open **Map → Town stops → Games**. Choose a [game and venue](#games-around-wisconsin) to travel straight there.
+
 ## Choose a season
 
 Pick **Winter**, **Spring**, **Summer** or **Fall** before playing. To change seasons later, pause and choose **Main Menu**.
@@ -141,6 +143,30 @@ Open **Map → Journal → Outings** or press **J** and choose **Outings**. Sele
 - **Folklore.** Follow a lead from the Hodag Hideaway board in Rhinelander or choose any of the seven sightings. Follow the White Buck slowly and stop near the birches. Watch for the Jackalope by standing still. Every encounter adds an ink sketch. Return to the board with all seven for the brass scale. These are fictional stories in Timber’s world. The North Line has its own ending.
 - **Travel to Weston** skips the drive from downtown and starts on Schofield Avenue near Von Kanel Street. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. The west turning circle is surrounded by spruce trees. The houses are on the east end. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The family houses and nearby shop names are fictional. Look for the blue glass crown on Dudley Tower across the river in Wausau.
 - **Say hi** to Brandon and Amanda outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Xena, a light-grey cat with a white chest and white angel wings, sits beside Maple, the yellow Lab with a white-tipped tail. Walk up the driveway for all four greetings. Photo mode hides the speech bubbles.
+
+### Games around Wisconsin
+
+Play on foot with **E**, controller **B** or the touch prompt at a venue. You can also open **Games** with **G** and choose a location. Traveling replaces the current route. Park before you play and finish any active escort or timed event first.
+
+| Game | Where to play | How to win |
+|---|---|---|
+| 8-ball pool | Rusty Musky | Break against Jo Lam. Clear your solids or stripes before sinking the eight. **Line up** suggests a shot. |
+| Bowling | Antigo Lanes on Fourth Avenue | Aim beside the head pin. Choose a straight roll or a left or right hook. Bowl 100 or more in ten frames. |
+| Cribbage | Rusty Musky, The Old Fashioned, Mill Pond Tavern and Hatley deer camp | Race Lou to 61 or choose 121 before discarding. Peg up to 31, then count hands and the crib. |
+| Sheepshead | Rusty Musky and Mill Creek Supper Club in Wittenberg | Pick up the blind and take 61 points alone, or pass and defend in a three-player game. |
+| Bar shuffleboard | Mill Pond Tavern on Howard Street in Wittenberg | Slide past blue without falling off the far end. A weight hanging over the edge scores four. |
+| Pinball | Antigo Lanes, Rusty Musky, The Old Fashioned and Mill Pond Tavern | Score 1,500 with three balls. Tap either side of the table for a single flipper. |
+| Arcade cabinets | Antigo Lanes and the north wall of the Ho-Chunk gaming floor | Ski through flags and jump over trees in **Pine Run**, or blast meteors in **Star Patrol**. Score 1,500 in 45 seconds with three lives. |
+| Miniature golf | Pine Bend on Alderson Street in Weston | Bank around the timbers. Finish six holes in 18 strokes or fewer. |
+| Cornhole | Spruce and West campgrounds beside the cabins | Adjust for wind. A bag on the board scores one and a bag in the hole scores three. |
+| Curling | East side of the 400 Block rink in Wausau | Curl around guards and leave red stones closer to the button than the nearest blue. |
+| Horseshoes | Hatley deer camp lodge | Land inside the circle for one or throw a ringer for three. |
+
+Shuffleboard, curling, cornhole and horseshoes each run three rounds of four throws per side. In the camp games, opposing points cancel after each round.
+
+Tap the board to aim or select cards. Use **← / →** to adjust, **↑ / ↓** to set power, **Space** for the main action and **Q** for the second action. On a controller use the left stick or D-pad, **A** and **Y**. **H** or **X** shows the rules, **P** or **Start** pauses and **Esc** or **B** exits.
+
+Wins award 8 XP. Completed games, wins and best scores save with the trail. Leaving or reloading ends the current round and returns Timber to the venue. These games use no casino chips.
 
 ### Ice fishing
 
@@ -655,6 +681,8 @@ npm run test:browser
 GitHub Actions runs `npm test` and three browser groups in parallel. The full local browser command runs the same checks in sequence. To run one group, use `npm run test:browser -- --group gameplay`, replacing `gameplay` with `explore` or `scenes` as needed. Append `--list` to see the selected checks without launching Chrome.
 
 Use `npm run test:browser -- --menu` for the main menu, story tracking and save swap. The other scene checks cover touch controls (`--mobile`), Canvas and storage recovery (`--software`), and static hosting with old links (`--static`).
+
+Run `npm run test:browser -- --games` for the games directory, local counters, controller and touch input, a perfect bowling game and the saved record after a reload.
 
 Use `npm run test:browser -- --feedback` for desktop, touch and controller submissions, offline recovery, duplicate prevention, private review and CSV export. Both test suites use temporary local D1 databases.
 

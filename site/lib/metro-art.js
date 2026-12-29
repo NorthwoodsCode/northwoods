@@ -97,6 +97,16 @@ function frontage(s,b,part,sign,distance){
       }
     }
   }
+  if(kind==='lanes'){
+    for(const k of [-1,1]){
+      box(0,h+.36,k*d,2*w+.6,.22,.3,0xff6960,0,0,true);
+      // Oversize white pins on either side of the marquee.
+      const a=k*4.61;
+      for(const [height,r] of [[.39,.36],[.92,.48],[1.46,.4],[1.91,.23],[2.34,.26]])
+        part(x+a,y+2.61+height,z+d+.62,r*2,.89,r*2,0xfff3cb,true);
+      for(const v of [4.43,4.62])box(a,v,d+.62,.48,.095,.48,red);
+    }
+  }
   if(kind==='museum')for(let i=-2;i<=2;i++)box(i*2.5,5.6,-d-.21,2.1,1.8,.36,[red,0xe7a739,0x4a8d93,0x364672,0x88aa4a][i+2]);
   if(kind==='school'||kind==='foundry')for(let i=-w+1;i<w;i+=4)
     box(i,h*.5,-d-.11,.39,h+.15,.24,cream);

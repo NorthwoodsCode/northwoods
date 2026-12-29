@@ -45,7 +45,7 @@ export function casinoRecord(data){
 export const inCellar=s=>s.rumors?.done.has('house')&&Math.hypot(s.x-cellar.x,s.z-cellar.z)<3.5;
 export function casinoEntrance(s){
   return (floorGame(s)||inCellar(s)||Math.abs(s.x-watersmeet.x)<3.8&&s.z<watersmeet.z+2&&s.z>casinoHall.z+casinoHall.d)&&
-    !s.sled&&!s.casino&&!s.darts&&!s.fishing&&!s.room&&!s.boss&&!s.lift&&!s.vertical&&
+    !s.rec&&!s.sled&&!s.casino&&!s.darts&&!s.fishing&&!s.room&&!s.boss&&!s.lift&&!s.vertical&&
     s.stage!==2&&!s.events.run&&!(s.dash>s.time)&&!s.shots.some(p=>!p.done);
 }
 export function enterCasino(s){

@@ -67,6 +67,7 @@ function lodge(part,sign){
   box(.48,1.05,3.23,.124,.124,.15,yellow,true);
   box(0,.124,3.31,2.81,.26,.78,cedar);
   sign(x,y+3.94,z+3.07,3.64,1.25,'Hatley','DEER CAMP','board');
+  sign(x,y+1.74,z+3.23,1.14,.46,'Cribbage','HORSESHOES','board');
   box(2.82,4.65,-1,.65,2.44,.69,0x753a30);
   box(2.82,5.88,-1,.86,.18,.93,iron);
 

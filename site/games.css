@@ -1,0 +1,95 @@
+#district #townGames{color:var(--gold);background:linear-gradient(120deg,#593519,#342424);border-color:#ce945c}
+#district>div.gamesList:not(.counterHeader){grid-template-columns:repeat(3,minmax(0,1fr))}
+#district .gamesList button{border-left:3px solid #75d0b3}
+#district .gamesList button:nth-child(-n+3){border-left-color:#ffbe6e}
+#district .gamesList button:nth-child(n+7):nth-child(-n+8){border-left-color:#f58d9f}
+@media(max-width:600px) and (orientation:portrait){
+  #district>div.gamesList:not(.counterHeader){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:430px) and (orientation:landscape){
+  #district>div.gamesList:not(.counterHeader){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #district .gamesList small{display:none}
+  #district>div.directory:not(.counterHeader) button:last-child{grid-column:auto}
+}
+@media(max-height:600px) and (orientation:portrait){
+  #district .gamesList small{display:none}
+}
+#recRoom{
+  --gap:clamp(14px,2.4vw,42px);--bar:clamp(65px,11vh,120px);
+  --panel:clamp(256px,26vw,380px);
+  position:absolute;inset:0;z-index:5;outline:none;
+  padding:env(safe-area-inset-top) max(var(--left),var(--gap)) max(env(safe-area-inset-bottom),var(--gap)) max(var(--right),var(--gap));
+  display:grid;grid-template-columns:minmax(0,1fr) var(--panel);column-gap:var(--gap);grid-template-rows:var(--bar) minmax(0,1fr);
+  background:radial-gradient(ellipse at 32% 42%,#254849,#0b1d25 57%,#07141c);color:#fff4de;
+}
+#recRoom small{display:block;font-size:clamp(11px,1vw,15px);text-transform:uppercase;letter-spacing:.115em;font-weight:800;color:#92e5d2}
+#recTop{display:flex;gap:10px;align-items:center;grid-column:1/-1}
+#recTop>div{margin-right:auto}
+#recRoom button{min-height:46px;padding:8px 16px;border-radius:12px;background:#18323b;border:1px solid #b9e2df55;font-size:15px;font-weight:800;touch-action:none}
+#recRoom button:enabled:hover{border-color:var(--gold)}
+#recRoom button:enabled:active{transform:translateY(2px);background:#2c5e5f}
+#recRoom #recPause{padding:0;width:46px;display:grid;place-items:center}
+#recStage{min-height:0;min-width:0;display:grid;place-items:center;container-type:size}
+#recBoard{width:min(100cqw,153.84cqh);height:auto;aspect-ratio:800/520;border-radius:16px;box-shadow:0 18px 55px #020b0ea8,0 0 0 1px #c6deca40;touch-action:none}
+#recPanel{align-self:center;min-width:0;display:grid;gap:clamp(15px,3vh,38px);padding:clamp(14px,1.7vw,26px);border-radius:20px;border:1px solid #efd2aa54;background:linear-gradient(#203740,#0c1f28);box-shadow:0 12px 30px #08121745}
+#recRoom strong{display:block;font:600 clamp(28px,3vw,55px)/1.15 Barlow,sans-serif;color:#ffda94;margin:6px 0}
+#recRound{letter-spacing:.05em}
+#recHint{font-size:clamp(14px,1.25vw,19px);min-height:3em}
+#recForce{font-size:14px;font-weight:700;color:#ffda94}
+#recLevel{float:right;font-variant-numeric:tabular-nums}
+#recPower{display:block;width:100%;margin:0;accent-color:#ffbf65;cursor:pointer;height:32px;touch-action:none}
+#recBtns{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+#recRoom #recRight,#recRoom #recLeft{font-size:24px;line-height:1}
+#recRoom #recPlay,#recRoom #recResume{background:linear-gradient(#ffe0a2,#efad59);color:#241b13;border-color:#ffd78a}
+#recPlay:nth-child(odd),#recAlt[hidden]+#recPlay{grid-column:1/-1}
+#recKeys,#recRecord{color:#b4cfda;font-size:13px}
+#recBreak{position:absolute;inset:0;background:#020c16dc;display:grid;place-items:center;padding:12px;overflow:auto}
+#recBreak>div{max-width:520px;background:#142e39;border:1px solid #9fc8bf73;padding:clamp(16px,4vw,36px);border-radius:20px;display:grid;gap:16px}
+#recBreak>div>div{display:flex;gap:8px}
+#recBreak button{flex:auto}
+@media(max-height:580px),(max-width:920px){
+  #recRoom{--panel:clamp(192px,32vw,258px);--gap:12px;--bar:64px}
+  #recRoom h2{font-size:30px}
+  #recPanel{padding:12px;gap:10px}
+  #recRoom button{font-size:13px;min-height:38px;padding:5px 8px}
+  #recRoom #recPause{width:38px}
+  #recHint{font-size:13px;line-height:1.32;min-height:2.64em}
+  #recKeys{display:none}
+  #recBreak>div{font-size:14px;gap:10px}
+}
+@media(orientation:portrait),(max-aspect-ratio:11/10){
+  #recRoom{grid-template-columns:1fr;grid-template-rows:var(--bar) minmax(0,1fr) auto;row-gap:10px;--gap:clamp(10px,3vw,24px)}
+  #recTop{gap:6px}
+  #recPanel{width:min(100%,600px);justify-self:center;align-self:end;gap:clamp(9px,2vh,22px)}
+  #recRoom #recBtns button{min-height:48px}
+  #recRoom small{letter-spacing:.045em}
+  #recRoom #recName{font-size:clamp(21px,7vw,38px)}
+  #recTop>div{min-width:0}
+  #recVenue{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:430px) and (orientation:landscape),(max-height:610px) and (orientation:portrait){
+  #recRoom{--gap:8px;--bar:49px}
+  #recRoom small{font-size:10px;letter-spacing:.025em}
+  #recRoom h2{font-size:24px}
+  #recPanel{gap:5px;padding:8px}
+  #recRoom strong{font-size:23px;margin:1px 0}
+  #recHint{font-size:12px}
+  #recForce{font-size:12px}
+  #recPower{height:22px}
+  #recBtns{gap:5px}
+  #recRoom #recBtns button{min-height:37px;padding:4px;font-size:12px}
+  #recRoom #recBtns #recLeft,#recRoom #recBtns #recRight{font-size:22px}
+  #recBreak>div{padding:12px;gap:8px;font-size:13px}
+}
+#recTop{min-width:0}
+#recTop>button{flex:none}
+@media(orientation:portrait),(max-aspect-ratio:11/10){
+  #recRoom{grid-template-columns:minmax(0,1fr)}
+  #recRoom #recName{white-space:nowrap}
+  #recRoom[data-game="shuffle"] #recName{font-size:clamp(17px,5.45vw,33px)}
+}
+@media(orientation:portrait) and (min-height:700px){
+  #recRoom{--bar:clamp(76px,12vh,110px);padding-bottom:max(5vh,env(safe-area-inset-bottom))}
+  #recPanel{margin-bottom:3vh}
+  #recStage{align-items:center}
+}

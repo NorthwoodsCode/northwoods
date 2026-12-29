@@ -8,6 +8,9 @@ import {westonArrival} from './weston.js';
 import {photoRumor} from './rumors.js';
 import {driftLabel} from './drift.js';
 import {deerCamp} from './roads.js';
+import {gameView} from './games/view.js';
+import {gameGuide} from './games/catalog.js';
+import {beginGame,venueAt,gameLock} from './games/venues.js';
 import {dartsView} from './darts-view.js';
 import {beginDarts,dartVenue} from './dart-venues.js';
 import {fishingView} from './fishing-view.js';
@@ -63,7 +66,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
   const returnToTrail=()=>{resetInput();display();};
   const fishing=fishingView(saveTrail,returnToTrail),darts=dartsView(saveTrail,returnToTrail,audio);
   const casino=casinoView(saveTrail,returnToTrail);
-  const activity=()=>s?.casino?casino:s?.darts?darts:s?.fishing?fishing:null;
+  const recreation=gameView(saveTrail,returnToTrail,audio,()=>{toggleMap();showTown(gameGuide);});
+  const activity=()=>s?.rec?recreation:s?.casino?casino:s?.darts?darts:s?.fishing?fishing:null;
   const active=()=>!section.hidden&&ready&&!paused&&!photo&&!activity();
   function openActivity(fromPad=false){
     sprint=looking=mapping=paused=false;
@@ -341,6 +345,12 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('district').hidden=false;
     text($('mapTitle'),'Town stops');
     townMenu(s,$('district'),shop,{save:saveTrail,close:()=>pause(false),visit,
+      playGame(v,id){
+        if(gameLock(s,v))return;
+        if(venueAt(s)!==v&&!travelToTown(s,v))return;
+        if(beginGame(s,v,id))openActivity();
+        else{saveTrail();pause(false);}
+      },
       craft:()=>showGuide('Craft'),map:showPlaces,
       garage:()=>{$('allVehicles').click();$('fleetGarage').click();$('fleetGarage').focus();},
       darts:()=>{beginDarts(s);if(s.darts)openActivity();}});
@@ -713,7 +723,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     if(s?.sled&&['KeyR','KeyX'].includes(e.code)&&active()){
       e.preventDefault();keys.add(e.code);return;
     }
-    if(e.code==='KeyM'&&!e.repeat)toggleMap();
+    if(e.code==='KeyG'&&!e.repeat&&ready&&!photo&&!s.sled&&(mapping||active())){
+      if(!mapping)toggleMap();
+      showTown(gameGuide);
+    }else if(e.code==='KeyM'&&!e.repeat)toggleMap();
     else if(e.code==='KeyB'&&ready&&!photo&&!e.repeat){
       if(mapping&&!$('guide').hidden)toggleMap();
       else{if(!mapping)toggleMap();showGuide();}

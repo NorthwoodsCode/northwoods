@@ -11,6 +11,7 @@ export const nearPortico=p=>p.x>2936&&p.x<2954&&Math.abs(p.z-lobby.z)<9;
 export const machines=[];
 for(const a of [10,17])for(const side of [-1,1])
   machines.push({x:lobby.x+a,z:lobby.z+side*5.7,w:1,d:2.72,h:2.25,game:a===10?'Slots':video});
+export const cabinets={x:2978,z:1135.4,w:1.48,d:.65,h:2.45};
 export const dispenser={x:2986,z:1159,w:.77,d:1.11,h:2.5,game:tabs};
 export const tables=[
   {x:2979,z:1145,w:1,d:2.4,h:1,game:'Blackjack'},
@@ -37,7 +38,7 @@ export const hallSolids=[
     {x:2954,z:1152+10*k,w:.24,d:8,h:6.4},
     {x:2952,z:1152+1.32*k,r:.18,h:1.08}
   ]),
-  ...entrancePillars,...machines,...tables,dispenser,...parking,...counters,...seats
+  ...entrancePillars,...machines,...tables,cabinets,dispenser,...parking,...counters,...seats
 ];
 export function floorGame(s){
   if(!insideHall(s))return;

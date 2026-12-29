@@ -81,6 +81,7 @@ function lodge(parent,light,p,textures){
     for(let i=-4;i<=4;i++)b.round(i*.172,y+.05*sin(i*5),z+.148,.037,.096,.018,0x545837);
     b.box(0,2.612,d+.36,3.42,.56,.064,boot);
     neon(on.group,'FRIDAY FISH FRY',0,2.612,d+.402,3.34,'#ff3428',textures);
+    neon(on.group,'8-BALL  •  CARDS',-3.19,2.52,d+.4,3.41,'#62ffdc',textures);
   }
   for(let i=-10;i<=10;i++){
     const x=w*i/10,y=h+rise-Math.abs(i)*rise/10-.17;

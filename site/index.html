@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="explore.css">
   <link rel="stylesheet" href="fishing.css">
   <link rel="stylesheet" href="darts.css">
+  <link rel="stylesheet" href="games.css">
   <link rel="stylesheet" href="casino.css">
   <link rel="stylesheet" href="seasons.css">
   <script type="module" src="main.js"></script>
@@ -266,6 +267,35 @@
             <p>Finish the current round to change tables. Leave and re-enter to resume.</p>
             <p id="clubRecord"></p>
             <button id="clubResume">Resume</button><button id="clubLeave">Leave casino</button>
+          </div>
+        </div>
+      </div>
+      <div id="recRoom" role="dialog" aria-modal="true" aria-labelledby="recName" tabindex="-1" hidden>
+        <div id="recTop">
+          <div><small id="recVenue"></small><h2 id="recName"></h2></div>
+          <button id="recHelp">Rules</button>
+          <button id="recPause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+          <button id="recLeave" title="Leave game (Esc)">Exit</button>
+        </div>
+        <div id="recStage">
+          <canvas id="recBoard" width="1600" height="1040"></canvas>
+        </div>
+        <div id="recPanel">
+          <div role="status"><small id="recRound"></small><strong id="recScore"></strong><p id="recHint"></p></div>
+          <label id="recForce">Power <output id="recLevel"></output><input type="range" min="1" max="100" id="recPower"></label>
+          <div id="recBtns">
+            <button id="recLeft" aria-label="Left">←</button>
+            <button id="recRight" aria-label="Right">→</button>
+            <button id="recAlt"></button>
+            <button id="recPlay"></button>
+          </div>
+          <p id="recKeys"></p>
+        </div>
+        <div id="recBreak" hidden>
+          <div>
+            <h2 id="recHeading"></h2>
+            <p id="recGuide"></p><p id="recRecord"></p>
+            <div><button id="recResume">Resume</button><button id="recGames">Games</button><button id="recExit">Exit</button></div>
           </div>
         </div>
       </div>

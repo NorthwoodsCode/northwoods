@@ -1,3 +1,5 @@
+import {games,gameGuide} from './games/catalog.js';
+import {venues,venueAt,gameLock} from './games/venues.js';
 import {westonArrival} from './weston.js';
 import {junction} from './junction.js';
 import {dartboard} from './dartboard.js';
@@ -23,7 +25,7 @@ const amount=(n,i)=>n+' '+(i===1&&n===1?'Berry':materials[i]);
 
 // The directory pins a door. Interacting at a counter opens its services in
 // the existing map dialog, with the same keyboard and controller navigation.
-export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
+export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage,playGame}){
   function element(parent,tag,text){
     const el=document.createElement(tag);
     el.textContent=text;parent.append(el);return el;
@@ -61,6 +63,14 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
       card(title,s.stage!==3?'Reunite the pack first':started?callHint(s):'Follow the power line and guide two travelers home',
         ()=>{if(trackCall(s))play();},done||s.stage!==3||!!s.room||!!s.boss,active);
     }
+    function localGames(v){
+      if(!v)return;
+      for(const id of v.games){
+        const stats=s.gameStats[id],why=gameLock(s,v);
+        card(games[id].title,why||(stats?'Wins '+stats.wins+' / '+stats.games+' · Best '+stats.best:'Play here'),
+          ()=>playGame(v,id),!!why);
+      }
+    }
     function playBoard(){
       const venue=dartVenue(s);
       const button=card('Play darts',venue?'301 · Take on '+venue.rival:'Finish the escort to play',darts,venue?.stop!==p);
@@ -70,6 +80,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
       button.prepend(board);
     }
     if(!p){
+      card('Games','Pool, bowling, cards & more · G',()=>page(gameGuide)).id='townGames';
       const touring=s.waypoint?.tour!=null;
       card(touring?'Stop downtown tour':'Downtown tour',touring?'End guidance here':'Travel to Stewart Avenue · Walk or drive to the Grand',()=>{
         if(touring){selectField(s,null);play();}
@@ -86,6 +97,27 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
         'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(p===gameGuide){
+      for(const [id,game] of Object.entries(games)){
+        const sites=venues.filter(v=>v.games.includes(id));
+        const tip=id==='ski'||id==='stars'?'Arcade cabinets':sites[0].name;
+        const b=card(game.title,tip,()=>page({name:game.title,sites,id}));
+        b.dataset.game=id;
+      }
+      message=gameLock(s)||'Choose a game to see locations and records.';
+    }else if(p.sites){
+      back.textContent='All games';back.onclick=()=>page(gameGuide,'',p.name);
+      const stats=s.gameStats[p.id];
+      for(const v of p.sites){
+        const why=gameLock(s,v),here=v===venueAt(s);
+        card(v.name,why||(here?'Play here':'Travel & play'),()=>playGame(v,p.id),!!why);
+      }
+      message=stats?'Wins '+stats.wins+' / '+stats.games+' · Best '+stats.best:
+        'Free to play. Win for 8 XP. Traveling replaces your current route.';
+    }else if(p.store==='games'){
+      localGames(p);
+      card('All games','Find another venue',()=>page(gameGuide));
+      message='Choose a game to play here.';
     }else if(p===deerCamp){
       const story=currentScene(s),active=s.waypoint===p;
       heading.textContent+=' · '+s.deerCamp.done.size+' / '+campStories.length;
@@ -200,10 +232,12 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
         ' '+berries+(berries===1?' berry':' berries')+' in your pack.';
     }else if(p.store==='musky'){
       playBoard();
+      localGames(venueAt(s));
       card('Back outside','Return to the lake',play);
       message='Warmth and stamina restored.';
     }else{
       playBoard();
+      localGames(venueAt(s));
       // Wausau's local history is sourced in docs/wisconsin-plan.md.
       for(const [id,title,story] of [
         ['river','River lights','By 1840 a sawmill at Big Bull Falls was turning pine into lumber.'],
@@ -215,7 +249,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage}){
       lastCall();
       message='Play a round or pick a story to track its side trip.';
     }
-    list.className=!p?'directory':p.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
+    list.className=!p?'directory':p===gameGuide?'gamesList':p.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
     status.textContent=message;
     const options=[...list.querySelectorAll('button:enabled')];
     (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});

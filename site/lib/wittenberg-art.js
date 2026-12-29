@@ -1,5 +1,5 @@
 import {brick,asphalt} from './street-detail.js';
-import {hotel,parking,machines,tables,dispenser,counters,seats,entrancePillars,insideHall} from './wittenberg.js';
+import {hotel,parking,cabinets,machines,tables,dispenser,counters,seats,entrancePillars,insideHall} from './wittenberg.js';
 
 // All the hall furniture and lights use the same origin as the walkable
 // floor, including the parking loop outside the open west doors.
@@ -222,6 +222,16 @@ export function wittenbergScene(s,t,person,part,sign){
     }
     guest(x,z+side*1.31,side>0?pi:0,i?red:0x177c85,['Robin','Lee','Bea'][i],
       {role:i?'tavern':'host',wave:!i&&t&&t%8<1.8?1:0});
+  }
+  for(const k of pairs){
+    const x=cabinets.x+.72*k,z=cabinets.z,color=k<0?turquoise:scarf;
+    box(x,1.16,z,1.36,2.32,1.04,iron);
+    box(x,1.6,z+.54,1.16,.84,.1,color,true);
+    box(x,1.6,z+.61,1.02,.72,.1,nightGlass);
+    box(x,1.02,z+.55,1.26,.16,.48,color,true);
+    lamp(x-.33,1.19,z+.65,.17,.17,.17,red);
+    for(let i=-2;i<=2;i++)lamp(x+i*.16,1.55+Math.sin(2*i)*.16,z+.68,.09,.09,.08,bulb);
+    plate(x,2.34,z+.55,1.36,.53,k<0?'PINE RUN':'STAR PATROL','ARCADE',0);
   }
   for(const {x,z} of seats){
     box(x,.55,z,.46,.96,.46,iron);
