@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startExplore,advanceExplore,action,fireExplore,aimAt,objective,destination,
   progress,resumeExplore,prompt,streamValley,travelToTown} from '../site/lib/roam.js';
-import {distance,ground,den,prison,shoreDistance} from '../site/lib/region.js';
+import {distance,ground,den,shoreDistance} from '../site/lib/region.js';
 import {towns,levers,gates,clues,cracks,pumps,pawTrail,conover,border} from '../site/lib/lakeland.js';
 import {scentTrail,clearStep} from '../site/lib/navigation.js';
 import {onThinIce} from '../site/lib/travel.js';
@@ -45,7 +45,7 @@ test('walk from Wausau through all five towns with no teleport, including a real
     s=reload(s);
     assert.equal(s.trips.hodag,i+1);
   }
-  assert.equal(destination(s),prison);
+  assert.equal(destination(s),null);
   s.book.track='iceRun';
   for(const [i,p] of gates.entries()){
     assert.equal(destination(s),p);
@@ -92,7 +92,7 @@ test('walk from Wausau through all five towns with no teleport, including a real
   s=reload(s);
   assert.equal(completed(s),5);
   assert.ok(badges(s).includes('Five towns'));
-  assert.equal(destination(s),prison);
+  assert.equal(destination(s),null);
   changeDen(s);assert.equal(denStyle(reload(s)).theme,'Borealis');
   assert.equal(s.trips.visited.length,5);
   for(const p of [...towns,den]){
@@ -119,6 +119,10 @@ test('out of order actions, unvisited travel and invalid saves cannot grant prog
   sane.stage=2;assert.equal(travelToTown(sane,conover),false);
   sane.stage=3;
   assert.ok(travelToTown(sane,conover));
+  assert.equal(destination(sane),null);
+  sane.book.track=conover.id;
+  assert.ok(travelToTown(sane,conover));
+  assert.equal(sane.book.track,conover.id);
   assert.ok(distance(sane,sane.companion)<3);
   assert.ok(clearStep(sane,sane.companion.x,sane.companion.z));
   sane.vertical=1;assert.equal(travelToTown(sane,den),false);

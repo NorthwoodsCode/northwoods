@@ -1,8 +1,8 @@
-# Northwoods — Wake the Pack
+# Northwoods
 
-[**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Explore the valley](https://northwoodscode.github.io/northwoods/#explore) · [Watch the awakening](https://northwoodscode.github.io/northwoods/#awakening) · [Inspect the leap in 3D](https://northwoodscode.github.io/northwoods/#leap) · [Try a shared howl](https://northwoodscode.github.io/northwoods/#howl/000c140c1432)
+[**Play Northwoods**](https://northwoodscode.github.io/northwoods/) · [Go directly to the world](https://northwoodscode.github.io/northwoods/#explore)
 
-A playable engineering portfolio for Brandon S. Clark. Wake Timber, a gray wolf with amber eyes and a thick winter coat. Explore a snowy valley and reunite the pack. Take the arcade route to chase amber signals across the lake, discover real projects from Brandon’s résumé and inspect the mechanisms under the plates.
+Explore Wisconsin as Timber, a gray wolf. Follow a snowmobile trail, take the highway north from Wausau or stop at a fishing shack. You choose where to go and which stories to follow.
 
 ![Timber resting in the snow beside the lake](site/assets/timber-winter.webp)
 
@@ -10,48 +10,25 @@ A playable engineering portfolio for Brandon S. Clark. Wake Timber, a gray wolf 
 
 From the repository root, with Node.js 20 or newer, run `npm start`. Open [127.0.0.1:4327](http://127.0.0.1:4327/). The game runs directly from this checkout. No build, dependency install, API key or cloud account is needed to play. Stop with Ctrl+C. To choose a different port, run `PORT=4330 npm start`.
 
+## Start playing
+
+Select **New Game** to begin at the den. **Continue Game** resumes your last save. Enter or Space starts play from the main menu when no button has focus. **Settings**, **Controls** and **Credits** are below the season picker. Press **P** or **Esc** to pause.
+
+The map starts without a mission. Press **M** to pin a destination or choose **Track story** for the wolf rescue and Wausau repairs. Selecting a different route replaces the current one. **Clear waypoint** or **Stop tracking** keeps progress and removes the directions. Switch back to the Wausau map if the northern towns are showing.
+
 ## Choose a season
 
-Pick **Winter**, **Spring**, **Summer** or **Fall** on the home page. The artwork changes immediately. Choose **Explore** to continue your trail. To change seasons later, pause and choose **Home**. The choice also sets the starting season for your personal **Northwoods Journey**. Guest tours, Winter Lights missions and the arcade run keep their own settings.
+Pick **Winter**, **Spring**, **Summer** or **Fall** before playing. To change seasons later, pause and choose **Main Menu**.
 
 - Turn on **Wisconsin calendar** to use local time in Wisconsin. Spring starts March 1, summer June 1, fall September 1 and winter December 1. Selecting a season switches back to manual control.
-- Use the left and right arrows while a season button is focused. On a controller, use the D-pad or left stick, **Y** for the calendar and **X** to Explore.
+- Use the left and right arrows while a season button is focused. On a controller, use the D-pad or left stick, **Y** for the calendar and **A** to select and **Start** or **X** to play.
 - Under **Map → Forecast**, choose dawn for spring mist or a summer storm front for rain. In fall, look for copper maples and drifting leaves. Reduced motion disables the moving particles and storm lighting effects.
 
 Winter is the default. Your browser remembers the choice independently of the trail and its backup. When browser storage is unavailable, the choice lasts for the current page session. Seasons change the scenery, daylight and weather. Existing lake crossings, vehicle handling, ice hazards and winter activities remain available in every season.
 
-## Northwoods Journey · Nine towns
-
-Start **Mission 1** and choose **Continue at the hill** after lighting the trail, skipping or riding down. In **Field note**, choose **Save Conover Town Park**. **My trip** keeps the view you chose and includes the park guide and a return link in the download.
-
-In winter, choose **Ride snowmobile** at a Conover or St. Germain stop. Choose **First person** or press **C** to see the trail over the handlebars. Tap **Cruise** and steer with the arrows, or use W/S and A/D. Press **Space** or tap **Boost** for a three-second burst up to 60 mph. Press **Shift** or tap **Brake** to stop. **Hop off** returns Timber to the same stop. See the [snowmobile controls](docs/tourism/northwoods-journey.md#ride-the-snowmobile).
-
-Select **Winter Lights → Northwoods Journey** or [open the local journey](http://127.0.0.1:4327/#winter-lights/journey/mart). Walk through Conover with W/S and A/D, drag, or use **Walk on**. Choose **Map** for all nine communities. Collect 16 field notes, change seasons, save photos and download a trip. See the [seven milestones and visitor demo](docs/tourism/northwoods-journey.md) for sources, guest mode and the limits of the illustrated geography.
-
-## Winter Lights · Eagle River and Conover
-
-Choose **Mission 1 · Help Conover Fire & Rescue** on the title screen. At the fire engine, select **Light the trail** once or press E, Enter or controller A. Timber lights seven pairs of lanterns for families heading to the hill. He walks automatically. Choose **Finish now** to jump to the thank-you, or use reduced motion for an instant result. Your **Hill Helper** badge appears in the Journal before you choose whether to sled.
-
-Choose **Winter Lights** on the title screen or press Start on a controller to see both towns. You can bring the white wolf, take the other walk first or skip straight to the hill. The outing is silent and leaves your valley save and backup alone.
-
-| Local shortcut | Discovery |
-| --- | --- |
-| [Light the Way](http://127.0.0.1:4327/#winter-lights/conover) | Help the fire crew, ride down or stay at the crest, then slide between railroad tracks and the summer trail. |
-| [Light the Castle](http://127.0.0.1:4327/#winter-lights/eagle-river) | Follow a cloudy seam in a block of Silver Lake ice. Set it in the arch or watch the illustrated construction sequence. |
-
-Choose **Explore Conover** beside the fire engine for three [town views](docs/tourism/conover.md). Turn with the arrow keys or drag, zoom in on the buildings, then use **Back to trail** to pick up where you left off. Each stop includes a local fact and a Chamber link.
-
-Winter Lights uses real-time 3D for both towns. If WebGL is unavailable, Canvas projects the trees, lanterns, crew and Timber over an illustrated landscape. To refresh the two town previews, the Canvas crew and the three Conover views after changing the models, run `node scripts/render-winter.js` with Chromium installed. The renders go in `site/assets/winter-*.webp`.
-
-To walk manually, hold W or ↑, push the left stick or drag up on the scene. Move sideways with A and D. Use E for the main action, J for the journal, F for a photo after the reveal and Esc to go back. On a controller, use the D-pad to choose an action, A to confirm, B to return and Start for the journal.
-
-Both paths earn the same virtual stamp. **Journal** holds your Field Notes, official visitor links and printable postcards. **My trip** lists the places you saved. Photos stay in memory until you switch towns or leave the outing. Download a postcard to keep it. Without browser storage, stamps and trip choices last until you close or reload the page.
-
-See the [pilot checklist and printable visitor cards](docs/tourism/eagle-river-conover.md) for the local sources and review steps.
-
 ## Explore Wausau, Wisconsin
 
-Select **Explore** on the title screen or [start Explore locally](http://127.0.0.1:4327/#explore). Timber can roam across about 6.3 square kilometres of terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
+Timber can roam across about 6.3 square kilometres of terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
 
 **Driving from Wausau to Weston**. Press **M → Town routes → Greater Wausau → Annabelle Court**. From Third Street near the 400 Block, follow the turn cues to Forest Street, take Grand Avenue south and bear left onto Schofield Avenue. Turn right onto Von Kanel Street, cross East Jelinek Avenue and turn left onto Annabelle Court. The trip covers about 2.8 km in the game. Choose **Wausau** on the same map for the trip back. **Northwoods & towns** brings back the regional routes.
 
@@ -59,13 +36,13 @@ Look for Foundry on 3rd and the Children’s Imaginarium just south of Washingto
 
 ![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
 
-**Follow camera** is on by default in Explore. As Timber moves on foot, the camera eases behind him and returns to its usual height. Drag, use the arrow keys or move the right stick to look around. The camera waits a second after you finish looking or aiming, and stays put while you stand still. To keep manual control, pause with **P**, **Esc** or the pause button and switch **Follow camera** off. The browser remembers your choice across trails.
+**Follow camera** is on by default. As Timber moves on foot, the camera eases behind him and returns to its usual height. Drag, use the arrow keys or move the right stick to look around. The camera waits a second after you finish looking or aiming, and stays put while you stand still. To keep manual control, pause with **P**, **Esc** or the pause button and switch **Follow camera** off. The browser remembers your choice across trails.
 
 At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
 
 Tap the minimap or press **M** to open the [Wausau map](art/stills/wausau-map.jpg). Choose a place, select **Track deer** or tap anywhere on **Game trails** to drop a GPS pin. The compass shows metres remaining along the route. A solid gold line marks the stretch checked against nearby obstacles. A dashed line and **≈** mean the rest of the trip is an estimate. Watercraft follow blue routes. A turn arrow marks the next junction or crossing. The distance in the turn instruction counts down to that maneuver, while the distance underneath counts down to the stop.
 
-The GPS favors roads for cars and connected groomed trails for snowmobiles. It can change bridges if the approach or deck becomes blocked. Pins on known buildings lead to a door or driveway. If a destination is inaccessible, the GPS marks the last reachable point in orange. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to resume the mission.
+The GPS favors roads for cars and connected groomed trails for snowmobiles. It can change bridges if the approach or deck becomes blocked. Pins on known buildings lead to a door or driveway. If a destination is inaccessible, the GPS marks the last reachable point in orange. **Howl** or **Vision** reveals the local trail in the snow. After the rescue, the white wolf scouts ahead when you howl. Arrive at your waypoint or select **Clear waypoint** to end directions.
 
 **Driving between towns** — Open **M → Town routes** or tap the minimap and choose **Town routes**. Tap a town dot or choose a name. For **Land O’ Lakes**, head north on Third Street from downtown Wausau, cross WIS 29 and follow US 51. Keep right at the Merrill fork. The left branch crosses the Tomahawk bridge toward Minocqua. Follow the gold arrows and turn prompts to the town stop. Select the highlighted town in the list again to clear the route. The driving map uses compressed game distances. **Northwoods ↑** still offers expeditions and unlocked fast travel.
 
@@ -91,7 +68,7 @@ Hold **Q** to slow the action and open the weapon wheel. Point at a sector, use 
 
 ### Pine Junction and strange sightings
 
-In Explore, choose **Map → Town stops → Travel to Pine Junction**. You’ll arrive outside the No Vacancy motel. All twelve Main Street buildings have walkable interiors. At the front door, interact with **E**, controller **B**, or the on-screen prompt. Walk forward to the counter. Use the middle for service, the left side for conversation or bank withdrawals, and the right side to talk to a customer. Walk back to the door to leave.
+Choose **Map → Town stops → Travel to Pine Junction**. You’ll arrive outside the No Vacancy motel. All twelve Main Street buildings have walkable interiors. At the front door, interact with **E**, controller **B**, or the on-screen prompt. Walk forward to the counter. Use the middle for service, the left side for conversation or bank withdrawals, and the right side to talk to a customer. Walk back to the door to leave.
 
 | Main Street stops | What to do |
 |---|---|
@@ -126,7 +103,7 @@ The same page lists the patrol cruiser, tow truck, bicycle, motorcycle, golf car
 
 ### Ghosts in Wausau and the woods
 
-In Explore, choose **Map → Forecast → Night** and face the Grand Theater from across Fourth Street. Watch the usher check a ticket and drift through the wall. Sightings are most frequent from midnight to 3 AM. **Vision** (**V** on foot) makes a faint figure easier to see.
+Choose **Map → Forecast → Night** and face the Grand Theater from across Fourth Street. Watch the usher check a ticket and drift through the wall. Sightings are most frequent from midnight to 3 AM. **Vision** (**V** on foot) makes a faint figure easier to see.
 
 - In Wausau, look for a skater tracing figure eights on the 400 Block, a lantern crossing the Scott Street bridge and a pedestrian slipping into a storefront on Third Street. A fisherman floats over Lake Wausau and a skier glides down Rib Mountain.
 - On wooded trails, watch for a lumberjack, a lost hiker, a silent watcher or a white apparition. Closing the distance can scare off the hiker or watcher. A spirit wolf may follow you, especially under the aurora. On a snowmobile, a phantom rider can pull alongside and race ahead.
@@ -135,7 +112,7 @@ You can walk or drive through any of them. Ghosts leave your waypoint, mission a
 
 ### Hatley deer camp
 
-In **Explore**, open **Map → Town stops → Deer camp**. Choose **Travel to camp** or **Pin camp**. If you drive from Wausau, turn left at the deer camp sign on WIS 29 just before Hatley. Park and get out to meet Dale Kowalski, Uncle Gary, Big Ron, Barb Jensen, Chad from Illinois and Warden Peterson.
+Open **Map → Town stops → Deer camp**. Choose **Travel to camp** or **Pin camp**. If you drive from Wausau, turn left at the deer camp sign on WIS 29 just before Hatley. Park and get out to meet Dale Kowalski, Uncle Gary, Big Ron, Barb Jensen, Chad from Illinois and Warden Peterson.
 
 Follow the gold **?** and interact with **E**, controller **B** or the touch button. Follow the **!** for the second step. You might need to walk over to the trail camera or read the tag on Gary’s prize buck. Once you’ve checked the snoring under Dale’s stand, you can also howl with **H** to wake him. Give Timber a moment to weigh in.
 
@@ -143,7 +120,7 @@ The camp menu tracks ten shuffled stories. Your save remembers the order, unfini
 
 ### Journal outings
 
-In **Explore**, open **Map → Journal → Outings** or press **J** and choose **Outings**. Select a tracked trip again to pause it. You can resume it after reloading.
+Open **Map → Journal → Outings** or press **J** and choose **Outings**. Select a tracked trip again to pause it. You can resume it after reloading.
 
 - **Fish On!** After reuniting the pack, check the south hut at Northwoods Bait & Tackle. Turn on Vision, follow the ripples to the abandoned gear and look east for an orange parka. Walk the angler to the blue hut and light the shelter for 60 XP. If you get ahead, the compass points back to the angler.
 - **Bald eagle and beaver.** Follow either river marker on foot. Open Photo mode at the marker to frame the animal and select **Save PNG** to log its portrait. Watch the beaver carry branches and the pool spread behind the dam. These photos are separate from the original wildlife album.
@@ -162,7 +139,7 @@ Open **Map → Town stops → Ice fishing → Travel to Lake Wausau**. You can a
 
 On touch, use the labeled buttons. **P** or **Start** pauses fishing. **Esc** or **B** leaves the hole. Reloading returns Timber to the ice with completed catches saved.
 
-### Darts in Explore
+### Darts
 
 Open **Map → Town stops → Darts** to travel to the green fishing shack at Lake Wausau or Eagle River. Discover Eagle River first to unlock travel there. Walk up to the board on the front wall and select **Play darts**. At Lake Wausau, step back to the red flag to fish again.
 
@@ -183,9 +160,9 @@ Wins earn 8 XP. The Darts menu shows your wins and fewest darts used to win. Lea
 
 <a id="free-ride-with-snowmobiles-pickups-and-atvs"></a>
 
-### Free ride in Explore
+### Free ride
 
-Open [Explore locally](http://127.0.0.1:4327/#explore). From the den, walk right to the green ATV and press **E**. Press **T** while stopped to switch to the red pickup beside it. Try the orange snowmobile to the left of the starting point. You can park anywhere with space to get out.
+Open [the world locally](http://127.0.0.1:4327/#explore). From the den, walk right to the green ATV and press **E**. Press **T** while stopped to switch to the red pickup beside it. Try the orange snowmobile to the left of the starting point. You can park anywhere with space to get out.
 
 Open **Map → Fleet** and choose a vehicle type. The list shows the nearest parked one of each type, its location and distance. Pick one to set your GPS. Colored diamonds mark parked vehicles on the game map. **Sled**, **Pickup** and **ATV** also have shortcuts. To change vehicles, stop within 6.5 metres of another one with a clear path between you. Pin a vehicle first to give it priority.
 
@@ -247,11 +224,9 @@ Glancing hits let you slide past posts, trees and walls. If you hit an obstacle 
 
 The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 56 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
-For a guided ride, choose **Winter Lights → Northwoods Journey** and [ride the scenic loop](docs/tourism/northwoods-journey.md#ride-the-snowmobile) in winter. That route still has Cruise, assisted turns and a return to your original stop.
-
 ### Garage and handling
 
-In Explore, stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 47 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
+Stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 47 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
 
 Pick a paint finish and spend cash from jobs or encounters on parts. Your registration, color, parts and cargo stay with that individual vehicle across saves. Parts are sold only for compatible models.
 
@@ -268,7 +243,7 @@ Automatic shifting is the default. Select **Transmission** to try three manual g
 
 On tight turns the rider leans into the bend. Trucks roll outward, braking shifts the load forward and individual wheels follow bumps. In deep powder, holding the throttle wide open at full lock can bury the vehicle. Straighten out, ease off, reverse or drop into M1. Reduced motion keeps the view steady.
 
-### Stunt jumps in Explore
+### Stunt jumps
 
 Look for orange flags and two chevrons. For a straight run, take the **Conover trail** side-by-side in its original parking spot. Leave the steering centered and press **Boost** to hit Logger’s Launch. For a short first jump near the den, head north between the western plow and the ice crystal toward the flagged snowbank.
 
@@ -356,7 +331,7 @@ The 80 named locals each have their own lines. Try talking to a mechanic after a
 
 ### Reunite the pack and relight Wausau
 
-Howl to reveal the golden trail to the white wolf. When the reticle locks, fire a fireball at the ice. Approach and choose **Befriend wolf**, then lead the wolf to the den and choose **Reunite pack**. Use **E**, controller **B** or the on-screen interaction button.
+Choose **Map → Track story** and howl to reveal the trail to the white wolf. When the reticle locks, fire a fireball at the ice. Approach and choose **Befriend wolf**, then lead the wolf to the den and choose **Reunite pack**. Use **E**, controller **B** or the on-screen interaction button.
 
 | Wausau relay | What to do |
 | --- | --- |
@@ -369,7 +344,7 @@ The lake and downtown repairs work in either order. If you get there early, choo
 
 ### The 400 Block and the Rusty Musky
 
-In **Explore**, choose **Map → Town stops → Downtown tour** to start on Stewart Avenue. Follow the gold line on foot or take the sedan by the curb. Turn left on First Avenue, then right onto the Scott Street bridge. Pass Dudley Tower and turn south onto Third Street for the shops. From the 400 Block, walk east across the square to the Grand Theater or drive around it via Jefferson and Fourth. For the return trip, take Jefferson west to the Washington Street bridge.
+Choose **Map → Town stops → Downtown tour** to start on Stewart Avenue. Follow the gold line on foot or take the sedan by the curb. Turn left on First Avenue, then right onto the Scott Street bridge. Pass Dudley Tower and turn south onto Third Street for the shops. From the 400 Block, walk east across the square to the Grand Theater or drive around it via Jefferson and Fourth. For the return trip, take Jefferson west to the Washington Street bridge.
 
 Choose **Map → Town stops** in Wausau. Pin a door, turn on **Vision** and use **E**, controller **B** or the interaction button when you reach the counter. Every purchase is optional.
 
@@ -449,7 +424,7 @@ The first three events also pay two gears and 16 XP each. Win all three for **Fi
 
 ### Find the towns on a map
 
-In Explore Wausau, open **Map → Town locations** to compare 15 communities from Marathon City to Land O’ Lakes. North is up. The pins use [USGS Geographic Names Information System](https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data) community points. Northwoods Journey uses the same coordinates for its nine towns.
+Open **Map → Town locations** to compare 15 communities from Marathon City to Land O’ Lakes. North is up. The pins use [USGS Geographic Names Information System](https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data) community points.
 
 Switch to **Game trails** to see your position, compass target and walking routes. The valley compresses distances for play. The purple US 51 stamps represent stops along an interpretive trail. Use **Town locations** to see where those communities sit relative to one another.
 
@@ -472,7 +447,7 @@ Choose **Return to Wausau** at either destination or in the route menu. Selectin
 
 ### Aurora Casino in Watersmeet, Michigan
 
-In Explore, press **N** or open **Map → Northwoods**. Choose **Travel** beside **Watersmeet, MI** to arrive at the red carpet. You can also pin Watersmeet and follow the trail northeast from Land O’ Lakes. On foot, choose **Enter casino** with **E**, controller **B** or the touch button. Watersmeet is open from the start and separate from the five expeditions.
+Press **N** or open **Map → Northwoods**. Choose **Travel** beside **Watersmeet, MI** to arrive at the red carpet. You can also pin Watersmeet and follow the trail northeast from Land O’ Lakes. On foot, choose **Enter casino** with **E**, controller **B** or the touch button. Watersmeet is open from the start and separate from the five expeditions.
 
 Megan B. keeps winning on green zero at her own roulette wheel. She’ll tell Timber to try it even when he’s playing cards. Bet on **0** to hear his reply when her advice pays off or backfires. Select her caption to talk. Find recent lines in **Map → Fleet → Town → Overheard**. The Neighbors and Timber settings control automatic remarks.
 
@@ -500,13 +475,13 @@ Press **N** or open **Map → Northwoods** and choose a town. Turn on **Vision**
 | [Conover](art/stills/conover.jpg) | Pull the trackside switches to turn all three signals green and restart the locomotive. Each switch reverses its own signal and the ones next to it. |
 | [Land O’ Lakes](art/stills/land-o-lakes.jpg) | Hit the west pump with a fireball and the east pump with a laser. Cross the frozen channel to start the beacon. |
 
-After your first visit, choose **Travel** next to a town to return with the reunited pack. **Return to den** takes you back to Wausau. Finish any jump, shot or rescue escort before travelling. Completing all five expeditions earns the **Five towns** badge. In **Map → Journal**, cycle the den lights to **Borealis** to hang a strand of turquoise and violet lanterns.
+After your first visit, choose **Travel** next to a town to return. Select the town name to track its expedition. **Return to den** takes you back to Wausau. Finish any jump, shot or rescue escort before travelling. Completing all five expeditions earns the **Five towns** badge. In **Map → Journal**, cycle the den lights to **Borealis** to hang a strand of turquoise and violet lanterns.
 
 The towns are small playable scenes connected by woodland trails. The Conover rail yard is an imagined steam-era stop inspired by the [Conover–Phelps rail trail](https://vilaswi.com/trail/rail-trail/). The frozen crossings draw on the [Wisconsin River Centennial Trail](https://vilaswi.com/trail/wi-river-centennial-trail-trip-1/). The trail layout and machinery are fictional.
 
 ### Side trips
 
-You can visit the sites before or after the rescue. Select a trip to follow it, then select it again or clear the waypoint to return to the main objective. Switching trips keeps your progress.
+You can visit the sites before or after the rescue. Select a trip to follow it, then select it again or clear the waypoint to stop directions. Switching trips keeps your progress.
 
 | Journal entry | What to try | Reward |
 | --- | --- | --- |
@@ -541,7 +516,7 @@ Select **Track deer** on the map to follow the nearest unrecorded pair of [white
 
 Climbing costs extra stamina. Downhill runs build speed, and ice carries a skid through sharp turns. Let go of sprint on fragile ice or jump to relieve the pressure. A full stress meter causes a stumble and stamina loss. Running into snow-laden firs shakes powder off their branches.
 
-Explore saves your grounded position, time of day, waypoint, companion, sightings, journal, den lights, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress. **Restart exploration** asks for confirmation and stores the current trail as a backup before starting over. Choose **Restore backup** in the pause menu to swap the two trails. There is one backup in this browser. Another restart replaces it. If the backup cannot be saved, the current trail stays open.
+Northwoods saves your grounded position, time of day, waypoint, companion, sightings, journal, den lights, relay repairs and discoveries in this browser when local storage is available. Pause to check your progress. If you have a save, **New Game** asks for confirmation and stores the current game as a backup before starting over. Choose **Restore backup** in the pause menu to swap the two trails. There is one backup in this browser. Another restart replaces it. If the backup cannot be saved, the current trail stays open.
 
 ### A winter day in Wausau
 
@@ -559,7 +534,7 @@ The first evening brings an aurora. On later nights, check the forecast before h
 
 ### Phones and tablets
 
-Open **Explore** in [portrait](art/stills/explore-mobile.jpg) or [landscape](art/stills/explore-landscape.jpg). To try a local checkout on a phone, connect both devices to the same trusted Wi-Fi network. Start the server with `HOST=192.168.1.25 npm start`, replacing the example address with the computer’s Wi-Fi address. Open the address printed by the server on the phone. Stop the server with Ctrl+C when finished.
+Play in [portrait](art/stills/explore-mobile.jpg) or [landscape](art/stills/explore-landscape.jpg). To try a local checkout on a phone, connect both devices to the same trusted Wi-Fi network. Start the server with `HOST=192.168.1.25 npm start`, replacing the example address with the computer’s Wi-Fi address. Open the address printed by the server on the phone. Stop the server with Ctrl+C when finished.
 
 - Steer with the left stick. Nudge it to walk or tap **Sprint** and push it all the way to run. **Aim** also limits Timber to walking speed.
 - Swipe the landscape to turn the camera. Tap **Aim** to zoom in and slow down. Tap it again to leave aiming mode.
@@ -569,33 +544,9 @@ Open **Explore** in [portrait](art/stills/explore-mobile.jpg) or [landscape](art
 
 If a phone gesture interrupts steering, touch the stick again to take control. You can release either thumb while continuing to hold the other control.
 
-## Arcade run and portfolio
-
-Tap the power switch, then choose **Start run**. Use the chapter bar to jump straight to any part. The top bar links to Brandon’s résumé. On small phones, Contact is in the settings panel.
-
-| Chapter | What to try |
-| --- | --- |
-| Awake | Tap the switch or press Space or Enter to start the cinematic. Press P to pause, Escape to skip, or choose **Replay intro** at the lake. |
-| Run | Steer with ← →, A and D, or touch a lane. Collect 16 signals over 480 m. Jump from the ground with ↑, W, controller A or the Jump button. Press ↓ or S to duck at a fallen tree, or tap the prompt. |
-| Fire | Line up with a floating crystal. Tap or hold **Space**, **Fire** or the right trigger. The meter under Fire shows heat. Release to cool down. **Q**, the right bumper or the weapon name cycles through unlocked weapons. |
-| Field log | Pause or finish the crossing and choose **Field log** to read discovered project results and open their case studies. Catch a gate in midair to find the fifth entry. P pauses. Esc skips the run. |
-| Camera | V switches to first-person wolf vision. F freezes the action. Drag or use the arrow keys to orbit, adjust the zoom and choose **Save PNG** to keep the shot. |
-| Systems | At the leap, select a numbered component and trigger a fault. Try a repair, then check the assembly on the wolf. Drag or use arrows to orbit, press X to fit or lift armor, and choose **Resume time** to land. The Systems shortcut opens the illustrated cutaway. |
-| Pack | Tap or hold **Howl** or Space for up to eight notes. Leave a short silence for the reply. **Inspect signal** shows your actual timings and compares payload sizes. |
-
-Timed inputs give you a clean crossing. If you miss a jump or duck, Timber clears it automatically and picks up a scuff. Collect the first eight signals to draw a white wolf out of the trees. A standard controller uses the stick or D-pad for steering, A and B for jump and duck, X for vision, Y for photo mode and Start for pause.
-
-**Ice bonus** is optional. The ring brightens when a crystal comes into range in your lane. Blue ice earns 100 points and gold earns 250, up to 2,200 per run. Timber starts with twin amber lasers. Collect four signals to unlock rapid tracer rounds and eight to unlock arcing fireballs. All three share a heat meter. When it fills, firing stops for 1.75 simulation seconds and resumes if you are still holding the trigger. Each crossing starts fresh.
-
-**Run speed** in settings controls the crossing. Chase (1.5×) takes about 32 seconds, Sprint (2×) takes 24 seconds and Cruise (1×) takes 48 seconds. Open settings during a run to pause and change speed. Your choice is saved on this device when storage is available.
-
-**Graphics** in Settings or the Explore pause menu offers Auto, Potato, Low, Medium, High, Ultra and Cinematic. The pause menu shows the current level when Auto is selected. Auto adapts to frame times and restores more detail when Timber stops. Medium and higher levels show live reflections near the frozen lake and creek. The quality override and optional FPS display persist when local storage is available. The PNG uses the active drawing buffer resolution.
-
-Sound is opt-in. The settings panel can reduce motion and skip the chase. The game also respects the system motion preference. The race pauses when the window loses focus. A score never locks anyone out of the portfolio.
-
 ## Rate Northwoods
 
-Open **Settings → Rate Northwoods** or pause Explore or the arcade run. Choose **General** for a star rating, a comment or both. **Bug** and **Suggestion** require a comment. The limit is 500 characters. Check the game details and press **Submit feedback**. No player account or email is required. The [published game](https://northwoodscode.github.io/northwoods/) sends reports to a private database.
+Open **Settings → Rate Northwoods** or choose **Rate Northwoods** while paused. Choose **General** for a star rating, a comment or both. **Bug** and **Suggestion** require a comment. The limit is 500 characters. Check the game details and press **Submit feedback**. No player account or email is required. The [published game](https://northwoodscode.github.io/northwoods/) sends reports to a private database.
 
 ### Private review
 
@@ -618,34 +569,14 @@ The preview binds both servers to this computer. It stores reports in the ignore
 
 Reports include the displayed game context, category, rating and comment. Leave out personal information. If delivery fails, **Retry** resends the same report and **Copy feedback** lets you keep a copy. A failed draft survives closing the panel in the same mode until you reload or leave the page. Reports stay out of game saves. An invitation after lighting Conover’s trail or restoring the North Line appears once per browser when storage is available. See [feedback storage and privacy](docs/architecture.md#feedback).
 
-## Share a howl
+## Art and implementation
 
-In the public game, open **Pack**, tap **Howl** in a rhythm, then choose **Share howl → Copy link**. A friend can open the link on another device, turn on sound and select **Replay**. Recording a new call lets them send a reply. No sign-in, microphone or server is involved. For a live demonstration within one browser, choose **Try two tabs**.
+Timber has a dark saddle, a pale muzzle and a black-tipped tail. Look for snow collecting on his coat and wet fur after he wades through water. WebGL renders the full landscape. Canvas uses simpler terrain and lighting when WebGL is unavailable.
 
-## Call another player on the Node server
-
-1. In **Pack**, select **Join a pack** and copy the invite. Close the invite panel.
-2. Open the link in a second browser on the same computer. Keep both players on the Pack scene with dialogs closed. The number online includes you.
-3. Tap a rhythm and wait for the other player to answer. Enable sound on both sides to hear the synthesized calls.
-
-The Node server relays call timings and a temporary sender ID. It uses no microphone, account, database or persistent message history. Anyone with the invite can join while the server is reachable. On a static host, live calls work between tabs of the same browser profile and origin. Replay links work across devices. The race itself is single-player.
-
-## What is real
-
-The title screen, cutaway and Pack chapter use interactive illustrations. Select **Wake Timber** to follow him from his first blink to a shake and a howl in one continuous 3D shot.
-
-Timber has a dark saddle, a pale muzzle and a black-tipped tail that hangs low until he runs. In Explore, look for snow collecting on his coat and wet fur after he wades through water. In the 3D inspection, press **X** to switch between the coat and the mechanical cutaway.
-
-The arcade crossing passes through dense firs and a frozen gorge before opening onto the lake. Pause in photo mode to see four-toed prints, tumbling ice chips and the shadows under the pack. Look for ravens flushing from the trees and a waterfall frozen into the left bank. During the crossing on Medium and above, a second camera captures reflections of the forest, beacons and wolf. Lower settings use simplified reflections. Canvas uses a simpler landscape and flat shading on the wolf. The full vision effect, arcade pack and moving inspection light require WebGL. The rescue and companion still work in Canvas. The interactive engineering examples use simulated inputs. Links inside each point lead to the corresponding résumé evidence or a recorded project run. No AWS resources or real devices are used.
-
-- [How the scenes, renderer and pack relay work](docs/architecture.md)
+- [How the world, saves and renderer work](docs/architecture.md)
 - [Source images, modeling sheet, prompts and attribution](art/README.md)
 - [Landscape and metal textures](art/materials/README.md)
-- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js), [arcade simulation](site/lib/mechanics.js), [Explore simulation](site/lib/roam.js), [terrain and locations](site/lib/region.js) and [Wausau scenery](site/lib/wausau.js)
-
-## The crossing in 3D
-
-For the full lighting pass, choose High, Ultra or Cinematic. Medium and above also include a brief tracking shot through the ice just after the final signal. It plays in the normal chase camera with reduced motion off.
+- [The wolf rig](site/lib/wolf.js), [head geometry](site/lib/head.js), [body and leg geometry](site/lib/anatomy.js), [open-world simulation](site/lib/roam.js), [terrain and locations](site/lib/region.js) and [Wausau scenery](site/lib/wausau.js)
 
 ### Earlier gameplay captures
 
@@ -692,10 +623,10 @@ These captures span several development builds, including the former armored app
 ## Animation files
 
 - [Timber in Blender](art/timber.blend) has an articulated skeleton and rigid meshes. [Timber GLB](art/timber.glb) includes **Awakening**, **Gallop**, **Under the armor** and **Flight**. The web renderer adds frost, lighting and timed amber accents.
-- [Play the real-time opening](https://northwoodscode.github.io/northwoods/#awakening) to pause or replay Timber’s first steps. The [earlier film](art/awakening.mp4) preserves the winter coat study. Run `npm run render:opening` to export the current animation at 1280 × 720 and 24 fps with stereo sound.
+- [The archived opening](art/awakening.mp4) preserves the winter coat study. Run `npm run render:opening` to export the film offline.
 - [Building the rig and web assets](art/README.md#building-timber) describes the Blender and Node pipeline. The published game fetches one compressed model on demand.
 
-Timber’s coat and the engineering cutaway share the same animated joints. Edit [Timber’s captions](site/lib/timber-lines.js) to change his reactions. They use the same reading time and history as the other Explore captions.
+Edit [Timber’s captions](site/lib/timber-lines.js) to change his reactions. They use the same reading time and history as the other captions.
 
 ## Checks
 
@@ -706,6 +637,8 @@ npm run test:browser
 ```
 
 GitHub Actions runs `npm test` and three browser groups in parallel. The full local browser command runs the same checks in sequence. To run one group, use `npm run test:browser -- --group gameplay`, replacing `gameplay` with `explore` or `scenes` as needed. Append `--list` to see the selected checks without launching Chrome.
+
+Use `npm run test:browser -- --menu` for the main menu, story tracking and save swap. The other scene checks cover touch controls (`--mobile`), Canvas and storage recovery (`--software`), and static hosting with old links (`--static`).
 
 Use `npm run test:browser -- --feedback` for desktop, touch and controller submissions, offline recovery, duplicate prevention, private review and CSV export. Both test suites use temporary local D1 databases.
 
@@ -752,5 +685,3 @@ The static edition is the entire `site/` directory, served over HTTP. Relative p
 The **Check Northwoods** workflow checks pushes and pull requests. New checks cancel superseded checks on the same branch or pull request. Publishing stays manual. Configure GitHub Pages to use GitHub Actions, then run **Check Northwoods** with **Publish to Pages** selected.
 
 You can request publication immediately after pushing. If checks for that branch and commit are queued or running in this repository, the release waits for them to pass. A failure or cancellation blocks that release. If no matching push is active, the workflow runs fresh checks. Before packaging the site, it verifies that the branch still points to the requested commit.
-
-For a shared network edition, use the Node server and review the [relay deployment notes](docs/architecture.md#hosting-the-relay) first.

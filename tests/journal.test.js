@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startExplore,advanceExplore,action,fireExplore,aimAt,objective,destination,
   progress,resumeExplore,prompt,streamValley} from '../site/lib/roam.js';
-import {distance,ground,terrainHeight,prison,regionAt} from '../site/lib/region.js';
+import {distance,ground,terrainHeight,regionAt} from '../site/lib/region.js';
 import {scentTrail,clearStep} from '../site/lib/navigation.js';
 import {northRoute,crossings,deckY,bottom,summit,cache,wreck,woodStand} from '../site/lib/waystations.js';
 import {jobs,earned,jobGoal,changeDen,denStyle,badges,scentDuration,logPhoto,species} from '../site/lib/journal.js';
@@ -52,7 +52,7 @@ test('US 51 can be walked from spawn, stamped in order, paused and resumed',()=>
     assert.equal(s.book.stamps,i+1);
   }
   assert.equal(s.book.track,null);
-  assert.equal(destination(s),prison);
+  assert.equal(destination(s),null);
   assert.ok(badges(s).includes('Northbound'));
   changeDen(s);assert.equal(denStyle(reload(s)).theme,'North Star');
   changeDen(s);assert.equal(denStyle(s),undefined);

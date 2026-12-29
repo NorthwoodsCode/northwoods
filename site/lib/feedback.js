@@ -72,7 +72,7 @@ export function feedback(openPanel,dialog,details){
   // Preserve uncertain deliveries in memory, including their original context and ID.
   const attempts=new Map();
   function open(scene){
-    const panel=openPanel('Northwoods / '+modes[scene],'Rate Northwoods');
+    const panel=openPanel('Northwoods','Rate Northwoods');
     const prior=attempts.get(scene);
     const draft=prior?.draft??{id:reportId(),build,mode:modes[scene],...details(scene),
       controls:buttons().some(Boolean)?'Controller':controls,category:'General',rating:null,comment:''};
@@ -99,7 +99,7 @@ export function feedback(openPanel,dialog,details){
     const copy=form.querySelector('#copyFeedback'),manual=form.querySelector('#manualCopy');
     const rating=form.querySelector('#ratingText'),count=form.querySelector('#commentCount');
     const status=form.querySelector('#feedbackStatus'),cancel=form.querySelector('#cancelFeedback');
-    const context=[draft.mode,draft.area,'Build '+draft.build,draft.renderer,draft.graphics,draft.controls].join(' · ');
+    const context=[scene==='explore'?'Open world':draft.mode,draft.area,'Build '+draft.build,draft.renderer,draft.graphics,draft.controls].join(' · ');
     form.querySelector('#gameDetails').textContent=context;
     form.querySelector('#delivery').textContent=endpoint?
       'Stored privately for 180 days. No email or save file included. Leave out personal details.':

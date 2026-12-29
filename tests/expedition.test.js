@@ -40,6 +40,7 @@ function shoot(s,goal){
 
 test('the reunited pack can follow the fishing village through a squall and return from the core',()=>{
   const s=rescued();
+  s.book.track='story';
   s.minutes=570;
   assert.equal(lakeHuts.length,3);
   for(const p of lakeHuts){
@@ -79,6 +80,8 @@ for(const first of ['lake','city']){
     const old=progress(rescued());
     delete old.relay;delete old.sightings;
     let s=resumeExplore(old);
+    assert.equal(destination(s),null);
+    s.book.track='story';
     assert.equal(destination(s),tower);
     hike(s,tower,9);shoot(s,s.targets[1]);
     assert.equal(restoredCount(s),1);

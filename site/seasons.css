@@ -1,4 +1,13 @@
-#seasonPicker{max-width:calc(100vw - 2 * var(--edge));width:clamp(326px,30vw,412px);margin:0 0 18px}
+.hero-copy{--menu:min(calc(100vw - 2 * var(--edge)),clamp(326px,30vw,412px))}
+.launch,.menuLinks,#seasonPicker{width:var(--menu)}
+.launch{display:flex;gap:10px;margin-bottom:20px}
+.launch button{min-height:52px;border-radius:10px;font-size:16px}
+.launch .primary{flex:1}
+.launch svg{width:16px;height:16px}
+.launch .secondary{background:#061321a6}
+.menuLinks{border-top:1px solid var(--line);margin-top:22px;padding-top:6px}
+.menuLinks button{font-weight:700;font-size:14px;min-height:44px;text-shadow:0 1px 4px #020911}
+.seasonHeading{margin-bottom:4px}
 #seasonPicker output{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
 .seasonHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;color:#eef6ff}
 .seasonHeading>span{text-transform:uppercase;font-size:11px;letter-spacing:.15em}
@@ -20,40 +29,38 @@
 .seasonChoices button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
 .seasonChoices button[aria-pressed=true]:before{content:"✓";position:absolute;right:4px;top:4px;width:16px;line-height:16px;font-size:12px;color:#10202b;background:var(--gold);border-radius:50%;text-shadow:none}
 @media(min-aspect-ratio:4/5){
-  #wake .hero-copy{top:50%;transform:translateY(-50%)}
+  #wake .hero-copy{top:51%;transform:translateY(-50%)}
 }
 @media(max-aspect-ratio:4/5){
   body:not([data-season=winter]) #hero{object-position:71% 50%;height:76%}
   body:not([data-season=winter])[data-scene=wake] #set:after{background:linear-gradient(#010812bd,transparent 18%,transparent 31%,#04121ad1 59%,#040f18 76%)}
-  #seasonPicker{margin-bottom:14px}
-  #wake .hero-copy{bottom:calc(var(--foot) + 3vh + env(safe-area-inset-bottom))}
+  #wake .hero-copy{top:auto;transform:none;bottom:calc(4vh + env(safe-area-inset-bottom));left:var(--edge);--menu:min(412px,100vw - 2 * var(--edge))}
   .seasonChoices button{min-height:56px}
 }
-@media(max-height:670px){
-  #seasonPicker{margin-bottom:8px}
-  .seasonChoices button{min-height:45px;padding:4px 0;font-size:12px}
-  .seasonHeading>span{font-size:10px}
-  #seasonAuto{min-height:28px;font-size:11px}
-  #wake h1{margin:2px 0 6px}
-  #wake #firstMission{margin-bottom:4px}
+@media(max-width:640px),(max-height:670px){
+  :root{--edge:18px;--head:68px}
+  .launch{gap:7px;margin-bottom:10px}
+  .launch button{padding-inline:10px;min-height:46px;font-size:14px}
+  .menuLinks{margin-top:12px}
+  .seasonChoices button{min-height:48px;padding:5px 0;font-size:12px}
+  #seasonAuto{font-size:11px}
+  #wake h1{margin:2px 0 12px}
+}
+@media(max-aspect-ratio:4/5) and (max-height:670px){
+  [data-scene=wake] #set:after{background:linear-gradient(#020812c7,transparent 22%,transparent 35%,#03101a99 48%,#020913)}
 }
 @media(max-height:520px) and (orientation:landscape){
-  #wake .hero-copy{display:grid;grid-template-columns:auto minmax(204px,270px);column-gap:20px;align-items:center;max-width:calc(100vw - 2 * var(--edge));left:var(--edge)}
-  #wake :is(.overline,h1,#firstMission,.launch,#startLights){grid-column:1}
-  #seasonPicker{grid-column:2;grid-row:1/6;align-self:end;width:100%;border-radius:13px;background:#05121cc4;padding:3px 7px 8px}
+  #wake .hero-copy{display:grid;grid-template-columns:1fr minmax(204px,1fr);column-gap:5vw;align-items:center;width:calc(100% - 2 * var(--edge));left:var(--edge);top:auto;bottom:calc(4vh + env(safe-area-inset-bottom));transform:none}
+  #wake :is(.overline,h1,.launch,.menuLinks){grid-column:1}
+  .launch,.menuLinks,#seasonPicker{width:100%}
+  .launch button{font-size:13px;padding-inline:6px;gap:5px}
+  .launch,.menuLinks{margin:0}
+  .menuLinks{border:0}
+  .menuLinks button{font-size:12px}
+  #seasonPicker{grid-column:2;grid-row:1/5;align-self:end;border-radius:13px;background:#05121cc4;padding:3px 7px 8px}
   .seasonHeading>span{display:none}
   .seasonChoices{gap:4px}
   .seasonChoices button{min-height:47px;font-size:11px}
   #wake h1{font-size:min(8vw,13vh)}
-  #wake #startLights{margin-top:0}
-  #wake #startLights span{font-size:11px}
-  #wake #startLights{gap:6px}
-  #seasonAuto{font-size:11px}
   #seasonPicker .seasonHeading{justify-content:flex-end}
-}
-@media(max-height:360px) and (orientation:landscape){
-  #wake .overline{display:none}
-  #wake #firstMission{min-height:34px}
-  #wake .launch{margin:0}
-  #wake #startLights{min-height:30px}
 }

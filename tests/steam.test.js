@@ -55,6 +55,7 @@ test('All eight works can be found, calibrated on foot, saved, and used for trav
 test('Rib Mountain tells a waiting wolf how to rejoin, then allows the paired howl',()=>{
   const s=startExplore();s.stage=3;s.targets[1].broken=true;s.relay.city=s.relay.lake=true;
   stand(s,mountain);s.trail=[{x:s.x,z:s.z,lift:0}];s.companion.x=s.x+20;s.companion.z=s.z;
+  s.book.track='story';
   command(s,'Stay');advanceExplore(s,{},1);assert.match(objective(s),/Follow/);
   command(s,'Follow');advanceExplore(s,{},6);action(s,'howl');assert.ok(s.relay.lit);
 });

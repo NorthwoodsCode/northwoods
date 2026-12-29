@@ -28,7 +28,6 @@ import {activeEvent,valveOpen} from './events.js';
 import {opponent,hazard} from './combat.js';
 import {worksites,powered,gauges} from './steam.js';
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
-import {duration,gateAt,lanes,crossings} from './mechanics.js';
 import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
 import {scentTrail} from './navigation.js';
 import {onPlate,secondPlate} from './relay.js';
@@ -38,13 +37,9 @@ import {clues,pawTrail,gates,shanties,trailDistance} from './lakeland.js';
 import {denStyle,scentDuration} from './journal.js';
 import {mast,posts,runDistance,city,createTile} from './region.js';
 import {roamPose} from './valley.js';
-import {printView,fireCrew,sled} from './winter-prints.js';
-import {companion,lanternRows,walkLength} from './winter-lights.js';
-import {winterGrove,torchX} from './winter-landscape.js';
 import {orbit} from './head.js';
 import {createWolf} from './wolf.js';
 import {winterWolf} from './pelt.js';
-import {drawFire} from './weapons.js';
 
 const fishingHuts=[...lakeHuts,...shanties];
 // Reuse projected vertices and quantized colors. The companion keeps its own
@@ -93,7 +88,6 @@ function wolfMeshes(root,belt){
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
 export function createSoftwareView(canvas,wolf,maps) {
   const people=canvasPeople();
-  const mechanism=wolfMeshes(wolf.root);
   const pelt=winterWolf(wolf,{},true,false,true);
   const meshes=wolfMeshes(wolf.root,harness(wolf));
   const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
@@ -113,58 +107,6 @@ export function createSoftwareView(canvas,wolf,maps) {
     const screen=[(v.x+1)*w/2,(1-v.y)*h/2];
     if(withDepth)screen.push(v.z);
     return screen;
-  }
-  function ground(run,camera) {
-    const {horizon:sky,lake,fir}=maps;
-    const horizon=Math.max(h*.14,Math.min(h*.75,h*(.5-camera.matrixWorld.elements[9]*.5/Math.tan(camera.fov*Math.PI/360))));
-    const width=Math.max(w,horizon*3.1),height=width*sky.image.height/sky.image.width;
-    ctx.drawImage(sky.image,(w-width)*.5,horizon-height*.83,width,height);
-    ctx.save();ctx.translate(0,horizon);ctx.scale(1,-1);
-    ctx.drawImage(sky.image,(w-width)*.5,-h*.88,width,h*1.05);
-    ctx.restore();
-    ctx.globalAlpha=.73;
-    ctx.drawImage(lake.image,0,horizon,w,h-horizon);
-    ctx.globalAlpha=1;
-    for(let i=25;i>=0;i--)for(const side of [-1,1]) {
-      const depth=1/(1.9+2.9*i-run.time*10%2.9+1.45);
-      const x=w*.5+side*6*h*depth;
-      const y=horizon+h*1.8*depth;
-      const length=h*depth*(4+Math.sin(i+Math.floor(run.time*10/2.9)));
-      ctx.drawImage(fir.image,x-length*.29,y-length,length*.58,length);
-    }
-    if(!run.time)return;
-    ctx.strokeStyle='#82cde8';ctx.lineWidth=1;
-    const t=run.time-duration+1.45;
-    if(t>0){
-      const z=(t-1)*10;
-      ctx.beginPath();
-      for(let i=-22;i<=22;i++)ctx.lineTo(...point(i*.35,0,z+.18*Math.sin(i*4)));
-      for(let i=22;i>=-22;i--)ctx.lineTo(...point(i*.35,0,z-4.5*t+.18*Math.sin(i*4)));
-      ctx.closePath();ctx.fillStyle='#041828';ctx.fill();ctx.stroke();
-    }
-    for(const c of crossings){
-      const z=(run.time-c.time)*10;
-      if(z < -40||z>.95)continue;
-      const log=c.action==='duck';
-      const y=log?1.65:.12;
-      ctx.beginPath();ctx.moveTo(...point(-8,y,z));ctx.lineTo(...point(8,y,z));
-      ctx.lineWidth=Math.max(2,Math.abs(point(0,y,z)[1]-point(0,y+.45,z)[1]));
-      ctx.strokeStyle=log?'#625647':'#81aabc';ctx.stroke();
-    }
-    for(let i=lanes.length-1;i>=run.visited;i--){
-      const z=(run.time-gateAt(i))*10;
-      if(z < -50)continue;
-      for(const side of [-1,1]){
-        const x=lanes[i]*3.1+side*1.3;
-        const base=point(x,0,z),tip=point(x,1.8,z);
-        const radius=Math.max(2,Math.abs(tip[1]-base[1])*.088);
-        ctx.strokeStyle='#324457';ctx.lineWidth=radius;
-        ctx.beginPath();ctx.moveTo(...base);ctx.lineTo(...tip);ctx.stroke();
-        ctx.strokeStyle='#ffdd99';ctx.shadowBlur=radius*3;ctx.shadowColor='#ff8025';
-        ctx.beginPath();ctx.moveTo(...point(x,1.1,z));ctx.lineTo(...tip);ctx.stroke();
-        ctx.shadowBlur=0;
-      }
-    }
   }
   // The fallback projects nearby terrain strips and sorted silhouettes in
   // the same camera frame and world coordinates as the collision model.
@@ -981,98 +923,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     const aim=aimAt(s),[u,v]=point(aim.x,aim.y,aim.z);
     return {x:2*u/w-1,y:1-2*v/h,locked:!!aim.lock};
   }
-  let crew,grove,town;
-  function winterScenery(camera,s){
-    if(town!==s.id){
-      town=s.id;
-      grove=winterGrove(s.hill).filter(tree=>Math.abs(tree.x)<21&&tree.z>-20);
-      for(const side of [-1,1])for(let i=0;i<lanternRows;i++){
-        const z=walkLength*(1-i/(lanternRows-1));
-        grove.push({i,z,x:torchX(s.hill,side,z)});
-      }
-      if(s.hill){
-        if(!crew){
-          crew=new Image();
-          crew.src=new URL('../assets/winter-crew.webp',import.meta.url);
-        }
-        grove.push({x:-4.08,z:22.52,engine:true});
-      }
-      grove.sort((a,b)=>a.z-b.z);
-    }
-    function glow(x,y,width,height,col){
-      ctx.save();ctx.translate(x,y);ctx.scale(width,height);
-      const g=ctx.createRadialGradient(0,0,0,0,0,1);
-      g.addColorStop(0,col);g.addColorStop(1,'transparent');
-      ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
-    }
-    for(const obj of grove){
-      const {x,z}=obj,base=s.floor(x,z);
-      if(z>=camera.position.z-1.25||z<s.z-34)continue;
-      const [u,v]=point(x,base,z),scale=v-point(x,base+1,z)[1];
-      if(scale<=0||u< -4*scale||u>w+4*scale)continue;
-      if(obj.h){
-        const size=scale*obj.h;
-        glow(u,v,size*.32,size*.077,'#10213fcf');
-        ctx.drawImage(maps.fir.image,u-size*.295,v-size,size*.59,size);
-      }else if(obj.engine){
-        glow(u,v,scale*2.81,scale*.65,'#141a32ee');
-        if(crew.naturalWidth)ctx.drawImage(crew,u-2.9*scale,v-3.87*scale,5.8*scale,4*scale);
-        else fireCrew(ctx,u-scale*2.45,v,scale*.018);
-        for(const dx of [-1.36,.65])glow(u+dx*scale,v+.17*scale,scale,scale*.45,'#ffc27b88');
-      }else{
-        const active=obj.i<s.rows;
-        glow(u,v,scale*1.67,scale*.55,active?'#ffab54cc':'#2e477c99');
-        ctx.save();ctx.translate(u,v);ctx.scale(scale,scale);
-        ctx.fillStyle='#2c2331';ctx.fillRect(-.077,-1.15,.154,1.15);
-        ctx.fillRect(-.207,-1.55,.414,.481);
-        ctx.beginPath();ctx.moveTo(-.323,-1.51);ctx.lineTo(.323,-1.51);ctx.lineTo(0,-1.8);ctx.fill();
-        ctx.fillStyle=active?'#ffe9bd':'#667e9a';ctx.fillRect(-.16,-1.473,.32,.329);
-        ctx.fillStyle='#2c2331';ctx.fillRect(-.017,-1.51,.034,.41);
-        if(active)glow(0,-1.32,1.05,1.05,'#ffbd5488');
-        if(!s.hill&&x>0){
-          ctx.fillStyle='#65b2e6';ctx.fillRect(-1.19,-.42,.794,.47);
-          ctx.fillStyle='#b7f5ff';ctx.fillRect(-1.19,-.42,.794,.106);
-        }
-        ctx.restore();
-      }
-    }
-    if(s.hill&&s.z<8&&!s.ride){
-      const [x,y]=point(1.64,0,0);sled(ctx,x,y,(y-point(1.64,1,0)[1])*.0083);
-    }
-  }
   return {
-    tour(camera,s,reduce){
-      vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      const wide=Math.max(w*1.1,h*.84),height=Math.min(h,wide*.65);
-      const top=h*.424-height*312/560;
-      ctx.fillStyle='#07182f';ctx.fillRect(0,0,w,h);
-      ctx.save();ctx.translate((w-wide)/2-s.angle*wide*.08,top);ctx.scale(wide/1000,height/560);
-      printView(ctx,s.hill,s.light>.1,Math.min(1.5,1-s.z*.021),s.rows,maps);
-      const edge=ctx.createLinearGradient(0,480,0,560);
-      edge.addColorStop(0,'#42619600');edge.addColorStop(1,'#426196');
-      ctx.fillStyle=edge;ctx.fillRect(0,480,1000,800);
-      ctx.restore();
-
-      if(s.hill&&s.z>0){
-        for(const side of [-1,1]){
-          ctx.beginPath();
-          for(let z=Math.max(s.z-11,0);z<=camera.position.z-1.25;z+=.25){
-            const x=side*.42+.56*Math.sin(z*.47);
-            ctx.lineTo(...point(x,s.floor(x,z),z));
-          }
-          ctx.lineWidth=2;ctx.strokeStyle='#344676aa';ctx.stroke();
-        }
-      }
-      winterScenery(camera,s);
-      if(s.friend)drawCompanion(companion(s),s.time,reduce);
-      const [x,y]=point(s.x,s.floor(s.x,s.z),s.z);
-      ctx.save();ctx.translate(x,y);ctx.scale(h*.103,h*.043);
-      const shade=ctx.createRadialGradient(0,0,.1,0,0,1);
-      shade.addColorStop(0,'#182b5599');shade.addColorStop(1,'transparent');
-      ctx.fillStyle=shade;ctx.fillRect(-1,-1,2,2);ctx.restore();
-      if(s.ride){ctx.fillStyle='#e64332';ctx.fillRect(x-h*.08,y-h*.055,h*.16,h*.054);}
-      drawWolf(wolf,meshes);
-    },
     explore(camera,s,reduce,photo){
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       return valley(camera,s,photo,reduce);
@@ -1080,12 +931,6 @@ export function createSoftwareView(canvas,wolf,maps) {
     resize(width,height){
       const factor=Math.min(1,1100/width);
       canvas.width=w=Math.round(width*factor);canvas.height=h=Math.round(height*factor);
-    },
-    draw(camera,run,inspection,_opening,_reduce,_vision,_photo,_landing,_time,exposed) {
-      ctx.clearRect(0,0,w,h);vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      if(!inspection||run.time>=duration)ground(run,camera);
-      if(!inspection&&_opening===null&&run.time>0)drawFire(ctx,run,point,_reduce);
-      drawWolf(wolf,exposed>=.5?mechanism:meshes);
     }
   };
   function drawWolf(rig,parts,showBelt=false){

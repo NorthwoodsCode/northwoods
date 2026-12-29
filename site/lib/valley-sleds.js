@@ -9,7 +9,7 @@ import {fleetModel} from './fleet-model.js';
 import {roadsideArt,trafficKit} from './roadside-art.js';
 import * as T from '../vendor/three.module.min.js';
 import {ground,distance} from './region.js';
-import {winterKit} from './winter-scenes.js';
+import {vehicleKit} from './vehicle-kit.js';
 import {offroadModel} from './offroad.js';
 import {snowmobileModel} from './sled-model.js';
 
@@ -179,7 +179,7 @@ function seatPassengers(model,passengers){
 }
 
 export function valleySleds(group,low,light,horizon){
-  const kit=winterKit(),pools={},marks=impressions(group),roads=roadsideArt(group,kit);
+  const kit=vehicleKit(),pools={},marks=impressions(group),roads=roadsideArt(group,kit);
   buildRamps(kit,group);
   // Only build machines in the visible neighbourhood. Reuse them when
   // crossing tiles or visiting another town.

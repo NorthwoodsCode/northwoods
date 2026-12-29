@@ -41,5 +41,5 @@ export function seasonPicker(){
     }
   };
   show();
-  return {step,show,preference:()=>choice===null?null:seasonIndex(choice)};
+  return {step,show};
 }

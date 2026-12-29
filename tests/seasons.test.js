@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group} from '../site/vendor/three.module.min.js';
 import {seasons,seasonIndex,seasonalTree} from '../site/lib/seasons.js';
-import {seasons as journeySeasons} from '../site/lib/journey.js';
 import {conditions,cycle,forecast,waitUntil,winterTime} from '../site/lib/winter.js';
 import {startExplore,advanceExplore,progress,resumeExplore} from '../site/lib/roam.js';
 import {surface} from '../site/lib/free-ride.js';
@@ -10,9 +9,8 @@ import {illuminate,shadowRay} from '../site/lib/winter-light.js';
 import {woodsLight} from '../site/lib/moonlight.js';
 import {snowfall} from '../site/lib/snowfall.js';
 
-test('manual seasons share Journey indices and the calendar follows Wisconsin midnight',()=>{
+test('manual seasons keep their indices and the calendar follows Wisconsin midnight',()=>{
   assert.deepEqual(seasons.map(({id})=>seasonIndex(id)),[0,1,2,3]);
-  assert.deepEqual(journeySeasons,['Winter','Spring','Summer','Autumn']);
   for(const key of [null,'snow','__proto__',23])assert.equal(seasonIndex(key),0);
   for(const [date,n] of [['03-01T06',1],['06-01T05',2],['09-01T05',3],['12-01T06',0]]){
     const midnight=new Date('2026-'+date+':00:00Z');

@@ -112,16 +112,17 @@ export function startExplore(){
 }
 // Keep the selected field assignment in the save while the wolf needs an escort.
 // Explicit map pins and journal routes remain available during the walk home.
-const leadingHome=s=>s.stage===2&&(activeLine(s)||onDuty(s)||!s.book.track&&(!s.waypoint||s.waypoint.event||s.waypoint.patch!=null||s.waypoint.camp));
+const leadingHome=s=>s.stage===2&&(activeLine(s)||onDuty(s)||s.book.track==='story');
 export function destination(s){
   if(leadingHome(s))return den;
   if(activeLine(s)||onDuty(s))return fieldGoal(s);
   if(calling(s))return callGoal(s);
+  if(s.book.track==='story')return s.stage===3?repairTarget(s):[prison,s.companion,den][s.stage];
   if(s.book.track)return jobGoal(s);
   if(s.waypoint===deerCamp)return campGoal(s);
   if(s.waypoint?.outing==='fish'&&s.outings.fish===3&&distance(s,s.outings.angler)>13)return s.outings.angler;
   if(s.waypoint)return jobTarget(s)??pinAccess(s.waypoint);
-  return s.stage===3?repairTarget(s):[prison,s.companion,den][s.stage];
+  return null;
 }
 export function travelToTown(s,p){
   const line=activeLine(s);
@@ -165,7 +166,7 @@ export function objective(s){
   if(activeLine(s))return lineHint(s);
   if(onDuty(s))return patrolHint(s);
   if(calling(s))return callHint(s);
-  if(s.book.track)return jobHint(s);
+  if(s.book.track&&s.book.track!=='story')return jobHint(s);
   if(s.waypoint?.roadTown)return 'Route to '+s.waypoint.name;
   if(s.waypoint?.outing)return outingHint(s);
   if(tracking(s))return eventHint(s);
@@ -188,6 +189,7 @@ export function objective(s){
   if(s.waypoint?.store)return 'Visit '+s.waypoint.name;
   if(s.waypoint?.key)return s.waypoint.town+' · '+s.waypoint.name;
   if(s.waypoint)return 'Explore '+s.waypoint.name;
+  if(s.book.track!=='story')return '';
   if(s.stage===3)return instructions(s);
   if(s.stage===1)return 'Approach the white wolf';
   return distance(s,prison)<36?'Melt the ice with a fireball':'Find the lost wolf across the lake';
@@ -296,6 +298,7 @@ export function action(s,key){
       note(s,'Use Vision to track quietly');return;
     }
     if(lightBeacon(s)){
+      if(s.book.track==='story')s.book.track=null;
       note(s,'Wausau relit · Sprint stamina upgraded',5);
       return;
     }
@@ -303,7 +306,7 @@ export function action(s,key){
       note(s,'Follow the white wolf');return;
     }
     quip(s,'howl');
-    note(s,s.book.track?objective(s):s.waypoint?'Tracking '+s.waypoint.name:s.stage<2?'Scent picked up · Follow the gold trail':s.stage===2?'The trail leads home':'Pack reunited');
+    if(s.waypoint||s.book.track)note(s,s.book.track?objective(s):'Tracking '+s.waypoint.name);
   }
   if(key==='interact'){
     const label=outdoorAction(s);
@@ -355,7 +358,7 @@ export function action(s,key){
         if(s.waypoint?.id===deer.id)s.waypoint=null;
         s.sightings.add(deer.id);s.stamina=1;s.tired=false;
         note(s,'Deer observed · '+s.sightings.size+' / '+ranges.length+' herds · Stamina restored');
-      }else note(s,objective(s));
+      }else if(s.book.track||s.waypoint)note(s,objective(s));
     }
   }
 }
@@ -593,7 +596,7 @@ function impacts(s){
       note(s,target.kind==='ice'?'Ice melted · Recover the core':'Jam cleared · Find the amber plate');
       continue;
     }
-    if(target.weapon===2){s.stage=1;note(s,'Ice melted · Approach the wolf');}
+    if(target.weapon===2){s.stage=1;note(s,s.book.track==='story'?'Ice melted · Approach the wolf':'The white wolf is free');}
     if(target.weapon===0)note(s,'Signal station online · Beacons visible');
     if(target.weapon===1)note(s,'Crystal shattered · Stamina restored');
     s.stamina=1;s.tired=false;

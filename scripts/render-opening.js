@@ -42,7 +42,7 @@ try{
     vignette.addColorStop(0,'#02081200');vignette.addColorStop(1,'#020812b6');
     window.renderFrame=(frame,poseOnly)=>{
       const t=frame*openingRate/fps;
-      world.draw(run,false,t,false,false,t,{poseOnly});
+      world.drawOpening(run,t,poseOnly);
       if(poseOnly)return;
       atmosphere.frame(frame*1000/fps,'film',0,false,false,run.wind);world.effects(air,t);
       host.querySelectorAll('canvas').forEach(layer=>ctx.drawImage(layer,0,0,w,h));

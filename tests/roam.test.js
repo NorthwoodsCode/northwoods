@@ -191,7 +191,9 @@ test('weapon locks respect cover, projectile travel and weapon type',()=>{
 
 test('rescue is optional, requires proximity and can be completed with a following wolf',()=>{
   const s=startExplore();
-  assert.equal(destination(s),prison);
+  assert.equal(destination(s),null);
+  s.book.track='story';
+  assert.equal(destination(resumeExplore(progress(s))),prison);
   advanceExplore(s,{forward:1},6);fireExplore(s);
   advanceExplore(s,{forward:1},2.3);
   assert.equal(prompt(s),'Befriend wolf');
@@ -269,10 +271,10 @@ test('all three Wausau destinations can be reached from the den with the rescue 
     }
     assert.ok(distance(s,point)<5,point.name);
     assert.ok(s.found.has(point.name));
-    assert.equal(destination(s),prison);
+    assert.equal(destination(s),null);
     const restored=resumeExplore(JSON.parse(JSON.stringify(progress(s))));
     assert.ok(restored.found.has(point.name));
-    assert.equal(destination(restored),prison);
+    assert.equal(destination(restored),null);
     assert.deepEqual(restored.props,s.props);
   }
 });
@@ -296,7 +298,7 @@ test('waypoints survive save and load, including legacy saves with no waypoint',
   const data=JSON.parse(JSON.stringify(progress(s)));
   assert.equal(destination(resumeExplore(data)),mountain);
   data.waypoint='Unknown';
-  assert.equal(destination(resumeExplore(data)),prison);
+  assert.equal(destination(resumeExplore(data)),null);
   delete data.waypoint;
-  assert.equal(destination(resumeExplore(data)),prison);
+  assert.equal(destination(resumeExplore(data)),null);
 });

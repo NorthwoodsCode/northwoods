@@ -118,7 +118,7 @@ test('photo mode keeps impact fragments fixed and reduced motion removes the spr
   draw(startRun(),false,false,true);assert.ok(!group.visible);
 });
 
-test('standard right trigger holds until release or disconnect and the bumper cycles once',()=>{
+test('menu controller consumes held presses and re-arms after disconnect',()=>{
   const keys=[],poll=controller();
   const pad={mapping:'standard',axes:[0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
   let connected=true;
@@ -126,11 +126,11 @@ test('standard right trigger holds until release or disconnect and the bumper cy
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{getGamepads:()=>connected?[pad]:[]}});
   try{
     const tick=()=>poll(key=>keys.push(key));
-    tick();pad.buttons[7].value=.7;tick();tick();
-    pad.buttons[5].pressed=true;tick();tick();
-    pad.buttons[7].value=0;tick();pad.buttons[7].pressed=true;tick();
-    connected=false;tick();tick();
-    assert.deepEqual(keys,['fire','weapon','release','fire','release']);
+    tick();pad.buttons[9].pressed=true;tick();tick();
+    pad.buttons[9].pressed=false;tick();
+    pad.buttons[0].pressed=true;tick();tick();
+    connected=false;tick();connected=true;tick();
+    assert.deepEqual(keys,['play','accept','accept']);
   }finally{
     if(descriptor)Object.defineProperty(globalThis,'navigator',descriptor);
     else delete globalThis.navigator;

@@ -1,9 +1,3 @@
-.launch{display:flex;align-items:center;gap:clamp(16px,2.4vw,38px)}
-#roamNow{min-height:50px;font-size:16px;padding-inline:23px}
-#skipRun{font-size:12px;color:var(--dim);padding:6px 0}
-#runCard .actions{gap:10px}
-#runCard .actions .primary,#runCard .actions .secondary{padding-inline:15px}
-#roamStart{min-width:105px}
 #explore{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--pad:clamp(16px,2.7vw,44px);--top:calc(var(--pad) + env(safe-area-inset-top));--bottom:calc(var(--pad) + env(safe-area-inset-bottom));--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right))}
 [data-scene=explore] #world{visibility:visible}
 [data-scene=explore] :is(header,footer){visibility:hidden}
@@ -20,7 +14,7 @@
 .quest h2{font-size:clamp(22px,2.3vw,38px);margin:5px 0;letter-spacing:.02em}
 #roamBearing,#roamDetour,#found{font-size:13px;font-weight:600;color:#d6ecef}
 #roamDetour{color:var(--gold)}
-#roamDetour:empty{display:none}
+#roamGoal:empty,#roamBearing:empty,#roamDetour:empty{display:none}
 #roamTurn{display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;margin:4px 0;padding:5px 10px;border-radius:9px;background:#031824ed;color:#ffe2a2;box-shadow:inset 3px 0 #ffc175;font-size:clamp(12px,1.1vw,16px);font-weight:800;line-height:1.24;font-variant-numeric:tabular-nums}
 #roamTurn:empty{display:none}
 #roamTurn.alert{color:#ffd5bc;box-shadow:inset 3px 0 #ff8961}
@@ -71,12 +65,12 @@
 .roam-hint{position:absolute;bottom:calc(var(--bottom) - 9px);left:var(--pad);font-size:12px;color:#d0e0ea}
 #stick{display:none;position:absolute;bottom:var(--bottom);left:var(--left);border:1px solid #d4f5ff85;border-radius:100%;width:var(--stick);aspect-ratio:1;background:radial-gradient(#93c9ff22,#02132266)}
 #stick i{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:100%;background:#d2eaf6aa;border:2px solid #dff4ff}
-.roam-tools svg,#roamAim,.touch-guide{display:none}
+.roam-tools svg,#roamAim{display:none}
 @media(max-width:1040px){.roam-tools kbd{display:none}}
 @media(any-pointer:coarse),(max-width:810px){
   #explore{--stick:clamp(92px,28vw,116px);--key:clamp(56px,16vw,68px);--gap:clamp(5px,1.6vw,9px)}
-  #stick,.touch-guide{display:block}
-  #explore kbd,.roam-hint,.key-guide{display:none}
+  #stick{display:block}
+  #explore kbd,.roam-hint{display:none}
   .roam-tools{left:var(--left);bottom:var(--bottom);display:grid;justify-content:end;grid-template-columns:repeat(3,var(--key));gap:var(--gap)}
   .roam-tools button,#roamAim,.roam-tools #roamFire{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;height:var(--key);border-radius:40%;padding:0;font-size:11px;line-height:1.1;background-color:#041625cc;box-shadow:0 2px 8px #0119274d}
   .roam-tools svg{display:block;width:20px;height:20px;stroke-linecap:round;stroke-linejoin:round}
@@ -92,9 +86,6 @@
   #roamMenu .actions{gap:6px}
 }
 @media(max-width:620px){
-  #roamNow{min-height:43px;padding-inline:14px;font-size:14px}
-  .launch .hold{font-size:11px;letter-spacing:.1em;gap:9px}
-  .launch .dial{width:46px;height:46px}
   .quest{right:calc(var(--right) + 53px);gap:10px}
   #minimap{width:66px}
   .quest h2{font-size:20px}
@@ -112,7 +103,6 @@
   .quest h2{font-size:21px}
   #minimap{width:60px}
   #roamToast{top:32%;font-size:12px;padding:6px 10px}
-  #runCard .actions{margin-top:8px}
 }
 @media(max-height:420px) and (min-width:520px){
   [data-scene=explore] #fps:not(.inactive){top:calc(77px + env(safe-area-inset-top));left:calc(122px + env(safe-area-inset-left))}
@@ -123,6 +113,7 @@
   #roamMenu .actions{position:absolute;top:14px;right:14px;margin:0;width:126px;gap:4px}
   #roamMenu .actions button{width:100%;min-height:44px}
   #roamMenu{min-height:218px}
+  #roamMenu:has(#roamRestore:not([hidden])){min-height:min(264px,90%)}
 }
 #roamMenu:has(#trailConfirm:not([hidden]))>:not(#trailConfirm){display:none}
 #roamMenu:has(#trailConfirm:not([hidden])){padding:20px;min-height:0}

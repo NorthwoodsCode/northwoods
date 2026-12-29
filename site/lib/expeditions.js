@@ -140,7 +140,8 @@ export function travelTo(s,p){
     arrive(s.companion,workshop?0:2);if(workshop)s.companion.z+=2;s.trail=[{x:s.x,z:s.z,lift:0}];
   }
   s.waypoint=s.path=s.cameraSpring=null;
-  s.book.track=!workshop&&p!==den&&!outing&&!finished(s,p.id)?p.id:null;
+  // Visiting a town only continues its expedition if the player pinned it.
+  s.book.track=towns.includes(p)&&s.book.track===p.id&&!finished(s,p.id)?p.id:null;
   s.yaw=s.impact=s.stress=s.skid=0;s.pitch=.096;
   return true;
 }

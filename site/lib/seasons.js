@@ -1,4 +1,4 @@
-// The indices also identify the four Northwoods Journey landscapes.
+// The calendar and the world share these season indices.
 export const seasons=[
   {id:'winter',name:'Winter',dawn:450,dusk:990,height:.44,front:'Snow front',ground:[209,215,232]},
   {id:'spring',name:'Spring',dawn:360,dusk:1170,height:.78,front:'Showers',ground:[144,172,91]},

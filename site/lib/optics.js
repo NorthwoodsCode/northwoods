@@ -121,7 +121,7 @@ export function optics(renderer,scene,quality){
   pass.frustumCulled=false;
   return {
     sun,lighting,
-    shadow(route,grid,x,y=0,z=0,minutes){
+    shadow(route,x,y=0,z=0,minutes){
       const size=[0,0,512,768,1024,1536][quality.tier];
       sun.texel.value=size?1/size:0;
       if(!size)return;
@@ -133,11 +133,11 @@ export function optics(renderer,scene,quality){
       }else light.position.set(x+3.9,y+6.3,z-4.1);
       light.lookAt(x,y+1,z);light.updateMatrixWorld();
       sun.sunMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse);
-      const visible=route.visible,lines=grid.visible;
-      route.visible=grid.visible=false;scene.overrideMaterial=depth;
+      const visible=route.visible;
+      route.visible=false;scene.overrideMaterial=depth;
       renderer.setRenderTarget(shadow);renderer.render(scene,light);
       renderer.setRenderTarget(null);scene.overrideMaterial=null;
-      route.visible=visible;grid.visible=lines;
+      route.visible=visible;
       sun.shadowDepth.value=shadow.depthTexture;
     },
     draw(camera,focus,vision,air=true){

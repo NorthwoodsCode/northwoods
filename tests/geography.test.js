@@ -4,7 +4,6 @@ import {communities,project} from '../site/lib/geography.js';
 import {city,inBounds,regionAt} from '../site/lib/region.js';
 import {marathon,weston,hatley,highways,roadProps,roadClearance,lanes} from '../site/lib/roads.js';
 import {towns as stations} from '../site/lib/lakeland.js';
-import {towns as journey} from '../site/lib/journey.js';
 
 test('the north-up projection preserves local scale and Wisconsin community bearings',()=>{
   const origin={...communities.wausau,x:0,z:0};
@@ -13,10 +12,6 @@ test('the north-up projection preserves local scale and Wisconsin community bear
   assert.deepEqual(project(communities.hatley,origin,1000),{x:206,z:72});
   assert.deepEqual(project(communities['marathon-city'],origin,1000),{x:-149,z:30});
   assert.equal(new Set(Object.values(communities).map(p=>p.gnis)).size,15);
-  for(const town of journey){
-    assert.equal(town.lat,communities[town.id].lat);
-    assert.equal(town.lon,communities[town.id].lon);
-  }
   assert.ok(communities.minocqua.lat>communities.rhinelander.lat);
 });
 

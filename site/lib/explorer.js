@@ -99,6 +99,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     }catch{/* Play without storage. */}
     nextSave=s.time+3;
   }
+  function hasGame(){
+    if(s)return true;
+    try{return !!localStorage.getItem(slot);}catch{return false;}
+  }
   function loadTrail(){
     try{return resumeExplore(JSON.parse(localStorage.getItem(slot)));}catch{return startExplore();}
   }
@@ -123,6 +127,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       else if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
       else showPlaces();
     }else if(paused){
+      text($('pauseLocation'),s.room?.door.name??regionAt(s));
       text($('found'),s.found.size+' / '+places.length+' places · '+s.targets.slice(2).filter(t=>t.broken).length+' / 6 crystals · '+s.sightings.size+' / '+ranges.length+' herds');
       $('roamResume').focus({preventScroll:true});
     }else document.activeElement?.blur();
@@ -433,12 +438,28 @@ export function explorer({exit,save,inviteFeedback,audio}){
     outlook(false);
     atlasView(false);
     const list=$('destinations');
-    text($('mapProgress'),s.stage===3?'Wausau relay · '+restoredCount(s)+' / 4':'Choose a waypoint');
+    text($('mapProgress'),s.stage===3&&s.book.track==='story'?'Wausau relay · '+restoredCount(s)+' / 4':'Choose a waypoint');
     const herd=nearestHerd(s);
     $('survey').hidden=!herd||!!s.waypoint?.buck;
     text($('herdCount'),s.sightings.size+' / '+ranges.length);
     $('survey').onclick=()=>{s.book.track=null;s.waypoint=herd;saveTrail();pause(false);};
     list.replaceChildren();
+    if(!s.relay.lit){
+      const story=document.createElement('button'),name=document.createElement('span');
+      const tracking=s.book.track==='story';
+      story.id='trackStory';
+      story.textContent=tracking?'Stop tracking':'Track story';
+      name.textContent=s.stage===3?'Relight Wausau':s.stage===2?'Lead wolf to den':'Reunite the pack';
+      story.append(name);
+      story.setAttribute('aria-pressed',String(tracking));
+      story.disabled=!!s.room||!!s.boss;
+      story.onclick=()=>{
+        s.book.track=tracking?null:'story';
+        s.waypoint=s.path=s.gps=null;
+        saveTrail();pause(false);
+      };
+      list.append(story);
+    }
     for(const p of [...s.calls.filter(c=>c.active),...places]){
       const button=document.createElement('button'),range=document.createElement('span');
       button.textContent=p.roadside?'!  '+p.name:p.name;
@@ -461,7 +482,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     mapping=true;paused=true;resetInput();saveTrail();display();
   }
   $('openMap').onclick=$('closeMap').onclick=toggleMap;
-  $('leaveTrip').onclick=$('clearPin').onclick=()=>{s.waypoint=s.book.track=null;saveTrail();pause(false);};
+  $('leaveTrip').onclick=$('clearPin').onclick=()=>{s.waypoint=s.book.track=s.path=s.gps=null;saveTrail();pause(false);};
   function pause(value){
     if(activity())return activity().pause(value);
     if(!ready||photo)return;
@@ -512,33 +533,40 @@ export function explorer({exit,save,inviteFeedback,audio}){
       if(s.room||s.sled){sprint=false;resetInput();}
     }
   }
-  $('roamPause').onclick=()=>ready?pause(!paused):exit('wake');
+  $('roamPause').onclick=()=>ready?pause(!paused):exit();
   $('roamResume').onclick=()=>pause(false);
   function confirmChange(restore){
     restoring=restore;
     $('trailConfirm').hidden=false;
-    text($('confirmTitle'),restore?'Restore the last trail?':'Restart exploration?');
-    text($('confirmDetail'),restore?'Swap your current trail with the previous save. You can swap back anytime.':
-      'Your campaign, gear and discoveries will start over. This trail will replace your previous backup.');
-    text($('replaceTrail'),restore?'Restore trail':'Start over');
+    text($('confirmTitle'),restore?'Restore backup?':'Start a new game?');
+    text($('confirmDetail'),restore?'Swap your current game with the previous save. You can swap back anytime.':
+      'Your current game will replace the previous backup. You can restore it from the pause menu.');
+    text($('replaceTrail'),restore?'Restore backup':'Start New Game');
     $('keepTrail').focus();
   }
   $('roamRestart').onclick=()=>confirmChange(false);
   $('roamRestore').onclick=()=>confirmChange(true);
   $('keepTrail').onclick=()=>{display();$(restoring?'roamRestore':'roamRestart').focus();};
   $('replaceTrail').onclick=()=>{
+    if(replaceGame(restoring))pause(false);
+    else text($('confirmDetail'),'Could not save a backup. Your current game is still open. Check browser storage.');
+  };
+  function replaceGame(restore){
     const old=previous();
     let wroteBackup=false;
     try{
-      if(restoring&&!old)throw new Error('Missing backup');
-      const next=restoring?resumeExplore(JSON.parse(old)):startExplore();
+      if(restore&&!old)throw new Error('Missing backup');
+      const next=restore?resumeExplore(JSON.parse(old)):startExplore();
       const data=JSON.stringify(progress(next));
       // Never replace a trail until its backup is safely stored.
-      localStorage.setItem(backup,s.lift&&lastSave?lastSave:JSON.stringify(progress(s)));
+      const current=s?(s.lift&&lastSave?lastSave:JSON.stringify(progress(s))):localStorage.getItem(slot);
+      if(!current)return false;
+      localStorage.setItem(backup,current);
       wroteBackup=true;
       localStorage.setItem(slot,data);
-      next.season=s.season;winterTime(next,next.minutes);
-      lastSave=data;s=next;nextSave=s.time+3;sprint=false;pause(false);
+      if(s){next.season=s.season;winterTime(next,next.minutes);}
+      lastSave=data;s=next;nextSave=s.time+3;sprint=false;
+      return true;
     }catch{
       if(wroteBackup){
         try{
@@ -546,11 +574,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
           else localStorage.setItem(backup,old);
         }catch{/* The original trail is still active. */}
       }
-      text($('confirmDetail'),'Could not save a backup. Your current trail is still open. Check browser storage.');
+      return false;
     }
-  };
-  $('roamExit').onclick=()=>exit('wake');
-  $('toCrossing').onclick=()=>exit('run');
+  }
+  $('roamExit').onclick=()=>exit();
   $('roamPhoto').onclick=()=>camera(true);
   $('roamBack').onclick=()=>camera(false);
   $('roamIn').onclick=()=>zoom(-.13);
@@ -694,7 +721,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     }
     else if(e.code==='Escape'||e.code==='KeyP'){
       e.preventDefault();
-      if(!e.repeat){if(!ready)exit('wake');else if(photo)camera(false);else pause(!paused);}
+      if(!e.repeat){if(!ready)exit();else if(photo)camera(false);else pause(!paused);}
     }else if(e.code==='KeyF'&&!e.repeat)camera(!photo);
     else if(!paused&&ready){
       if(held.includes(e.code)){e.preventDefault();keys.add(e.code);}
@@ -865,8 +892,6 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const rideHint=s.sled?.type==='ufo'?(s.sled.flight?'Release to hover · + / − altitude':'Take off to fly'):
       s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
       (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Map → Town routes';
-    // Free ride has no compass target. On foot keep the arrow under the
-    // objective pointing to that objective even when an encounter appears.
     const detour=s.book.track||s.waypoint?'':detourHint(s);
     text($('roamDetour'),touring?'':detour);
     const tracked=s.book.track||s.waypoint;
@@ -877,7 +902,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const detail=hint==='Follow GPS'||target?.roadTown||s.waypoint?.pin&&!s.sled&&hint==='Howl to track'?'remaining':hint;
     const arrow=navigation?.partial&&!path.length?'':facing+'  ';
     const distanceLine=arrow+metric+(navigation?.partial&&instruction?'':detail==='remaining'?' remaining':'   ·   '+detail);
-    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:s.found.size+' / '+places.length+' places discovered');
+    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:combat||'');
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;
@@ -925,7 +950,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       mapState=s;mapTime=s.time+.066;
     }
   }
-  return {key,pause,active,
+  return {key,pause,active,hasGame,replaceGame,
     locationName:()=>s?(s.room?.door.name??regionAt(s)):'Trailhead',
     refresh(){lastWidth=0;},
     enter(season=0){
@@ -937,7 +962,11 @@ export function explorer({exit,save,inviteFeedback,audio}){
       ready=paused=mapping=photo=capture=sprint=false;
       text($('roamWait'),'Entering the valley…');display();
     },
+    syncPad(){
+      padButtons=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard')?.buttons.map(b=>b.pressed)??[];
+    },
     ready(loaded){
+      this.syncPad();
       ready=loaded;display();
       if(!ready)text($('roamWait'),'Valley unavailable. Press Escape or tap pause to go home.');
     },
@@ -974,7 +1003,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
         }
       }
       if(s.time>=nextSave||s.works.paid||s.stuntSave){s.stuntSave=s.works.paid=false;saveTrail();}
-      const marker=world.draw(null,false,s.time,false,reduce,null,{explore:s,photo});
+      const marker=world.draw(s,reduce,photo);
       const canvas=$('world').dataset.renderer==='software';
       air.frame(s.time*1000,'explore',0,reduce||!canvas,false,s.sky.snow+s.sky.rain,world.quality.light,s);
       if(active())hud(marker);

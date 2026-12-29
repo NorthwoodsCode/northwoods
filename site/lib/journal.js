@@ -61,6 +61,7 @@ export function loadJournal(s,data){
   if(Number.isInteger(data.stamps)&&data.stamps>=0&&data.stamps<=northRoute.length)b.stamps=data.stamps;
   if(Array.isArray(data.photos))b.photos=album.filter(k=>data.photos.includes(k));
   if(styles.some(j=>j.id===data.theme)&&earned(s,data.theme))b.theme=data.theme;
+  if(data.track==='story'&&!s.relay.lit)b.track='story';
   if((jobs.some(j=>j.id===data.track)||townFor(data.track))&&!earned(s,data.track))b.track=data.track;
 }
 export function subjectName(p){return p.species??'Deer';}
