@@ -86,8 +86,8 @@ async function townControls(page,key){
   await page.waitForSelector('#roamGoal:has-text("Downtown · Stewart Avenue")');
   await page.tap('#openMap');await page.tap('#townStops');
   await card(/Stop downtown tour/).tap();
-  await page.waitForSelector('#roamHud:visible');
-  assert.equal(await page.textContent('#roamGoal'),'');
+  // Closing the map reveals the HUD before the next frame updates its route.
+  await page.waitForSelector('#roamHud:visible #roamGoal:empty',{state:'attached'});
   await page.tap('#openMap');await page.tap('#townStops');
   await card(/Timberline Motors/).tap();
   await page.waitForSelector('#roamGoal:has-text("Visit Timberline Motors")');
