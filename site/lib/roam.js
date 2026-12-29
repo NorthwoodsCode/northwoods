@@ -421,7 +421,8 @@ export function prompt(s){
   if(reception)return reception;
   const visit=roadsideVisit(s);
   if(visit)return visit.label;
-  if(venueAt(s)?.store==='games')return 'Play games';
+  // Both cornhole courts share an approach with a usable campfire.
+  if(venueAt(s)?.store==='games')return fieldPrompt(s)||'Play games';
   if(dartVenue(s)?.hut)return 'Play darts';
   if(fishingSpotAt(s))return 'Ice fish';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';

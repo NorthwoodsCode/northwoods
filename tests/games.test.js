@@ -36,6 +36,22 @@ test('each listed venue is walkable, accepts its own games and reloads at the co
     assert.equal(venueAt(resumeExplore(progress(s))),v);
   }
 });
+test('lit fires keep their warm-up prompt on the approach to both cornhole courts',()=>{
+  const s=startExplore();
+  for(const fire of s.field.filter(p=>p.job==='hearth'))fire.broken=true;
+  for(const v of venues.filter(v=>v.games.includes('cornhole'))){
+    assert.ok(travelToTown(s,v));
+    s.x-=1.5;
+    assert.equal(venueAt(s),v);
+    assert.equal(prompt(s),'Warm up');
+    s.stamina=0;action(s,'interact');assert.equal(s.stamina,1);
+    s.x=v.x;
+    assert.equal(prompt(s),'Play games');
+    assert.equal(action(s,'interact'),v);
+    assert.ok(beginGame(s,v,'cornhole'));
+    s.rec=null;
+  }
+});
 test('saved records validate wins, award once per finish and keep low golf scores',()=>{
   const s=startExplore(),v=venues.find(p=>p.games.includes('golf'));
   s.stage=2;assert.ok(!travelToTown(s,v));s.stage=0;
