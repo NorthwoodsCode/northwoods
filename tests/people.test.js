@@ -121,3 +121,43 @@ test('Canvas receives posed humans by identity and spectral people keep their sp
   }
   assert.equal(ghostPerson({kind:'wolf'}),undefined);
 });
+
+test('faces retain their sculpt, eye rig and coloring down the street',()=>{
+  const pool=cast(),key='Amanda';
+  const counts=[];
+  for(const distance of [5,21,49]){
+    pool.begin();
+    const r=pool.actor({key,coat:0x297562,distance,explore:true});
+    const {attributes,index}=r.mesh.geometry;
+    const {position,fabric,skinWeight,skinIndex}=attributes;
+    const eyes=r.mesh.skeleton.bones.indexOf(r.eyes);
+    assert.ok(skinIndex.array.includes(eyes));
+    assert.ok(index.array.every(i=>i<position.count));
+    assert.ok(Object.values(attributes).every(attr=>attr.array.every(Number.isFinite)));
+    const face=fabric.array.filter(x=>x===6).length;
+    assert.ok(face>150);
+    for(let i=0;i<position.count;i++)assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<1e-6);
+    counts.push([position.count,face]);
+  }
+  assert.ok(counts[0][1]>counts[1][1]*8);
+  assert.equal(counts[1][1],counts[2][1]);
+  assert.ok(counts[0][0]>counts[1][0]&&counts[1][0]>counts[2][0]);
+  pool.dispose();
+});
+
+test('errand props follow their hand through different poses and turns',()=>{
+  const pool=cast();
+  for(const routine of ['coffee','bag','shovel','phone'])for(const cycle of [0,.37,.5,.89]){
+    pool.begin();
+    const r=pool.actor({key:'Brandon',explore:true,routine,cycle,coat:0x944724,t:2,x:31,z:-22,yaw:1.9});
+    r.mesh.updateMatrixWorld(true);
+    const hand=r.mesh.skeleton.bones[r.limb[1].hand];
+    const palm=hand.localToWorld(new Vector3(0,-.092,.017));
+    assert.ok(r.tool.getWorldPosition(new Vector3()).distanceTo(palm)<.001);
+    if(routine==='shovel'){
+      const blade=r.tool.localToWorld(new Vector3(0,-1,0));
+      assert.ok(blade.y>=0&&blade.y<.25);
+    }
+  }
+  pool.dispose();
+});

@@ -68,8 +68,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     sprint=looking=mapping=paused=false;
     resetInput();saveTrail();display();activity().open(s,fromPad);
   }
+  let armedUntil=0;
   const wheel=weaponWheel($('roamWeapon'),$('weaponWheel'),index=>{
     if(!active()||s.room||s.sled)return;
+    armedUntil=s.time+6;
     s.weapon=index;s.message=weapons[index].name;s.until=s.time+1;
   });
   const slot='northwoods.valley.v1',backup=slot+'.previous';
@@ -565,7 +567,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       wroteBackup=true;
       localStorage.setItem(slot,data);
       if(s){next.season=s.season;winterTime(next,next.minutes);}
-      lastSave=data;s=next;nextSave=s.time+3;sprint=false;
+      lastSave=data;s=next;armedUntil=0;nextSave=s.time+3;sprint=false;
       return true;
     }catch{
       if(wroteBackup){
@@ -942,7 +944,16 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamInteract').hidden=!promptText;
     const pub=promptText==='Warm up'&&dartVenue(s)?.stop;
     text($('roamInteract').lastElementChild,pub?'Warm up · Darts':promptText);
-    const sight=$('reticle');sight.hidden=!!s.room||!!s.sled||promptText==='Say hi'&&!s.aim&&!marker.locked;
+    // Draw on demand. Keep the touch aim button in one fixed grid cell
+    // so reaching for a weapon never fires it by accident.
+    if(s.aim||fire.size||wheel.open)armedUntil=s.time+4;
+    const danger=!!(combat||s.boss||opponent(s));
+    const armed=danger||s.vision||s.time<armedUntil||s.time-s.fired<4||s.book.track==='story';
+    $('roamHud').classList.toggle('peaceful',!armed);
+    $('roamHud').classList.toggle('rested',s.stamina>=.999&&!thin&&!s.tired);
+    $('roamInteract').classList.toggle('incidental',!tracked&&!danger&&!s.sled&&!s.room&&!seconds);
+    const sight=$('reticle');
+    sight.hidden=!!s.room||!!s.sled||!(s.aim||fire.size||s.time-s.fired<1.5||danger||armed&&marker.locked);
     sight.style.left=(marker.x+1)*50+'%';sight.style.top=(1-marker.y)*50+'%';
     sight.classList.toggle('locked',marker.locked);
     if(mapState!==s||s.time>=mapTime){
@@ -959,7 +970,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
         s.season=season;winterTime(s,s.minutes);
         base=mapLayer(season);mapState=null;
       }
-      ready=paused=mapping=photo=capture=sprint=false;
+      armedUntil=0;ready=paused=mapping=photo=capture=sprint=false;
       text($('roamWait'),'Entering the valley…');display();
     },
     syncPad(){

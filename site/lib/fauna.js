@@ -162,13 +162,19 @@ export function drawWildlife(parent,ground=surface,explore=false){
       link(ankle,[footX,footY,lat],.027,back);
       oval(footX,footY,lat,.063,.048,.039,hoof,-.22);
     }
-    const nod=grazing?-.99+.062*sin(t*2+p.id):p.mode==='alert'?1.05:.74-.39*running+.049*sin(t*2+phase);
+    const watch=explore&&!still?p.watch??0:0;
+    const bearing=(p.goal??p.heading)-p.heading;
+    const turn=watch*T.MathUtils.clamp(Math.atan2(sin(bearing),cos(bearing)),-.88,.88);
+    const grazingAngle=-.99+.062*sin(t*2+p.id);
+    const nod=p.mode==='alert'&&p.watch!=null&&!still?grazingAngle+(1.05-grazingAngle)*watch:
+      grazing?grazingAngle:p.mode==='alert'?1.05:.74-.39*running+.049*sin(t*2+phase);
     const base=[.463,shoulder+.104,0],poll=[.463+.663*cos(nod),shoulder+.104+.663*sin(nod),0];
     link(base,poll,.153,coat);
     link([.585,shoulder+.075,0],[poll[0]+.04,poll[1]-.068,0],.109,belly);
     head.position.fromArray(poll);
     const listen=rest*Math.max(0,sin(.81*t+p.id))**4;
-    head.rotation.set(.081*listen,.136*sin(t*1.7+p.id)+.36*listen,grazing?-1.14:-.3-.11*running+.073*listen);
+    head.rotation.set(.081*listen,(.136*sin(t*1.7+p.id)+.36*listen)*(1-watch)-turn,
+      grazing?-1.14:-.3-.11*running+.073*listen);
     head.updateMatrix();head.matrixWorld.multiplyMatrices(frame,head.matrix);frame=head.matrixWorld;
     oval(.057,.015,0,.192,.146,.121,coat);
     oval(.108,.114,0,.117,.048,.092,back,-.32);
@@ -191,7 +197,7 @@ export function drawWildlife(parent,ground=surface,explore=false){
       oval(.131,.041,depth*side,.026,(explore?.014:.025)*blink,.015,corrupt?0xff5025:0x0c0a08);
       oval(.142,.041+.009*blink,(depth+.013)*side,.007,.006*blink,.005,cream);
       const twitch=rest*Math.max(0,sin(2.4*t+p.id+side))**18;
-      const tip=[-.134+.098*twitch,.285-.052*twitch,side*(.217+.065*twitch)];
+      const tip=[-.134+.098*twitch+.17*watch,.285-.052*twitch+.041*watch,side*(.217+.065*twitch-.082*watch)];
       link([-.023,.094,side*.052],tip,.062,back);
       link([.01,.11,side*.06],[tip[0]+.025,tip[1]-.01,tip[2]+side*.001],.046,belly);
       if(explore)link([.038,.137,side*.086],[tip[0]+.057,tip[1]-.033,tip[2]],.031,cream);

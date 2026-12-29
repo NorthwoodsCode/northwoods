@@ -1,3 +1,4 @@
+import {understory} from './forest-floor.js';
 import {streetFinish,roadBeam} from './street-detail.js';
 import {cityPaint} from './city-paint.js';
 import {seasonalTree} from './seasons.js';
@@ -17,7 +18,7 @@ import {settlement} from './settlement.js';
 import {northernSites} from './northern-sites.js';
 import {scentDuration} from './journal.js';
 import {fieldRepairs} from './machinery.js';
-import {looseSnow,winterBreath} from './powder.js';
+import {pawContacts,looseSnow,winterBreath} from './powder.js';
 import {thinZones,thinRadius} from './travel.js';
 import {trailHalfWidth} from './sled-trails.js';
 import {flyingSaucer,pilotSaucer} from './ufo-art.js';
@@ -39,7 +40,7 @@ import {createWolf} from './wolf.js';
 import {glow,bolt} from './weapons.js';
 import {bodyScale,ease} from './motion.js';
 import {clamp} from './mechanics.js';
-import {cameraArm,den,archZ,ground,shoreDistance,destination,distance,aimAt} from './roam.js';
+import {revealCrystals,cameraArm,den,archZ,ground,shoreDistance,destination,distance,aimAt} from './roam.js';
 
 const {sin,cos,PI}=Math;
 const V=(...v)=>new T.Vector3(...v);
@@ -109,7 +110,16 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
     ear.rotation.x+=s*.11*listen;
   }
   const rest=1-ease(.2,1.6,pace);
-  const sniff=rest*Math.pow(Math.max(0,sin(t*.89+.8)),6);
+  // The head steadies as the shoulders roll. The tips of the ears lag
+  // behind the stride. Leave the solved torso and planted paws alone.
+  const stride=reduce?0:gallop*(1-air);
+  rig.neck.rotation.x+=stride*.054*sin(p.phase-.51);
+  rig.head.rotation.x-=stride*.038*sin(p.phase-.84);
+  rig.head.rotation.z+=stride*.052*cos(p.phase+.41);
+  for(const {ear,s} of rig.ears)ear.rotation.z+=stride*(.21+.073*cos(p.phase+s*.33));
+  const sniff=p.attention?.target||reduce?0:rest*Math.pow(Math.max(0,sin(t*.89+.8)),6);
+  rig.head.rotation.x+=sniff*.09*sin(4.3*t);
+  rig.neck.rotation.y+=sniff*.13*sin(3.2*t);
   rig.neck.rotation.z-=.09*skid+sniff*.135;
   rig.head.rotation.z-=sniff*(.09+.017*sin(16*t));
   rig.head.rotation.y+=rest*(focus?0:.062*sin(1.53*t));
@@ -308,7 +318,10 @@ function terrain(maps,low,sun,reflection,focus){
         // Fine, wind-aligned streaks break up broad snowfields close by.
         vec2 windUV=mat2(.82,.572,-.572,.82)*q;
         float crust=texture2D(lake,windUV*vec2(.088,.57)+.045*slab.rg).g;
-        snow*=.914+.27*crust;
+        float comb=sin(windUV.y*46.+crust*5.+.69*sin(windUV.x*7.));
+        float pathLight=pow(max(0.,dot(reflect(ray,normal),lightRay)),6.);
+        snow*=.894+.31*crust+.037*comb*(1.-smoothstep(3.,12.,d));
+        snow+=vec3(.216,.12,.044)*climate.y*(.21+pathLight)*open;
         snow+=vec3(.008,.039,.091)*(1.-key)*open;
         snow+=vec3(.075,.037,.012)*climate.y*key*key;
         snow+=vec3(.023,.083,.092)*northernLight(world);
@@ -353,6 +366,8 @@ function terrain(maps,low,sun,reflection,focus){
             scene+=.22*(texture2D(mirror,uv+spread).rgb+texture2D(mirror,uv-spread).rgb);
             reflection=mix(reflection,scene,mirrorWeight);
           }
+          float glint=pow(max(0.,dot(reflectedRay,lightRay)),46.);
+          reflection+=vec3(1.,.587,.241)*glint*(.23+climate.y)*(1.-climate.z);
           vec3 deep=slab*vec3(.44,.78,1.07)+vec3(.002,.028,.063);
           deep*=.82+(powder-.1)*1.8;
           vec3 ice=mix(deep,reflection*vec3(.82,.98,1.08),fresnel*(1.-.78*frost));
@@ -472,6 +487,11 @@ function terrain(maps,low,sun,reflection,focus){
         vec2 cave=q-denArch;
         contact*=1.-.67*exp(-dot(cave*cave,vec2(.043,.21)));
         color*=contact*mix(sunlight(world+vec3(0.,.035,0.)),1.,.69*climate.z);
+        // Amber light spills onto the launch and tapers at the waterline.
+        vec2 dock=vec2(abs(q.x)-4.56,q.y-19.3);
+        float radial=dot(dock,dock);
+        float pool=(.76*exp(-radial*.38)+.27*exp(-radial*.079))*lamplight();
+        color+=vec3(.98,.39,.086)*pool*(.57+crust*.65);
         vec2 lamp=cave-vec2(2.3,-2.);
         color+=vec3(.52,.21,.035)*exp(-dot(lamp,lamp)*.42);
         color+=(vec3(.23,.148,.05)*detail.y+vec3(.92,.46,.12)*detail.z)*lamplight();
@@ -494,6 +514,7 @@ function terrain(maps,low,sun,reflection,focus){
 // shapes, branch geometry and textures are shared for the scene lifetime.
 function streamScene(group,land,material,maps,low,lighting,focus){
   const shake=V(),plant=conifers(maps,low,lighting,focus,shake),stone=stoneAndSnow(maps,lighting.uniforms);
+  const carpet=understory(lighting.uniforms,low);
   const stems=forestStands(lighting.uniforms,low,focus);
   const shapes=[0,1,2].map(i=>rockShape(low,i)),tiles=new Map();
   // Exposed granite breaks into low shelves. Use the boulder material for
@@ -513,6 +534,7 @@ function streamScene(group,land,material,maps,low,lighting,focus){
     const groundMesh=mesh(land,relief(x,z,cellSize,low?32:56),material);
     const stand=new T.Group();group.add(stand);
     stems(stand,{props,cover:tile.cover});
+    const floor=carpet(stand,tile);
     const rock=[[],[],[]],shelves=[],clusters=new Map(),shadows=[];
     for(const p of props){
       if(p.tree){
@@ -546,10 +568,11 @@ function streamScene(group,land,material,maps,low,lighting,focus){
       draw(s,tier){
         groundMesh.visible=nearest(tile,s)<63;
         stand.visible=distance(s,tile)<89;
+        if(floor)floor.visible=nearest(tile,s)<(tier>1?44:26);
         if(stand.visible)for(const c of clusters.values())c.select(tier>1&&distance(s,c)<(tier===2?22:33));
       },
       dispose(){
-        groundMesh.removeFromParent();groundMesh.geometry.dispose();
+        groundMesh.removeFromParent();groundMesh.geometry.dispose();floor?.geometry.dispose();
         stand.removeFromParent();stand.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       }
     };
@@ -664,6 +687,10 @@ function landmarks(group,s,maps,lighting){
     const cluster=new T.Group();group.add(cluster);
     cluster.position.set(target.x,target.y,target.z);
     const halo=glow(cluster);
+    // Off the trail, the crystal's solid footprint reads as a granite
+    // outcrop. Keep it visible and avoid invisible collision boundaries.
+    const cairn=i>1?mesh(group,rocks[i%3],stone,target.x,target.y,target.z):null;
+    if(cairn){cairn.scale.set(.93,1.21,.79);cairn.rotation.set(.09,i*.8,-.16);}
     if(i===1){
       mesh(cluster,new T.CylinderGeometry(.16,.32,7,10),metal,0,3.5,0);
       for(let j=0;j<3;j++){
@@ -678,10 +705,13 @@ function landmarks(group,s,maps,lighting){
     return (s,t)=>{
       const obj=s.targets[i];
       cluster.visible=!obj.broken||i===1;
+      const shown=revealCrystals(s);
       if(i>1){
+        cluster.visible=!obj.broken&&shown;
+        cairn.visible=!obj.broken&&!shown;
         cluster.rotation.y=t*.74;cluster.position.y=obj.y+.4+.14*sin(t*1.82+i);
       }
-      halo(0,i===1?7.35:1.76,0,i===1?3:4.6,obj.broken?0x6dffbb:i===1?0xff8b33:0x48e7ff,i>1?.82:1.25);
+      halo(0,i===1?7.35:1.76,0,i===1?3:4.6,obj.broken?0x6dffbb:i===1?0xff8b33:0x48e7ff,i>1?.82:i===0&&!shown?.13:1.25);
     };
   });
   return (s,t,camera)=>{
@@ -697,7 +727,7 @@ function landmarks(group,s,maps,lighting){
 
 function trails(group){
   const fly=ravenFlock(group);
-  let roost=null,lastStep=-1,stepId=0,owner;
+  let roost=null,stepId=0,owner;
   const stamps=new T.InstancedMesh(new T.PlaneGeometry(.205,.25),
     new T.ShaderMaterial({
       transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
@@ -722,21 +752,21 @@ function trails(group){
     }),512);
   stamps.count=0;stamps.frustumCulled=false;group.add(stamps);
   const foot=new T.Object3D(),normal=V(),axis=V(0,0,1);
-  return (s,reduce)=>{
-    if(owner!==s){owner=s;stepId=stamps.count=0;lastStep=-1;roost=null;fly(-1,0,0,0,1);}
+  return (s,reduce,prints)=>{
+    if(owner!==s){owner=s;stepId=stamps.count=0;roost=null;fly(-1,0,0,0,1);}
     if(!reduce&&(!roost||s.time-roost.at>6)){
       const tree=s.props.find(p=>p.tree&&!p.kind&&p.h>7&&distance(s,p)<(s.time-s.howl<.4?16:7)&&
         (p.x-s.x)*sin(s.yaw)-(p.z-s.z)*cos(s.yaw)>1.4);
       if(tree)roost={...tree,at:s.time};
     }
     if(roost)fly(reduce?-1:s.time-roost.at,roost.x,roost.y+2.4,roost.z,roost.x>s.x?1:-1);
-    if(s.sled||s.lift||s.pace<.2||lastStep===Math.floor(s.phase/PI))return;
-    lastStep=Math.floor(s.phase/PI);
-    const f=sin(s.heading),g=cos(s.heading),side=lastStep%2?.24:-.24;
-    for(const offset of [-.64,.58]){
-      const x=s.x+offset*f+side*g,z=s.z-offset*g+side*f;
+    if(s.season){stepId=stamps.count=0;return;}
+    if(!prints.length)return;
+    for(const {x,z,front,side} of prints){
+      if(shoreDistance(x,z)<-.4)continue;
+      foot.scale.setScalar(front?1.04:.9);
       normal.set(ground(x-.5,z)-ground(x+.5,z),1,ground(x,z-.5)-ground(x,z+.5)).normalize();
-      foot.quaternion.setFromUnitVectors(axis,normal);foot.rotateZ(-s.heading);
+      foot.quaternion.setFromUnitVectors(axis,normal);foot.rotateZ(-s.heading-side*.074);
       foot.position.set(x,ground(x,z)+.027,z);foot.updateMatrix();
       stamps.setMatrixAt(stepId++%512,foot.matrix);
     }
@@ -810,7 +840,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   background(group,maps,focus,low,lake);
   const trees=streamScene(group,land,material,maps,low,lighting,focus);
   const sites=landmarks(group,initial,maps,lighting);
-  const drawEffects=effects(group),tracks=trails(group);
+  const drawEffects=effects(group),tracks=trails(group),steps=pawContacts();
   const wildlife=drawWildlife(group,ground,true),snow=looseSnow(group),breath=winterBreath(group);
   const friend=createWolf(false,true);group.add(friend.root);
   const coat=winterWolf(friend,sun,true,true,true,maps.mask);
@@ -871,7 +901,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     lake.wake.value=!reduce&&!s.sled?.flight&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
-    village.draw(s,t);north.draw(s,t);town.draw(s,t,photo);roads.draw(s);forest(s);wildlife(s,reduce);snow(s,reduce);
+    village.draw(s,t);north.draw(s,t);town.draw(s,t,photo);roads.draw(s);forest(s);wildlife(s,reduce);
     const camp=s.outfit.camp;
     if(camp&&distance(s,camp)<55)lake.camp.value.set(camp.x,camp.z,cos(camp.yaw),-sin(camp.yaw));
     else lake.camp.value.set(0,0,0,0);
@@ -886,7 +916,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize,s.minutes);
     lighting.uniforms.course.value=0;
     sky.position.copy(camera.position);
-    trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce,photo);tracks(s,reduce);
+    trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce,photo);
     const p=s.companion;
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){
@@ -895,6 +925,8 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     }
     breath(s,wolf,friend,reduce||!!s.season);
     contacts(0,s,wolf);
+    const prints=steps(s,wolf.limbs,lake.paws.value);
+    tracks(s,reduce,prints);snow(s,reduce,prints);
     if(friend.root.visible)contacts(1,p,friend);
     else{
       lake.wolves.value[1].set(1000,1000,0,1);

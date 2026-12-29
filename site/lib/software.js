@@ -1,3 +1,4 @@
+import {nearbyFloor,drawFloor} from './forest-floor.js';
 import {streetPools,humanShade} from './ground-light.js';
 import {occupants} from './people.js';
 import {canvasPeople} from './people-canvas.js';
@@ -28,7 +29,7 @@ import {activeEvent,valveOpen} from './events.js';
 import {opponent,hazard} from './combat.js';
 import {worksites,powered,gauges} from './steam.js';
 import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
-import {ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
+import {revealCrystals,ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
 import {scentTrail} from './navigation.js';
 import {onPlate,secondPlate} from './relay.js';
 import {thinIceAt,current} from './travel.js';
@@ -335,7 +336,8 @@ export function createSoftwareView(canvas,wolf,maps) {
     const sky=ctx.createLinearGradient(0,0,0,h*.55);
     sky.addColorStop(0,rgb(10+49*day+56*storm,27+92*day,48+142*day-43*storm));
     sky.addColorStop(.48,rgb(26+89*day+83*gold,67+114*day+105*aurora,90+132*day+54*aurora));
-    sky.addColorStop(1,rgb(99+121*day+108*gold,130+97*day,150+90*day-52*gold));
+    sky.addColorStop(.76,rgb(89+87*day+81*gold,95+94*day,148+76*day-59*gold));
+    sky.addColorStop(1,rgb(117+102*day+108*gold,130+97*day,150+90*day-52*gold));
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
     const [sx,sy,sz]=day>.5?[sunX,sunY,sunZ]:[.47,.314,-.87];
     // Lock the stars to the sky, so they stay still as the camera turns.
@@ -392,7 +394,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     }
     skyline(s,pads,depth);
     townPads(s,reduce?0:s.time,pads,photo);
-    for(const o of pads)if(o.human)humanShade(o.human,pool);
+    for(const o of pads)if(o.human)humanShade(o.human,pool,s.sky);
     if(s.ufo)pads.push(s.ufo);
     if(s.ghosts)for(const ghost of s.ghosts.active)pads.push({x:ghost.x,z:ghost.z,ghost});
     for(const row of rampRows)if(distance(s,row)<82)pads.push(row);
@@ -442,6 +444,9 @@ export function createSoftwareView(canvas,wolf,maps) {
     if(s.z< -470){
       if(s.trips.hodag<2)pads.push({...clues[s.trips.hodag],h:.75,print:true});
       if(s.trips.tracker<pawTrail.length)pads.push({...pawTrail[s.trips.tracker],h:.75,print:true});
+    }
+    for(const tile of s.tiles.values())if(distance(s,tile)<50){
+      for(const p of nearbyFloor(tile))if(distance(s,p)<26)pads.push({...p,floorPlant:true});
     }
     for(const tile of s.tiles.values())for(const p of tile.cover)
       if(distance(s,p)<(p.kind==='leaves'?15:38))pads.push(p);
@@ -495,6 +500,40 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(size<1||u<-size*2||u>w+size*2)return;
       // A close billboard can cover the entire chase camera on a slope.
       if(o.tree&&s.sled&&size>h*1.35&&Math.abs(u-w*.5)<w*.24+size*.29)return;
+      if(o.lantern){
+        const shaft=size*.08;
+        ctx.fillStyle='#36261f';ctx.fillRect(u-shaft*.5,top+size*.29,shaft,size*.71);
+        ctx.fillStyle='#172536';ctx.fillRect(u-shaft,top+.097*size,2*shaft,size*.212);
+        ctx.fillStyle='#ffdb8b';ctx.fillRect(u-shaft*.78,top+.116*size,shaft*1.56,size*.178);
+        ctx.beginPath();ctx.moveTo(u-shaft*1.45,top+.11*size);
+        ctx.lineTo(u,top);ctx.lineTo(u+shaft*1.45,top+.11*size);
+        ctx.fillStyle='#3b2924';ctx.fill();
+        const glow=ctx.createRadialGradient(u,top+.21*size,1,u,top+.21*size,size*.71);
+        glow.addColorStop(0,'#ffeaa8');glow.addColorStop(.2,'#ff9c4680');glow.addColorStop(1,'#ff9c4600');
+        ctx.save();ctx.globalAlpha=1-.86*day;ctx.fillStyle=glow;
+        ctx.fillRect(u-size,top-size,size*2,size*2);
+        ctx.translate(u,v);ctx.scale(1,.205);
+        const pool=ctx.createRadialGradient(0,0,0,0,0,1.45*size);
+        pool.addColorStop(0,'#ffca859a');pool.addColorStop(1,'#ffad5e00');ctx.fillStyle=pool;
+        ctx.fillRect(-size*2,-size*2,size*4,size*4);ctx.restore();
+        return;
+      }
+      if(o.floorPlant){drawFloor(ctx,o,u,v,size,s.season,day,yaw);return;}
+      if(o===s.targets[0]&&!revealCrystals(s)){
+        ctx.save();ctx.translate(u,v);ctx.scale(size,size);
+        for(const [x,h] of [[.21,.7],[-.16,.94],[-.39,.46],[.04,.54]]){
+          ctx.fillStyle='#759caf';ctx.beginPath();ctx.moveTo(x-.24,0);
+          ctx.lineTo(x-.16,-h*.76);ctx.lineTo(x+.08,-h);ctx.lineTo(x+.22,0);ctx.fill();
+          ctx.fillStyle='#c6dfea';ctx.beginPath();ctx.moveTo(x-.16,-h*.76);
+          ctx.lineTo(x+.08,-h);ctx.lineTo(x-.12,0);ctx.fill();
+        }
+        ctx.restore();return;
+      }
+      if(o.weapon!=null&&s.targets.indexOf(o)>1&&!revealCrystals(s)){
+        ctx.fillStyle='#3d4d5d';ctx.beginPath();ctx.ellipse(u,v,size*.4,size*.49,.2,0,Math.PI*2);ctx.fill();
+        if(!s.season){ctx.fillStyle='#b6cbd9';ctx.beginPath();ctx.ellipse(u,v-size*.38,size*.26,size*.12,0,0,Math.PI*2);ctx.fill();}
+        return;
+      }
       if(o.chip){
         ctx.save();ctx.translate(u,v);ctx.rotate(o.angle);ctx.fillStyle='#'+o.paint.toString(16);
         ctx.fillRect(-size*.5,-size*.16,size,size*.32);ctx.restore();return;

@@ -431,6 +431,12 @@ async function touchRecovery(webgl=false){
     return {x:r.x+r.width/2,y:r.y+r.height/2,id};
   };
   const center=await point('#stick',1),left={...center,x:center.x-40},right={...center,x:center.x+40};
+  const aim=await point('#roamAim',2);
+  assert.ok(await page.isHidden('#roamFire'));
+  await page.tap('#roamAim');
+  await page.waitForSelector('#roamFire:visible');
+  assert.deepEqual(await point('#roamAim',2),aim);
+  await page.tap('#roamAim');
   const fire=await point('#roamFire',2);
   const offset=()=>page.locator('#stick i').evaluate(el=>new DOMMatrix(el.style.transform).e);
   const drop=(...types)=>page.evaluate(types=>{window.dropReleases=types;},types);
@@ -1450,7 +1456,7 @@ async function fieldControls(){
   await alt.keyboard.down('s');
   await alt.waitForSelector('#roamInteract:has-text("Go outside")');
   await alt.keyboard.up('s');await alt.tap('#roamInteract');
-  await alt.waitForSelector('#roamFire:visible');
+  await alt.waitForSelector('#roamAim:visible');
   // Standard gamepad edge handling, including opening the field guide
   // and saving a choice from the D-pad without keyboard or mouse input.
   const tapPad=await controller(alt);
@@ -1488,7 +1494,7 @@ async function fieldControls(){
   await alt.waitForFunction(()=>document.getElementById('roamRegion').textContent==='Merrill mill');
   assert.ok(await alt.locator('#roamFire').isHidden());
   await alt.keyboard.down('w');
-  await alt.waitForSelector('#gait:has-text("Walk")');
+  await alt.waitForFunction(()=>document.getElementById('gait').textContent==='Walk');
   await alt.waitForFunction(()=>document.getElementById('roamInteract').textContent.includes('Start governor'));
   await alt.keyboard.up('w');await alt.tap('#roamInteract');
   await alt.waitForFunction(()=>document.getElementById('roamGoal').textContent.includes('Return'));
@@ -1588,6 +1594,11 @@ async function menuControls(){
   assert.equal(await page.locator('#run,#machine,#pack,#lights,#firstMission,[data-go],#toCrossing').count(),0);
   for(const id of ['options','controls','credits']){
     await page.click('#'+id);await page.waitForSelector('dialog[open]');
+    if(id==='options'){
+      await page.check('#fullControls');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('northwoods.fullControls')),'true');
+      await page.uncheck('#fullControls');
+    }
     await page.keyboard.press('Escape');
   }
   await page.click('#audio');
@@ -1596,6 +1607,9 @@ async function menuControls(){
   await page.waitForSelector('#roamHud:visible');
   assert.equal(await page.textContent('#roamGoal'),'');
   assert.equal(await page.textContent('#roamBearing'),'');
+  await page.waitForSelector('#roamHud.peaceful');
+  assert.equal(await page.isVisible('#reticle'),false);
+  assert.equal(await page.isVisible('#roamFire'),false);
   await page.waitForSelector('#world[data-renderer]');
   assert.equal(await page.getAttribute('#world','data-renderer'),'webgl');
   assert.ok(['full','lite'].includes(await page.getAttribute('#world','data-model')));

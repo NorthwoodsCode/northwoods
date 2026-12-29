@@ -1,6 +1,6 @@
 import {nearbyLots,lotAt} from './metro.js';
 import {metroStops} from './metro-plan.js';
-import {eastEdge,southEdge} from './region.js';
+import {landingPosts,eastEdge,southEdge} from './region.js';
 import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './detours.js';
 import {loadGarage,saveGarage} from './garage.js';
 import {loadReputation,saveReputation} from './reputation.js';
@@ -97,7 +97,7 @@ export function startExplore(){
     t.broken=false;
   }
   const locks=fixtures(),field=fieldTargets();
-  const fixtures3d=[...westonLots,...storefronts,...cabinsAndRails,...forestProps,...townProps,...roadProps,casinoHall,...Object.values(campBuildings)].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
+  const fixtures3d=[...landingPosts,...westonLots,...storefronts,...cabinsAndRails,...forestProps,...townProps,...roadProps,casinoHall,...Object.values(campBuildings)].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,walkView:null,lookUntil:0,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
@@ -739,6 +739,10 @@ function walkingYaw(s,input){
   else view.angle=angle;
   return s.yaw-s.walkView.turn;
 }
+export function revealCrystals(s){
+  return s.vision||s.aim||s.time-s.fired<2.5||s.book.track==='story';
+}
+
 function followTimber(s,input,dt){
   if(input.looking||input.fire||s.aim)s.lookUntil=s.time+1;
   const view=s.walkView;
@@ -762,11 +766,11 @@ function listen(s,dt,reduce){
       s.chatter.lastPerson:s.chatter.caption?.who;
     let best=5;
     a.target=null;
-    function notice(p,height,familiar){
+    function notice(p,height,familiar,reach=5){
       const dx=p.x-s.x,dz=p.z-s.z;
-      if(Math.abs(dx)>5||Math.abs(dz)>5||p.hidden||s.falls?.has(p))return;
+      if(Math.abs(dx)>reach||Math.abs(dz)>reach||p.hidden||s.falls?.has(p))return;
       const range=hypot(dx,dz),front=dx*sin(s.heading)-dz*cos(s.heading);
-      if(range<.35||range>5||front<-.12*range)return;
+      if(range<.35||range>reach||front<-.12*range)return;
       const speaking=speaker&&p.name===speaker;
       const rank=range-(speaking?6:0)-(p===a.last ? .45 : 0);
       if(rank>=best)return;
@@ -780,6 +784,12 @@ function listen(s,dt,reduce){
     if(s.stage>=2)notice(s.companion,1,true);
     if(Math.abs(s.x-greeters[0].x)<9)
       for(const [i,p] of greeters.entries())notice(p,[1.7,1.6,.63,.41][i],true);
+    // Only watch an animal when no one is talking to us. Keep the same
+    // line-of-sight and easing as conversations, without steering the player.
+    if(!a.target){
+      best=13;
+      for(const p of s.deer)if(p.mode!=='flee')notice(p,p.mode==='graze'?.43:1.54,false,13);
+    }
     a.last=a.target;
   }
   const angle=a.target?atan2(a.target.x-s.x,s.z-a.target.z)-s.heading:0;

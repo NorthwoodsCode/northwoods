@@ -17,6 +17,7 @@ try{
   const stored=localStorage.getItem('northwoods.quality');
   if(levels.includes(stored))mode=stored;
   $('fps').hidden=localStorage.getItem('northwoods.fps')!=='true';
+  document.body.classList.toggle('fullControls',localStorage.getItem('northwoods.fullControls')==='true');
   const reduced=localStorage.getItem('northwoods.reduceMotion');
   if(reduced!==null)reduce=reduced==='true';
 }catch{/* Storage is optional. */}
@@ -76,7 +77,7 @@ $('controls').onclick=$('pauseControls').onclick=()=>{
     '<p><strong>Map and journal</strong><br>Press M or tap the minimap to set a destination. Choose Track story for the wolf rescue and Wausau repairs. J opens the journal, B the field guide and N the northern towns. H howls and V toggles vision.</p>'+
     '<p><strong>Vehicles</strong><br>Find a ride under Map → Fleet. E boards or parks. Drive with WASD, C changes view, Shift brakes, Space boosts and G recovers. Use T to switch nearby vehicles.</p>'+
     '<p><strong>Camera and pause</strong><br>F opens photo mode. Press P or Esc to pause. Return to the main menu to change seasons.</p>'+
-    '<p><strong>Touch</strong><br>Use the left stick to move, swipe to look and tap the action buttons. Pinch to zoom in photo mode.</p>'+
+    '<p><strong>Touch</strong><br>Use the left stick to move, swipe to look and tap Aim to reveal the weapon and fire controls. Pinch to zoom in photo mode.</p>'+
     '<p><strong>Controller</strong><br>Move and look with the sticks. A jumps, B interacts, X toggles vision, Y opens the camera and Start pauses. Back opens the map.</p>';
 };
 $('rateExplore').onclick=()=>ratings.open(scene);
@@ -105,6 +106,7 @@ $('options').onclick=()=>{
     '<label>Graphics <select id="graphics">'+graphicsOptions+'</select></label>'+
     '<small>Auto adjusts graphics quality during play to keep movement smooth.</small>'+
     '<label><input type="checkbox" id="fpsChoice"> Show graphics level and FPS</label>'+
+    '<label><input type="checkbox" id="fullControls"> Always show on-foot controls</label>'+
     '<label><input type="checkbox" id="reduce"> Reduce motion</label>'+
     '<button class="secondary" id="rateSettings" aria-haspopup="dialog"><span aria-hidden="true">★</span> Rate Northwoods</button>';
   $('graphics').value=mode;
@@ -113,6 +115,11 @@ $('options').onclick=()=>{
   $('fpsChoice').onchange=()=>{
     $('fps').hidden=!$('fpsChoice').checked;
     try{localStorage.setItem('northwoods.fps',String(!$('fps').hidden));}catch{}
+  };
+  $('fullControls').checked=document.body.classList.contains('fullControls');
+  $('fullControls').onchange=e=>{
+    document.body.classList.toggle('fullControls',e.target.checked);
+    try{localStorage.setItem('northwoods.fullControls',String(e.target.checked));}catch{}
   };
   $('reduce').checked=reduce;
   $('reduce').onchange=e=>{

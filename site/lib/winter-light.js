@@ -20,6 +20,10 @@ export const winterLight=`
     vec3 lift=vec3(.98,.586,.288)*climate.x+vec3(.64,.146,.024)*climate.y;
     color*=1.+lift*(1.-.44*climate.z);
     color+=vec3(.028,.034,.042)*climate.x;
+    // Cool aerial perspective between stands and warm, backlit ridges.
+    float veil=(.18+.44*climate.y+.16*(1.-climate.x))*(1.-.65*climate.z);
+    vec3 mist=mix(vec3(.139,.217,.315),vec3(.899,.56,.37),climate.y);
+    color=mix(color,mist,veil*smoothstep(11.,122.,d)*.55);
     float falloff=max(d-5.,0.)*(.00098*climate.x+.0028*climate.z+.012*climate.w);
     return mix(color,winterHaze(),1.-exp(-falloff));
   }
@@ -81,6 +85,9 @@ export const winterSkyLight=`
     band+=.055*(filament-.5);
     float glow=(.06+.8*filament+.36*sweep)*smoothstep(-.035,.022,band)*exp(-abs(band)*8.);
     sky+=aurora*glow*mix(vec3(.035,.971,.622),vec3(.456,.19,.861),smoothstep(.06,.23,band));
+    float dusk=(1.-day)*(.29+.71*aurora)*(1.-snow);
+    vec3 farLight=mix(vec3(.34,.157,.315),vec3(.955,.405,.19),climate.y);
+    sky+=farLight*(.38*dusk+.53*climate.y)*exp(-abs(v-.075)*12.);
     vec3 cloud=mix(vec3(.116,.196,.286),vec3(.68,.79,.87),day);
     cloud*=.69+.65*small-.29*snow;
     cloud+=warm*(.24+.83*exp(-solar*3.7))*sunshine*(.2+climate.y)*(.9-cover);

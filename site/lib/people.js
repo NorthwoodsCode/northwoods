@@ -14,7 +14,10 @@ export function townPerson(s,t,x,z,yaw,coat,step,skate,size,tilt,lift,key,action
   const pet=t&&talking&&nearby&&!s.sled&&!s.lift&&!key.moving&&!key.reaction&&!action.wave&&
     distance<1.6&&cos(toward)>.82&&s.pace<.2;
   const greeting=pet?max(0,min(1,(t-s.chatter.caption.start)*2,(s.chatter.caption.end-t)*2)):0;
-  return {x,z,yaw,coat,step:t?step:0,size,tilt,lift,key,t,distance,season:s.season,explore:true,
+  const busy=tilt||running||key?.reaction||action.wave||skate;
+  const routine=busy?null:key?.carry||(key?.visitor?'chat':key?.task);
+  const cycle=key?.breakTime&&t?1-max(0,key.wait)/key.breakTime:0;
+  return {routine,cycle,x,z,yaw,coat,step:t?step:0,size,tilt,lift,key,t,distance,season:s.season,explore:true,
     greeting,role:skate?'skater':'',talking,running,look:nearby?clamp(atan2(sin(toward),cos(toward)),.79):0,
     down:nearby&&!s.sled?min(.19,.42/max(1,distance)):0,
     phase:key?.moving&&t?key.stride:undefined,...action};
@@ -37,9 +40,21 @@ export function poseHuman(r,p){
   mesh.position.set(x-offset*sin(yaw),y+lift+height*support,z-offset*cos(yaw));
   mesh.scale.set(width,height,size);
   mesh.rotation.set(tilt,yaw,0,'YXZ');
+  const walking=p.phase!=null&&!seat&&!tilt;
+  const routine=p.routine,cycle=p.cycle??0;
+  const sip=routine==='coffee'?Math.max(0,Math.min(1,(cycle-.18)*4,(.84-cycle)*4)):0;
+  const push=routine==='shovel'?.5-.5*cos(6*PI*cycle):0;
+  const check=routine==='phone',chat=routine==='chat';
+  const lead=walking?sin(p.phase):0;
+  const idle=p.explore&&!seat&&!sleep&&!tilt&&!skate&&!wave&&!p.pose;
+  const settle=idle&&!walking&&!step?(.48+.15*sin(t*1.3+phase))*(a.id%2?1:-1):0;
   const walk=abs(step)*(.34+.19*run);
   hip.position.y=.92-(seat?0:.817*(1-cos(walk+.68*crouch)));
-  hip.rotation.set(0,-.086*step,.018*step);
+  hip.position.x=.043*settle+.025*lead;
+  hip.position.z=idle?.013*step:0;
+  hip.rotation.set(.024*push,-.105*step+.06*settle,.039*step-.038*settle);
+  if(walking)hip.position.y+=.014*run*cos(2*p.phase)-.008;
+  hip.position.y-=.097*push;
   chest.rotation.set(sleep?.33:ride?.275:skate?.18:p.seated?.02:.016+run*.19+.012*breath,
     .19*step+look*.16,.014*glance+(skate?-.12*step:0));
   chest.rotation.x+=.62*crouch;
@@ -55,15 +70,23 @@ export function poseHuman(r,p){
     head.rotation.z-=.053*rock;
     head.rotation.x+=rest*(wave||p.talking?.061:.017)*sin(4.8*t+phase);
   }
+  if(idle){
+    chest.rotation.x+=.029+.024*a.age+.46*push-.025*sip;
+    chest.rotation.y+=.07*settle+.13*push;
+    chest.rotation.z+=.058*settle;
+    head.rotation.x+=check?.32:-.17*sip-.17*push;
+    head.rotation.y+=check?.16:chat?.09*breath:.018*lead+.17*sip;
+    if(chat)head.rotation.x+=.046*sin(t*5+phase);
+  }
   eyes.scale.y=sleep?.04:t?1-.96*max(0,cos(t*1.87+phase))**160:1;
-  jaw.rotation.x=talk*.093;
+  jaw.rotation.x=talk*.093+(chat&&t?max(0,sin(t*13+phase))*.063:0);
   for(const {k,thigh,shin,foot,shoulder,elbow,hand} of r.limb){
     const stride=k*step,swing=p.phase==null?max(0,stride):max(0,k*cos(p.phase));
-    const bend=seat?1.48:.085+swing*(.32+run*.57)+1.36*crouch;
+    const bend=seat?1.48:.085+swing*(.38+run*.57)+1.36*crouch+.49*push+.12*max(0,k*settle);
     const hipAngle=seat?-1.48:-stride*(.34+.19*run)-bend*.5;
-    bones[thigh].rotation.set(hipAngle,0,k*(ride?.51:skate?.18+.19*max(0,stride):.062));
+    bones[thigh].rotation.set(hipAngle,0,k*(ride?.51:skate?.18+.19*max(0,stride):idle?.028:.062)-.054*settle);
     bones[shin].rotation.x=bend;
-    bones[foot].rotation.x=-hipAngle-bend+.15*swing;
+    bones[foot].rotation.set(-hipAngle-bend+.28*swing,k*(idle?.12:.015),-.023*step);
     const raised=k===wave||p.role==='host',point=p.pose==='look'||p.pose==='point'&&k===1;
     let upper=.12*stride+stride*(.17+.17*run)+.026*breath;
     let spread=k*(.15+.026*breath),fore=-.18-run*.91,turn=0;
@@ -79,10 +102,39 @@ export function poseHuman(r,p){
       upper+=crouch*(-1.42-upper+.13*sin(7*t));fore+=crouch*(-.22-fore);
       spread-=crouch*.49;
     }
-    bones[shoulder].rotation.set(upper,0,spread,'ZXY');
+    if(idle&&!crouch){
+      spread+=.046*settle-k*.034;
+      upper+=.097+.047*k*settle;fore-=.076+.09*max(0,-k*settle);
+      if(k>0&&routine==='bag'){spread=.27;fore=-.12;upper=.055+.09*stride;}
+      if(k>0&&routine==='coffee'){
+        upper=-.18-.59*sip;fore=-1.33-1.08*sip;spread=.025;
+      }else if(k>0&&check){
+        upper=-.37;fore=-1.53;spread=.03;
+      }else if(routine==='shovel'){
+        upper=k>0?-.38+.21*push:-.91-.17*push;
+        fore=k>0?-1.87-.32*push:-.19;
+        spread=k*.04;
+      }else if(chat&&k>0){
+        upper=-.14;fore=-1.03-.28*glance;spread=.25+.08*breath;
+      }
+    }
+    const inward=routine==='shovel'?(k>0?-.49:.39-.083*push):k>0&&idle?(check?-.36:sip?-.91*sip:0):0;
+    bones[shoulder].rotation.set(upper,inward,spread,'YXZ');
     bones[elbow].rotation.set(fore,0,turn,'ZXY');
     bones[hand].rotation.set(raised?.32:0,raised?0:k*1.15,raised?.12*glance:0);
     if(p.explore&&t&&raised)bones[hand].rotation.z+=k*.24*sin(5*t+phase-.45);
+  }
+  if(r.tool){
+    const tool=r.tool;
+    // Accumulate the grip relative to the character, before world scale.
+    tool.position.set(0,-.092,.017);
+    for(let b=bones[r.limb[1].hand];b!==mesh;b=b.parent)
+      tool.position.applyQuaternion(b.quaternion).add(b.position);
+    tool.rotation.set(check?-.37:routine==='coffee'?-.56*sip:0,check?-.23:0,0);
+    if(routine==='shovel'){
+      tool.rotation.set(-.49-.1*push,0,-.179,'ZXY');
+      tool.scale.y=(tool.position.y-.085-.13*(1-push))/(cos(tool.rotation.x)*cos(tool.rotation.z));
+    }
   }
   return mesh;
 }
@@ -101,15 +153,17 @@ export function cast(parent=null,ghost=false){
   }
   function actor(p){
     const a=appearance(p.key,p.coat,p.season,p.role);
-    const identity=[a.name,a.coat,a.duty,a.season,p.slot,p.explore].join('/');
+    const prop=['coffee','bag','shovel','phone'].includes(p.routine)?p.routine:'';
+    const identity=[a.name,a.coat,a.duty,a.season,p.slot,p.explore,prop].join('/');
     const near=pool.get(identity+'/near');
     const detail=p.detail??((p.distance??0)<(near?.used===frame-1?14:11));
-    let id=identity+(detail?'/near':'/far');
+    const street=!detail&&p.explore&&p.distance<34;
+    let id=identity+(detail?'/near':street?'/street':'/far');
     // An incident can dispatch multiple anonymous responders of one type.
     while(pool.get(id)?.used===frame)id+='+';
     let r=pool.get(id);
     if(!r){
-      r=humanModel(a,detail,ghost,p.explore);
+      r=humanModel(a,detail,ghost,detail?p.explore:street,prop);
       parent?.add(r.mesh);pool.set(id,r);
     }
     r.used=frame;r.mesh.visible=true;

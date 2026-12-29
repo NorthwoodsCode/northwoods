@@ -28,10 +28,18 @@ export function streetPools(s,put){
   }
 }
 
-export function humanShade(p,put){
+export function humanShade(p,put,sky){
   if(p.lift>.85)return;
   const size=p.size??1,flat=Math.abs(Math.sin(p.tilt||0));
-  put(p.x,p.z,size*.64,size*(.55+.81*flat),p.yaw,.59*(1-(p.lift||0)/.85),false);
+  const weight=1-(p.lift||0)/.85;
+  put(p.x,p.z,size*.64,size*(.55+.81*flat),p.yaw,.59*weight,false);
+  if(!sky||sky.day<.05||flat>.5)return;
+  // The short contact under the boots stays put. A second, softer
+  // shadow follows the sun across the pavement and fades in a squall.
+  const strength=sky.day*(1-.88*sky.storm)*weight;
+  const reach=.78*size/Math.max(.34,sky.sunY);
+  const x=sky.sunX*reach,z=sky.sunZ*reach;
+  put(p.x-x,p.z-z,size*.49,size*.42+1.28*Math.hypot(x,z),Math.atan2(x,z),.46*strength,false);
 }
 
 // A single transparent batch. Fit each disc to a tangent at its centre
@@ -63,6 +71,7 @@ export function groundLights(parent){
       }`
   }),128);
   const ink=new T.Color();
+  let sky;
   mesh.frustumCulled=false;mesh.renderOrder=-1;parent.add(mesh);
   function put(x,z,w,d,yaw,alpha,warm){
     if(mesh.count>=mesh.instanceMatrix.count||alpha<=0)return;
@@ -78,7 +87,7 @@ export function groundLights(parent){
   }
   return {
     begin(s,photo){
-      mesh.count=0;
+      sky=s.sky;mesh.count=0;
       // Light the doorway in view when standing between two rows of houses.
       const focusX=s.x+Math.sin(s.yaw)*2.6,focusZ=s.z-Math.cos(s.yaw)*2.6;
       let nearest=7.8,second=Infinity;
@@ -104,7 +113,7 @@ export function groundLights(parent){
       if(!s.sled&&!s.lift&&(!photo||!s.lens)&&(westonEdge(s.x,s.z)<0||apron(s.x,s.z)<0))
         put(s.x,s.z,.85,1.53,-s.heading,.59,false);
     },
-    person(p){if(p.distance<30)humanShade(p,put);},
+    person(p){if(p.distance<30)humanShade(p,put,sky);},
     finish(){
       mesh.visible=mesh.count>0;
       if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;

@@ -1,3 +1,4 @@
+import {dailyStop,sidewalkLife} from './daily-life.js';
 // Circuits use metres along the right lane, a half-circle at either end
 // and a return down the opposite lane. Northbound or eastbound first.
 import {react} from './incidents.js';
@@ -175,6 +176,7 @@ export function localTip(s,p){
 export function walkTown(s,dt){
   const hour=s.minutes%1440/60;
   for(const p of s.residents){
+    p.visitor=null;p.facing=null;
     if(s.falls?.has(p))continue;
     if(p.reaction){react(s,p,dt);continue;}
     const open=hour>=p.open&&hour<p.close&&s.sky.storm<.8&&
@@ -184,23 +186,29 @@ export function walkTown(s,dt){
     p.hidden=false;p.moving=false;
     if(!open||alarmed){
       if(p.dir>0){p.dir=-1;p.index--;}
-      p.wait=0;
+      p.wait=p.breakTime=0;p.carry=p.task=null;
     }else if(d<(s.sled?4:1.9)){
-      p.yaw=Math.atan2(s.x-p.x,s.z-p.z);continue;
+      p.yaw=Math.atan2(s.x-p.x,s.z-p.z);p.breakTime=0;p.task=null;continue;
     }
     if(p.wait>0){p.wait-=dt;continue;}
+    p.breakTime=0;p.task=null;
     const [x,z]=p.path[p.index],gap=hypot(x-p.x,z-p.z);
     if(gap<.04){
       if(!p.index&&(!open||alarmed)){p.hidden=true;continue;}
       if(!p.index||p.index===p.path.length-1){
-        p.dir=p.index?-1:1;p.wait=open?3.8:0;
+        p.dir=p.index?-1:1;
+        if(open&&!alarmed){
+          p.task=dailyStop(s,p);
+          p.wait=p.breakTime=p.task==='shovel'?7.2:p.task==='coffee'?5.6:3.8;
+        }
       }
       p.index+=p.dir;continue;
     }
     const step=min(gap,(alarmed?3.6:p.speed)*dt);
     p.yaw=Math.atan2(x-p.x,z-p.z);p.moving=true;
-    p.x+=(x-p.x)*step/gap;p.z+=(z-p.z)*step/gap;p.stride+=step*5.1;
+    p.x+=(x-p.x)*step/gap;p.z+=(z-p.z)*step/gap;p.stride+=step*(alarmed?3.8:4.65);
   }
+  sidewalkLife(s);
 }
 export function drawResidents(s,t,person){
   const h=s.handoff;
@@ -210,5 +218,5 @@ export function drawResidents(s,t,person){
       h.heading+stride*PI,h.coat,sin(stride*PI*2),false,1,h);
   }
   for(const p of s.people)if(!p.hidden&&distance(s,p)<65)
-    person(p.x,p.z,p.yaw,p.coat,t&&p.moving?sin(p.stride):0,false,1,p);
+    person(p.x,p.z,p.facing??p.yaw,p.coat,t&&p.moving?sin(p.stride):0,false,1,p);
 }

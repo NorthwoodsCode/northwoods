@@ -23,6 +23,7 @@ export const radius=500,cellSize=32;
 export const eastEdge=1920,southEdge=1900;
 export const inBounds=(x,z)=>x>=-radius&&x<=(z< -500?radius:eastEdge)&&z>=northEdge&&z<=southEdge;
 export const den={x:0,z:30,name:'Pack den'};
+export const landingPosts=[-1,1].map(side=>({x:side*4.56,z:19.3,r:.12,h:1.61,lantern:true}));
 export const archZ=den.z+6;
 export const prison={x:0,z:-26,name:'Ice hollow'};
 export const tower={x:38,z:-12,name:'Signal station'};

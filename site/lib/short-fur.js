@@ -23,12 +23,15 @@ export function shortFur(vertexColors=false){
       float clumps=fibre(floor(flow*vec2(148.,49.)))-.5;
       float hairs=fibre(floor(flow*vec2(530.,91.)))-.5;
       float guard=fibre(floor((flow+vec2(.19*flow.y,0.))*vec2(709.,185.)))-.5;
-      float grain=.22*clumps*(1.-smoothstep(.003,.015,footprint))
+      // Broad overlapping locks survive beyond the individual guard hairs.
+      float lock=fibre(floor((flow+vec2(.014*sin(flow.y*18.),0.))*vec2(53.,16.)))-.5;
+      float grain=.19*lock*(1.-smoothstep(.008,.036,footprint))+.22*clumps*(1.-smoothstep(.003,.015,footprint))
                  +(.43*hairs+.33*guard)*(1.-smoothstep(.001,.007,footprint));
       diffuseColor.rgb*=1.+grain;
     `).replace('#include <opaque_fragment>',`
       float fringe=pow(1.-abs(clamp(dot(normal,normalize(vViewPosition)),-1.,1.)),3.);
-      outgoingLight+=(.036+.36*diffuseColor.rgb)*fringe*(.89+grain);
+      vec3 nap=mix(vec3(.74,.84,1.),vec3(1.,.87,.65),.5+.5*normal.y);
+      outgoingLight+=nap*(.047+.46*diffuseColor.rgb)*fringe*(.89+grain);
       #include <opaque_fragment>`);
   };
   return fur;

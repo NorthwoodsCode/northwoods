@@ -755,3 +755,13 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
   #roadRoutes .overline{display:none}
   #roadRoutes p+p{font-size:11px;margin:0 0 4px;line-height:1.28}
 }
+
+/* On a touch screen, reserve the same thumb positions even while holstered. */
+body:not(.fullControls) #roamHud.rested .vitals,
+body:not(.fullControls) #roamHud.peaceful :is(#roamFire,#roamWeapon){visibility:hidden;pointer-events:none}
+#roamInteract.incidental{background:#081922c9;color:#fff;border:1px solid #faf1d350;box-shadow:0 2px 9px #06111c33;font-weight:600}
+#roamInteract.incidental kbd{color:var(--gold);background:#0004}
+@media(min-width:811px) and (not (any-pointer:coarse)){
+  body:not(.fullControls) #roamHud.peaceful .roam-tools{display:none}
+  body:not(.fullControls) #roamHud.peaceful #roamInteract.incidental{bottom:calc(var(--bottom) + 16px)}
+}

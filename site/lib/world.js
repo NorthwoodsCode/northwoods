@@ -64,7 +64,9 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality,opening) {
       area??=valley(scene,s,maps,software,lens,quality,renderer);
       area.group.visible=true;belt.visible=s.medallion===2;
       wolf.root.visible=!vehicles[s.sled?.type]?.cab&&(photo?!s.lens:!s.sled?.firstPerson||!!s.sled.flight||s.sled.rear);
-      scene.fog.density=.024;scene.fog.color.set(0x203b53);
+      const {day,gold,storm,mist=0}=s.sky;
+      scene.fog.density=.023-.009*day+.014*Math.max(storm,mist);
+      scene.fog.color.setRGB(.015+.34*day+.19*gold,.044+.42*day+.04*gold,.086+.51*day);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.damage.value=0;
       wolf.finish.snow.value=s.season?0:s.coatSnow;

@@ -2,6 +2,27 @@ import * as T from '../vendor/three.module.min.js';
 import {ground,shoreDistance} from './region.js';
 import {seedStream} from './seed.js';
 
+// The gait solver counts strides separately for each limb. Project the
+// weight-bearing part of the step once, even when a photo holds the pose.
+export function pawContacts(){
+  const steps=[],landings=[];
+  let owner;
+  return (s,limbs,paws)=>{
+    landings.length=0;
+    if(owner!==s||s.sled||s.lift||s.pace<.2){steps.length=0;owner=s;}
+    if(s.sled||s.lift||s.pace<.2)return landings;
+    for(const [i,leg] of limbs.entries()){
+      const point=paws[i];
+      if(!leg.planted||point.z<.5||steps[i]===leg.contact)continue;
+      steps[i]=leg.contact;
+      // The lake shader packs the horizontal coordinates into xy, and
+      // the contact weight into z. Never retain its mutable vectors.
+      landings.push({x:point.x,z:point.y,front:leg.front,side:leg.s});
+    }
+    return landings;
+  };
+}
+
 // Ballistic flecks stay in world space as the wolf moves away. Recycle a
 // fixed pool so a long downhill sprint cannot grow the particle count.
 export function looseSnow(group){
@@ -10,16 +31,20 @@ export function looseSnow(group){
   flakes.frustumCulled=false;group.add(flakes);
   const m=new T.Object3D(),random=seedStream(417);
   const pool=Array.from({length:96},()=>({at:-1}));
-  let owner,lastStep,landed,fracture,shake,flush,index=0;
+  let owner,landed,fracture,shake,flush,index=0;
   function emit(s,p,count,force){
-    const side=lastStep%2?.24:-.24;
-    const x=p.x+(p===s?side*Math.cos(s.heading)-.57*Math.sin(s.heading):0);
-    const z=p.z+(p===s?side*Math.sin(s.heading)+.57*Math.cos(s.heading):0);
+    const {x,z}=p;
     const y=ground(x,z)+.065;
     for(let i=0;i<count;i++){
       const f=pool[index++%pool.length],angle=random()*6.28,v=force*(.6+random()*2.1);
       f.x=x;f.y=y;f.z=z;f.at=s.time;f.size=(.014+random()*.036)*force;
       f.vx=v*Math.cos(angle)-.13*s.vx;f.vz=v*Math.sin(angle)-.13*s.vz;
+      if(p.side){
+        // Forepaws push crust aside. The hind paws kick it back.
+        const back=p.front?.35:1.28,side=p.side*(.46+random());
+        f.vx+=force*(side*Math.cos(s.heading)-back*Math.sin(s.heading));
+        f.vz+=force*(side*Math.sin(s.heading)+back*Math.cos(s.heading));
+      }
       f.vy=(.68+random()*2.6)*force;f.floor=y-.1;
       if(p.h){
         f.x+=Math.cos(angle)*v;f.z+=Math.sin(angle)*v;
@@ -27,9 +52,9 @@ export function looseSnow(group){
       }
     }
   }
-  return (s,reduce)=>{
+  return (s,reduce,prints=[])=>{
     if(owner!==s){
-      owner=s;lastStep=-1;landed=s.landed;fracture=null;
+      owner=s;landed=s.landed;fracture=null;
       for(const f of pool)f.at=-1;
     }
     flakes.count=0;
@@ -37,12 +62,15 @@ export function looseSnow(group){
     flakes.material.color.setHex(s.season?0xa77b46:0xc9ecff);
     if(s.flush&&s.flush!==flush){flush=s.flush;emit(s,flush,42,1.1);}
     if(s.shake&&s.shake!==shake){shake=s.shake;emit(s,shake,68,.87);}
-    if(s.landed!==landed){landed=s.landed;emit(s,s,28,1.15);}
+    if(!s.sled&&s.landed!==landed){landed=s.landed;emit(s,s,28,1.15);}
     if(s.fracture&&s.fracture!==fracture){fracture=s.fracture;emit(s,fracture,42,1.55);}
-    const step=Math.floor(s.phase/Math.PI);
-    if(!s.lift&&s.pace>3.1&&step!==lastStep){
-      lastStep=step;
-      emit(s,s,s.pace>7?11:5,(shoreDistance(s.x,s.z)<0?.52:.71)+s.skid*.82);
+    if(!s.sled&&!s.lift&&s.pace>2.4&&(!s.season||s.season===3)){
+      for(const p of prints){
+        const ice=shoreDistance(p.x,p.z)<0;
+        if(ice&&s.season)continue;
+        const force=(ice?.3:.47)+Math.min(.38,s.pace*.035)+s.skid*.62;
+        emit(s,p,p.front?2:s.pace>7?9:4,force);
+      }
     }
     for(const f of pool){
       const age=s.time-f.at;

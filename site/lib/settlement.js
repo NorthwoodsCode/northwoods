@@ -4,7 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import {street} from './district.js';
 import {shopWindows} from './store-windows.js';
 import {streetAt} from './downtown.js';
-import {blocks,city,ground,distance,archZ} from './region.js';
+import {landingPosts,blocks,city,ground,distance,archZ} from './region.js';
 import {bridges,crossings,deckHalf,deckWidth,deckY,pathX,cabins,northRoute,liftLine,bottom,wreck,cache,woodStand} from './waystations.js';
 import {streetFinish,brick,roadBeam} from './street-detail.js';
 import {winterLight} from './winter-light.js';
@@ -492,7 +492,31 @@ function northway(parent,light,textures){
   });
 }
 
+function landingLights(parent,light){
+  const b=batch(parent,light,{x:0,z:0},0),lights=[];
+  for(const {x,z} of landingPosts){
+    const y=ground(x,z);
+    b.rod(x,y+.46,z,.079,1.21,dark);
+    for(const dy of [.22,.86,1.014])b.rod(x,y+dy,z,.099,.064,iron);
+    b.box(x,y+1.05,z,.32,.046,.32,iron);
+    b.box(x,y+1.224,z,.226,.318,.226,0xffdc99);
+    for(const i of [-1,1])for(const j of [-1,1])
+      b.box(x+.121*i,y+1.22,z+.121*j,.024,.35,.024,iron);
+    b.box(x,y+1.401,z,.355,.05,.355,iron);
+    b.cone(x,y+1.475,z,.214,.137,copper);
+    b.round(x,y+1.57,z,.048,.056,.048,iron);
+    lights.push({halo:glow(b.group),y,x,z});
+  }
+  b.finish();
+  return (s,t)=>{
+    b.group.visible=Math.abs(s.x)<80&&s.z> -64&&s.z<108;
+    if(b.group.visible)for(const {halo,x,y,z} of lights)
+      halo(x,y+1.23,z,2.6,0xffb356,(1-.92*s.sky.day)*(1.32+.047*sin(6*t+x)));
+  };
+}
+
 export function settlement(parent,light){
+  const landing=landingLights(parent,light);
   const textures=[],town=mainStreet(parent,light,textures);
   const trails=riverwalk(parent,light),lift=skiLift(parent,light,textures),scrap=salvage(parent,light);
   const homes=cabins.map((p,i)=>lodge(parent,light,p,i,textures));
@@ -521,7 +545,7 @@ export function settlement(parent,light){
   function ivoryLight(j){return j%2?0x73ffde:0xe993ff;}
   garland.finish();den.finish();
   return {draw(s,t){
-    town(s);
+    town(s);landing(s,t);
     firewood.visible=distance(s,woodStand)<82;
     trails(s);lift(s,t);scrap(s);homes.forEach(draw=>draw(s,t));
     markers.forEach(draw=>draw(s,t));

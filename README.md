@@ -36,6 +36,8 @@ Look for Foundry on 3rd and the Children’s Imaginarium just south of Washingto
 
 ![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
 
+While you roam, the weapon buttons stay hidden until you aim, fire, switch weapons, turn on Vision, track the story or enter combat. Hold the right mouse button or left trigger to aim. Press **Q** to cycle weapons. To keep the buttons visible, select **Settings → Always show on-foot controls** on the main menu. You can spot the optional crystals by aiming or using **Vision**.
+
 **Follow camera** is on by default. As Timber moves on foot, the camera eases behind him and returns to its usual height. Drag, use the arrow keys or move the right stick to look around. The camera waits a second after you finish looking or aiming, and stays put while you stand still. To keep manual control, pause with **P**, **Esc** or the pause button and switch **Follow camera** off. The browser remembers your choice across trails.
 
 At first light, look just left of the ice hollow for [three lanterns on the lake](art/stills/fishing-village-mobile.jpg). Follow the curved snowmobile tracks between the [fishing shacks](art/stills/fishing-village.jpg). The chimneys smoke in the wind and the lanterns stay lit through squalls. Back on land, look for fire number **151073** and the $5 firewood rack at Spruce cabin.
@@ -537,7 +539,7 @@ The first evening brings an aurora. On later nights, check the forecast before h
 Play in [portrait](art/stills/explore-mobile.jpg) or [landscape](art/stills/explore-landscape.jpg). To try a local checkout on a phone, connect both devices to the same trusted Wi-Fi network. Start the server with `HOST=192.168.1.25 npm start`, replacing the example address with the computer’s Wi-Fi address. Open the address printed by the server on the phone. Stop the server with Ctrl+C when finished.
 
 - Steer with the left stick. Nudge it to walk or tap **Sprint** and push it all the way to run. **Aim** also limits Timber to walking speed.
-- Swipe the landscape to turn the camera. Tap **Aim** to zoom in and slow down. Tap it again to leave aiming mode.
+- Swipe the landscape to turn the camera. Tap **Aim** to zoom in, slow down and show the weapon and fire buttons. Tap it again to leave aiming mode.
 - Tap the weapon name to switch. Hold **Fire** and slide that thumb to steer your shots while moving with the other thumb.
 - Tap **Jump**, **Howl** or **Vision** on the right. Nearby interactions appear just above those buttons.
 - Tap the camera, drag to orbit and pinch to zoom. Tap **Resume** to play again.

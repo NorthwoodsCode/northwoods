@@ -49,6 +49,10 @@ function move(s,p,dt){
   }
   const speed=p.mode==='flee'?8.4:p.mode==='wander'?1.28:0;
   p.pace+=(speed-p.pace)*(1-Math.exp(-dt*7));
+  // An animal lifts its head and swivels its ears before its body turns.
+  // Keep this visual response independent of flight and sighting rules.
+  const intent=p.mode==='alert'?1:0;
+  p.watch=(p.watch??0)+(intent-(p.watch??0))*(1-Math.exp(-dt*6));
   const angle=(p.goal??p.heading)-p.heading;
   p.heading+=Math.max(-dt*6,Math.min(dt*6,atan2(sin(angle),cos(angle))));
   const travel=dt*p.pace;

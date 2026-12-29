@@ -198,6 +198,10 @@ function material(rig,sun,white,face){
             vec3 edgeLight=mix(vec3(.73,.87,1.),vec3(1.,.58,.24),amber);
             col*=.92+.16*streak+.14*guard;
             col+=edgeLight*tipsLit*(rim*.43+silk*.18+back*.14)*(1.-.72*damp);
+            // Guard hairs pick up the low amber light of the two dock lamps.
+            vec3 lamp=vec3(sign(P.x)*4.56,1.48,19.3)-P;
+            float bounce=max(0.,.25+dot(n,normalize(lamp)))*lamplight();
+            col+=vec3(1.,.39,.092)*bounce*(.44+guard*.37+tips*.24)/(1.+.54*dot(lamp,lamp));
             float ice=smoothstep(.61,.84,dust*detail+.22*streak);
             col+=vec3(.81,.91,1.)*snow*cap*ice*(.36+.57*glitter)*(1.-damp);
           }
