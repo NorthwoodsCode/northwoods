@@ -54,20 +54,31 @@ export function shadowRay(minutes,season=0){
   return {x:(.47*(1-d)+sunX*d/size)/y,z:(-.87*(1-d)+sunZ*d/size)/y};
 }
 
-// Wausau's sky is also drawn in the lake's reflection camera. Use world
-// directions so a camera turn never moves the sun, moon or aurora.
-export const winterSkyLight=`
-  vec3 winterClouds(vec3 ray,vec3 sky,sampler2D clouds,float t){
-    float a=atan(ray.x,-ray.z);
+// The cloud colour and the stars behind it sample the same moving cover.
+export const cloudLayers=`
+  vec3 skyClouds(vec3 ray,sampler2D clouds,float t,float snow){
     float v=ray.y;
-    float day=climate.x;
-    float snow=climate.z;
     vec2 uv=ray.xz/(.18+max(0.,v))*.225+vec2(-.0026,.0005)*t;
     float large=texture2D(clouds,uv).r;
     float small=texture2D(clouds,uv*3.6+large*.16).r;
     float fine=texture2D(clouds,uv*11.+small*.037).r;
     float cover=.65*large+.27*small+.08*fine;
     float veil=smoothstep(.428-snow*.36,.69-snow*.25,cover)*smoothstep(.008,.16,v);
+    return vec3(cover,small,veil);
+  }
+`;
+
+// Wausau's sky is also drawn in the lake's reflection camera. Use world
+// directions so a camera turn never moves the sun, moon or aurora.
+export const winterSkyLight=`
+  ${cloudLayers}
+  vec3 winterClouds(vec3 ray,vec3 sky,sampler2D clouds,float t){
+    float a=atan(ray.x,-ray.z);
+    float v=ray.y;
+    float day=climate.x;
+    float snow=climate.z;
+    vec3 layers=skyClouds(ray,clouds,t,snow);
+    float cover=layers.x,small=layers.y,veil=layers.z;
     float horizon=smoothstep(.01,.045,v);
     float solar=length(ray-sunRay);
     float moon=length(ray-normalize(vec3(.47,.314,-.87)));

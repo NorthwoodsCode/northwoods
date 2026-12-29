@@ -10,8 +10,8 @@ import {instances} from './banks.js';
 import {glow} from './weapons.js';
 import {winterLight,winterSkyLight} from './winter-light.js';
 
-// Keep the stars from the sky plate above a low, wooded horizon. The
-// amber skyglow follows the town when crossing the lake or climbing west.
+// Keep the broad colour of the sky plate. Its mirrored mapping stretches
+// fine points near the poles, so individual stars come from stars.js.
 export const wausauSky=`
   #define WAUSAU_SKY
   ${winterLight}
@@ -21,9 +21,9 @@ export const wausauSky=`
     float a=atan(ray.x,-ray.z);
     float h=clamp(ray.y,0.,1.);
     vec2 st=vec2(.5+.47*sin(a),.68+h*.64);
-    vec3 stars=textureLod(horizon,st,blur).rgb;
+    vec3 night=textureLod(horizon,st,max(blur,2.5)).rgb;
     vec3 sky=mix(vec3(.24,.44,.56),vec3(.013,.056,.128),smoothstep(-.07,.27,h));
-    sky+=stars*.63*smoothstep(.07,.32,h);
+    sky+=night*.63*smoothstep(.07,.32,h);
     vec2 delta=vec2(${city.x}.,${city.z}.)-cameraPosition.xz;
     float glow=exp(-2.9*length(ray.xz-delta/max(length(delta),1.))-6.5*h);
     sky+=vec3(.64,.247,.068)*glow*lamplight();

@@ -1,3 +1,4 @@
+import {nightStars} from './stars.js';
 import {understory} from './forest-floor.js';
 import {streetFinish,roadBeam} from './street-detail.js';
 import {cityPaint} from './city-paint.js';
@@ -832,6 +833,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const saucer=flyingSaucer(group);
   const ghosts=haunting(group);
   const playerShips=[];
+  const stars=nightStars(group,lighting.uniforms);
   const flakes=snowfall(group,low);
   const reflection=new T.WebGLRenderTarget(1,1);
   const mirror=new T.PerspectiveCamera(),toward=V();
@@ -899,6 +901,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     if(scan)lake.scan.value.set(scan.x,scan.z,scan.beam);
     else lake.scan.value.z=0;
     lake.wake.value=!reduce&&!s.sled?.flight&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
+    stars(s.sky,renderer.domElement.height);
     thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);town.draw(s,t,photo);roads.draw(s);forest(s);wildlife(s,reduce);

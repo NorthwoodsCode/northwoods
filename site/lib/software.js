@@ -1,3 +1,4 @@
+import {canvasStars} from './stars.js';
 import {nearbyFloor,drawFloor} from './forest-floor.js';
 import {streetPools,humanShade} from './ground-light.js';
 import {occupants} from './people.js';
@@ -28,7 +29,7 @@ import {patches,available} from './outfit.js';
 import {activeEvent,valveOpen} from './events.js';
 import {opponent,hazard} from './combat.js';
 import {worksites,powered,gauges} from './steam.js';
-import {Matrix4,Vector3,Color} from '../vendor/three.module.min.js';
+import {Matrix4,Vector3,Vector4,Color} from '../vendor/three.module.min.js';
 import {revealCrystals,ground as height,shoreDistance,den,destination,distance,aimAt} from './roam.js';
 import {scentTrail} from './navigation.js';
 import {onPlate,secondPlate} from './relay.js';
@@ -88,10 +89,10 @@ function wolfMeshes(root,belt){
 // Canvas fallback still projects the articulated rig in 3D. Backface culling,
 // quantized flat shading and a painter's sort keep the path independent of WebGL.
 export function createSoftwareView(canvas,wolf,maps) {
-  const people=canvasPeople();
+  const people=canvasPeople(),stars=canvasStars();
   const pelt=winterWolf(wolf,{},true,false,true);
   const meshes=wolfMeshes(wolf.root,harness(wolf));
-  const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4();
+  const ctx=canvas.getContext('2d'),vp=new Matrix4(),mat=new Matrix4(),clip=new Vector4();
   const v=new Vector3(),light=new Vector3(),moon=new Vector3(-.4,.83,-.32).normalize();
   let w,h,friend;
   function drawCompanion(state,time,reduce){
@@ -104,9 +105,12 @@ export function createSoftwareView(canvas,wolf,maps) {
     drawWolf(friend.rig,friend.meshes);
   }
   function point(x,y,z,withDepth=false) {
-    v.set(x,y,z).applyMatrix4(vp);
-    const screen=[(v.x+1)*w/2,(1-v.y)*h/2];
-    if(withDepth)screen.push(v.z);
+    // Looking up brings the near ground and parts of parked vehicles
+    // behind the eye. Do not flip those vertices back across the sky.
+    clip.set(x,y,z,1).applyMatrix4(vp);
+    const depth=Math.max(.023,clip.w);
+    const screen=[(clip.x/depth+1)*w/2,(1-clip.y/depth)*h/2];
+    if(withDepth)screen.push(clip.z/depth);
     return screen;
   }
   // The fallback projects nearby terrain strips and sorted silhouettes in
@@ -333,26 +337,15 @@ export function createSoftwareView(canvas,wolf,maps) {
     const project=(p,offset)=>point(p.x,height(p.x,p.z)+offset,p.z);
     const {day,gold,storm,aurora,sunX,sunY,sunZ}=s.sky;
     const rgb=(r,g,b)=>'rgb('+Math.round(r)+' '+Math.round(g)+' '+Math.round(b)+')';
-    const sky=ctx.createLinearGradient(0,0,0,h*.55);
+    const rise=Math.max(0,-axis[9])*camera.projectionMatrix.elements[5]*h*.5;
+    const sky=ctx.createLinearGradient(0,rise,0,rise+h*.55);
     sky.addColorStop(0,rgb(10+49*day+56*storm,27+92*day,48+142*day-43*storm));
     sky.addColorStop(.48,rgb(26+89*day+83*gold,67+114*day+105*aurora,90+132*day+54*aurora));
     sky.addColorStop(.76,rgb(89+87*day+81*gold,95+94*day,148+76*day-59*gold));
     sky.addColorStop(1,rgb(117+102*day+108*gold,130+97*day,150+90*day-52*gold));
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
     const [sx,sy,sz]=day>.5?[sunX,sunY,sunZ]:[.47,.314,-.87];
-    // Lock the stars to the sky, so they stay still as the camera turns.
-    if(day<.65){
-      ctx.fillStyle='#e1f4ff';
-      for(let i=1;i<=280;i++){
-        const a=i*2.39996,up=.07+.66*((i*137)%281)/281;
-        if(Math.sin(a)*dx-Math.cos(a)*dz<.48)continue;
-        const [u,v]=point(x+640*Math.sin(a),camera.position.y+640*up,z-640*Math.cos(a));
-        ctx.globalAlpha=(.65-day)*(1-storm)*(.62+.36*Math.sin(i*29));
-        const r=i%7?1:1.7;
-        ctx.fillRect(u,v,r,r);
-      }
-      ctx.globalAlpha=1;
-    }
+    stars(ctx,camera,s.sky,reduce?0:s.time);
     if(sx*dx+sz*dz>0){
       const [u,v]=point(x+sx*640,camera.position.y+sy*640,z+sz*640);
       const glow=ctx.createRadialGradient(u,v,0,u,v,h*.34);
@@ -477,7 +470,10 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(o.pool){
         const y=height(o.x,o.z)+.03;
         const c=Math.cos(o.angle),f=Math.sin(o.angle);
-        const [u,v]=point(o.x,y,o.z),[a,b]=point(o.x+c,y,o.z-f),[j,k]=point(o.x+f,y,o.z+c);
+        const [u,v]=point(o.x,y,o.z);
+        // A foreshortened shadow below the lens must not cover the sky.
+        if(v>h*1.5)return;
+        const [a,b]=point(o.x+c,y,o.z-f),[j,k]=point(o.x+f,y,o.z+c);
         ctx.save();ctx.transform((a-u)*o.rx,(b-v)*o.rx,(j-u)*o.rz,(k-v)*o.rz,u,v);
         const grad=ctx.createRadialGradient(0,0,0,0,0,1);
         grad.addColorStop(0,o.warm?'#ffb869':'#09192b');

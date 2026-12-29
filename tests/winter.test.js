@@ -6,8 +6,54 @@ import {travel} from '../site/lib/travel.js';
 import {city,lake,blocks} from '../site/lib/region.js';
 import {woodsLight} from '../site/lib/moonlight.js';
 import {illuminate,shadowRay} from '../site/lib/winter-light.js';
+import {nightStars,canvasStars,starlight} from '../site/lib/stars.js';
 import {stoveSmoke} from '../site/lib/powder.js';
-import {Group,Matrix4} from '../site/vendor/three.module.min.js';
+import {Group,Matrix4,PerspectiveCamera,Vector3} from '../site/vendor/three.module.min.js';
+
+test('stars fade at dawn, disappear in bad weather and return at night',()=>{
+  const group=new Group(),light=woodsLight(),draw=nightStars(group,light.uniforms);
+  const [stars]=group.children,clear=conditions(firstLight);
+  draw(clear,640);
+  assert.ok(stars.isPoints&&stars.visible);
+  assert.equal(starlight(clear),1);
+  const dawn=starlight(conditions(405));
+  assert.ok(dawn>0&&dawn<1);
+  for(const sky of [conditions(720),conditions(1110),{day:0,rain:1},{day:0,mist:1}]){
+    draw(sky,640);assert.equal(stars.visible,false);
+  }
+  draw(conditions(1360),640);
+  assert.ok(stars.visible);
+  light.dispose();
+});
+
+test('Canvas projects the same stars as WebGL without parallax or motion when held',()=>{
+  const camera=new PerspectiveCamera(52,1.5,.023,1640);
+  camera.rotation.set(.36,.42,0,'YXZ');camera.updateMatrixWorld();
+  const draw=canvasStars(),sky=conditions(firstLight),points=[];
+  const ctx={canvas:{width:900,height:600},save(){},restore(){},beginPath(){},fill(){},
+    arc(x,y){points.push([x,y,this.globalAlpha]);}};
+  draw(ctx,camera,sky,0);
+  const held=points.splice(0);
+  assert.ok(held.length>50);
+  camera.position.set(320,30,-170);camera.updateMatrixWorld();
+  draw(ctx,camera,sky,0);
+  assert.deepEqual(points,held);
+  const group=new Group(),light=woodsLight();
+  nightStars(group,light.uniforms);
+  const {position}=group.children[0].geometry.attributes;
+  const dir=new Vector3();
+  let seen=0;
+  for(let i=0;i<position.count;i++){
+    dir.fromBufferAttribute(position,i);
+    assert.ok(dir.y>0&&Math.abs(dir.length()-1)<1e-6);
+    dir.add(camera.position).project(camera);
+    if(dir.z>1||Math.abs(dir.x)>1||Math.abs(dir.y)>1)continue;
+    const [x,y]=held[seen++];
+    assert.ok(Math.abs(x-(1+dir.x)*450)<1e-6&&Math.abs(y-(1-dir.y)*300)<1e-6);
+  }
+  assert.equal(seen,held.length);
+  light.dispose();
+});
 
 test('smoke holds in photo mode, blows east in a storm and hides with motion off',()=>{
   const group=new Group(),s=startExplore(),matrix=new Matrix4();
