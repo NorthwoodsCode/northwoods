@@ -1,4 +1,5 @@
 import {aprons} from './metro-plan.js';
+import {bridgeY,crossings29,flyoverAt,span} from './metro-crossings.js';
 import {ground} from './region.js';
 import {brick,siding,shingles,slab} from './street-detail.js';
 import {nearbyLots,metroSample,edges} from './metro.js';
@@ -12,9 +13,11 @@ const signals=[
   [498,907,'Schofield Ave','WESTON ↖'],[511,934,'Ross Ave','SCHOFIELD'],
   [857,1100,'Alderson St','SCHOFIELD AVE'],[1056,1210,'Birch St','SCHOFIELD AVE'],
   [1250,1208,'Camp Phillips Rd','WESTON'],[1460,1185,'Von Kanel St','SCHOFIELD AVE'],
-  [1460,1284,'E Jelinek Ave','VON KANEL ST'],[1254,1457,'WIS 29','WAUSAU →'],
+  [1460,1284,'E Jelinek Ave','VON KANEL ST'],[1254,1464,'WIS 29 West','WAUSAU'],
+  [1257,1524,'WIS 29 East','GREEN BAY'],[1660,1224,'Municipal St','SCHOFIELD AVE'],
+  [449,488,'Lake View Dr','GRAND AVE'],[-358,0,'W Thomas St','17TH AVE'],
   [-353,-338,'17th Ave','US 51 ←'],[-430,-338,'Stewart Ave','RIB MOUNTAIN ↓'],
-  [1255,1031,'Mountain-Bay','STATE TRAIL'],[1056,1695,'Ministry Pkwy','MEDICAL CENTER']
+  [1255,1031,'Ross Ave','CAMP PHILLIPS RD'],[1056,1695,'Ministry Pkwy','MEDICAL CENTER']
 ];
 // Give the facade facing the street a door, sheltered glass and a driveway.
 // The shader supplies the other elevations beyond the nearby trim.
@@ -113,9 +116,81 @@ function nearestFace(x,z,{segment:e,t}){
   return Math.abs(dx)>Math.abs(dz)?dx>0?'E':'W':dz>0?'S':'N';
 }
 
+// Distances on each approach are measured from the junction, so the paint
+// follows the bearing of the incoming lane, including the bends on Grand.
+function approach(e,reverse,part){
+  const {a,b,length,width}=e,start=reverse?b:a;
+  if(length<27||!signals.some(([x,z])=>x===start.x&&z===start.z))return;
+  const u=(reverse?-1:1)*e.u/length,v=(reverse?-1:1)*e.v/length;
+  const yaw=Math.atan2(u,v);
+  function mark(along,side,w,d,offset=0,col=cream){
+    const x=start.x+along*u+side*v,z=start.z+along*v-side*u;
+    part(x,ground(x,z)+.066,z,w,.026,d,col,false,yaw+offset);
+  }
+  for(let k=-4;k<=4;k++)mark(7,k*.93,.49,1.42);
+  mark(8.65,width*.5,width-.64,.24);
+  // Inner lane arrow for the left-turn pocket, then a tapered painted
+  // refuge with a yellow edge separating the opposite approaches.
+  mark(15,1.55,.17,2.3);mark(13.9,1.16,.91,.17);
+  for(const k of [-1,1])mark(13.9+k*.21,.81,.64,.155,-k*.71);
+  const amber=0xffbb4a;
+  if(length<70)return;
+  for(const k of [-1,1])mark(32,k*.48,.12,12,0,amber);
+  for(let i=27;i<=37;i+=2)mark(i,0,.92,.12,-.62,amber);
+}
+
+// A raised crossing has a concrete curb, steel rails and amber reflectors.
+// The terrain supplies the drivable deck. Rails follow the same sampled
+// centreline as the tires, rather than spanning bends with a single box.
+function riverSpan(e,s,part,sign){
+  const {a,length,width,name}=e;
+  const u=e.u/length,v=e.v/length,yaw=Math.atan2(u,v);
+  const water=name==='Thomas Street bridge'||name==='WIS 29'?'Wisconsin River':'Eau Claire River';
+  const at=((s.x-a.x)*u+(s.z-a.z)*v);
+  for(let j=0;j<length;j+=4){
+    const d=Math.min(4,length-j),t=j+d/2;
+    if(Math.abs(at-t)>70)continue;
+    const x=a.x+t*u,z=a.z+t*v;
+    for(const k of [-1,1]){
+      const X=x+k*(width+.42)*v,Z=z-k*(width+.42)*u,Y=ground(X,Z);
+      part(X,Y-.28,Z,.88,.99,d+.02,0x88929b,false,yaw);
+      part(X,Y+.68,Z,.15,.98,.17,iron,false,yaw);
+      part(X,Y+1.04,Z,.24,.19,d+.02,iron,false,yaw);
+      part(X,Y+.63,Z,.17,.16,d+.02,0xb8c4c9,false,yaw);
+      if(j%12===0)part(X,Y+1.19,Z,.19,.13,.2,0xffb43c,false,yaw,0,0,true);
+    }
+  }
+  if(name==='WIS 29'&&a.x!==215)return;
+  const X=a.x-(width+1.5)*v,Z=a.z+(width+1.5)*u,Y=ground(X,Z);
+  part(X,Y+1.33,Z,.12,2.7,.12,iron);
+  sign(X,Y+2.57,Z,4.5,1.22,water,name,'board',yaw);
+}
+
+function overpass(b,part,sign){
+  const yaw=Math.atan(b.slope),road=b.width,y=bridgeY;
+  const box=(side,along,level,w,h,d,color,lit=false)=>{
+    const x=b.x+side+along*b.slope,z=b.z+along-side*b.slope;
+    part(x,y+level,z,w,h,d,color,false,yaw,0,0,lit);
+  };
+  box(0,0,-.39,2*road+2,.85,span*2,0x84919a);
+  box(0,0,.06,2*road,.075,span*2,0x3d4c5b);
+  for(const k of [-1,1]){
+    box(k*.12,0,.103,.095,.018,span*2,0xffbc49);
+    box(k*(road-.42),0,.103,.12,.018,span*2,cream);
+    box(k*(road+.51),0,.44,.54,.94,span*2,0xaeb7bc);
+    box(k*(road+.51),0,.96,.63,.12,span*2,snow);
+    box(k*(road+.51),0,-.95,.44,.56,span*2,0x315467);
+    box(0,k*13,-4.28,road*2+1,7.45,1.9,0x88969e);
+    box(0,k*12,-1.23,road*2+.9,.94,2.4,0x657887);
+    for(let i=-18;i<=18;i+=6)box(k*(road+.51),i,1.08,.23,.14,.24,0xffba45,true);
+    sign(b.x+k*(road+1.34),y-.2,b.z,6.6,1.45,b.name,'WESTON','board',yaw+k*pi/2);
+  }
+}
+
 export function metroScene(s,part,sign){
   if(s.z< -550)return;
   const near=(x,z,r)=>Math.abs(s.x-x)<r&&Math.abs(s.z-z)<r;
+  for(const b of crossings29)if(near(b.x,b.z,170))overpass(b,part,sign);
   if(near(855,1691,62)){
     const y=ground(855,1691);
     part(855,y+.06,1691,11,.47,11,0x8c9899,true);
@@ -144,20 +219,30 @@ export function metroScene(s,part,sign){
     if(width<3||s.x<Math.min(a.x,b.x)-52||s.x>Math.max(a.x,b.x)+52||
        s.z<Math.min(a.z,b.z)-52||s.z>Math.max(a.z,b.z)+52)continue;
     const yaw=Math.atan2(u,v),at=((s.x-a.x)*u+(s.z-a.z)*v)/length;
-    if(width>=4.7){
+    if(e.name==='Thomas Street bridge'||e.name==='Camp Phillips Road'&&a.z===542||
+       e.name==='Ross Avenue'&&a.z===871||e.name==='Grand Avenue'&&a.z===868||
+       e.name==='WIS 29'&&a.x>=215&&a.x<390){
+      riverSpan(e,s,part,sign);
+      continue;
+    }
+    if(e.name==='Grand Avenue'||e.name==='Schofield Avenue'){
+      if(near(a.x,a.z,56))approach(e,false,part);
+      if(near(b.x,b.z,56))approach(e,true,part);
+    }
+    if(width>=4.7||e.divided){
       for(let i=Math.max(1,Math.floor((at-45)/8));i*8<Math.min(length-7,at+45);i++){
-        for(const k of [-1,1]){
+        for(const k of e.divided?[0]:[-1,1]){
           const x=a.x+(i*8*u+k*width*.47*v)/length,z=a.z+(i*8*v-k*width*.47*u)/length;
           if(near(x,z,44)&&metroSample(x,z)?.segment===e)
             part(x,ground(x,z)+.05,z,.11,.028,2.65,snow,false,yaw);
         }
       }
     }
-    if(width>5)continue;
+    if(width>5.1||e.oneWay)continue;
     for(let j=Math.max(2,Math.floor((at-47)/4));j*4<Math.min(length-7,at+47);j++){
       for(const k of [-1,1]){
         const x=a.x+(j*4*u+k*(width+1)*v)/length,z=a.z+(j*4*v-k*(width+1)*u)/length;
-        if(!near(x,z,47)||metroSample(x,z)?.gap<3.45)continue;
+        if(!near(x,z,47)||flyoverAt(x,z,2)||metroSample(x,z)?.gap<3.45)continue;
         const y=ground(x,z);
         const rise=(ground(x+u/length,z+v/length)-ground(x-u/length,z-v/length))*.5;
         part(x,y+.01,z,1.62,.16,4.05,0x99a6ad,false,yaw,0,-Math.atan(rise),false,slab);
@@ -183,8 +268,8 @@ export function metroScene(s,part,sign){
       sign(u+(k<0?-.18:0),y+3.41,v+(k<0?0:.18),4.6,1.46,name,line,'board',k<0?pi/2:0);
       part(x+k*4,y+5.45,v,5.1,.17,.16,iron);
       part(x+k*1.8,y+4.72,v,.64,1.68,.56,iron);
-      const on=phase<11?2:phase<14?1:0;
-      const cross=phase<14?0:phase<25?2:1;
+      const on=phase<10?2:phase<13?1:0;
+      const cross=phase<14?0:phase<24?2:phase<27?1:0;
       part(u,y+5.45,z-k*4,.16,.17,5.1,iron);
       part(u,y+4.72,z-k*1.8,.56,1.68,.64,iron);
       for(let j=0;j<3;j++)part(u,y+5.21-j*.5,z-k*1.8,.78,.39,.39,

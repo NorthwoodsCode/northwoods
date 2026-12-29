@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import {ground,distance} from './region.js';
+import {support,ground,distance} from './region.js';
 import {boards,reflectors,signPanel,routeMarks} from './road-guide.js';
 
 // Interpolate signed distance for fine centre stripes and unsigned
@@ -16,7 +16,7 @@ export const highwayPaint=`
     float sheen=pow(1.-abs(ray.y),3.)*(.15+.47*climate.z)*(.63+powder);
     asphalt=mix(asphalt,winterHaze()*.54,sheen);
     float wear=.66+.32*pale;
-    asphalt=mix(asphalt,vec3(.94,.57,.086)*light,paint*wear);
+    asphalt=mix(asphalt,vec3(.94,.57,.086)*light,paint*wear*(1.-highway.z));
     asphalt=mix(asphalt,vec3(.91,.95,.91)*light,edgeLine*wear);
     vec3 shoulder=season>0.?vec3(.31,.265,.208)*light:snow*.74;
     asphalt=mix(asphalt,shoulder*(.81+.47*dust),smoothstep(3.26,3.59,gravel));
@@ -77,7 +77,7 @@ export function driveArt(group){
     if(!photo)routeMarks(s,quad=>{
       for(const j of [0,1,2,0,2,3]){
         const {x,z}=quad[j];
-        pos.setXYZ(n++,x,ground(x,z)+.147,z);
+        pos.setXYZ(n++,x,support(s,x,z)+.147,z);
       }
     });
     arrows.visible=n>0;

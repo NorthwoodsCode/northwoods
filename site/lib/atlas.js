@@ -251,8 +251,8 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
       ctx.fillStyle='#ffd6a2';
       for(const p of [marathon,weston,hatley]){
         const labelX=Math.min(x(p)+(p===weston?32:0),w/2-ctx.measureText(p.name).width/2-10);
-        ctx.strokeText(p===weston?'Weston ↓':p.name,labelX,z(p)+45);
-        ctx.fillText(p===weston?'Weston ↓':p.name,labelX,z(p)+45);
+        ctx.strokeText(p===weston?'Grand Ave ↘':p.name,labelX,z(p)+45);
+        ctx.fillText(p===weston?'Grand Ave ↘':p.name,labelX,z(p)+45);
       }
       ctx.font='bold 24px Manrope, sans-serif';
       ctx.textAlign='right';ctx.fillStyle='#ffbf78';
@@ -392,11 +392,14 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
 // The driving atlas frames both halves of the game world together. Keep
 // expedition, vehicle and collectible symbols on the detailed trail maps.
 const roadAtlas={size:900,x:320,z:1030};
+// Weston is beyond this frame. The arrow on Grand is a link to the
+// same Schofield Ave destination as the local map, never a second town.
+const grandArrow={x:273,z:-160,name:'Weston ↘'};
 export function roadMapPin(u,v){
   const {size,x,z}=roadAtlas,point={x:u*size-x,z:v*size-z};
   let nearest,range=36;
   for(const p of roadTowns){
-    const d=distance(p.metro?weston:p,point);
+    const d=p.metro?Math.hypot(Math.max(0,grandArrow.x-point.x,point.x-grandArrow.x-160),point.z-grandArrow.z):distance(p,point);
     if(d<range){range=d;nearest=p;}
   }
   return nearest;
@@ -420,6 +423,7 @@ export function drawRoadMap(canvas,s,base){
   for(const points of [roadLine,...northRoads.map(p=>p.points)]){
     trace(points,13,'#112333');trace(points,6,'#f7c081');
   }
+  trace([weston,{x:232,z:-210},{x:266,z:-174},grandArrow],6,'#f7c081');
   if(s.waypoint?.roadTown){
     const route=gpsGuide(s,s.waypoint);
     if(route)trace([s,...route.points,...route.preview],5,'#77f3ef');
@@ -432,12 +436,16 @@ export function drawRoadMap(canvas,s,base){
   }
   c.font='bold 28px Manrope, sans-serif';
   for(const town of roadTowns){
-    const p=town.metro?weston:town;
     const selected=s.waypoint===town,ink=selected?'#79fff2':'#f4f6ee';
+    if(town.metro){
+      label(grandArrow,1,7,selected?'#79fff2':'#ffca81');
+      continue;
+    }
+    const p=town;
     c.beginPath();c.arc(p.x,p.z,selected?12:8,0,2*Math.PI);
     c.lineWidth=5;c.strokeStyle='#102639';c.stroke();c.fillStyle=ink;c.fill();
     const right=['Watersmeet, MI','Conover','Eagle River','Merrill','Wausau','Weston'].includes(p.name);
-    label(p,right?1:-1,p.name==='Hatley'?30:p.name==='Tomahawk'?14:p===weston?-27:0,ink);
+    label(p,right?1:-1,p.name==='Hatley'?30:p.name==='Tomahawk'?14:0,ink);
   }
   c.font='bold 23px Manrope, sans-serif';
   label({name:'US 51',x:160,z:-688},-1,0,'#ffca81');

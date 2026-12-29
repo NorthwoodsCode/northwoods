@@ -1,5 +1,6 @@
+import {deckLevel,overRail} from './metro-crossings.js';
 import {backwater} from './outing-sites.js';
-import {ground,shoreDistance} from './region.js';
+import {support,shoreDistance} from './region.js';
 import {clamp} from './mechanics.js';
 import {roadSample} from './north-roads.js';
 import {onDeck,riverX} from './waystations.js';
@@ -41,7 +42,7 @@ export function travel(s,input,dt,yaw=s.yaw){
     s.dashZ=mag>.15?dz/Math.hypot(dx,dz):sin(s.yaw);
   }
   const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!s.lift;
-  const slope=ice||mag<.01?0:(ground(x+dx*2,z+dz*2)-ground(x-dx*2,z-dz*2))*.25;
+  const slope=ice||mag<.01?0:(support(s,x+dx*2,z+dz*2)-support(s,x-dx*2,z-dz*2))*.25;
   const grade=clamp(slope,-.62,1);
   const site=ice||wading?null:habitatAt(x,z);
   const speed=(wading?.58:site?.speed??1)*(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
@@ -62,13 +63,15 @@ export function travel(s,input,dt,yaw=s.yaw){
     const burst=15*Math.sin(Math.PI*(s.dash-s.time)/.31);
     s.vx=s.dashX*burst;s.vz=s.dashZ*burst;
   }
+  if(overRail(s,x+dt*s.vx,z+dt*s.vz))s.vx=0;
+  s.overpass=deckLevel(s,x+dt*s.vx,z+dt*s.vz);
   s.x+=dt*s.vx;s.z+=dt*s.vz;
   s.skid=ice&&!air?turn*Math.min(1,old/6):0;
   s.impact*=exp(-dt*8);
   if(air){
-    const previous=ground(x,z);
+    const previous=support(s,x,z);
     if(!s.lift&&s.vertical>0)s.vertical+=clamp(slope*old,-2,3);
-    s.lift=Math.max(0,s.lift+previous-ground(s.x,s.z)+dt*(s.vertical-9.5*dt));
+    s.lift=Math.max(0,s.lift+previous-support(s)+dt*(s.vertical-9.5*dt));
     s.vertical-=dt*19;
     if(!s.lift){s.impact=clamp(-s.vertical/7,0,1);s.vertical=0;s.landed=s.time;}
   }

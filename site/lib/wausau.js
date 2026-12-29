@@ -1,5 +1,6 @@
 import {distantStreets} from './metro-pavement.js';
-import {buildings as metroBuildings} from './metro.js';
+import {flyoverAt} from './metro-crossings.js';
+import {buildings as metroBuildings,metroSample} from './metro.js';
 import * as T from '../vendor/three.module.min.js';
 import {blocks,city,ground,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
 import {pathDistance,northPath} from './waystations.js';
@@ -94,15 +95,17 @@ export function relief(x,z,span,n,distant=false,depth=span){
   const geo=new T.PlaneGeometry(span,depth,n,Math.round(n*depth/span)).rotateX(-Math.PI/2).translate(x,0,z);
   const pos=geo.attributes.position,details=new Float32Array(pos.count*3);
   const groomed=distant?null:new Float32Array(pos.count);
-  const byway=distant?null:new Float32Array(pos.count*2);
+  const byway=distant?null:new Float32Array(pos.count*3);
   const lights=posts.filter(p=>Math.max(Math.abs(p.x-x),Math.abs(p.z-z))<span/2+16);
   for(let i=0;i<pos.count;i++){
     const u=pos.getX(i),v=pos.getZ(i),edge=shoreDistance(u,v);
-    const road=roadSample(u,v)??null;
+    // The upper street has its own deck. Paint only WIS 29 underneath.
+    const road=(flyoverAt(u,v,2)?metroSample(u,v,Math.PI/2):roadSample(u,v))??null;
     const trail=sledDistance(u,v),y=terrainHeight(u,v,edge,trail,road);
     if(byway){
-      byway[2*i]=road?.gap??10;
-      byway[2*i+1]=road?.side??10;
+      byway[3*i]=road?.gap??10;
+      byway[3*i+1]=road?.side??10;
+      byway[3*i+2]=road?.segment?.oneWay?1:0;
     }
     if(groomed)groomed[i]=trail;
     pos.setY(i,y-(distant?1.25:0));
@@ -119,7 +122,7 @@ export function relief(x,z,span,n,distant=false,depth=span){
     details[3*i+2]=lamp;
   }
   geo.setAttribute('terrain',new T.BufferAttribute(details,3));
-  if(byway)geo.setAttribute('byway',new T.BufferAttribute(byway,2));
+  if(byway)geo.setAttribute('byway',new T.BufferAttribute(byway,3));
   if(groomed)geo.setAttribute('groomed',new T.BufferAttribute(groomed,1));
   geo.computeVertexNormals();
   return geo;

@@ -42,6 +42,13 @@ export function maneuvers(start,points,type){
       cues.push({index:i,point:p,kind:'Keep left',arrow:'↖',name:'Schofield Ave',out,after:at.at(-1)-at[i],score:180});
       continue;
     }
+    // The diamond's off-ramps separate too gradually for the normal turn
+    // threshold. Cue the diverge once, only when the route takes it.
+    if((p.x===1112&&p.z===1501||p.x===1390&&p.z===1475)&&
+       wayName(line[b],type,out)==='WIS 29 ramp'){
+      cues.push({index:i,point:p,kind:'Exit right',arrow:'↗',name:'173 · Weston',out,after:at.at(-1)-at[i],score:180});
+      continue;
+    }
     if(!entering&&(degrees<29||at[i]-at[a]<3.5||at[b]-at[i]<3.5))continue;
     const name=wayName(line[b],type,out),before=wayName(line[a],type,angle(line[a],p));
     const change=name&&name!==before;

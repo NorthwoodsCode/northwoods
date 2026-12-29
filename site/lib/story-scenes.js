@@ -1,4 +1,5 @@
 import {metroScene} from './metro-art.js';
+import {metroSample} from './metro.js';
 import {detourScene} from './detour-art.js';
 import {outingScene,whiteBuck} from './outings-art.js';
 import {westonScene} from './weston-art.js';
@@ -35,7 +36,7 @@ export function storyScenes(s,t,person,part,sign,photo=false){
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);
   if(part)for(const {x,z,yaw} of trailStakes){
-    if((x-s.x)**2+(z-s.z)**2>48**2)continue;
+    if((x-s.x)**2+(z-s.z)**2>48**2||metroSample(x,z)?.gap<5)continue;
     const y=ground(x,z);
     part(x,y+.77,z,.135,1.94,.135,wood);
     part(x,y+.96,z,.15,.18,.15,0xffb441,false,yaw,0,0,true);

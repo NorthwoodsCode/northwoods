@@ -207,7 +207,7 @@ test('uphill travel costs more stamina and the summit reward lowers drain',()=>{
   const up=startExplore(),down=startExplore(),lit=startExplore();
   lit.relay.lit=true;
   for(const s of [up,down,lit]){
-    s.x=-204;s.z=-224;
+    s.x=mountain.x;s.z=mountain.z+84;
     s.yaw=s===down?Math.PI:0;
     for(let i=0;i<35;i++)travel(s,{forward:1,sprint:true},1/90);
   }

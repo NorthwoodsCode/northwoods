@@ -32,7 +32,7 @@ Timber can roam across about 6.3 square kilometres of terrain inspired by Wausau
 
 **Driving from Wausau to Weston**. Press **M → Town routes → Greater Wausau → Annabelle Court**. From Third Street near the 400 Block, follow the turn cues to Forest Street, take Grand Avenue south and bear left onto Schofield Avenue. Turn right onto Von Kanel Street, cross East Jelinek Avenue and turn left onto Annabelle Court. The trip covers about 2.8 km in the game. Choose **Wausau** on the same map for the trip back. **Northwoods & towns** brings back the regional routes.
 
-Look for Foundry on 3rd and the Children’s Imaginarium just south of Washington Street. In Weston, try the Municipal Center, the Aquatic Center and D.C. Everest. The [Greater Wausau map notes](docs/greater-wausau.md) describe the source data, scale and playable shortcuts.
+Look for Foundry on 3rd and the Children’s Imaginarium just south of Washington Street. In Weston, try the Municipal Center, the Aquatic Center and D.C. Everest. Use the Thomas Street bridge to cross from the west side to Grand Avenue. Follow Exit 173 from WIS 29 for Camp Phillips Road, or choose Mountain-Bay Trail to reach Municipal Street. The [Greater Wausau map notes](docs/greater-wausau.md) describe the source data, scale and playable shortcuts.
 
 ![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
 
@@ -443,7 +443,7 @@ The purple line on the map is a short interpretive trail within the valley. Each
 Open **Map → Town stops → WIS 29 routes** or walk up to the Wausau sign. If **Stamp journal** appears there first, stamp once and interact again. Pick a direction, then follow the compass as it changes at each turn. **Vision** lights the way. The orange lines on the Wausau map show the roads.
 
 - **West to the 45×90 Club.** Cross the river, pass Marathon City and look for red barns, silos and rows of rolled shade cloth in the [ginseng fields](art/stills/ginseng.jpg). Take County M north, County U east and Meridian Road north. At the marker, choose **Uncover brass**, then **Fit medallion**. The [medallion](art/stills/45x90.jpg) stays on Timber’s harness and works with every patrol upgrade. The turns follow [Visit Wausau’s route](https://www.visitwausau.com/45x90-club/) in a much smaller valley. The buried mechanism is fictional.
-- **East to Hatley.** Follow the orange line around downtown, turn south and continue east past the Weston exit. Slow down at **Watch for Deer** and look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
+- **East to Hatley.** Follow the orange line around downtown, turn south and continue east past Grand Avenue. Slow down at **Watch for Deer** and look east for [six deer crossing](art/stills/deer-crossing.jpg). They pass through periodically and are separate from the twelve survey herds. Follow the green trail markers and parallel tracks along the Mountain-Bay Trail.
 
 Choose **Return to Wausau** at either destination or in the route menu. Selecting an active route again stops guidance. You can switch back to US 51 in the Journal with all your stamps intact.
 

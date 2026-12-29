@@ -40,7 +40,8 @@ test('each town has its own reachable driving stop and map target, independent o
   for(const goal of roadTowns){
     if(goal.metro){
       assert.equal(metroPin((goal.x+550)/2500,(goal.z+540)/2500),goal);
-      assert.equal(roadMapPin((232+320)/900,(-228+1030)/900),goal);
+      assert.equal(roadMapPin((273+320)/900,(-160+1030)/900),goal);
+      assert.equal(roadMapPin((232+320)/900,(-228+1030)/900),undefined);
     }else assert.equal(roadMapPin((goal.x+320)/900,(goal.z+1030)/900),goal);
     const plan=gpsGuide(s,goal);
     assert.ok(!plan.partial,goal.name);

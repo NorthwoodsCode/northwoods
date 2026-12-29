@@ -5,13 +5,13 @@ from pathlib import Path
 import subprocess
 import sys
 
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Polygon, box
 from shapely.strtree import STRtree
 
 root = Path(__file__).resolve().parents[1]
 plan = json.loads(subprocess.check_output([
     'node', '--input-type=module', '-e',
-    "import * as p from './site/lib/metro-plan.js'; import {sledTrails} from './site/lib/sled-trails.js'; console.log(JSON.stringify({...p,sledTrails}))"
+    "import * as p from './site/lib/metro-plan.js'; import {sledTrails} from './site/lib/sled-trails.js'; import {banks} from './site/lib/metro-banks.js'; console.log(JSON.stringify({...p,sledTrails,banks}))"
 ], cwd=root))
 roads = [LineString(list(zip(row[2::2], row[3::2]))) for row in plan['metroPlan']]
 index = STRtree(roads)
@@ -20,6 +20,8 @@ index = STRtree(roads)
 reserve = [box(1403,1431,1514,1466), box(715,1196,838,1266),
            box(760,1312,844,1400), box(1429,1170,1488,1199),
            box(1070,1571,1144,1662), box(150,145,412,269)]
+for line in plan['banks']:
+    reserve.append(Polygon(list(zip(line[::2],line[1::2]))).buffer(2))
 for b in plan['landmarks']:
     x,z,w,d = [b[k] for k in ('x','z','w','d')]
     reserve.append(box(x-w-7,z-d-7,x+w+7,z+d+7))
@@ -56,7 +58,7 @@ def candidates(path):
             road = roads[j]
             width = plan['metroPlan'][j][1]
             gap = road.distance(box(x,z,x,z))
-            if gap > 68 or gap < width + 4 or width > 5:
+            if gap > 80 or gap < width + 4 or width > 5.1:
                 continue
             w = min(18, max(1.7,(max(xs)-min(xs))*.44))
             d = min(18, max(1.7,(max(zs)-min(zs))*.44))

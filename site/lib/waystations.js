@@ -1,5 +1,5 @@
 import {tomahawkBridge} from './north-roads.js';
-import {city} from './geography.js';
+import {city,mountain} from './geography.js';
 import {westSpans} from './downtown.js';
 import {roadBridge,junction} from './roads.js';
 import {yards,openSites,weir,timberStacks} from './frontier.js';
@@ -33,8 +33,8 @@ export const sledMarks=Array.from({length:161},(_,i)=>{
   const z=-58-i*.5;
   return {x:-15-9*Math.cos((z+102)*.077),z};
 });
-export const bottom={x:-164,z:-160,name:'Granite Peak base'};
-export const summit={x:-206,z:-300,name:'Granite Peak crest'};
+export const bottom={x:-163,z:-89,name:'Granite Peak base'};
+export const summit={x:mountain.x-2,z:mountain.z+8,name:'Granite Peak crest'};
 export const liftLine=Array.from({length:6},(_,i)=>({
   x:bottom.x+(summit.x-bottom.x)*i/5,z:bottom.z+(summit.z-bottom.z)*i/5
 }));

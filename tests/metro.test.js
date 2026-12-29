@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {startExplore,advanceExplore,streamValley,progress,resumeExplore,regionAt,prompt} from '../site/lib/roam.js';
 import {mountSled} from '../site/lib/free-ride.js';
-import {distance,ground,inBounds,shoreDistance} from '../site/lib/region.js';
+import {city,distance,ground,inBounds,mountain,shoreDistance,support} from '../site/lib/region.js';
+import {crossings29,deckLevel,span} from '../site/lib/metro-crossings.js';
 import {landmarks,metroStops} from '../site/lib/metro-plan.js';
 import {buildings,edges,metroSample,streetPath,lotAt} from '../site/lib/metro.js';
 import {metroPin} from '../site/lib/metro-map.js';
@@ -12,6 +13,80 @@ import {clearStep} from '../site/lib/navigation.js';
 import {westonTour} from '../site/lib/weston.js';
 
 const reload=s=>resumeExplore(JSON.parse(JSON.stringify(progress(s))));
+test('both river systems have dry crossings, island shores and distinct local names',()=>{
+  assert.ok(mountain.x<city.x&&mountain.z>city.z+100);
+  for(const [x,z,area] of [[1232,566,'Eau Claire River'],[516,737,'Eau Claire Flowage'],
+    [103,840,'Lake Wausau'],[186,83,'Wisconsin River']]){
+    assert.ok(shoreDistance(x,z)<0,area);
+    assert.equal(regionAt({x,z}),area);
+  }
+  assert.ok(shoreDistance(83,315)>0&&shoreDistance(181,40)>0);
+  for(const [x,z,road] of [[186,104,'Thomas Street bridge'],[1259,568,'Camp Phillips Road'],
+    [1660,827,'Ross Avenue'],[487,885,'Grand Avenue'],[257,1405,'WIS 29']]){
+    assert.ok(shoreDistance(x,z)<0&&ground(x,z)>10,road);
+    assert.equal(regionAt({x,z}),road);
+  }
+});
+
+test('Weston routes use the right side of the County X diamond and the Municipal Street trailhead',()=>{
+  const weston=metroStops.find(p=>p.name==='Weston');
+  const trail=metroStops.find(p=>p.name==='Mountain-Bay Trail');
+  assert.equal(regionAt(trail),'Municipal Street');
+  assert.ok(trail.x>weston.x&&trail.z<weston.z);
+  const s=startExplore();
+  for(const [x,z,exit,entrance] of [[1000,1503,1524,1464],[1595,1473,1464,1524]]){
+    Object.assign(s,{x,z});streamValley(s);
+    const path=gpsGuide(s,weston);
+    assert.ok(!path.partial);
+    assert.equal(path.cues[0].name,'173 · Weston');
+    assert.ok(path.preview.some(p=>p.z===exit&&Math.abs(p.x-1256)<3));
+    const back=streetPath(weston,x<1250?{x:719,z:1496}:{x:1523,z:1472});
+    assert.ok(back.some(p=>p.z===entrance&&Math.abs(p.x-1256)<3));
+    assert.ok(back.every(p=>metroSample(p.x,p.z)?.meters<.01));
+  }
+  const through=streetPath({x:1000,z:1503},{x:1595,z:1473});
+  assert.ok(through.every(p=>p.z>1470&&p.z<1510));
+});
+
+test('a driver stays above or below each overpass through the crossing and a reload',()=>{
+  for(const {x,z,width} of crossings29){
+    assert.equal(deckLevel({x:x-width-1,z,heading:0},x-width,z),false);
+    assert.equal(deckLevel({x,z:z-span-1,heading:Math.PI/2},x,z-span),true);
+  }
+  for(const b of crossings29)for(const upper of [true,false]){
+    let s=startExplore();
+    const x=upper?b.x:b.x-27,z=upper?b.z-27:b.z+5;
+    mountSled(s,Object.assign(s.sleds.find(p=>p.type==='viper'),{x,z,heading:upper?Math.PI-Math.atan(b.slope):Math.PI/2}));
+    s.cx=null;streamValley(s);
+    const along=()=>upper?s.z-b.z:s.x-b.x;
+    let saved=false;
+    for(let i=0;i<200&&along()<27;i++){
+      advanceExplore(s,{forward:.4},.05);
+      if(!saved&&along()>=0){
+        for(let j=0;j<2;j++){
+          assert.equal(regionAt(s),upper?b.name:'WIS 29');
+          assert.equal(support(s)>10,upper);
+          assert.equal(support(s),support(s.sled));
+          if(!j)s=reload(s);
+        }
+        saved=true;
+      }
+    }
+    assert.ok(saved&&along()>=27,b.name);
+    assert.equal(s.sled.damage,0);
+  }
+});
+
+test('cross-town pins use Thomas Street without a trip to the downtown grid or WIS 29',()=>{
+  const s=startExplore();
+  Object.assign(s,{x:-358,z:0});streamValley(s);
+  const goal={x:309,z:-87,pin:true};
+  const path=gpsGuide(s,goal);
+  assert.ok(!path.partial&&path.remaining<900);
+  assert.ok(path.preview.some(p=>regionAt(p)==='Thomas Street bridge'));
+  assert.ok(path.preview.every(p=>metroSample(p.x,p.z)?.meters<.01));
+});
+
 test('Greater Wausau map targets use connected streets, solid lots and driveable grades',()=>{
   const origin={x:202,z:-278};
   assert.ok(buildings.length>1400);
@@ -26,7 +101,7 @@ test('Greater Wausau map targets use connected streets, solid lots and driveable
       const label=edge.name+' at '+x+', '+z;
       assert.ok(inBounds(x,z)&&metroSample(x,z).meters<.01,label);
       assert.equal(lotAt(x,z,2.25),undefined,label);
-      const y=ground(x,z);
+      const y=support({x,z,heading:Math.atan2(edge.u,-edge.v)});
       if(last!=null)assert.ok(Math.abs(y-last)<.8,label);
       last=y;
     }
@@ -59,7 +134,9 @@ test('short trips between Foundry and Granite Peak take a downtown bridge in bot
     const s=startExplore();
     s.x=from.x;s.z=from.z;streamValley(s);
     const path=gpsGuide(s,to);
-    assert.ok(!path.partial&&path.remaining<900);
+    // The relocated base lodge now has a longer approach from 17th.
+    assert.ok(!path.partial&&path.remaining<1050);
+    assert.ok(path.cues.some(c=>c.name==='Granite Peak Road'||c.name==='South 17th Ave'));
     assert.ok(path.preview.some(bridgeAt));
   }
 });

@@ -37,7 +37,7 @@ import {thinIceAt,current} from './travel.js';
 import {onDeck,northPath,pathDistance,cache,lakeHuts,sledMarks} from './waystations.js';
 import {clues,pawTrail,gates,shanties,trailDistance} from './lakeland.js';
 import {denStyle,scentDuration} from './journal.js';
-import {mast,posts,runDistance,city,createTile} from './region.js';
+import {support,mast,posts,runDistance,city,createTile} from './region.js';
 import {roamPose} from './valley.js';
 import {orbit} from './head.js';
 import {createWolf} from './wolf.js';
@@ -334,7 +334,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     const axis=camera.matrixWorld.elements,yaw=Math.atan2(-axis[8],axis[10]);
     const dx=Math.sin(yaw),dz=-Math.cos(yaw);
     const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
-    const project=(p,offset)=>point(p.x,height(p.x,p.z)+offset,p.z);
+    const project=(p,offset)=>point(p.x,(p.heading!=null||p.overpass!=null?support(p):height(p.x,p.z))+offset,p.z);
     const {day,gold,storm,aurora,sunX,sunY,sunZ}=s.sky;
     const rgb=(r,g,b)=>'rgb('+Math.round(r)+' '+Math.round(g)+' '+Math.round(b)+')';
     const rise=Math.max(0,-axis[9])*camera.projectionMatrix.elements[5]*h*.5;
@@ -548,7 +548,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         const f=Math.sin(o.heading),g=Math.cos(o.heading),unit=size/o.h;
         const ramp=o.machine&&rampAt(o.x,o.z);
         const {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):!reduce&&o.pitch||0,bank:!reduce&&o.bank||0};
-        const pivot=o.flight?o.h*.48:0,y=height(o.x,o.z)+lift;
+        const pivot=o.flight?o.h*.48:0,y=support(o)+lift;
         const local=(side,up,along,withDepth=false)=>{
           const a=side*Math.cos(bank)+(up-pivot)*Math.sin(bank);
           const b=(up-pivot)*Math.cos(bank)-side*Math.sin(bank);

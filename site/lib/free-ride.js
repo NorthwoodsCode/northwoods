@@ -1,3 +1,4 @@
+import {deckLevel,overRail} from './metro-crossings.js';
 import {drivetrain,suspension} from './suspension.js';
 import {streetAt} from './downtown.js';
 // Explore retains its original sleds save key and stable home IDs for all vehicles.
@@ -7,7 +8,7 @@ import {driftDrive,steerRide,measureDrift} from './drift.js';
 import {clamp} from './mechanics.js';
 import {rampAt,along} from './ramps.js';
 import {takeOff,fly,flip,dent} from './stunts.js';
-import {distance,terrainHeight,ground,shoreDistance,runDistance,inBounds} from './region.js';
+import {support,distance,terrainHeight,ground,shoreDistance,runDistance,inBounds} from './region.js';
 import {clearStep,obstacle} from './navigation.js';
 import {trafficClear,contact} from './traffic.js';
 import {bump,slideVehicles,stopShove,startShove} from './vehicle-impacts.js';
@@ -240,7 +241,7 @@ function exitSpot(s,p){
     const x=p.x+side*g+along*f,z=p.z+side*f-along*g;
     if(offsets.some(d=>side*side+(along-d)**2<(radius+.66)**2))continue;
     if(!clearStep(s,x,z,.66)||!trafficClear(s,x,z,.66)||(!floats(p)&&current(x,z))||
-      Math.abs(ground(x,z)-ground(p.x,p.z))>=1.6)continue;
+      overRail(p,x,z)||Math.abs(support(p,x,z)-support(p))>=1.6)continue;
     // Sample the entire exit. A long chassis can straddle a fence that
     // neither the landing point nor a single midpoint probe would catch.
     const steps=Math.ceil(Math.hypot(side,along)/.32);
@@ -253,7 +254,7 @@ function exitSpot(s,p){
   }
 }
 function align(s,p){
-  s.x=p.x;s.z=p.z;s.heading=s.yaw=p.heading;
+  s.x=p.x;s.z=p.z;s.heading=s.yaw=p.heading;s.overpass=p.overpass=deckLevel(p,p.x,p.z);
   s.vx=s.vz=s.pace=s.skid=s.turn=s.stress=0;
   s.aim=s.vision=false;s.cameraSpring=s.path=null;
 }
@@ -548,8 +549,8 @@ export function rideStep(s,input,dt){
     }
   }else s.stress=Math.max(0,s.stress-dt*.55);
   const drive=clamp(input.forward||0,-1,1),turn=clamp(input.right||0,-1,1);
-  const f=sin(p.heading),g=cos(p.heading),h=ground(s.x,s.z);
-  const grade=ramp?0:clamp((ground(s.x+f,s.z-g)-ground(s.x-f,s.z+g))*.5,-.65,.65);
+  const f=sin(p.heading),g=cos(p.heading),h=support(p);
+  const grade=ramp?0:clamp((support(p,s.x+f,s.z-g)-support(p,s.x-f,s.z+g))*.5,-.65,.65);
   const speed=p.speed,angle=p.heading;
   const {limit,traction,grip,power}=drivetrain(p,drive,turn,dt,handling(p));
   const held=input.drift&&!input.brake&&p.type!=='train'&&!vehicles[p.type].air&&!specialControl(p)&&p.surface!==thin;
@@ -571,6 +572,7 @@ export function rideStep(s,input,dt){
   const open=(x,z,h)=>{
     const deck=rampAt(x,z);
     hit=true;
+    if(overRail(p,x,z))return false;
     if(deck&&deck!==ramp&&along(deck,x,z)>1.2&&ground(x,z)>ground(p.x,p.z)+.4)return false;
     if(!floats(p)&&current(x,z))return false;
     hit=obstruction(s,x,z,h,p,ramming);
@@ -621,7 +623,8 @@ export function rideStep(s,input,dt){
     for(const d of offsets)ram(s,p.x+sin(p.heading)*d,p.z-cos(p.heading)*d,radius+.14,p.heading+(p.speed<0?PI:0));
   }
   if(p.type==='plow'&&(p.x!==s.x||p.z!==s.z))plowStep(s,p);
-  const rise=ramp?0:ground(p.x,p.z)-h;
+  s.overpass=p.overpass=deckLevel(s,p.x,p.z);
+  const rise=ramp?0:support(p)-h;
   p.compression=clamp(p.compression*exp(-dt*(p.kit?.shocks?11:8))+(rise-grade*p.speed*dt)*(p.kit?.shocks?.55:1),-.09,.18);
   suspension(p,speed,p.heading-angle,dt,input.reduce);
   p.travel+=p.speed*dt;p.pace=Math.abs(p.speed);
@@ -657,7 +660,7 @@ export function parkingPose(p){
 export function saveSleds(s){
   const riding=s.sled?.flight?.pickup??s.sled;
   return s.sleds.filter(p=>p.ridden&&!p.flight?.pickup).map(p=>({
-    home:p.home,...parkingPose(p),riding:riding===p,damage:p.damage,
+    home:p.home,...parkingPose(p),overpass:p.overpass,riding:riding===p,damage:p.damage,
     wrecked:!!(p.wrecked||p.burning),blade:p.type==='plow'&&s.sled===p?!!p.blade:undefined,recharge:p.boost?rechargeDuration:p.recharge
   }));
 }
@@ -677,6 +680,7 @@ export function loadSleds(s,records){
     if(p.type==='train'&&(r.x<rail.start||r.x>rail.end||Math.abs(r.z-rail.z)>.01||r.heading!==PI/2))continue;
     if(floats(p)&&vehicles[p.type].offsets.some(d=>boatBlocked(r.x+sin(r.heading)*d,r.z-cos(r.heading)*d)))continue;
     p.x=r.x;p.z=r.z;p.heading=r.heading;p.ridden=true;
+    if(typeof r.overpass==='boolean')p.overpass=r.overpass;
     p.damage=Number.isInteger(r.damage)?clamp(r.damage,0,3):0;
     if(p.damage===3&&r.wrecked===true)p.wrecked=true;
     p.recharge=Number.isFinite(r.recharge)?clamp(r.recharge,0,rechargeDuration):0;

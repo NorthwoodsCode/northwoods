@@ -19,8 +19,14 @@ export const boards=[
   [190,-837,0,'Land O’ Lakes','← Boulder Jct'],
   [174,-850,-south/2,'Conover','Wausau','→'],
   [264,-922,.05,'Watersmeet','← Land O’ Lakes'],
-  [245,-899,south-.53,'Conover','Wausau']
-].map(([x,z,yaw,first,second,arrow='↑'])=>({x,z,yaw,first,second,arrow,h:3.8,board:true}));
+  [245,-899,south-.53,'Conover','Wausau'],
+  [460,832,south,'Schofield','Weston ↖','↑','BUS 51'],
+  [1242,1419,south,'Wausau →','Green Bay ←','↗','29'],
+  [1266,1562,0,'Green Bay →','Wausau ←','↗','29'],
+  [1070,1509,-1.55,'Weston · Exit 173','Camp Phillips Rd','↗','X'],
+  [1424,1467,1.62,'Weston · Exit 173','Camp Phillips Rd','↗','X'],
+  [1637,1224,-1.9,'Municipal St','Mountain-Bay Trail','←','TRAIL']
+].map(([x,z,yaw,first,second,arrow='↑',route='51'])=>({x,z,yaw,first,second,arrow,route,h:3.8,board:true}));
 
 export const reflectors=[];
 for(const {points} of northRoads){
@@ -47,7 +53,7 @@ export function signPanel(o){
   c.strokeStyle=c.fillStyle='#f1fff7';c.lineWidth=7;
   c.beginPath();c.roundRect(9,9,622,218,17);c.stroke();
   c.beginPath();c.roundRect(30,35,101,80,20);c.fill();
-  c.textAlign='center';c.fillStyle='#102b36';c.font='bold 65px sans-serif';c.fillText('51',80,98);
+  c.textAlign='center';c.fillStyle='#102b36';c.font='bold 65px sans-serif';c.fillText(o.route,80,98,92);
   c.fillStyle='#f1fff7';c.font='bold 94px sans-serif';c.fillText(o.arrow,81,200);
   c.textAlign='left';c.font='bold 68px sans-serif';c.fillText(o.first,154,101,453);
   c.font='bold 61px sans-serif';c.fillText(o.second,154,185,450);

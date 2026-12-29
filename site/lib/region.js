@@ -1,3 +1,5 @@
+import {bridgeY,flyoverAt,highwayCut,onFlyover} from './metro-crossings.js';
+import {waterName} from './metro-water.js';
 import {metroGrade,metroShore,lotAt,metroSample,forecourt} from './metro.js';
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
@@ -10,7 +12,7 @@ import {yards as additions,wildIsle,dockDistance,dockY} from './frontier.js';
 import {clinic,supper,roadClear,musky,pickup} from './town-sites.js';
 import {seedStream} from './seed.js';
 import {lots,signs,stage,squareTrees,streetAt,streetLamps,squareHalf} from './downtown.js';
-import {city} from './geography.js';
+import {city,mountain} from './geography.js';
 import {habitats,habitatAt,barns,drumTree,climbTree} from './habitats.js';
 import {towns,watersmeet,northEdge,lakeEdge,keepOpen,yards as northernYards} from './lakeland.js';
 import {roadSample,roadGrade} from './north-roads.js';
@@ -29,14 +31,13 @@ export const prison={x:0,z:-26,name:'Ice hollow'};
 export const tower={x:38,z:-12,name:'Signal station'};
 export const ridge={x:-39,z:-36,name:'Granite ridge'};
 export const grove={x:-34,z:27,name:'Black spruce'};
-export const mountain={x:-204,z:-308,name:'Rib Mountain'};
-export {city};
+export {city,mountain};
 export const lake={x:9,z:-158,name:'Lake Wausau'};
 export const places=[den,prison,tower,ridge,grove,mountain,lake,city];
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 
 export function shoreDistance(x,z){
-  if(z>425)return metroShore(x,z);
+  if(z>285||x>240&&z> -140)return metroShore(x,z);
   if(z< -500)return min(lakeEdge(x,z),abs(x-riverX(z))-17-3*cos(z*.1));
   const inlet=hypot(x*.88,z)-18+.69*sin(.42*x)+.8*sin(.53*z+.22*x);
   const creek=abs(z-6*sin(x*.148)-42*sin(x*.021)*smooth((-x-65)/90))-3.1+max(0,x);
@@ -49,7 +50,11 @@ export function shoreDistance(x,z){
   // Reclaimed blocks between Washington and Forest. Blend into the
   // existing shore instead of cutting a vertical step into the ice.
   const fill=min(x-100,220-x,z+301,-z-226);
-  return min(inlet,creek,max(min(basin,river),island,fill,16-hypot(x+42,z+37),shore));
+  // Short raised trail crossings carry East Ridge and Junction Spur
+  // across the outlet. Keep their approaches above the ice in both seasons.
+  let outlet=metroShore(x,z);
+  if(x>125&&x<224&&z>22&&z<226)outlet=max(outlet,4.5-sledDistance(x,z));
+  return min(outlet,inlet,creek,max(min(basin,river),island,fill,16-hypot(x+42,z+37),shore));
 }
 export function townDistance(x,z){
   return min(max(abs(x-143)-82,abs(z+328)-51),max(abs(x-2)-50,abs(z+337)-34));
@@ -78,7 +83,7 @@ const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...
 export function terrainHeight(x,z,d=shoreDistance(x,z),trail,road=roadSample(x,z)){
   let y=baseHeight(x,z,d,trail);
   if(z> -500)y=metroGrade(x,z,y,road);
-  return roadGrade(x,z,y,road);
+  return roadGrade(x,z,y,road)-highwayCut(x,z);
 }
 function baseHeight(x,z,d,trail){
   if(z>=500||x>=500&&z>=-500)return smooth(d/15)*(10.6+2.1*sin(x*.026)*cos(z*.035));
@@ -135,9 +140,14 @@ export function ground(x,z,d){
   const y=onDeck(x,z)?deckY:terrainHeight(x,z,d),r=rampAt(x,z);
   return r?max(y,r.base+r.grade*along(r,x,z)):y;
 }
+// Elevation of an actor or one of its wheel/paw contacts. The height
+// field continues under the span and only the upper street uses the deck.
+export function support(p,x=p.x,z=p.z){
+  return onFlyover(p)&&flyoverAt(x,z,4)?bridgeY:ground(x,z);
+}
 // Four clearings descend the eastern face. t is the distance downhill.
 export function pisteX(i,t){
-  return mountain.x+10+.48*t+i*(12+.24*t)+6*sin(t*.066+i*.98);
+  return mountain.x+10+.58*t+i*(12+.24*t)+6*sin(t*.066+i*.98);
 }
 export function runDistance(x,z){
   const t=z-mountain.z;
@@ -157,9 +167,10 @@ export function regionAt(p){
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
   const road=roadRegion(p);
-  if(road==='Weston exit')return road;
   const weston=westonStreet(p.x,p.z);
   if(weston)return weston.name;
+  const crossing=flyoverAt(p.x,p.z);
+  if(crossing)return onFlyover(p)?crossing.name:'WIS 29';
   const highway=roadSample(p.x,p.z);
   if(highway?.gap<3.6)return highway.name;
   if(apron(p.x,p.z)<0)return junction.name;
@@ -179,8 +190,8 @@ export function regionAt(p){
   if(roadClear(p.x,p.z))return 'Lakeside road';
   const habitat=habitatAt(p.x,p.z);
   if(habitat)return habitat.name;
+  if(p.z> -80&&shoreDistance(p.x,p.z)<=0&&metroShore(p.x,p.z)<=0)return waterName(p.x,p.z);
   if(p.z>425||p.x>500){
-    if(shoreDistance(p.x,p.z)<=0)return p.z>1200?'Wisconsin River':'Lake Wausau';
     return p.x>690?'Weston':p.x<0?'Rib Mountain':p.z>850?'Schofield':'Wausau';
   }
   if(shoreDistance(p.x,p.z)<=0)return p.z< -283?'Wisconsin River':p.x< -19&&p.z> -38?'Raven creek':lake.name;

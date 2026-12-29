@@ -27,7 +27,7 @@ import {haunting} from './ghost-art.js';
 import {scentTrail} from './navigation.js';
 import {ravenFlock} from './wildlife.js';
 import {winterSky} from './wilderness.js';
-import {cellSize} from './region.js';
+import {support,cellSize} from './region.js';
 import {wausauSky,landscapeColor,relief,background,cityAndSlopes} from './wausau.js';
 import {shade} from './optics.js';
 import {strata,reflectCamera} from './ice.js';
@@ -61,7 +61,7 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
     riderPose(rig.root,sled,reduce);return;
   }
   const {x,z,heading,lift,pace}=p;
-  const surfaceAt=p.floor??ground;
+  const surfaceAt=p.floor??((x,z)=>support(p,x,z));
   const dir=sin(heading),north=-cos(heading);
   // Support the torso on the snow beneath the four paws. A tangent taken
   // through the belly leaves the feet floating at the crest of a drift.
@@ -198,7 +198,7 @@ export function roamCamera(camera,s,photo,reduce=false){
     camera.updateProjectionMatrix();camera.updateMatrixWorld();return;
   }
   if(photo&&s.lens){
-    const y=ground(s.x,s.z)+1.45+s.lift;
+    const y=support(s)+1.45+s.lift;
     camera.position.set(s.x,y,s.z);
     camera.lookAt(s.x+sin(s.yaw),y-Math.tan(s.pitch),s.z-cos(s.yaw));
     camera.far=1640;camera.fov=(camera.aspect<.85?45:32)*s.zoom;
@@ -224,7 +224,7 @@ export function roamCamera(camera,s,photo,reduce=false){
   const visit=s.sled||s.aim||Math.abs(dx)>8||dz>0||dz< -8?0:ease(8,4,Math.hypot(dx,dz))*ease(0,2,-dz)*
     ease(2.8,.6,Math.abs(dx*a.z-dz*a.x))*ease(0,2,-dx*a.x-dz*a.z);
   a.shoulder+=visit*1.96;
-  const height=Math.max(a.y+a.length*a.slope+lift+a.rise+visit*3.28,ground(s.x+a.x*a.length,s.z+a.z*a.length)+.45);
+  const height=Math.max(a.y+a.length*a.slope+lift+a.rise+visit*3.28,support(s,s.x+a.x*a.length,s.z+a.z*a.length)+.45);
   camera.position.set(s.x+a.x*a.length+a.z*a.shoulder,height,s.z+a.z*a.length-a.x*a.shoulder);
   const focus=s.aim?12:1.4+visit*1.82;
   if(cinematic){
@@ -252,8 +252,8 @@ function terrain(maps,low,sun,reflection,focus){
       mirror:{value:reflection.texture},resolution:{value:new T.Vector2()},mirrorWeight:{value:0}},
     vertexShader:`
       attribute vec3 terrain;
-      attribute vec2 byway;
-      varying vec2 highway;
+      attribute vec3 byway;
+      varying vec3 highway;
       attribute float groomed;
       varying float trail;
       uniform vec2 focus;
@@ -291,7 +291,7 @@ function terrain(maps,low,sun,reflection,focus){
       uniform bool stabilized,rinkOpen;
       uniform vec4 rink;
       uniform vec3 fracture;
-      varying vec2 highway;
+      varying vec3 highway;
       varying float trail;
       varying vec3 world,n;
       varying vec3 detail;
@@ -787,7 +787,7 @@ function effects(group){
     const age=s.time-s.howl,target=destination(s);
     echo.visible=age<1.55&&!reduce;
     echo.scale.setScalar(age*4+.24);echo.material.opacity=.78-age*.49;
-    echo.position.set(s.x,ground(s.x,s.z)+.2,s.z);
+    echo.position.set(s.x,support(s)+.2,s.z);
     scent.visible=!photo&&!!target&&!target.roadTown&&(s.vision||age<scentDuration(s));
     if(scent.visible){
       const path=scentTrail(s,target);
@@ -882,7 +882,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     illuminate(lighting.uniforms,s,reduce);
     inside.visible=!!s.room;group.visible=!s.room;works.update(s,t);
     if(s.room)return {x:0,y:0,locked:false};
-    if(s.sled)sun.roadY.value=ground(s.x,s.z);
+    if(s.sled)sun.roadY.value=support(s);
     lake.lightBar.value=s.sled?.kit?.lights?1:0;
     signs.update(s,photo);
     sleds(s,reduce,lake.headlight.value,photo);

@@ -29,6 +29,9 @@ export function project(p,origin,unitsPerDegree){
 // Keep regional roads fixed when moving the playable 400 Block.
 export const wausauOrigin={x:144,z:-330};
 export const city={x:176,z:-336,name:'Downtown Wausau'};
+// Southwest of the square. Keep the lift, jump and ski runs tied to the
+// same shortened ridge, even when the valley projection changes.
+export const mountain={x:-236,z:-214,name:'Rib Mountain'};
 export function valleyTown(id){
   const p=communities[id];
   return {name:p.name,...project(p,{...communities.wausau,...wausauOrigin},1500)};

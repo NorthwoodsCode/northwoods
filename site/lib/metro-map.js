@@ -1,5 +1,6 @@
-import {avenues,buildings,metroShore,nearbyLots} from './metro.js';
+import {avenues,buildings,nearbyLots} from './metro.js';
 import {metroStops} from './metro-plan.js';
+import {crossings29,deckX} from './metro-crossings.js';
 import {roadTowns,northRoads} from './north-roads.js';
 import {shoreDistance,mountain} from './region.js';
 import {cityStreets,lots} from './downtown.js';
@@ -26,11 +27,11 @@ function trace(c,points,color,width){
 let south,overview;
 function terrain(mask){
   const sheet=document.createElement('canvas');
-  sheet.width=mask?234:500;sheet.height=mask?370:500;
+  sheet.width=sheet.height=500;
   const pen=sheet.getContext('2d');
   for(let i=0;i<sheet.width;i++)for(let j=0;j<sheet.height;j++){
-    const x=mask?4*i-300:left+5*i,z=mask?4*j+424:top+5*j;
-    const d=mask?metroShore(x,z):shoreDistance(x,z);
+    const x=left+5*i,z=top+5*j;
+    const d=shoreDistance(x,z);
     if(d<0)pen.fillStyle='#1b5973';
     else if(mask)continue;
     else{
@@ -43,12 +44,12 @@ function terrain(mask){
 }
 export function metroDetail(c,x,z,r){
   if(z+r< -483)return;
-  if(z+r>425)c.drawImage(south??=terrain(true),-300,424,936,1480);
+  if(z+r>285||x+r>500)c.drawImage(south??=terrain(true),left,top,size,size);
   c.lineJoin=c.lineCap='round';
   for(const {points,width} of avenues){
     if(points.every(p=>p.x<x-r)||points.every(p=>p.x>x+r)||
        points.every(p=>p.z<z-r)||points.every(p=>p.z>z+r))continue;
-    trace(c,points,width>5?'#f4ab68':'#92afbd',width*2);
+    trace(c,points,width>5.1?'#f4ab68':'#92afbd',width*2);
   }
   for(const p of nearbyLots(x,z,r)){
     c.fillStyle=p.title?'#ffad61':'#cbab88';
@@ -58,7 +59,7 @@ export function metroDetail(c,x,z,r){
 const labels=[
   ['Wausau',167,-338,-1],['Grand Ave',438,376,1],['Schofield',511,934,-1],
   ['Schofield Ave',840,1094,-1],['Weston',1280,930,1],
-  ['Weston Ave',690,1691,-1],['Camp Phillips',1264,686,1],
+  ['Weston Ave',690,1691,-1],['Camp Phillips',1264,768,1],
   ['Annabelle Ct',1500,1452,-1],['Rib Mountain',-370,250,1],
   ['US 51',-439,532,1],['WIS 29',529,1490,-1],['I-39',-95,1715,1]
 ];
@@ -73,6 +74,10 @@ export function drawMetroMap(canvas,s){
   for(const {x,z,w,d} of cityStreets)trace(c,[{x:x-w,z:z-d},{x:x+w,z:z+d}],'#82a1ac',9);
   for(const way of northRoads)trace(c,way.points,'#edba77',10);
   for(const way of avenues)trace(c,way.points,way.width>=4?'#edba77':'#82a1ac',way.width*2.8);
+  for(const b of crossings29){
+    const span=[b.z-15,b.z+15].map(z=>({x:deckX(b,z),z}));
+    trace(c,span,'#10313a',25);trace(c,span,b.width>=4?'#edba77':'#82a1ac',12);
+  }
   if(s.waypoint?.roadTown||s.waypoint?.outing==='weston'||s.waypoint?.pin){
     const path=gpsGuide(s,s.waypoint);
     if(path)trace(c,[s,...path.points,...path.preview],'#59ffee',14);
@@ -84,6 +89,11 @@ export function drawMetroMap(canvas,s){
     c.strokeText(text,x,z);c.fillText(text,x,z);
   }
   for(const [name,x,z,side] of labels)label(name,x+side*44,z-35,side,['Wausau','Schofield','Weston'].includes(name));
+  for(const [name,x,z] of [['Lake Wausau',75,766],['Wisconsin River',178,170],['Eau Claire River',1330,527]]){
+    c.textAlign='center';c.font='italic bold 50px Manrope, sans-serif';
+    c.lineWidth=10;c.strokeStyle='#102839';c.fillStyle='#90d7ef';
+    c.strokeText(name,x,z);c.fillText(name,x,z);
+  }
   label('N ↑',1875,-384,-1);
   for(const p of metroDestinations){
     c.beginPath();c.arc(p.x,p.z,p===s.waypoint?36:23,0,Math.PI*2);

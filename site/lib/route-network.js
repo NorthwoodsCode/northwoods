@@ -90,6 +90,7 @@ export function profile(s,goal){
   };
   function weight(x,z){
     if(thinIceAt(x,z,s.relay.lake))return 16;
+    if(type==='sled'&&!byRoad&&sledDistance(x,z)<trailHalfWidth)return groomed;
     const gap=roadSample(x,z)?.gap;
     if(gap<3.4)return byRoad?1+gap*gap*.14:asphalt;
     const path=sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3;
@@ -108,18 +109,27 @@ function onStreet(p){
 }
 export function networkRoute(s,goal,mode){
   const a=onStreet(s),b=onStreet(goal);
+  if(a&&b&&!mode.boat&&Math.min(s.z,goal.z)>-200&&!inMetro(s)&&!inMetro(goal)&&
+    (mode.byRoad||goal.pin))return streetPath(s,goal);
   // Join the sparse city graph at the edge of the original valley. Keep
   // the small grid for trails, snow, the river decks and northern routes.
   if((a||b)&&(inMetro(s)||inMetro(goal)||goal.metro)){
     if(mode.boat)return [];
-    // The new street graph crosses the river on WIS 29 in the south.
+    // The street graph crosses at Thomas Street and WIS 29 in the south.
     // Use the original grid for nearer downtown bridges and for cuts
     // through the blocks between Forest Street and East Bridge Street.
     const across=(s.x<0)!==(goal.x<0);
-    if(a&&b&&across&&s.z+goal.z<900){
-      const start=inMetro(s)?gate(s):s,end=inMetro(goal)?gate(goal):goal;
+    if(a&&b&&across&&Math.min(s.z,goal.z)< -200&&s.z+goal.z<900){
+      const approachGate=p=>inMetro(p)||p.x< -100?gate(p):p;
+      const start=approachGate(s),end=approachGate(goal);
       const approach=start===s?[]:streetPath(s,start);
-      return approach.concat(valleyRoute(s,start,end,mode),end===goal?[]:streetPath(end,goal));
+      // The grid's distance heuristic can otherwise cut across the bay
+      // immediately south of Washington on a long drive from Forest St.
+      const via=bridges.find(b=>b.name==='Washington Street bridge');
+      const cross=start.z> -290||end.z> -290
+        ? valleyRoute(s,start,via,mode).concat(valleyRoute(s,via,end,mode))
+        : valleyRoute(s,start,end,mode);
+      return approach.concat(cross,end===goal?[]:streetPath(end,goal));
     }
     if(a&&b&&!inMetro(s)&&!inMetro(goal)&&Math.min(s.z,goal.z)< -278)
       return valleyRoute(s,s,goal,mode);

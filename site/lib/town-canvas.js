@@ -1,4 +1,5 @@
 import {edges} from './metro.js';
+import {flyoverAt} from './metro-crossings.js';
 import {northRoads} from './north-roads.js';
 import {boards,reflectors,routeMarks,signPanel} from './road-guide.js';
 import {circle} from './street-detail.js';
@@ -159,7 +160,7 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
       prev=edge;
     }
   }
-  for(const {a,b,u,v,length,width} of edges){
+  for(const {a,b,u,v,length,width,oneWay,name} of edges){
     if(s.x<Math.min(a.x,b.x)-78||s.x>Math.max(a.x,b.x)+78||
        s.z<Math.min(a.z,b.z)-78||s.z>Math.max(a.z,b.z)+78)continue;
     const at=((s.x-a.x)*u+(s.z-a.z)*v)/length;
@@ -167,9 +168,12 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
     const end=Math.min(length+.5,at+78);
     for(let j=Math.max(-.5,at-78);j<end;j+=4){
       const k=Math.min(end,j+4);
+      // The elevated road and its paint are part of the bridge model.
+      const mid=point((j+k)/2,0);
+      if(flyoverAt(mid.x,mid.z)?.name===name)continue;
       const band=(lo,hi,col)=>polygon([point(j,lo),point(j,hi),point(k,hi),point(k,lo)],col);
       band(-width,width,day&&!wet?'#516172':'#334356');
-      if(width>=3.3)band(-.10,.10,'#f5b64b');
+      if(width>=3.3&&!oneWay)band(-.10,.10,'#f5b64b');
       for(const side of [-1,1])band(side*(width-.45),side*(width-.32),'#e2eef5');
     }
   }

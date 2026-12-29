@@ -1,6 +1,6 @@
 import {nearbyLots,lotAt} from './metro.js';
 import {metroStops} from './metro-plan.js';
-import {landingPosts,eastEdge,southEdge} from './region.js';
+import {support,landingPosts,eastEdge,southEdge} from './region.js';
 import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './detours.js';
 import {loadGarage,saveGarage} from './garage.js';
 import {loadReputation,saveReputation} from './reputation.js';
@@ -487,11 +487,11 @@ function obstruction(s,x,y,z,dx,dy,dz,limit,width){
   return limit;
 }
 export function cameraArm(s,reach){
-  const x=-sin(s.yaw),z=cos(s.yaw),y=(s.sled?.flight?.y??ground(s.x,s.z))+1.34+s.lift*.68;
+  const x=-sin(s.yaw),z=cos(s.yaw),y=(s.sled?.flight?.y??support(s))+1.34+s.lift*.68;
   const slope=Math.tan(s.pitch);
   let length=obstruction(s,s.x,y,s.z,x,slope,z,reach,.22);
   for(let t=.5;t<length;t+=.3){
-    if(ground(s.x+x*t,s.z+z*t)+.43>y+t*slope){length=t;break;}
+    if(support(s,s.x+x*t,s.z+z*t)+.43>y+t*slope){length=t;break;}
   }
   // A short arm may lift above a rock. A building must stay behind it.
   const wall=length<3.8&&s.structures.some(b=>b.w&&Math.abs(s.x+x*3.8-b.x)<b.w+.23&&Math.abs(s.z+z*3.8-b.z)<b.d+.23);
@@ -500,7 +500,7 @@ export function cameraArm(s,reach){
   return {x,z,y,slope,shoulder,length:wall?length:Math.max(3.8,length),rise:Math.max(0,3.8-length)*.69};
 }
 export function aimAt(s){
-  const dx=sin(s.yaw),dz=-cos(s.yaw),y=ground(s.x,s.z)+1.29+s.lift;
+  const dx=sin(s.yaw),dz=-cos(s.yaw),y=support(s)+1.29+s.lift;
   // Small angle assist keeps gamepad and touch aim usable across the lake.
   let lock=null,length=s.weapon===0&&earned(s,'river')?50:37;
   for(const t of s.aimables){
@@ -545,7 +545,7 @@ export function fireExplore(s){
   if(s.time-s.fired>1)incident(s,s,'shot');
   s.fired=s.time;
   const end=aimAt(s),type=weapons[s.weapon];
-  const y=ground(s.x,s.z)+1.26+s.lift;
+  const y=support(s)+1.26+s.lift;
   const hit=s.time+distance(s,end)/type.speed;
   s.shots.push({x:s.x,y,z:s.z,end,time:s.time,weapon:s.weapon,hit});
   s.heat=Math.min(1,s.heat+type.heat*(s.junction.cooled>0?.48:1)*(earned(s,'hearth')?.7:1));
@@ -774,7 +774,7 @@ function listen(s,dt,reduce){
       const speaking=speaker&&p.name===speaker;
       const rank=range-(speaking?6:0)-(p===a.last ? .45 : 0);
       if(rank>=best)return;
-      const eye=ground(s.x,s.z)+1.21,y=ground(p.x,p.z)+height;
+      const eye=support(s)+1.21,y=ground(p.x,p.z)+height;
       if(!clearSight(s,{x:s.x,y:eye,z:s.z},{x:p.x,y,z:p.z},range))return;
       best=rank;a.target=p;
       a.up=clamp(atan2(y-eye,Math.max(.8,range-.7)),-.48,.33);
@@ -886,7 +886,7 @@ export function progress(s){
   // A sign can share the name of a shop. Restore local pins only by ID.
   const waypoint=s.waypoint?.outing||s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
-    metroVersion:1,roadTown:s.waypoint?.roadTown||undefined,
+    metroVersion:1,overpass:s.overpass,roadTown:s.waypoint?.roadTown||undefined,
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
     detours:saveDetours(s),reputation:saveReputation(s),garage:saveGarage(s),
     outings:saveOutings(s),rumors:saveRumors(s),junction:saveIncidents(s),club:casinoRecord(s.club),dartStats:dartRecord(s.dartStats),catches:catchLog(s.catches),stunts:loadStunts(s.stunts),stories:saveStories(s),deerCamp:saveCamp(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
@@ -929,6 +929,7 @@ export function resumeExplore(data){
       sleds:Array.isArray(data.sleds)?data.sleds.map(westonPosition):data.sleds};
   }
   for(const key of ['x','z','yaw','heading','stage','weapon'])s[key]=data[key];
+  if(typeof data.overpass==='boolean')s.overpass=data.overpass;
   for(const key of ['x','z','heading'])s.companion[key]=data.companion[key];
   // Old saves may occupy new buildings or outdoor fixtures. Move each affected
   // wolf and escort point just clear of the nearest wall before streaming.

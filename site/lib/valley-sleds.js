@@ -8,7 +8,7 @@ import {autoFinish,drivingMist} from './auto-finish.js';
 import {fleetModel} from './fleet-model.js';
 import {roadsideArt,trafficKit} from './roadside-art.js';
 import * as T from '../vendor/three.module.min.js';
-import {ground,distance} from './region.js';
+import {support,ground,distance} from './region.js';
 import {vehicleKit} from './vehicle-kit.js';
 import {offroadModel} from './offroad.js';
 import {snowmobileModel} from './sled-model.js';
@@ -82,8 +82,8 @@ function terrainPose(node,p,reduce){
     node.rotation.set(-Math.atan(ramp.grade*cos(heading-ramp.heading)),PI-heading,0,'YXZ');
     return;
   }
-  const nose=ground(x+base*f,z-base*g),tail=ground(x-base*f,z+base*g);
-  const bank=ground(x-g,z-f)-ground(x+g,z+f);
+  const nose=support(p,x+base*f,z-base*g),tail=support(p,x-base*f,z+base*g);
+  const bank=support(p,x-g,z-f)-support(p,x+g,z+f);
   node.position.set(x,(nose+tail)*.5+.025,z);
   node.rotation.set(-Math.atan((nose-tail)/(2*base)),PI-heading,Math.atan(bank/2)+(reduce?0:p.slip*.18),'YXZ');
 }
@@ -148,7 +148,7 @@ function impressions(group){
     if(!a.length||last===a.at(-1))return;
     for(let i=last?a.lastIndexOf(last)+1:0;i<a.length;i++){
       const p=a[i];
-      stamp.position.set(p.x,ground(p.x,p.z)+.029,p.z);
+      stamp.position.set(p.x,support(p)+.029,p.z);
       stamp.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),
         new T.Vector3(ground(p.x-.5,p.z)-ground(p.x+.5,p.z),1,ground(p.x,p.z-.5)-ground(p.x,p.z+.5)).normalize());
       const kind=p.type==='sled'?0:vehicles[p.type].track?1:2;
@@ -226,14 +226,14 @@ export function valleySleds(group,low,light,horizon){
         const u=(s.time*.82+i/smoke.length)%1;
         const nose=tail*.57-u*p.speed*.21;
         const side=.52+sin(17*i)*u*.39;
-        puff.position.set(p.x+nose*f+side*g,ground(p.x,p.z)+vehicles[p.type].height*.73+u*2.55,p.z-nose*g+side*f);
+        puff.position.set(p.x+nose*f+side*g,support(p)+vehicles[p.type].height*.73+u*2.55,p.z-nose*g+side*f);
         puff.scale.setScalar(.66+u*1.54);
         puff.material.opacity=(1-u)*p.damage*.31;
       }
     }
     beam.set(p.x,p.z,f,-g);
     for(let i=0;i<2;i++){
-      glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),ground(p.x,p.z)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));
+      glow[i].position.set(p.x-tail*f+g*(i-.5)*(truck?1.44:.8),support(p)+.4,p.z+tail*g+f*(i-.5)*(truck?1.44:.8));
     }
   };
 }

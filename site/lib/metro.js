@@ -1,4 +1,5 @@
 import {lots} from './metro-lots.js';
+import {flyoverAt,onFlyover} from './metro-crossings.js';
 import {landmarks,metroPlan,aprons} from './metro-plan.js';
 
 // Bin the edges once. Most samples are from a terrain vertex or tyre.
@@ -27,7 +28,9 @@ export const avenues=metroPlan.map(([name,width,...line])=>{
     points.push(b);
     if(!a)continue;
     const u=b.x-a.x,v=b.z-a.z,length=hypot(u,v);
-    const edge={a,b,u,v,length,name,width,oneWay:name==='Weston roundabout'};
+    const divided=name==='WIS 29'&&width<5;
+    const oneWay=divided||name==='Weston roundabout'||name==='WIS 29 ramp'&&a.x>1000;
+    const edge={a,b,u,v,length,name,width,oneWay,divided};
     edges.push(edge);
     const cost=length*(width<4?1.26:1);
     a.links.push({to:b,length:cost});
@@ -105,20 +108,11 @@ export function metroGrade(x,z,y,sample){
   if(z< -370&&x>=195)grade=10.6+.8*smooth((-z-370)/25);
   return y+(grade-y)*pad;
 }
-export function metroShore(x,z){
-  // Simplified Wisconsin River banks south of the existing valley.
-  if(z<425||x>526||x< -290)return 260;
-  const i=min(14,floor((z-400)/100)),t=min(1,(z-400)/100-i);
-  const mid=channel[i]+(channel[i+1]-channel[i])*t;
-  const w=banks[i]+(banks[i+1]-banks[i])*t;
-  return max(abs(x-mid)-w+3*Math.sin(z*.08),440-z);
-}
-const channel=[-160,-176,-25,120,195,199,165,153,110,202,302,255,156,55,-27,-12];
-const banks=[1,36,45,63,120,197,188,148,140,115,66,52,25,18,12,16];
-
+export {metroShore} from './metro-water.js';
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 function project(p){
-  const {segment:e,t}=closest(p.x,p.z,edges,Infinity);
+  const bearing=flyoverAt(p.x,p.z)?(onFlyover(p)?0:Math.PI/2):null;
+  const {segment:e,t}=closest(p.x,p.z,edges,Infinity,bearing);
   return {x:e.a.x+e.u*t,z:e.a.z+e.v*t,e};
 }
 // Plan only junctions globally. The normal collision grid still checks

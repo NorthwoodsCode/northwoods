@@ -7,7 +7,7 @@ import {ghostOpacity,haunting} from '../site/lib/ghost-art.js';
 import {ghostLines} from '../site/lib/ghost-lines.js';
 import {chatterStep} from '../site/lib/chatter.js';
 import {walkTown} from '../site/lib/traffic.js';
-import {distance,ground,den} from '../site/lib/region.js';
+import {distance,ground,den,mountain} from '../site/lib/region.js';
 import {stewart} from '../site/lib/downtown.js';
 import {clearStep} from '../site/lib/navigation.js';
 import {winterTime,waitUntil} from '../site/lib/winter.js';
@@ -36,7 +36,7 @@ function trail(roll,sled=false,aurora=0){
 
 test('six Wausau routes float above their surfaces, pass through scenery and leave no obstacles',()=>{
   for(const [kind,x,z] of [['usher',196,-336],['skater',176,-334],['keeper',29,-362],
-    ['pedestrian',150,-322],['angler',9,-150],['angler',-32,-94],['skier',-202,-308]]){
+    ['pedestrian',150,-322],['angler',9,-150],['angler',-32,-94],['skier',mountain.x+2,mountain.z]]){
     const s=visit(x,z),solids=s.solids.slice();
     s.waypoint=den;
     const p=encounter(s);
