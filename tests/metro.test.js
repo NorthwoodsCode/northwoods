@@ -116,7 +116,8 @@ test('Greater Wausau map targets use connected streets, solid lots and driveable
 
 test('the local map follows Timber into Weston and building pins lead to public entrances',()=>{
   const nearCourt={x:1428,z:1185};
-  assert.equal(distance(mapPin(.58,.767,false,nearCourt),westonTour.at(-1)),0);
+  // The new eastern boundary lets the chart center on the player here.
+  assert.equal(distance(mapPin(.572,.767,false,nearCourt),westonTour.at(-1)),0);
   for(const b of landmarks){
     const stop=pinAccess({x:b.x,z:b.z,pin:true});
     assert.ok(stop.access&&!lotAt(stop.x,stop.z,1)&&distance(b,stop)<55,b.title);

@@ -2013,6 +2013,59 @@ async function gpsControls(webgl=false){
   await page.close();
   console.log('Saved GPS pin, road distance, turn cue and minimap controls passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function eastControls(webgl=false){
+  const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(120000);
+  page.on('console',m=>{if(m.type()==='error'&&/THREE\.|WebGL: INVALID/.test(m.text()))errors.push(m.text());});
+  const shot=async name=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.jpg',quality:94});
+  };
+  Object.assign(s,{x:2962,z:1156,yaw:Math.PI/2,heading:Math.PI/2,minutes:1210});
+  streamValley(s);
+  await page.addInitScript(([key,data])=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
+  },[key,progress(s)]);
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamInteract:has-text("Play Slots")');
+  await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
+  assert.equal(await page.getAttribute('#world','data-renderer'),webgl?'webgl':'software');
+  await page.tap('#openMap');await page.tap('#roadView');
+  await page.waitForSelector('#roadList:visible');
+  assert.equal(await page.locator('#roadList button').count(),12);
+  assert.match(await page.getAttribute('#atlas','aria-label'),/Antigo/);
+  await fit(page);await shot('east-map');
+  await page.tap('#metroSwitch');await page.tap('#eastSwitch');
+  await page.setViewportSize({width:568,height:320});
+  await fit(page);await shot('east-map-wide');
+  await page.getByRole('button',{name:'Antigo',exact:true}).tap();
+  await page.waitForSelector('#roamGoal:has-text("Route to Antigo")');
+  await page.reload();
+  await page.waitForSelector('#roamGoal:has-text("Route to Antigo")');
+  await page.waitForFunction(()=>!document.querySelector('#curtain').classList.contains('closed'));
+  await page.tap('#openMap');
+  await page.locator('#roadList [aria-pressed=true]').filter({hasText:'Antigo'}).tap();
+  await page.waitForSelector('#roamInteract:has-text("Play Slots")');
+  await page.tap('#roamInteract');await page.waitForSelector('#casino:visible');
+  assert.equal(await page.textContent('#clubName'),'Ho-Chunk Gaming');
+  assert.equal(await page.textContent('#clubTown'),'Wittenberg, WI');
+  assert.equal(await page.getAttribute('#casino','data-game'),'Slots');
+  assert.equal(await page.getAttribute('#clubQuote','aria-label'),'Talk to Robin');
+  await fit(page);await shot('east-slots-wide');
+  await page.setViewportSize({width:390,height:844});
+  await fit(page);await shot('east-slots');
+  await page.tap('#clubPlay');await page.waitForSelector('#clubPlay:enabled');
+  const balance=await page.textContent('#clubBalance');
+  await page.getByRole('button',{name:'Roulette',exact:true}).tap();
+  await page.tap('#clubRules');
+  assert.doesNotMatch(await page.textContent('#clubGuide'),/Megan/);
+  await page.tap('#clubResume');await page.tap('#clubExit');
+  await page.waitForSelector('#roamHud:visible');
+  const record=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  assert.equal(record.club.rounds,1);assert.equal(String(record.club.chips),balance);
+  assert.ok(Math.abs(record.x-s.x)<.1&&Math.abs(record.z-s.z)<.1);
+  await page.close();
+  console.log('Eastern routes, Wittenberg casino, play chips and return to Explore passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function sledTrailControls(webgl=false){
   const page=await mobilePage(webgl),s=startExplore(),key='northwoods.valley.v1';
   if(webgl)page.setDefaultTimeout(90000);
@@ -2317,7 +2370,7 @@ export function selectChecks(args){
   const groups={
     gameplay:[driftControls,junctionControls,touchRecovery,clinicControls,casinoControls,
       campControls,timberControls,...activities,feedbackChecks,loadingRecovery],
-    explore:[fieldControls,seasonControls],
+    explore:[fieldControls,seasonControls,eastControls],
     scenes:[menuControls,mobileControls,softwareControls,staticControls]
   };
   if(!args.length)return Object.values(groups).flat();
@@ -2329,6 +2382,7 @@ export function selectChecks(args){
   const both=check=>[check,webgl(check)];
   const targeted={
     '--gps':[gpsControls],'--gps-webgl':[webgl(gpsControls)],
+    '--east':[eastControls],'--east-webgl':[webgl(eastControls)],
     '--seasons':[seasonControls],'--seasons-webgl':[webgl(seasonControls)],
     '--ghosts':[ghostControls],'--ghosts-webgl':[webgl(ghostControls)],
     '--annabelle':[annabelleControls],'--annabelle-webgl':[webgl(annabelleControls)],

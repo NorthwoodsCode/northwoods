@@ -1,4 +1,7 @@
 import {deckLevel,overRail} from './metro-crossings.js';
+import {insideHall} from './wittenberg.js';
+import {plankGap} from './east-land.js';
+import {stations} from './east-sites.js';
 import {drivetrain,suspension} from './suspension.js';
 import {streetAt} from './downtown.js';
 // Explore retains its original sleds save key and stable home IDs for all vehicles.
@@ -95,6 +98,7 @@ function obstruction(s,x,z,heading,p,ramming=false,altitude=-Infinity,margin=0){
   const radius=width+margin;
   for(const d of offsets){
     const u=x+f*d,v=z-g*d;
+    if(altitude===-Infinity&&insideHall({x:u,z:v}))return true;
     if(altitude===-Infinity&&floats(p)&&boatBlocked(u,v))return true;
     const wall=obstacle(s,u,v,radius+.14,p,ramming,altitude);
     if(wall)return {wall,d};
@@ -453,6 +457,8 @@ const powder={name:'Deep powder',powder:true,limit:.7,traction:.64,grip:5};
 export function surface(s){
   const {x,z}=s;
   if(floats(s.sled))return current(x,z)?water:glide;
+  if(x>2150&&(plankGap(x,z)<1.85||Math.abs(x-2909)<42&&Math.abs(z-1150)<42||
+    stations.some(p=>Math.abs(p.x-x)<6.1&&Math.abs(p.z-z)<9.2)))return trail;
   if(roadSample(x,z)?.gap<3.6||westonStreet(x,z)||apron(x,z)<0||onDeck(x,z)||dockDistance(x,z)<=0)return trail;
   if(shoreDistance(x,z)<0)return onThinIce(s)?thin:ice;
   if(streetAt(x,z)||plowed(s)||sledDistance(x,z)<trailHalfWidth||trailDistance(x,z)<3.2||northPath(x,z)<3||pathDistance(x,z)<3||

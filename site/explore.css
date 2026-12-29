@@ -129,6 +129,9 @@
 #regionMap{position:absolute;inset:0;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(226px,34%);gap:18px 26px;align-items:center;width:min(890px,94%,100vh + 160px);height:max-content;max-height:94%;overflow:auto;touch-action:pan-y;border:1px solid #7395a280;border-radius:18px;box-shadow:0 0 0 100vmax #020b15ac;background:linear-gradient(130deg,#132f40fa,#03101dfc);padding:24px}
 .map-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
 .map-heading h2{font-size:clamp(27px,4vw,42px)}
+@media(min-width:811px){
+  .map-heading h2{font-size:clamp(23px,min(3.3vw,4.5vh),36px)}
+}
 #atlas{display:block;width:100%;border-radius:8px;border:1px solid #abc6d944}
 #atlasPanel{min-width:0;width:min(100%,94vh - 162px);justify-self:center}
 .atlas-views{display:flex;gap:4px;margin-top:6px}
@@ -730,8 +733,9 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 #roadView[aria-pressed=true]{background:#f7b15e24}
 #roadRoutes{width:100%;min-width:0}
 #roadRoutes p+p{font-size:13px;line-height:1.45;color:#c5dee7;margin:6px 0 12px}
-#metroSwitch{width:100%;padding:7px 10px;margin-bottom:6px;color:#ffc779;border:1px solid #ffc77970;border-radius:7px;background:#f7b15e17;font-weight:700}
-#metroSwitch::after{content:' ↗'}
+.road-charts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
+.road-charts button{min-height:43px;padding:5px;color:#ffc779;border:1px solid #ffc77970;border-radius:7px;background:#f7b15e17;font-weight:700;font-size:clamp(12px,1.1vw,14px)}
+.road-charts button:hover{background:#f7b15e2c}
 #roadList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #roadList button{min-height:44px;padding:6px;background:#b4d9ed10;border-radius:7px;font-size:clamp(12px,1.2vw,14px);font-weight:700;touch-action:pan-y}
 #roadList button:hover,#roadList button[aria-pressed=true]{background:#f7b15e25;color:var(--gold)}
@@ -748,6 +752,7 @@ button.desk-row,.supply-bar button{border-radius:10px;background:#0c293b;border:
 }
 @media(max-height:400px) and (orientation:landscape){
   #regionMap:has(#roadRoutes:not([hidden])){padding:7px 9px;gap:4px 9px;grid-template-columns:minmax(0,1fr) 62%;align-items:start}
+  .road-charts button{font-size:11px;min-height:32px}
   #regionMap:has(#roadRoutes:not([hidden])) #atlasPanel{width:min(100%,94vh - 114px)}
   #regionMap:has(#roadRoutes:not([hidden])) .atlas-views button{font-size:10px;line-height:1.15}
   #roadList{grid-template-columns:repeat(3,1fr);gap:3px}

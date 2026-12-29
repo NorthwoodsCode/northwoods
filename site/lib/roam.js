@@ -1,6 +1,9 @@
 import {nearbyLots,lotAt} from './metro.js';
 import {metroStops} from './metro-plan.js';
-import {support,landingPosts,eastEdge,southEdge} from './region.js';
+import {eastStops} from './east-plan.js';
+import {exhibits,rails,roadsideVisit} from './east-sites.js';
+import {floorGame,hallSolids,insideHall,resortAction} from './wittenberg.js';
+import {support,landingPosts,eastEdge,southEdge,northLimit} from './region.js';
 import {loadDetours,saveDetours,detourPrompt,detourStep,helpDetour} from './detours.js';
 import {loadGarage,saveGarage} from './garage.js';
 import {loadReputation,saveReputation} from './reputation.js';
@@ -80,6 +83,7 @@ export function streamValley(s){
   const reach=2.5*cellSize;
   const nearby=s.structures.filter(o=>Math.abs(o.x-cx*cellSize)<=reach+(o.w??o.r)&&
     Math.abs(o.z-cz*cellSize)<=reach+(o.d??o.r));
+  if(Math.abs(3370-s.x)<138&&Math.abs(s.z+1195)<145)nearby.push(...rails);
   for(const b of nearbyLots(cx*cellSize,cz*cellSize,reach)){
     b.y??=ground(b.x,b.z);
     nearby.push(b);
@@ -98,6 +102,8 @@ export function startExplore(){
   }
   const locks=fixtures(),field=fieldTargets();
   const fixtures3d=[...landingPosts,...westonLots,...storefronts,...cabinsAndRails,...forestProps,...townProps,...roadProps,casinoHall,...Object.values(campBuildings)].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
+  for(const p of hallSolids)fixtures3d.push({...p,y:ground(p.x,p.z),casino:true});
+  for(const p of exhibits)fixtures3d.push({...p,y:ground(p.x,p.z),exhibit:true});
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,walkView:null,lookUntil:0,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
@@ -171,6 +177,7 @@ export function objective(s){
   if(s.waypoint?.outing)return outingHint(s);
   if(tracking(s))return eventHint(s);
   if(fishingSpots.includes(s.waypoint))return 'Ice fishing · '+s.waypoint.lake;
+  if(insideHall(s))return 'Ho-Chunk Gaming';
   if(casinoEntrance(s))return inCellar(s)?'The Cellar · Pine Junction':'Aurora Casino';
   if(s.waypoint===watersmeet)return 'Aurora Casino · Watersmeet, MI';
   if(s.waypoint===deerCamp)return campHint(s);
@@ -233,7 +240,26 @@ export function action(s,key){
   if(command==='Say hi'){sayHi(s,greeters);return;}
   if(command&&command===campPrompt(s)){visitHunter(s);return;}
   if(command&&command===detourPrompt(s)){helpDetour(s);return;}
-  if(command==='Enter casino')return enterCasino(s);
+  if(command==='Enter casino'||command&&casinoEntrance(s)&&floorGame(s))return enterCasino(s);
+  const visit=command&&roadsideVisit(s);
+  if(visit&&command===visit.label){
+    if(visit.ride){visit.ride.damage=0;visit.ride.wrecked=false;}
+    note(s,visit.text,5);
+    return;
+  }
+  if(command&&command===resortAction(s)){
+    if(command==='Enter lobby'){
+      s.x=2957;s.z=1152;s.vx=s.vz=0;s.heading=s.yaw=PI/2;s.pitch=.06;s.cameraSpring=null;
+      streamValley(s);note(s,'Welcome to Wittenberg');
+    }else if(command==='Ask the host'){
+      note(s,'Robin · The slots are straight ahead. Follow the gold carpet back to the parking lot.',5);
+    }else{
+      recover(s);
+      if(command==='Get a meal')s.pack.food=1;
+      note(s,command==='Get a meal'?'River’s Edge · Warm meal and full stamina':'Village Bar · Water bowl and full stamina');
+    }
+    return;
+  }
   if(command==='Play darts')return beginDarts(s);
   if(command==='Ice fish')return beginFishing(s);
   if(command==='Jump-start engine'){restartEngine(s);s.startedAt=s.time;return;}
@@ -383,7 +409,14 @@ export function prompt(s){
   if(s.stage===1&&distance(s,s.companion)<4.8)return 'Befriend wolf';
   const camp=campPrompt(s);
   if(camp)return camp;
-  if(casinoEntrance(s))return 'Enter casino';
+  if(casinoEntrance(s)){
+    const game=floorGame(s);
+    return game?s.club.hand?'Resume game':'Play '+game:'Enter casino';
+  }
+  const reception=resortAction(s);
+  if(reception)return reception;
+  const visit=roadsideVisit(s);
+  if(visit)return visit.label;
   if(dartVenue(s)?.hut)return 'Play darts';
   if(fishingSpotAt(s))return 'Ice fish';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';
@@ -454,7 +487,8 @@ function collide(s,p,x,z){
     }
   }
   if(!inBounds(p.x,p.z)){
-    p.x=clamp(p.x,-radius,p.z< -500?radius:eastEdge);p.z=clamp(p.z,northEdge,southEdge);
+    if(p.z<northEdge&&p.x<=radius&&radius-p.x<northEdge-p.z)p.x=radius+.01;
+    p.x=clamp(p.x,-radius,eastEdge);p.z=clamp(p.z,northLimit(p.x),southEdge);
     if(s.time>s.until)note(s,'High cliffs · Turn back toward the valley');
   }
 }
@@ -898,7 +932,7 @@ export function progress(s){
 // and check the full bumper-to-bumper footprint of any saved vehicle.
 function clearNewBuildings(scene,p){
   if(p.type==='boat'||p.type==='jetski'||p.type==='train')return;
-  if(!lotAt(p.x,p.z,5)&&westonEdge(p.x,p.z)>6&&(p.x< -55||p.x>230||p.z< -382||p.z> -280)&&apron(p.x,p.z)>5&&distance(p,campCenter)>33&&distance(p,watersmeet)>32)return;
+  if(p.x<2100&&!lotAt(p.x,p.z,5)&&westonEdge(p.x,p.z)>6&&(p.x< -55||p.x>230||p.z< -382||p.z> -280)&&apron(p.x,p.z)>5&&distance(p,campCenter)>33&&distance(p,watersmeet)>32)return;
   scene={solids:[...scene.solids,...nearbyLots(p.x,p.z,32)]};
   const car=vehicles[p.type];
   function free(x,z){
@@ -947,7 +981,7 @@ export function resumeExplore(data){
   s.dartStats=dartRecord(data.dartStats);
   s.catches=catchLog(data.catches);
   s.waypoint=[junction,...shops,watersmeet,deerCamp,...fishingSpots,...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
-  if(data.roadTown===true)s.waypoint=[...roadTowns,...metroStops].find(p=>p.name===data.waypoint)??null;
+  if(data.roadTown===true)s.waypoint=[...roadTowns,...metroStops,...eastStops].find(p=>p.name===data.waypoint)??null;
   if(data.tour)s.waypoint=tourStops.find(p=>p.tour===data.tour)??s.waypoint;
   if(onMap(data.pin))s.waypoint={x:data.pin.x,z:data.pin.z,pin:true,name:'GPS pin'};
   for(const site of places)if(data.found.includes(site.name))s.found.add(site.name);
@@ -965,7 +999,7 @@ export function resumeExplore(data){
     if(!s.waypoint)s.waypoint=s.sleds.find(p=>p.name===data.waypoint)??null;
   }
   // Resolve a mounted save first, while rider and sled still coincide.
-  const scene={solids:s.structures.filter(o=>o.weston||o.junction||o.casino||o.deerCamp||o.z< -266&&o.z> -393&&o.x> -65&&o.x<245)};
+  const scene={solids:s.structures.filter(o=>o.weston||o.junction||o.casino||o.exhibit||o.deerCamp||o.z< -266&&o.z> -393&&o.x> -65&&o.x<245)};
   for(const p of [s.companion,...s.trail,...s.sleds.filter(p=>p.ridden)])clearNewBuildings(scene,p);
   if(s.sled){s.x=s.sled.x;s.z=s.sled.z;}
   else clearNewBuildings(scene,s);

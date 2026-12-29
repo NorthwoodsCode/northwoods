@@ -21,6 +21,7 @@ import {vehicles} from './fleet.js';
 import {fragments} from './roadside.js';
 import {drawOffroad,offroadCockpit} from './offroad-canvas.js';
 import {drawCockpit} from './snowmobile.js';
+import {insideHall} from './wittenberg.js';
 import {harness} from './highway-art.js';
 import {cityFacade,townPads,townSilhouette,townSurface} from './town-canvas.js';
 import {visibleAnimal} from './sightings.js';
@@ -336,6 +337,7 @@ export function createSoftwareView(canvas,wolf,maps) {
     const depth=p=>(p.x-x)*dx+(p.z-z)*dz;
     const project=(p,offset)=>point(p.x,(p.heading!=null||p.overpass!=null?support(p):height(p.x,p.z))+offset,p.z);
     const {day,gold,storm,aurora,sunX,sunY,sunZ}=s.sky;
+    const inside=insideHall(s);
     const rgb=(r,g,b)=>'rgb('+Math.round(r)+' '+Math.round(g)+' '+Math.round(b)+')';
     const rise=Math.max(0,-axis[9])*camera.projectionMatrix.elements[5]*h*.5;
     const sky=ctx.createLinearGradient(0,rise,0,rise+h*.55);
@@ -454,7 +456,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         depth(o)-.5*Math.abs(dx)*o.width;
     }
     const sortDepth=p=>p.front!=null?p.front:p.pool?depth(p)+.02:p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
-    const visible=[...s.solids.filter(o=>!o.sled&&!o.metro&&!o.weston&&!o.junction&&!o.casino&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
+    const visible=[...s.solids.filter(o=>!o.sled&&!o.metro&&!o.weston&&!o.junction&&!o.casino&&!o.exhibit&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.distantFir||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){
@@ -487,7 +489,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(o.ghost){drawGhost(ctx,o.ghost,point,camera,s.vision,reduce,people);return;}
       if(o===s.ufo||o.saucer){drawSaucer(ctx,o,point,yaw);return;}
       if(o.rampRow){paintRamp(ctx,o,point);return;}
-      if(o.front!=null&&o.piece){drawBuilding(ctx,o,point,day);return;}
+      if(o.front!=null&&o.piece){drawBuilding(ctx,o,point,inside?1:day);return;}
       if(o.piece){drawPiece(ctx,o,point,yaw);return;}
       if(o.rail||o.broken&&!o.kind&&!o.job&&o.weapon!==0||o.kind==='ice'&&s.relay.lake)return;
       if(o.tree&&depth(o)<depth(s)&&Math.abs((o.x-x)*dz-(o.z-z)*dx)<.25+(s.sled?.44:.115)*o.h)return;
@@ -855,7 +857,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       }
     }
     const lateral=p=>(p.z-z)*dx-(p.x-x)*dz;
-    const pavement=townSurface(ctx,s,depth,project,lateral,photo);
+    const pavement=townSurface(ctx,s,depth,project,lateral,photo,pads.surfaces);
     let previous,next=0,far=980;
     for(let d=980;d>.4;d*=.915){
       const row=[],haze=46*d/(d+66);
@@ -900,7 +902,7 @@ export function createSoftwareView(canvas,wolf,maps) {
       pavement(d,far);far=d;previous=row;
       while(next<visible.length&&sortDepth(visible[next])>=d)silhouette(visible[next++]);
     }
-    const veil=Math.max(storm,s.sky.mist);
+    const veil=inside?0:Math.max(storm,s.sky.mist);
     if(veil>0){
       const mist=ctx.createLinearGradient(0,0,0,h);
       mist.addColorStop(0,'rgba(155,178,196,'+veil*.45+')');

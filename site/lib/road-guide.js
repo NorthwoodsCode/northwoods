@@ -1,5 +1,7 @@
 import {distance} from './region.js';
 import {northRoads,roadSample} from './north-roads.js';
+import {edges,metroSample} from './metro.js';
+import {flyoverAt} from './metro-crossings.js';
 
 // Coordinates are on the shoulder. Yaw faces approaching traffic.
 const south=Math.PI;
@@ -25,7 +27,24 @@ export const boards=[
   [1266,1562,0,'Green Bay →','Wausau ←','↗','29'],
   [1070,1509,-1.55,'Weston · Exit 173','Camp Phillips Rd','↗','X'],
   [1424,1467,1.62,'Weston · Exit 173','Camp Phillips Rd','↗','X'],
-  [1637,1224,-1.9,'Municipal St','Mountain-Bay Trail','←','TRAIL']
+  [1637,1224,-1.9,'Municipal St','Mountain-Bay Trail','←','TRAIL'],
+  [1991,1494,-1.57,'Hatley · Exit 185','County Y','↗','Y'],
+  [2396,1466,1.57,'Hatley · Exit 185','County Y','↗','Y'],
+  [2660,1434,-1.57,'Antigo · Exit 195','Wittenberg','↗','45'],
+  [3036,1415,1.95,'Antigo · Exit 195','Wittenberg','↗','45'],
+  [2852,1341,south,'Wausau →','Green Bay ←','↑','29'],
+  [2868,1477,0,'Antigo','← Wausau','↑','45'],
+  [2868,1244,0,'Ho-Chunk Gaming','Casino & hotel','→','45'],
+  [2852,1053,south,'Ho-Chunk Gaming','Wittenberg ↑','←','45'],
+  [2468,493,0,'Birnamwood','Antigo ↑','←','45'],
+  [2468,-191,0,'Aniwa','Antigo ↑','←','45'],
+  [2589,-594,2.02,'Wausau →','Wittenberg ↖','↗','52'],
+  [2537,-565,-1.29,'Antigo','Wittenberg →','↖','45'],
+  [357,-434,-1.57,'Antigo','via US 45','↑','52'],
+  [3213,-894,0,'Antigo','Superior St','↑','45'],
+  [3219,-1016,0,'Downtown','Fifth Avenue','↑','45'],
+  [3206,-1198,south,'Wausau','Wittenberg','↑','45'],
+  [3279,-1491,-.12,'Merrill ←','Mountain →','↑','64']
 ].map(([x,z,yaw,first,second,arrow='↑',route='51'])=>({x,z,yaw,first,second,arrow,route,h:3.8,board:true}));
 
 export const reflectors=[];
@@ -39,6 +58,17 @@ for(const {points} of northRoads){
       if(roadSample(x,z)?.gap<4||boards.some(o=>distance(o,{x,z})<5))continue;
       reflectors.push({x,z,h:1.15,reflector:true});
     }
+  }
+}
+
+// Delineators pick up the headlights on the unlit county stretches.
+for(const {name,a,b,u,v,width,length,divided} of edges){
+  if(length<45||!['WIS 29','US 45','WIS 52','WIS 64','County Y'].includes(name)||Math.max(a.x,b.x)<500)continue;
+  for(let i=19;i<length-15;i+=29)for(const k of divided?[1]:[-1,1]){
+    const side=k*(width+1.26);
+    const x=a.x+(u*i-v*side)/length,z=a.z+(v*i+u*side)/length;
+    if(flyoverAt(x,z,6)||metroSample(x,z)?.gap<4||boards.some(o=>distance(o,{x,z})<6))continue;
+    reflectors.push({x,z,h:1.15,reflector:true});
   }
 }
 

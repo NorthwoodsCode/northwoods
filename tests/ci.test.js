@@ -56,7 +56,7 @@ test('the three browser groups run every default check once, in local suite orde
   assert.deepEqual(groups,[
     'driftControls','junctionControls','touchRecovery','clinicControls','casinoControls','campControls',
     'timberControls','dartsControls','fishingControls','takeoverControls','stuntControls','feedbackChecks',
-    'loadingRecovery','fieldControls','seasonControls','menuControls','mobileControls','softwareControls','staticControls'
+    'loadingRecovery','fieldControls','seasonControls','eastControls','menuControls','mobileControls','softwareControls','staticControls'
   ]);
 });
 

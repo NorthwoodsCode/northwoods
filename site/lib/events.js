@@ -1,4 +1,5 @@
 import {stops} from './district.js';
+import {insideHall} from './wittenberg.js';
 import {ground,inBounds,distance,den,city} from './region.js';
 import {clearStep,route} from './navigation.js';
 import {earn,patches} from './outfit.js';
@@ -117,7 +118,7 @@ export function eventStep(s,dt){
     m.signal.left-=dt;
     if(m.signal.left<=0||distance(m.signal,s)>75){m.signal=null;m.moved=0;}
   }
-  if(s.boss||s.room||s.mission||s.waypoint||s.book.track||s.stage===2||m.signal)return '';
+  if(s.boss||s.room||insideHall(s)||s.mission||s.waypoint||s.book.track||s.stage===2||m.signal)return '';
   m.moved+=s.pace*dt;
   if(m.moved<62)return '';
   m.moved=0;

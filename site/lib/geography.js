@@ -6,6 +6,10 @@ export const communities={
   wausau:place('Wausau',1576325,44.9591352,-89.6301221),
   weston:place('Weston',1761601,44.8908021,-89.5476204),
   hatley:place('Hatley',1566132,44.8874704,-89.3387272),
+  wittenberg:place('Wittenberg',1576924,44.8271951,-89.1695568),
+  birnamwood:place('Birnamwood',1561822,44.9333038,-89.2095577),
+  aniwa:place('Aniwa',1560877,45.0085802,-89.2142801),
+  antigo:place('Antigo',1560893,45.140245,-89.1523353),
   'marathon-city':place('Marathon City',1569014,44.9291341,-89.8404044), // GNIS "Marathon"
   merrill:place('Merrill',1569368,45.1805223,-89.683459),
   tomahawk:place('Tomahawk',1575496,45.4710792,-89.7298594),

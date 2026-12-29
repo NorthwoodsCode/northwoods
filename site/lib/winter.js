@@ -1,6 +1,7 @@
 // Two valley minutes per second. The light and snow fronts share a
 // three-day cycle, independent of frame time, time zones and the network.
 import {outingSky} from './outings.js';
+import {insideHall,nearPortico} from './wittenberg.js';
 import {musky,stranded} from './town-sites.js';
 import {den,distance} from './region.js';
 import {refreshJobs} from './snow-jobs.js';
@@ -52,6 +53,7 @@ export function forecast(minutes,season=0){
 // Westerly gusts are strongest on open ice. Sample windbreaks upwind
 // at walking intervals rather than scanning trees in every physics step.
 export function inShelter(s){
+  if(insideHall(s)||nearPortico(s))return true;
   if(distance(s,den)<10)return true;
   for(const o of s.solids){
     if(!o.w&&!o.tree)continue;

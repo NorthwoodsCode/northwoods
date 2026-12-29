@@ -34,6 +34,7 @@ import {strata,reflectCamera} from './ice.js';
 import {moonlight} from './moonlight.js';
 import {illuminate} from './winter-light.js';
 import {snowfall} from './snowfall.js';
+import {insideHall,nearPortico} from './wittenberg.js';
 import {conifers} from './conifers.js';
 import {instances,rockShape,stoneAndSnow} from './banks.js';
 import {winterWolf} from './pelt.js';
@@ -839,7 +840,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
   const mirror=new T.PerspectiveCamera(),toward=V();
   const land=new T.Group();group.add(land);
   const material=terrain(maps,low,sun,reflection,focus),lake=material.uniforms;
-  background(group,maps,focus,low,lake);
+  const distantTrees=background(group,maps,focus,low,lake);
   const trees=streamScene(group,land,material,maps,low,lighting,focus);
   const sites=landmarks(group,initial,maps,lighting);
   const drawEffects=effects(group),tracks=trails(group),steps=pawContacts();
@@ -902,7 +903,7 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     else lake.scan.value.z=0;
     lake.wake.value=!reduce&&!s.sled?.flight&&s.sled?.type==='boat'?clamp(s.sled.speed/9,0,1):0;
     stars(s.sky,renderer.domElement.height);
-    thicket(s);flakes.draw(s,reduce,renderer.domElement.height);
+    thicket(s);flakes.draw(s,reduce||insideHall(s)||nearPortico(s),renderer.domElement.height);
     lights(t,s);
     village.draw(s,t);north.draw(s,t);town.draw(s,t,photo);roads.draw(s);forest(s);wildlife(s,reduce);
     const camp=s.outfit.camp;
@@ -919,14 +920,14 @@ export function valley(scene,initial,maps,low,lens,quality,renderer){
     lighting.landscape(s.props,s.cx*cellSize,s.cz*cellSize,s.minutes);
     lighting.uniforms.course.value=0;
     sky.position.copy(camera.position);
-    trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce,photo);
+    distantTrees(s);trees(s,quality.tier,true);sites(s,t,camera);drawEffects(s,reduce,photo);
     const p=s.companion;
     friend.root.visible=distance(s,p)<52;
     if(friend.root.visible){
       friend.finish.snow.value=s.season?0:.21+s.sky.snow*.52;
       roamPose(friend,p,s.time,.61,reduce);coat.show(t,reduce?0:.4+s.sky.storm,0,distance(s,p)>12,0,true);
     }
-    breath(s,wolf,friend,reduce||!!s.season);
+    breath(s,wolf,friend,reduce||!!s.season||insideHall(s));
     contacts(0,s,wolf);
     const prints=steps(s,wolf.limbs,lake.paws.value);
     tracks(s,reduce,prints);snow(s,reduce,prints);

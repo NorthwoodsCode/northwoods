@@ -1,4 +1,6 @@
 import {metroScene} from './metro-art.js';
+import {wittenbergScene} from './wittenberg-art.js';
+import {eastScene,eastVisitors} from './east-art.js';
 import {metroSample} from './metro.js';
 import {detourScene} from './detour-art.js';
 import {outingScene,whiteBuck} from './outings-art.js';
@@ -31,7 +33,10 @@ export function storyScenes(s,t,person,part,sign,photo=false){
   detourScene(s,t,person,part,sign,photo);
   junctionScene(s,t,person,part,sign,photo);
   outingScene(s,t,person,part,sign,photo);
+  eastVisitors(s,t,person);
+  if(part)eastScene(s,part,sign);
   if(part)metroScene(s,part,sign);
+  if(part)wittenbergScene(s,t,person,part,sign);
   if(part)westonScene(s,t,part,sign,photo,person);
   if(part)casinoExterior(s,t,part,sign);
   campScene(s,t,person,part,sign,photo);

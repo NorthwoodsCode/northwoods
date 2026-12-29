@@ -1,5 +1,6 @@
 import {bridgeY,flyoverAt,highwayCut,onFlyover} from './metro-crossings.js';
 import {waterName} from './metro-water.js';
+import {eastDistrict,plankGap,farmAt} from './east-land.js';
 import {metroGrade,metroShore,lotAt,metroSample,forecourt} from './metro.js';
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
@@ -22,8 +23,9 @@ import {crossings,bridges,cabins,newClearings,onDeck,deckHalf,deckY,pathDistance
 const {sin,cos,hypot,abs,max,min,exp}=Math;
 const smooth=t=>{t=max(0,min(t,1));return t*t*(3-2*t);};
 export const radius=500,cellSize=32;
-export const eastEdge=1920,southEdge=1900;
-export const inBounds=(x,z)=>x>=-radius&&x<=(z< -500?radius:eastEdge)&&z>=northEdge&&z<=southEdge;
+export const eastEdge=3800,southEdge=1900,antigoEdge=-1720;
+export const northLimit=x=>x>radius?antigoEdge:northEdge;
+export const inBounds=(x,z)=>x>=-radius&&x<=eastEdge&&z>=northLimit(x)&&z<=southEdge;
 export const den={x:0,z:30,name:'Pack den'};
 export const landingPosts=[-1,1].map(side=>({x:side*4.56,z:19.3,r:.12,h:1.61,lantern:true}));
 export const archZ=den.z+6;
@@ -37,6 +39,7 @@ export const places=[den,prison,tower,ridge,grove,mountain,lake,city];
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 
 export function shoreDistance(x,z){
+  if(x>500&&z<=-140)return metroShore(x,z);
   if(z>285||x>240&&z> -140)return metroShore(x,z);
   if(z< -500)return min(lakeEdge(x,z),abs(x-riverX(z))-17-3*cos(z*.1));
   const inlet=hypot(x*.88,z)-18+.69*sin(.42*x)+.8*sin(.53*z+.22*x);
@@ -82,11 +85,24 @@ const turnoutHeight=yards.find(p=>p.fixture==='pickup').y;
 const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:p.grade??naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
 export function terrainHeight(x,z,d=shoreDistance(x,z),trail,road=roadSample(x,z)){
   let y=baseHeight(x,z,d,trail);
-  if(z> -500)y=metroGrade(x,z,y,road);
+  if(z> -500||x>radius)y=metroGrade(x,z,y,road);
   return roadGrade(x,z,y,road)-highwayCut(x,z);
 }
 function baseHeight(x,z,d,trail){
-  if(z>=500||x>=500&&z>=-500)return smooth(d/15)*(10.6+2.1*sin(x*.026)*cos(z*.035));
+  if(z>=500||x>=500){
+    let roll=2.1*sin(x*.026)*cos(z*.035);
+    const field=farmAt(x,z,9);
+    if(field)roll*=smooth(max(abs(x-field.x)-field.w,abs(z-field.z)-field.d)/9);
+    if(x>3100&&z< -890){
+      const y=10.6-2.1*(1-smooth(d/11))+roll*smooth(d/22);
+      return y>10.6?10.6+(y-10.6)*smooth((plankGap(x,z)-2)/4):y;
+    }
+    if(x<590&&z< -500){
+      const woods=naturalGround(x,z,d,trail);
+      return woods+(10.6+roll-woods)*smooth((x-500)/90);
+    }
+    return smooth(d/15)*(10.6+roll);
+  }
   let y=naturalGround(x,z,d,trail);
   if(z>410||x>410&&z>=-500)y+=(smooth(d/15)*(10.6+2.1*sin(x*.026)*cos(z*.035))-y)*smooth((max(x,z)-410)/90);
   if(z< -500){
@@ -136,6 +152,7 @@ function baseHeight(x,z,d,trail){
   return y;
 }
 export function ground(x,z,d){
+  if(plankGap(x,z)<1.85)return 10.6;
   if(dockDistance(x,z)<=0)return dockY;
   const y=onDeck(x,z)?deckY:terrainHeight(x,z,d),r=rampAt(x,z);
   return r?max(y,r.base+r.grade*along(r,x,z)):y;
@@ -157,6 +174,19 @@ export function runDistance(x,z){
   return max(d-5-t*.024,2-t,t-161);
 }
 export function regionAt(p){
+  if(p.x>500&&p.z< -360||p.x>1900){
+    const {x,z}=p;
+    if(plankGap(x,z)<2.2)return 'Springbrook Trail';
+    if(x>3200&&z< -1040&&shoreDistance(x,z)<=0)return z< -1150&&z> -1200?'Antigo Lake':'Spring Brook';
+    const b=flyoverAt(x,z);
+    if(b)return onFlyover(p)?b.name:'WIS 29';
+    const name=eastDistrict(x,z),road=metroSample(x,z);
+    if(name==='Ho-Chunk Gaming · Wittenberg')return name;
+    if(road?.gap<3.6)return road.name;
+    if(name)return name;
+    if(farmAt(x,z)?.crop==='potato')return 'Potato fields';
+    return x<2150?'Marathon County':z< -623?'Langlade County':'Shawano County';
+  }
   if(p.z< -500){
     if(distance(p,watersmeet)<26)return watersmeet.name;
     for(const town of towns)if(distance(p,town)<(town.id==='iceRun'?94:64))return town.name;
@@ -167,6 +197,7 @@ export function regionAt(p){
   if(dockDistance(p.x,p.z)<=0)return 'Minocqua dock';
   if(onDeck(p.x,p.z))return bridges.find(b=>abs(b.z-p.z)<4).name;
   const road=roadRegion(p);
+  if(road&&road!=='WIS 29')return road;
   const weston=westonStreet(p.x,p.z);
   if(weston)return weston.name;
   const crossing=flyoverAt(p.x,p.z);
@@ -228,6 +259,7 @@ export function createTile(cx,cz){
     const r=tree?.18+h*.022:h*.72;
     const angle=random()*6.28,type=Math.floor(random()*6);
     const edge=shoreDistance(px,pz);
+    if(px>500&&(farmAt(px,pz,r+2)||plankGap(px,pz)<4+r||eastDistrict(px,pz)&&detail()<.75))continue;
     if(lotAt(px,pz,r+2)||forecourt(px,pz)||metroSample(px,pz)?.gap<7+r||westonEdge(px,pz)<r+1||apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
     if(outingClearings.some(o=>abs(px-o.x)<o.w+r&&abs(pz-o.z)<o.d+r))continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;

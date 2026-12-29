@@ -28,13 +28,25 @@ Winter is the default. Your browser remembers the choice independently of the tr
 
 ## Explore Wausau, Wisconsin
 
-Timber can roam across about 6.3 square kilometres of terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
+Timber can roam across about 14.8 square kilometres of terrain inspired by Wausau and northern Wisconsin. From the den, look left for the ski lights on Rib Mountain and right for the downtown skyline. Head across Lake Wausau, climb to the beacon for a [view from the summit](art/stills/rib-mountain.jpg), or wander the snowy streets. The landmarks and distances are compressed for play. Timber has more grip on snow, so leave room to stop on ice.
 
 **Driving from Wausau to Weston**. Press **M → Town routes → Greater Wausau → Annabelle Court**. From Third Street near the 400 Block, follow the turn cues to Forest Street, take Grand Avenue south and bear left onto Schofield Avenue. Turn right onto Von Kanel Street, cross East Jelinek Avenue and turn left onto Annabelle Court. The trip covers about 2.8 km in the game. Choose **Wausau** on the same map for the trip back. **Northwoods & towns** brings back the regional routes.
 
 Look for Foundry on 3rd and the Children’s Imaginarium just south of Washington Street. In Weston, try the Municipal Center, the Aquatic Center and D.C. Everest. Use the Thomas Street bridge to cross from the west side to Grand Avenue. Follow Exit 173 from WIS 29 for Camp Phillips Road, or choose Mountain-Bay Trail to reach Municipal Street. The [Greater Wausau map notes](docs/greater-wausau.md) describe the source data, scale and playable shortcuts.
 
 ![Amber vents on Timber’s back facing Lake Wausau, with Rib Mountain and downtown on the horizon](art/stills/explore.jpg)
+
+### Drive to Wittenberg and Antigo
+
+Choose **M → Town routes → Wittenberg & Antigo**. In the eastern towns, **Town routes** opens this map directly. All 12 stops are available from the start. Follow the gold line or take a detour.
+
+- Take WIS 29 east from Weston past Hatley. Leave at **Exit 195** and turn south for Wittenberg. Follow Genesee Street to Grand Avenue and choose **Walls of Wittenberg** for the murals and sculpture garden.
+- North of the interchange, turn off US 45 onto Casino Drive for **Ho-Chunk Gaming**. Park under the lighted canopy and walk in. Talk to Robin, stop for a meal or approach a machine or table. Press **E** or tap the prompt to play.
+- Continue north past Birnamwood and Aniwa to **Antigo**. Walk around the old library to see the locomotive and caboose. From **Springbrook Trail**, step off Second Avenue onto the boardwalk. Head up Neva Road for the north side, or choose **Wausau** for the return along WIS 52.
+
+The [eastern map notes](docs/eastern-wisconsin.md) cover the route, local references and how the towns fit into Explore.
+
+### Getting around in Explore
 
 While you roam, the weapon buttons stay hidden until you aim, fire, switch weapons, turn on Vision, track the story or enter combat. Hold the right mouse button or left trigger to aim. Press **Q** to cycle weapons. To keep the buttons visible, select **Settings → Always show on-foot controls** on the main menu. You can spot the optional crystals by aiming or using **Vision**.
 
@@ -449,6 +461,8 @@ Choose **Return to Wausau** at either destination or in the route menu. Selectin
 
 ### Aurora Casino in Watersmeet, Michigan
 
+The [Wittenberg gaming floor](#drive-to-wittenberg-and-antigo) shares these seven games, your play chips and any unfinished hand. Leaving a table in Wittenberg puts Timber back beside it in Explore.
+
 Press **N** or open **Map → Northwoods**. Choose **Travel** beside **Watersmeet, MI** to arrive at the red carpet. You can also pin Watersmeet and follow the trail northeast from Land O’ Lakes. On foot, choose **Enter casino** with **E**, controller **B** or the touch button. Watersmeet is open from the start and separate from the five expeditions.
 
 Megan B. keeps winning on green zero at her own roulette wheel. She’ll tell Timber to try it even when he’s playing cards. Bet on **0** to hear his reply when her advice pays off or backfires. Select her caption to talk. Find recent lines in **Map → Fleet → Town → Overheard**. The Neighbors and Timber settings control automatic remarks.
@@ -667,6 +681,8 @@ Run `npm run test:browser -- --casino` to check Watersmeet travel, Megan’s dia
 Run `npm run test:browser -- --camp` to check the compact Town stops menus, travel to Hatley, resuming a story and Timber’s reply.
 
 Run `npm run test:browser -- --gps` or `--gps-webgl` to restore a saved drive to Annabelle Court and check the remaining distance, the next turn and manual zoom.
+
+Run `npm run test:browser -- --east` or `--east-webgl` to check the Wittenberg and Antigo map on a phone, resume an eastern route and play a round in the casino.
 
 Run `npm run test:browser -- --touch` to check live minimap controls, small-screen layouts, independent thumb controls and recovery after missed releases.
 

@@ -18,6 +18,7 @@ import {updateRange} from './minimap.js';
 import {miniDetails} from './minimap-art.js';
 import {gpsGuide,mapCenter} from './gps.js';
 import {metroStops} from './metro-plan.js';
+import {eastStops} from './east-plan.js';
 import {northRoads,roadTowns} from './north-roads.js';
 import {sledTrails} from './sled-trails.js';
 import {vehicles} from './free-ride.js';
@@ -34,7 +35,7 @@ const gold='#ffc175',mint='#8ce6e1',chalk='#f0faff',groomed='#41e9df';
 // A separate geographic reference keeps real town positions distinct from
 // quest sites, the player's location and the game's metre scale.
 export function drawTowns(canvas){
-  const ctx=canvas.getContext('2d'),origin={x:500,z:500,lat:45.525,lon:-89.5},scale=660;
+  const ctx=canvas.getContext('2d'),origin={x:480,z:500,lat:45.525,lon:-89.5},scale=610;
   const pin=p=>project(p,origin,scale);
   ctx.save();ctx.scale(canvas.width/1000,canvas.height/1000);
   ctx.fillStyle='#0e303c';ctx.fillRect(0,0,1000,1000);
@@ -52,15 +53,16 @@ export function drawTowns(canvas){
   ctx.stroke();
   ctx.fillStyle=mint;ctx.font='bold 32px Manrope, sans-serif';
   ctx.fillText('N ↑',28,52);
-  ctx.fillText('20 mi',778,735);
-  ctx.fillRect(730,750,20*scale/69.1,5);
-  ctx.font='bold 24px Manrope, sans-serif';ctx.fillText('USGS GNIS',778,787);
+  ctx.fillText('20 mi',84,665);
+  ctx.fillRect(84,687,20*scale/69.1,5);
+  ctx.font='bold 24px Manrope, sans-serif';ctx.fillText('USGS GNIS',84,728);
   // Offset only the labels for nearby towns, never the pins.
-  const offsets={wausau:-38,weston:39,conover:19,'st-germain':-31,minocqua:28};
+  const offsets={wausau:-60,weston:36,conover:19,'st-germain':-31,minocqua:28,
+    antigo:-20,aniwa:-8,birnamwood:14,wittenberg:18,hatley:76};
   ctx.font='bold 36px Manrope, sans-serif';ctx.textBaseline='middle';
   for(const [id,p] of Object.entries(communities)){
     const {x,z}=pin(p),dy=offsets[id]??0;
-    const side=['wausau','hatley','land-o-lakes','phelps','eagle-river','three-lakes','rhinelander','merrill'].includes(id)?1:-1;
+    const side=['wausau','wittenberg','aniwa','antigo','birnamwood','land-o-lakes','phelps','eagle-river','three-lakes','rhinelander','merrill'].includes(id)?1:-1;
     const labelX=x+side*(dy?42:22);
     ctx.textAlign=side===1?'left':'right';
     ctx.strokeStyle='#a9d7d6';ctx.lineWidth=3;
@@ -74,7 +76,7 @@ export function drawTowns(canvas){
     ctx.strokeText(p.name,labelX,z+dy);ctx.fillText(p.name,labelX,z+dy);
   }
   ctx.restore();
-  canvas.setAttribute('aria-label','Wisconsin town locations, north up. Weston and Hatley are southeast of Wausau. Marathon City is southwest. Source: USGS GNIS.');
+  canvas.setAttribute('aria-label','Wisconsin town locations, north up. Weston, Hatley and Wittenberg are southeast of Wausau. Antigo is north of Wittenberg. Source: USGS GNIS.');
 }
 // Cache the terrain north up and crop a moving window for
 // the compass and the overlapping Wausau and northern chart views.
@@ -239,9 +241,15 @@ export function drawMap(canvas,s,base,full=false,north=false,view={}){
     ctx.font='bold 24px Manrope, sans-serif';ctx.textAlign='center';
     ctx.fillStyle=chalk;ctx.shadowColor='#02141d';ctx.shadowBlur=6;
     if(!north){
-      if(centerX||centerZ)for(const p of metroStops){
+      if(centerX||centerZ)for(const p of [...metroStops,...eastStops]){
         ctx.fillStyle=gold;mark(p,5,gold);
-        ctx.fillText(p.name,x(p),z(p)-12);
+        if(p.east){
+          const south=p.name==='Langlade County Museum'||p.name==='Walls of Wittenberg';
+          const title=south?p.name==='Walls of Wittenberg'?'Art Park':'Museum':p.name;
+          const y=z(p)+(south?42:-33);
+          ctx.lineWidth=6;ctx.strokeStyle='#071e2a';
+          ctx.strokeText(title,x(p),y);ctx.fillText(title,x(p),y);
+        }else ctx.fillText(p.name,x(p),z(p)-12);
       }
       for(const p of [mountain,lake])ctx.fillText(p.name,x(p),z(p)-28);
       ctx.font='bold 33px Manrope, sans-serif';

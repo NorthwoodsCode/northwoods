@@ -1,4 +1,5 @@
 import {aprons} from './metro-plan.js';
+import {displays} from './east-sites.js';
 import {bridgeY,crossings29,flyoverAt,span} from './metro-crossings.js';
 import {ground} from './region.js';
 import {brick,siding,shingles,slab} from './street-detail.js';
@@ -8,6 +9,9 @@ const pi=Math.PI,iron=0x27394a,cream=0xe9d6ad,snow=0xe1edf5,red=0xa44436;
 const masonry=[0xa9573f,0xcaa579,0x80695d,0x795142,0x857466];
 const paint=[0x886d50,0x588187,0xa39474,0x914738,0x566c83];
 const signals=[
+  [2860,1570,'Grand Ave','GENESEE ST'],[3210,-1070,'Fifth Ave','SUPERIOR ST'],
+  [3210,-1012,'Seventh Ave','SUPERIOR ST'],[3213,-1157,'Second Ave','SUPERIOR ST'],
+  [3267,-1517,'WIS 64','US 45   •   NEVA RD'],[3284,-1374,'North Ave','NEVA RD'],
   [232,-241,'Forest St','GRAND AVE'],[309,-87,'E Thomas St','GRAND AVE'],
   [359,91,'Townline Rd','GRAND AVE'],[441,389,'Kent St','GRAND AVE'],
   [498,907,'Schofield Ave','WESTON ↖'],[511,934,'Ross Ave','SCHOFIELD'],
@@ -23,7 +27,7 @@ const signals=[
 // The shader supplies the other elevations beyond the nearby trim.
 function frontage(s,b,part,sign,distance){
   const {x,z,w,d,h,title,kind}=b,y=ground(x,z);
-  const seed=Math.abs(13*x+37*z),home=!title&&w*d<18&&h<6.5;
+  const seed=Math.round(Math.abs(13*x+37*z)),home=!title&&w*d<18&&h<6.5;
   const tone=kind==='museum'?0xc5934e:kind==='hospital'?0xc9c3b5:
     kind==='pool'?0x408d91:(home?paint:masonry)[seed%5];
   const pane=s.sky.day<.42?0xffc56f:0x41667c;
@@ -183,12 +187,12 @@ function overpass(b,part,sign){
     box(0,k*13,-4.28,road*2+1,7.45,1.9,0x88969e);
     box(0,k*12,-1.23,road*2+.9,.94,2.4,0x657887);
     for(let i=-18;i<=18;i+=6)box(k*(road+.51),i,1.08,.23,.14,.24,0xffba45,true);
-    sign(b.x+k*(road+1.34),y-.2,b.z,6.6,1.45,b.name,'WESTON','board',yaw+k*pi/2);
+    sign(b.x+k*(road+1.34),y-.2,b.z,6.6,1.45,b.name,b.town??'WESTON','board',yaw+k*pi/2);
   }
 }
 
 export function metroScene(s,part,sign){
-  if(s.z< -550)return;
+  if(s.z< -550&&s.x<380)return;
   const near=(x,z,r)=>Math.abs(s.x-x)<r&&Math.abs(s.z-z)<r;
   for(const b of crossings29)if(near(b.x,b.z,170))overpass(b,part,sign);
   if(near(855,1691,62)){
@@ -202,6 +206,7 @@ export function metroScene(s,part,sign){
   }
   for(const b of nearbyLots(s.x,s.z,103)){
     const distance=Math.hypot(s.x-b.x,s.z-b.z);
+    if(b.kind==='barn'||b.kind==='silo'||b.kind==='library')continue;
     if(b.title||distance<44)frontage(s,b,part,sign,distance);
   }
   for(const {x,z,w,d} of aprons){
@@ -225,7 +230,7 @@ export function metroScene(s,part,sign){
       riverSpan(e,s,part,sign);
       continue;
     }
-    if(e.name==='Grand Avenue'||e.name==='Schofield Avenue'){
+    if(e.name==='Grand Avenue'||e.name==='Schofield Avenue'||s.x>2500&&width>=3.5){
       if(near(a.x,a.z,56))approach(e,false,part);
       if(near(b.x,b.z,56))approach(e,true,part);
     }
@@ -238,7 +243,7 @@ export function metroScene(s,part,sign){
         }
       }
     }
-    if(width>5.1||e.oneWay)continue;
+    if(width>5.1||e.oneWay||['WIS 52','US 45','County Y','Casino Drive','Hotel parking'].includes(e.name))continue;
     for(let j=Math.max(2,Math.floor((at-47)/4));j*4<Math.min(length-7,at+47);j++){
       for(const k of [-1,1]){
         const x=a.x+(j*4*u+k*(width+1)*v)/length,z=a.z+(j*4*v-k*(width+1)*u)/length;
@@ -252,7 +257,7 @@ export function metroScene(s,part,sign){
           part(x,y+.84,z,.39,.22,.39,red,true);
           part(x,y+.61,z,.61,.17,.17,cream,false,yaw);
         }
-        if(j%7!==2)continue;
+        if(j%7!==2||x>2700&&displays.some(p=>Math.hypot(p.x-x,p.z-z)<6))continue;
         part(x,y+2.25,z,.105,4.6,.105,iron);
         part(x,y+4.55,z,.46,.48,.46,s.sky.day<.48?0xffce73:cream,false,0,0,0,s.sky.day<.48);
         part(x,y+4.86,z,.64,.16,.64,iron);
@@ -264,8 +269,10 @@ export function metroScene(s,part,sign){
     const phase=(s.time+Math.abs(z))%28;
     for(const k of [-1,1]){
       const u=x+k*6.3,v=z-k*6.3,y=ground(u,v);
-      part(u,y+2.75,v,.16,5.5,.16,iron);
-      sign(u+(k<0?-.18:0),y+3.41,v+(k<0?0:.18),4.6,1.46,name,line,'board',k<0?pi/2:0);
+      // Leave the street name readable from either approach to the light.
+      part(u,y+1.34,v,.16,2.68,.16,iron);
+      sign(u,y+3.41,v,4.6,1.46,name,line,'board',k<0?pi/2:0);
+      part(u,y+4.82,v,.16,1.36,.16,iron);
       part(x+k*4,y+5.45,v,5.1,.17,.16,iron);
       part(x+k*1.8,y+4.72,v,.64,1.68,.56,iron);
       const on=phase<10?2:phase<13?1:0;

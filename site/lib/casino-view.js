@@ -47,7 +47,7 @@ export function casinoView(save,close){
     room.dataset.game=c.table;
     canvas.setAttribute('aria-hidden',String(extra));
     $('clubTitle').textContent=c.table;
-    $('clubGuide').textContent=tableRules(c.table);
+    $('clubGuide').textContent=tableRules(c.table,c.wittenberg);
     stake.lastElementChild.textContent=bet;
     stake.setAttribute('aria-label','Stake '+bet+' chips · Change stake');
     stake.disabled=busy||!!hand||b.chips<stakes[1];stake.hidden=refill||!!hand&&c.table===holdem;
@@ -148,8 +148,11 @@ export function casinoView(save,close){
     open(state){
       s=state;nextLine=0;room.hidden=false;menu.hidden=true;
       const secret=inCellar(s);
-      $('clubName').textContent=secret?'The Cellar':'Aurora Casino';
-      $('clubTown').textContent=secret?'Pine Junction':'Watersmeet, MI';
+      const local=s.casino.wittenberg;
+      room.classList.toggle('wittenberg',local);
+      $('clubName').textContent=local?'Ho-Chunk Gaming':secret?'The Cellar':'Aurora Casino';
+      $('clubTown').textContent=local?'Wittenberg, WI':secret?'Pine Junction':'Watersmeet, MI';
+      quote.setAttribute('aria-label',local?'Talk to Robin':'Talk to Megan B.');
       room.setAttribute('aria-label',$('clubName').textContent);
       show();frame(0,reduce);primary.focus({preventScroll:true});
     },

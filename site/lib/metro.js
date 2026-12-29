@@ -1,4 +1,7 @@
 import {lots} from './metro-lots.js';
+import {eastRoads} from './east-plan.js';
+import {eastLots} from './east-lots.js';
+import {eastPad,farms,landmarks as eastLandmarks} from './east-land.js';
 import {flyoverAt,onFlyover} from './metro-crossings.js';
 import {landmarks,metroPlan,aprons} from './metro-plan.js';
 
@@ -17,11 +20,11 @@ function index(map,item,x1,z1,x2,z2){
 const nodes=new Map();
 function junction(x,z){
   const id=x+z*4096;
-  if(!nodes.has(id))nodes.set(id,{x,z,links:[]});
+  if(!nodes.has(id))nodes.set(id,{x,z,links:[],arms:0,halfWidth:0});
   return nodes.get(id);
 }
 export const edges=[];
-export const avenues=metroPlan.map(([name,width,...line])=>{
+export const avenues=[...metroPlan,...eastRoads].map(([name,width,...line])=>{
   const points=[];
   for(let i=0;i<line.length;i+=2){
     const a=points.at(-1),b=junction(line[i],line[i+1]);
@@ -32,6 +35,9 @@ export const avenues=metroPlan.map(([name,width,...line])=>{
     const oneWay=divided||name==='Weston roundabout'||name==='WIS 29 ramp'&&a.x>1000;
     const edge={a,b,u,v,length,name,width,oneWay,divided};
     edges.push(edge);
+    for(const node of [a,b]){
+      node.arms++;node.halfWidth=max(node.halfWidth,width);
+    }
     const cost=length*(width<4?1.26:1);
     a.links.push({to:b,length:cost});
     if(!edge.oneWay)b.links.push({to:a,length:cost});
@@ -45,6 +51,14 @@ export const avenues=metroPlan.map(([name,width,...line])=>{
   return {name,width,points};
 });
 for(const [id,list] of cells)cells.set(id,[...new Set(list)]);
+
+// End the double yellow before a junction. The nearest street changes
+// there and its signed lateral distance can flip direction in one tile.
+// A curve with two arms and a grade-separated crossing keep their paint.
+for(const e of edges){
+  e.paintStart=e.a.arms>2?e.a.halfWidth+.65:0;
+  e.paintEnd=e.length-(e.b.arms>2?e.b.halfWidth+.65:0);
+}
 
 function closest(x,z,candidates,limit,angle){
   let best=limit*limit,segment,t;
@@ -65,12 +79,13 @@ export function metroSample(x,z,angle){
   return list&&closest(x,z,list,15,angle);
 }
 
-export const buildings=[...landmarks,...lots.map(([x,z,w,d,h])=>({x,z,w,d,h,metro:true}))];
+export const buildings=[...landmarks,...eastLandmarks,...farms,
+  ...[...lots,...eastLots].map(([x,z,w,d,h])=>({x,z,w,d,h,metro:true}))];
 for(const b of buildings){
   const {x,z,w,d}=b;
   index(lotsByCell,b,x-w-6,z-d-6,x+w+6,z+d+6);
 }
-export const forecourt=(x,z)=>z>900&&aprons.some(p=>abs(x-p.x)<p.w+2&&abs(z-p.z)<p.d+2);
+export const forecourt=(x,z)=>eastPad(x,z)||z>900&&aprons.some(p=>abs(x-p.x)<p.w+2&&abs(z-p.z)<p.d+2);
 export function lotAt(x,z,r=0){
   return lotsByCell.get(key(x,z))?.find(p=>abs(p.x-x)<p.w+r&&abs(p.z-z)<p.d+r);
 }
@@ -105,7 +120,7 @@ export function metroGrade(x,z,y,sample){
   let grade=10.6;
   if(x<0)grade+=9.2*smooth((-z-100)/185);
   else if(z< -216)grade=3.8+6.8*smooth((x-202)/30);
-  if(z< -370&&x>=195)grade=10.6+.8*smooth((-z-370)/25);
+  if(z< -370&&x>=195)grade=10.6+.8*smooth((-z-370)/25)*(1-smooth((x-335)/120));
   return y+(grade-y)*pad;
 }
 export {metroShore} from './metro-water.js';

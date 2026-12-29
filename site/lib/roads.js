@@ -96,7 +96,7 @@ export const roadProps=[
   sign(warning.x,warning.z-5,warning.name,-1,'warning'),
   sign(trail.x,mountainBay.z+3.65,trail.name,-1,'trail'),
   sign(campCenter.x-6,hatley.z-6,'←  Deer camp',-1,'trail'),
-  sign(hatley.x+4,hatley.z,hatley.name,-1),
+  sign(hatley.x,hatley.z-5,hatley.name,-1),
   ...[weston.x+10,weston.x+31,warning.x,trail.x+19,trail.x+41,hatley.x-25,hatley.x-3].map(x=>({
     x,z:mountainBay.z+2.6,w:.16,d:.16,h:1.65,road:'blaze'
   })),

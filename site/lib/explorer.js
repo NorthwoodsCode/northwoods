@@ -1,4 +1,4 @@
-import {drawMetroMap,metroPin,metroDestinations} from './metro-map.js';
+import {drawMetroMap,metroPin,metroDestinations,drawEastMap,eastPin,eastDestinations,inEast} from './metro-map.js';
 import {detourHint} from './detours.js';
 import {paintCSS} from './garage.js';
 import {sketch} from './field-sketches.js';
@@ -44,6 +44,7 @@ import {trails,bonusSpecies} from './habitats.js';
 import {jobs,photoCount,earned,jobHint,species,badges,denStyle,changeDen,subjectName,logPhoto} from './journal.js';
 import {northRoute} from './waystations.js';
 import {casinoView} from './casino-view.js';
+import {floorGame,hallHint} from './wittenberg.js';
 import {towns,townFor,watersmeet} from './lakeland.js';
 import {completed,finished,tripHint,canTravel,northernPhoto} from './expeditions.js';
 
@@ -125,8 +126,9 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamCamera').hidden=!photo;
     if(mapping){
       if(s.waypoint?.roadTown&&!s.room&&s.stage!==2&&!s.boss)
-        showRoads(s.waypoint.metro||(s.waypoint===roadTowns[0]&&(s.x>500||s.z>500)));
-      else if(s.z< -500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
+        showRoads(s.waypoint.east||inEast(s)&&eastDestinations.includes(s.waypoint)?'east':
+          s.waypoint.metro||s.waypoint===roadTowns[0]&&(s.x>500||s.z>500)?'metro':'north');
+      else if(s.z< -500&&s.x<=500||townFor(s.book.track)||towns.includes(s.waypoint)||s.waypoint===watersmeet)showNorth();
       else showPlaces();
     }else if(paused){
       text($('pauseLocation'),s.room?.door.name??regionAt(s));
@@ -192,7 +194,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   function atlasView(geographic){
     const canvas=$('atlas'),north=!$('northRoutes').hidden;
     $('roadView').hidden=!!s.room||s.stage===2||!!s.boss;
-    text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':s.x>500||s.z>500?'Greater Wausau':'Wausau');
+    text($('mapTitle'),geographic?'Wisconsin':north?'Northwoods':inEast(s)?'Wittenberg & Antigo':s.x>500||s.z>500?'Greater Wausau':'Wausau');
     $('trailView').setAttribute('aria-pressed',String(!geographic));
     $('townView').setAttribute('aria-pressed',String(geographic));
     $('vehiclePins').hidden=geographic||!!s.room||s.stage===2||!!s.boss;
@@ -206,7 +208,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   }
   $('trailView').onclick=()=>{
     if($('roadRoutes').hidden)atlasView(false);
-    else if(s.z< -500)showNorth();
+    else if(s.z< -500&&s.x<=500)showNorth();
     else showPlaces();
   };
   $('townView').onclick=()=>{
@@ -217,20 +219,22 @@ export function explorer({exit,save,inviteFeedback,audio}){
     s.book.track=s.path=s.gps=null;s.waypoint=point;
     saveTrail();pause(false);
   }
-  let metro=false;
-  function showRoads(local=false){
-    metro=!!local;
+  let chart='north';
+  function showRoads(view='north'){
+    chart=view;
+    const east=view==='east',metro=view==='metro';
     outlook(false);
     $('roadView').hidden=$('roadRoutes').hidden=false;
     $('mapRoutes').hidden=$('vehiclePins').hidden=true;
-    text($('mapTitle'),metro?'Greater Wausau':'Town routes');
+    text($('mapTitle'),east?'Wittenberg & Antigo':metro?'Greater Wausau':'Town routes');
     text($('metroSwitch'),metro?'Northwoods & towns':'Greater Wausau');
-    text($('roadHint'),metro?'Follow Grand Ave south through Schofield. Turn east toward Weston.':'Follow the gold arrows. Third Street leads north to US 51.');
+    text($('eastSwitch'),east?'Northwoods & towns':'Wittenberg & Antigo');
+    text($('roadHint'),east?'Exit 195 leads to Wittenberg. Take US 45 north for the casino and Antigo.':metro?'Follow Grand Ave south through Schofield. Turn east toward Weston.':'Follow the gold arrows. Third Street leads north to US 51.');
     for(const id of ['trailView','townView','roadView'])$(id).setAttribute('aria-pressed',String(id==='roadView'));
     $('atlas').classList.add('pinnable');
     $('atlas').title='Tap a town to start a route';
-    (metro?drawMetroMap:drawRoadMap)($('atlas'),s,base);
-    $('roadList').replaceChildren(...(metro?metroDestinations:roadTowns).map(p=>{
+    (east?drawEastMap:metro?drawMetroMap:drawRoadMap)($('atlas'),s,base);
+    $('roadList').replaceChildren(...(east?eastDestinations:metro?metroDestinations:roadTowns).map(p=>{
       const button=document.createElement('button'),active=p===s.waypoint;
       button.textContent=active?'Clear · '+p.name:p.name;
       button.setAttribute('aria-pressed',String(active));
@@ -238,14 +242,15 @@ export function explorer({exit,save,inviteFeedback,audio}){
       return button;
     }));
   }
-  $('roadView').onclick=()=>showRoads();
-  $('metroSwitch').onclick=()=>showRoads(!metro);
+  $('roadView').onclick=()=>showRoads(inEast(s)?'east':'north');
+  $('metroSwitch').onclick=()=>showRoads(chart==='metro'?'north':'metro');
+  $('eastSwitch').onclick=()=>showRoads(chart==='east'?'north':'east');
   $('atlas').onclick=e=>{
     if(s.room)return;
     const r=e.currentTarget.getBoundingClientRect();
     const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
     if(!$('roadRoutes').hidden){
-      const town=metro?metroPin(u,v):roadMapPin(u,v);
+      const town=chart==='east'?eastPin(u,v):chart==='metro'?metroPin(u,v):roadMapPin(u,v);
       if(town)pin(town);
       return;
     }
@@ -904,7 +909,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const detail=hint==='Follow GPS'||target?.roadTown||s.waypoint?.pin&&!s.sled&&hint==='Howl to track'?'remaining':hint;
     const arrow=navigation?.partial&&!path.length?'':facing+'  ';
     const distanceLine=arrow+metric+(navigation?.partial&&instruction?'':detail==='remaining'?' remaining':'   ·   '+detail);
-    text($('roamBearing'),promptText==='Enter casino'?'Seven games · Free play chips':person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:combat||'');
+    const resort=promptText==='Enter casino'||floorGame(s)?'Seven games · Free play chips':!target&&hallHint(s);
+    text($('roamBearing'),resort||(person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:combat||''));
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;

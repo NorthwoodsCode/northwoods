@@ -1,6 +1,8 @@
 // Material tags travel with a box in the existing draw batch. One unit is
 // one metre, so adjacent courses and seams line up across separate pieces.
 export const siding=1,brick=2,shingles=3,asphalt=4,slab=5,circle=6;
+// The dog models use 7 and 8. Crops have their own instanced geometry.
+export const loam=9,leaves=10,stalks=11;
 export const streetFinish=`
   float speck(vec2 cell){
     vec3 v=fract(cell.xyx*vec3(.1031,.103,.0973));
@@ -59,11 +61,18 @@ export function finishBoxes(material,light){
       uniform vec4 climate,headlight;
       uniform float season,lightBar,roadY;
     `+shader.fragmentShader.replace('#include <opaque_fragment>',`
-      if(place.w>5.5&&dot(panel,panel)>.25)discard;
+      if(place.w>5.5&&place.w<6.5&&dot(panel,panel)>.25)discard;
       if(place.w>.5){
         float range=distance(cameraPosition,place.xyz);
         float wet=season>0.?climate.z:0.;
-        if(place.w<3.5){
+        if(place.w>8.5){
+          vec2 q=place.xz;
+          float furrow=sin(14.*q.x+.48*sin(3.*q.y)+.51*sin(q.x*4.));
+          float clods=speck(floor(q*4.2))-.5;
+          float grit=speck(floor(q*29.))-.5;
+          outgoingLight*=1.+(.08*furrow+.32*clods)*(1.-smoothstep(15.,55.,range))
+            +.32*grit*(1.-smoothstep(4.,15.,range))-.21*wet;
+        }else if(place.w<3.5){
           vec2 uv=axis.y>.5?place.zx:vec2(axis.x>.5?place.z:place.x,place.y);
           outgoingLight*=courses(uv,place.w,range);
         }else{

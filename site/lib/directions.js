@@ -1,4 +1,5 @@
 import {merrillFork} from './north-roads.js';
+import {eastExits} from './east-plan.js';
 import {distance} from './region.js';
 import {bridgeAt,wayName} from './route-network.js';
 
@@ -44,9 +45,10 @@ export function maneuvers(start,points,type){
     }
     // The diamond's off-ramps separate too gradually for the normal turn
     // threshold. Cue the diverge once, only when the route takes it.
-    if((p.x===1112&&p.z===1501||p.x===1390&&p.z===1475)&&
-       wayName(line[b],type,out)==='WIS 29 ramp'){
-      cues.push({index:i,point:p,kind:'Exit right',arrow:'↗',name:'173 · Weston',out,after:at.at(-1)-at[i],score:180});
+    const exit=p.z>=1414&&p.z<=1501&&eastExits.find(q=>Math.abs(q.x-p.x)===140&&Math.abs(q.z-p.z)===6);
+    if((exit||p.x===1112&&p.z===1501||p.x===1390&&p.z===1475)&&wayName(line[b],type,out)==='WIS 29 ramp'){
+      const name=exit?exit.number+' · '+exit.town:'173 · Weston';
+      cues.push({index:i,point:p,kind:'Exit right',arrow:'↗',name,out,after:at.at(-1)-at[i],score:180});
       continue;
     }
     if(!entering&&(degrees<29||at[i]-at[a]<3.5||at[b]-at[i]<3.5))continue;

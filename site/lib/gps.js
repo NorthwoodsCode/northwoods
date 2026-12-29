@@ -1,9 +1,12 @@
 import {route,obstacle} from './navigation.js';
 import {clearApproach} from './free-ride.js';
 import {vehicles} from './fleet.js';
-import {blocks,distance,places,radius,eastEdge,southEdge} from './region.js';
+import {blocks,distance,places,radius,eastEdge,southEdge,northLimit} from './region.js';
+import {landmarks as eastLandmarks} from './east-land.js';
+import {eastStops} from './east-plan.js';
+import {hallFootprint,hotel} from './wittenberg.js';
 import {landmarks,metroStops} from './metro-plan.js';
-import {northEdge,casinoHall,watersmeet} from './lakeland.js';
+import {casinoHall,watersmeet} from './lakeland.js';
 import {rail,shops,storefronts} from './junction.js';
 import {street} from './district.js';
 import {clinic,hut,warming,supper,musky} from './town-sites.js';
@@ -16,17 +19,23 @@ import {maneuvers} from './directions.js';
 export function mapCenter(s,north){
   if(north)return {x:0,z:-660};
   if(!s||s.x<=radius&&s.z<=radius)return {x:0,z:0};
-  return {x:Math.max(0,Math.min(s.x,eastEdge-radius)),z:Math.max(0,Math.min(s.z,southEdge-radius))};
+  const x=Math.max(0,Math.min(s.x,eastEdge-radius));
+  return {x,z:Math.max(x>radius?northLimit(x)+radius:0,Math.min(s.z,southEdge-radius))};
 }
 export function mapPin(u,v,north,s){
   const extent=north?720:2*radius;
   const center=mapCenter(s,north);
-  return {x:center.x+(u-.5)*extent,z:Math.max(northEdge,center.z+(v-.5)*extent),pin:true,name:'GPS pin'};
+  const x=center.x+(u-.5)*extent;
+  return {x,z:Math.max(northLimit(x),center.z+(v-.5)*extent),pin:true,name:'GPS pin'};
 }
 
 // Preserve the original map click in saves. Only route to a different
 // location when the building has an authored public side or entrance.
 const entrances=[
+  ...[hallFootprint,hotel].map(b=>[b,eastStops.find(p=>p.name==='Ho-Chunk Gaming')]),
+  ...eastLandmarks.map(b=>[b,eastStops.find(p=>p.name===b.title)??{
+    x:b.x+(b.face==='E'?1:b.face==='W'?-1:0)*(b.w+2.8),
+    z:b.z+(b.face==='S'?1:b.face==='N'?-1:0)*(b.d+2.8),name:b.title}]),
   ...landmarks.map(b=>[b,metroStops.find(p=>p.name===(b.kind==='hall'?'Municipal Center':
     b.kind==='hospital'?'Marshfield Medical Center':b.title))]),
   ...street.map(p=>[p.block,p]),

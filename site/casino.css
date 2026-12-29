@@ -25,6 +25,10 @@
 .clubLogo{gap:9px;text-transform:uppercase;font:700 clamp(18px,1.56vw,31px)/1.22 Georgia,serif;letter-spacing:.025em}
 #casino .clubLogo small{font-size:clamp(9px,.71vw,12px);letter-spacing:.23em;margin-top:4px}
 .clubLogo svg{width:2em;color:var(--brass)}
+#casino.wittenberg .clubTop{background:linear-gradient(110deg,#5f1832,#31152b 63%,#142b33)}
+#casino.wittenberg .clubLogo{font-family:'Barlow Condensed',sans-serif;letter-spacing:.05em}
+#casino.wittenberg .clubLogo svg{display:none}
+#casino.wittenberg #clubTown{color:#ffcd91}
 #clubGames{margin:auto;gap:4px}
 #clubGames button{border:0;background:none;border-radius:0;color:#ccd4cf;border-bottom:2px solid transparent}
 #clubGames button[aria-pressed=true]{color:#ffe2a3;border-color:var(--brass);background:linear-gradient(transparent,#db963e20);opacity:1}

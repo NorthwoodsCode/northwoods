@@ -75,7 +75,14 @@ const driveway=[
    'Hi! *holds a leaf over the lens*',
    'Hi! *hands Maple a bigger leaf*']
 ];
-const decks={driveway,...neighborTalk,...voices,...exchanges,...scanner,...ghostLines,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides};
+const wittenberg=[
+  ['Saw you come in off 45. How was the drive?','A lot of signs warning me about deer. I think they had it backwards.'],
+  ['The gallery’s south of here, past the highway. Have you seen the murals?','I’m holding out for a wall of my own.'],
+  ['Going up to Antigo? Look for the steam engine on Superior.','If it whistles, I’m howling back.'],
+  ['You left paw prints all the way through the lobby.','That’s how I find the door.'],
+  ['Your table at River’s Edge is ready.','I’d like the seat closest to the kitchen.']
+];
+const decks={driveway,...neighborTalk,...voices,...exchanges,...scanner,...ghostLines,...tableTalk,roulette,zeroHit,zeroMiss,casinoAsides,wittenberg};
 // Give the new roll call its own saved position. Old howl counts would
 // skip Todd's introduction and send his follow-up straight to the radio.
 const timberDeck=key=>key==='howl'?'Timber/rollCall':'Timber/'+key;
@@ -180,12 +187,13 @@ export function casinoCaption(s,requested=false,spun=false){
   const {casino,chatter:c}=s;
   const reply=casino.reply;
   casino.reply=null;
-  let who='Megan B.',line='';
+  let who=casino.wittenberg?'Robin':'Megan B.',line='';
   if(reply&&c.timber&&!requested&&!spun){
     who='Timber';line=reply;
   }else if(requested||c.ambient){
     let deck=tableTalk[casino.table]?casino.table:'roulette';
     if(spun&&casino.table==='Roulette'&&casino.pick==='0')deck=casino.number===0?'zeroHit':'zeroMiss';
+    if(casino.wittenberg)deck='wittenberg';
     [line,casino.reply]=take(c,deck);
     if(!c.timber)casino.reply=null;
   }else if(c.timber&&!spun){

@@ -1,4 +1,6 @@
 import {shops} from './junction.js';
+import {stations} from './east-sites.js';
+import {eastStops,eastRoads} from './east-plan.js';
 import {street} from './district.js';
 import {musky,clinic} from './town-sites.js';
 import {watersmeet} from './lakeland.js';
@@ -19,6 +21,7 @@ const symbols={
   camp:'M-6 5L1 -5M6 5L-1 -5M-5 4H5M0 1V4'
 };
 const services=[
+  [eastStops.find(p=>p.name==='Ho-Chunk Gaming'),'casino'],...stations.map(p=>[p,'fuel']),
   [musky,'food'],[watersmeet,'casino'],[clinic,'health'],[deerCamp,'camp'],
   [street.find(p=>p.store==='motors'),'repair'],[westonLots.find(p=>p.title==='JJ Diner'),'food'],
   ...shops.filter(p=>['fuel','grocer','hospital','motel','bar'].includes(p.id)).map(p=>
@@ -26,6 +29,15 @@ const services=[
 ];
 const paths=new Map();
 const names=[
+  ...eastRoads.filter(([name,width])=>width>=3.5&&name!=='WIS 29 ramp').map(([name,,...line])=>{
+    const points=[];
+    for(let i=2;i<line.length;i+=2){
+      const x=line[i-2],z=line[i-1],u=line[i]-x,v=line[i+1]-z;
+      const n=Math.ceil(Math.hypot(u,v)/65);
+      for(let j=0;j<n;j++)points.push({x:x+u*(j+.5)/n,z:z+v*(j+.5)/n});
+    }
+    return {name:name.replace('Street','St').replace('Avenue','Ave'),points};
+  }),
   ...sledTrails.map(t=>({name:t.name,points:t.points.filter((_,i)=>i%2===0),trail:true})),
   ...[...streets.slice(0,4),...cityStreets,roadBridge].map(p=>({
     name:p.name.replace('Street','St').replace('Avenue','Ave').replace('Court','Ct'),
@@ -112,12 +124,15 @@ export function miniDetails(ctx,x,z,w,angle,expanded,scale,target,guide){
     ctx.font='bold 12px Manrope, sans-serif';
     const upcoming=guide?.turn?.name;
     const labels=upcoming?[...names].sort((a,b)=>Number(b.name===upcoming)-Number(a.name===upcoming)):names;
+    const used=new Set();
     for(const {name,points,trail} of labels){
+      if(used.has(name))continue;
       if(!trail&&scale<1.6)continue;
       const dx=ctx.measureText(name).width/2+5;
       for(const p of points){
         const [a,y]=project(p),b=y+(y>0?15:-15);
         if(Math.abs(a)+dx>half-6||Math.abs(b)>half-17||!fits(a,b,dx,11))continue;
+        used.add(name);
         taken.push([a,b,dx,11]);
         ctx.fillStyle='#041826de';ctx.beginPath();ctx.roundRect(a-dx,b-9,dx*2,18,5);ctx.fill();
         ctx.fillStyle=name===upcoming?gold:trail?ice:'#f3f9ff';ctx.fillText(name,a,b);

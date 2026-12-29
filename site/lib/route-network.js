@@ -101,7 +101,10 @@ export function profile(s,goal){
 }
 
 const inMetro=p=>p.x>radius||p.z>radius;
-function gate(p){
+function gate(p,local){
+  // Join West Thomas directly from the den. Going via Fourth Street
+  // doubles back along Grand on the way to Weston and the eastern exits.
+  if(p.x>radius&&local&&Math.hypot(local.x-14,local.z-104)<140)return {x:14,z:104};
   return p.x<0?{x:-79,z:-338}:p.z< -385?{x:202,z:-395}:{x:202,z:-278};
 }
 function onStreet(p){
@@ -135,10 +138,10 @@ export function networkRoute(s,goal,mode){
       return valleyRoute(s,s,goal,mode);
     if(a&&b)return streetPath(s,goal);
     if(b){
-      const join=gate(goal);
+      const join=gate(goal,s);
       return valleyRoute(s,s,join,mode).concat(streetPath(join,goal));
     }
-    const join=gate(s);
+    const join=gate(s,goal);
     return streetPath(s,join).concat(valleyRoute(s,join,goal,mode));
   }
   return valleyRoute(s,s,goal,mode);

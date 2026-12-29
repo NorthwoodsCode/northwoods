@@ -87,7 +87,7 @@ export function poseHuman(r,p){
     bones[thigh].rotation.set(hipAngle,0,k*(ride?.51:skate?.18+.19*max(0,stride):idle?.028:.062)-.054*settle);
     bones[shin].rotation.x=bend;
     bones[foot].rotation.set(-hipAngle-bend+.28*swing,k*(idle?.12:.015),-.023*step);
-    const raised=k===wave||p.role==='host',point=p.pose==='look'||p.pose==='point'&&k===1;
+    const raised=k===wave||p.role==='host'&&!p.explore,point=p.pose==='look'||p.pose==='point'&&k===1;
     let upper=.12*stride+stride*(.17+.17*run)+.026*breath;
     let spread=k*(.15+.026*breath),fore=-.18-run*.91,turn=0;
     if(raised){

@@ -1,4 +1,5 @@
 import {deckLevel,overRail} from './metro-crossings.js';
+import {plankGap} from './east-land.js';
 import {backwater} from './outing-sites.js';
 import {support,shoreDistance} from './region.js';
 import {clamp} from './mechanics.js';
@@ -28,7 +29,8 @@ export function travel(s,input,dt,yaw=s.yaw){
   const {x,z}=s;
   const dock=dockDistance(x,z)<=0;
   const wading=!dock&&(current(x,z)||backwater(s,x,z));
-  const ice=skating(s,x,z)||!dock&&!wading&&shoreDistance(x,z)<0&&!onDeck(x,z)&&!(roadSample(x,z)?.gap<3.6),thin=ice&&onThinIce(s);
+  const ice=skating(s,x,z)||!dock&&!wading&&shoreDistance(x,z)<0&&!onDeck(x,z)&&
+    plankGap(x,z)>=1.85&&!(roadSample(x,z)?.gap<3.6),thin=ice&&onThinIce(s);
   if(wading&&!s.lift)s.wet=1;
   else s.wet=Math.max(0,(s.wet??0)-dt*.025);
   s.coatSnow=clamp((s.coatSnow??.21)+dt*(.017*s.sky.snow-.0035-.08*s.wet),.05,.84);

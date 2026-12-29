@@ -1,4 +1,5 @@
 import {banks} from './metro-banks.js';
+import {springBanks} from './east-land.js';
 
 // Query the same rings from the atlas, the terrain mesh and the physics.
 // A horizontal ray only needs its row. For distance, the shore shading
@@ -9,7 +10,7 @@ function add(map,key,edge){
   if(!map.has(key))map.set(key,[]);
   map.get(key).push(edge);
 }
-for(const line of banks){
+for(const line of [...banks,...springBanks]){
   let x=line.at(-2),z=line.at(-1);
   for(let i=0;i<line.length;i+=2){
     const a=line[i],b=line[i+1],dx=a-x,dz=b-z;
@@ -24,7 +25,9 @@ for(const line of banks){
   }
 }
 export function metroShore(x,z){
-  if(z< -140||z<285&&(x<60||x>240))return 260;
+  if(z< -1000&&x>3100){
+    if(z< -1300||x>3500)return 260;
+  }else if(z< -140||z<285&&(x<60||x>240))return 260;
   const row=cell(z);
   let inside=false,sq=1024;
   for(const e of rows.get(row)??empty){

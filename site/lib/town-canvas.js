@@ -48,12 +48,12 @@ export function townPads(s,t,pads,photo){
 const snow='#dfedf4',timber='#75432c',amber='#ffbd60',ink='#1b283b',red='#c13c31';
 // Clip the painted surfaces to the terrain strip being drawn so the
 // straight edges stay straight even on the coarse software terrain mesh.
-export function townSurface(ctx,s,depth,project,lateral,photo){
+export function townSurface(ctx,s,depth,project,lateral,photo,surfaces=[]){
   const shapes=[];
   function patch(x,z,w,d,color){
     polygon([{x:x-w,z:z-d},{x:x+w,z:z-d},{x:x+w,z:z+d},{x:x-w,z:z+d}],color);
   }
-  function polygon(corners,color){
+  function polygon(corners,color,lift=0){
     // Match the width of the terrain strips. Off-screen road corners on
     // the hill east of Scott can otherwise project behind the camera and
     // paint a strip across the storefronts on the opposite side.
@@ -61,7 +61,7 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
     const points=clip(left,p=>2.35*depth(p)-lateral(p));
     if(points.length<3)return;
     const ds=points.map(depth);
-    shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds)});
+    shapes.push({points,color,start:Math.min(...ds),end:Math.max(...ds),lift});
   }
   // Join the banks and runner marks on the bisector at each bend.
   const day=s.sky.day>.5,wet=s.sky.rain>.4;
@@ -160,7 +160,7 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
       prev=edge;
     }
   }
-  for(const {a,b,u,v,length,width,oneWay,name} of edges){
+  for(const {a,b,u,v,length,width,oneWay,name,paintStart,paintEnd} of edges){
     if(s.x<Math.min(a.x,b.x)-78||s.x>Math.max(a.x,b.x)+78||
        s.z<Math.min(a.z,b.z)-78||s.z>Math.max(a.z,b.z)+78)continue;
     const at=((s.x-a.x)*u+(s.z-a.z)*v)/length;
@@ -171,10 +171,12 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
       // The elevated road and its paint are part of the bridge model.
       const mid=point((j+k)/2,0);
       if(flyoverAt(mid.x,mid.z)?.name===name)continue;
-      const band=(lo,hi,col)=>polygon([point(j,lo),point(j,hi),point(k,hi),point(k,lo)],col);
+      const band=(lo,hi,col,start=j,stop=k)=>polygon([point(start,lo),point(start,hi),point(stop,hi),point(stop,lo)],col);
       band(-width,width,day&&!wet?'#516172':'#334356');
-      if(width>=3.3&&!oneWay)band(-.10,.10,'#f5b64b');
-      for(const side of [-1,1])band(side*(width-.45),side*(width-.32),'#e2eef5');
+      const start=Math.max(j,paintStart),stop=Math.min(k,paintEnd);
+      if(start>=stop)continue;
+      if(width>=3.3&&!oneWay)band(-.10,.10,'#f5b64b',start,stop);
+      for(const side of [-1,1])band(side*(width-.45),side*(width-.32),'#e2eef5',start,stop);
     }
   }
   const layers=new Map();
@@ -186,6 +188,11 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
   for(const p of bridges)if(distance(s,p)<92){
     patch(p.x,p.z,deckHalf,deckWidth,'#526376');
     patch(p.x,p.z,deckHalf,.08,'#ffd186');
+  }
+  for(const {x,z,w,d,col,yaw,lift} of surfaces){
+    const f=Math.sin(yaw),g=Math.cos(yaw);
+    const pt=(a,b)=>({x:x+(a*g*w+b*f*d)/2,z:z+(b*g*d-a*f*w)/2});
+    polygon([pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1)],'#'+col.toString(16).padStart(6,'0'),lift);
   }
   if(!photo)routeMarks(s,quad=>polygon(quad,'#ffda48'));
   // Place cross braces at the near end of each span in the depth sort.
@@ -229,10 +236,10 @@ export function townSurface(ctx,s,depth,project,lateral,photo){
     return out;
   }
   return (near,far)=>{
-    for(const {points,color,start,end} of shapes){
+    for(const {points,color,start,end,lift} of shapes){
       if(end<near||start>far)continue;
       ctx.fillStyle=ctx.strokeStyle=color;ctx.beginPath();
-      for(const p of clip(clip(points,p=>depth(p)-near),p=>far-depth(p)))ctx.lineTo(...project(p,0));
+      for(const p of clip(clip(points,p=>depth(p)-near),p=>far-depth(p)))ctx.lineTo(...project(p,lift));
       ctx.closePath();ctx.fill();ctx.stroke();
     }
     for(const {a,b,low,high,color,width,start} of beams){

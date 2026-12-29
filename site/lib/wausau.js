@@ -1,6 +1,8 @@
 import {distantStreets} from './metro-pavement.js';
 import {flyoverAt} from './metro-crossings.js';
-import {buildings as metroBuildings,metroSample} from './metro.js';
+import {buildings as metroBuildings,metroSample,lotAt,forecourt} from './metro.js';
+import {eastDistrict,farmAt,plankGap} from './east-land.js';
+import {seedStream} from './seed.js';
 import * as T from '../vendor/three.module.min.js';
 import {blocks,city,ground,terrainHeight,shoreDistance,runDistance,cellSize,createTile,mast,posts} from './region.js';
 import {pathDistance,northPath} from './waystations.js';
@@ -105,7 +107,8 @@ export function relief(x,z,span,n,distant=false,depth=span){
     if(byway){
       byway[3*i]=road?.gap??10;
       byway[3*i+1]=road?.side??10;
-      byway[3*i+2]=road?.segment?.oneWay?1:0;
+      const e=road?.segment,along=e&&road.t*e.length;
+      byway[3*i+2]=e&&(e.oneWay||along<e.paintStart||along>e.paintEnd)?1:0;
     }
     if(groomed)groomed[i]=trail;
     pos.setY(i,y-(distant?1.25:0));
@@ -153,7 +156,7 @@ export function background(group,maps,focus,low,water){
   distantStreets(group,sky);
   // Distant skirts cover the enlarged world without growing the detailed
   // 5x5 tile window. Match the original mesh borders at X=576 and Z=576.
-  for(const [x,z,w,d] of [[1280,0,1408,1152],[704,1280,2560,1408]]){
+  for(const [x,z,w,d] of [[2304,-640,3456,2432],[1728,1280,4608,1408],[0,-1468,1152,776]]){
     const mesh=new T.Mesh(relief(x,z,w,w/(low?16:8),true,d),distant.material);
     group.add(mesh);
   }
@@ -203,6 +206,39 @@ export function background(group,maps,focus,low,water){
     trees.forEach((p,i)=>stand.setMatrixAt(i,m.makeScale(1,p.h,1).setPosition(p.x,p.y-1.4,p.z)));
     stand.computeBoundingSphere();stand.boundingSphere.radius+=14;group.add(stand);
   }
+  // Beyond the original valley, stream only the visible ring of distant
+  // crowns. Reuse the batches when crossing a 128 m boundary. Close trees
+  // and collision continue to come from the 25 detailed terrain tiles.
+  const patches=new Map(),pool=[];
+  let lastI,lastJ;
+  return s=>{
+    const i=Math.floor(s.x/128),j=Math.floor(s.z/128);
+    if(i===lastI&&j===lastJ)return;
+    lastI=i;lastJ=j;
+    const radius=low?2:3;
+    for(const [id,p] of patches)if(Math.abs(p.i-i)>radius||Math.abs(p.j-j)>radius){
+      p.mesh.visible=false;pool.push(p.mesh);patches.delete(id);
+    }
+    for(let u=i-radius;u<=i+radius;u++)for(let v=j-radius;v<=j+radius;v++){
+      if(u<4&&v<4)continue;
+      const id=u+v*128;
+      if(patches.has(id))continue;
+      const count=low?100:200;
+      let mesh=pool.pop();
+      if(!mesh){mesh=new T.InstancedMesh(card,crowns,count);group.add(mesh);}
+      const random=seedStream(1+Math.abs((u*92837111)^(v*689287499)));
+      mesh.count=0;
+      for(let k=0;k<count;k++){
+        const x=(u+random())*128,z=(v+random())*128;
+        if(farmAt(x,z,2)||forecourt(x,z)||lotAt(x,z,5)||metroSample(x,z)?.gap<8||
+           shoreDistance(x,z)<3||plankGap(x,z)<5||eastDistrict(x,z)&&random()<.78)continue;
+        mesh.setMatrixAt(mesh.count++,m.makeScale(1,6+random()*8,1).setPosition(x,ground(x,z)-1.6,z));
+      }
+      mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;
+      mesh.computeBoundingSphere();mesh.boundingSphere.radius+=14;
+      patches.set(id,{i:u,j:v,mesh});
+    }
+  };
 }
 
 // Roof caps, poles and lamp glass have to disappear into the same
@@ -312,9 +348,11 @@ function downtown(group,maps,{climate,sunRay,season}){
   instances(group,box,roof,caps);
   // Cull whole neighbourhoods before vertex processing. Individual
   // windows come from the same facade shader as the older downtown blocks.
-  const chunks=new Map();
+  // Carry the gable silhouette beyond the detailed-house radius. Both
+  // sloped planes meet at the same height as the nearby shingle panels.
+  const chunks=new Map(),gables=[],ends=[];
   for(const p of metroBuildings){
-    if(p.title)continue;
+    if(p.title||p.kind==='barn'||p.kind==='silo')continue;
     const id=Math.floor(p.x/192)+32*Math.floor(p.z/192);
     if(!chunks.has(id))chunks.set(id,[]);
     chunks.get(id).push(p);
@@ -325,10 +363,24 @@ function downtown(group,maps,{climate,sunRay,season}){
       const {x,z,w,h,d}=p,y=ground(x,z);
       add(buildings,x,y+h/2-.45,z,2*w,h+.9,2*d);
       add(caps,x,y+h+.13,z,2*w+.35,.26,2*d+.35);
+      if(x>1900&&w*d<18&&h<6.5){
+        add(ends,x,y+h+.23,z,2*w,w*.38+.11,2*d);
+        for(const k of [-1,1]){
+          m.rotation.z=-k*.37;
+          add(gables,x+k*w*.5,y+h+.29+w*.19,z,w*1.14,.16,2*d+.52);
+        }
+        m.rotation.z=0;
+      }
     }
     instances(group,box,facade,buildings);
     instances(group,box,roof,caps);
   }
+  const triangle=new T.BufferGeometry();
+  triangle.setAttribute('position',new T.Float32BufferAttribute([
+    -.5,0,.5, .5,0,.5, 0,1,.5, .5,0,-.5, -.5,0,-.5, 0,1,-.5
+  ],3));
+  instances(group,triangle,trim(climate,0x926c52),ends);
+  instances(group,box,roof,gables);
   return facade.uniforms.restored;
 }
 

@@ -1,4 +1,5 @@
 import {vehicles} from './fleet.js';
+import {insideHall} from './wittenberg.js';
 import {harness} from './highway-art.js';
 import {roamCamera,roamPose,valley} from './valley.js';
 import {framedSubject} from './woodland.js';
@@ -65,7 +66,7 @@ function hardware(canvas,scene,gl,wolf,offline,maps,software,quality,opening) {
       area.group.visible=true;belt.visible=s.medallion===2;
       wolf.root.visible=!vehicles[s.sled?.type]?.cab&&(photo?!s.lens:!s.sled?.firstPerson||!!s.sled.flight||s.sled.rear);
       const {day,gold,storm,mist=0}=s.sky;
-      scene.fog.density=.023-.009*day+.014*Math.max(storm,mist);
+      scene.fog.density=insideHall(s)?.002:.023-.009*day+.014*Math.max(storm,mist);
       scene.fog.color.setRGB(.015+.34*day+.19*gold,.044+.42*day+.04*gold,.086+.51*day);
       wolf.finish.signal.value.set(1000,1000);
       wolf.finish.damage.value=0;
@@ -164,7 +165,7 @@ export async function createWorld(host,{offline=false,mode="Auto"}={}) {
     },
     render(s,reduce,photo){
       resize();
-      daylight(s.room?null:s.sky);
+      daylight(s.room||insideHall(s)?null:s.sky);
       roamPose(wolf,s.room??s,s.time,undefined,reduce);
       roamCamera(camera,s,photo,reduce);
       wolf.root.updateMatrixWorld();

@@ -1,4 +1,5 @@
-import {finishBoxes,brick,shingles} from './street-detail.js';
+import {finishBoxes,brick,shingles,stalks,leaves} from './street-detail.js';
+import {cropMesh,cropSprite} from './crop-mesh.js';
 import {campLight} from './camp-light.js';
 import {campAnimals} from './camp-art.js';
 import * as T from '../vendor/three.module.min.js';
@@ -8,12 +9,24 @@ import {junctionPavement} from './junction-art.js';
 import {petFur,petEar} from './annabelle-art.js';
 import {shortFur} from './short-fur.js';
 import {paintDisplay} from './store-windows.js';
+import {paintMural} from './east-murals.js';
 
 // Shared hand-painted sign layout. Business signs use a narrow gold rule,
 // while encounter markers and traffic signs use the county yellow.
-const boardSize=[768,264],markerSize=[128,152],bubbleSize=[384,224];
-const signSize=style=>style==='marker'?markerSize:style==='hello'?bubbleSize:boardSize;
+const boardSize=[768,264],markerSize=[128,152],bubbleSize=[384,224],muralSize=[768,358];
+const signSize=style=>style==='marker'?markerSize:style==='hello'?bubbleSize:style==='mural'?muralSize:boardSize;
 function paint(c,name,line,style){
+  if(style==='mural')return paintMural(c,name);
+  if(style==='hotel'){
+    const bg=c.createLinearGradient(0,0,768,264);
+    bg.addColorStop(0,'#370e20');bg.addColorStop(.53,'#9a233a');bg.addColorStop(1,'#451631');
+    c.fillStyle=bg;c.fillRect(0,0,768,264);
+    c.lineWidth=5;c.strokeStyle='#f0b458';c.strokeRect(7,7,754,250);
+    c.fillStyle='#fff1c9';c.font='bold 84px Georgia, serif';
+    c.textBaseline='middle';c.textAlign='center';c.fillText(name,384,102,720);
+    c.fillStyle='#ffd283';c.font='bold 45px sans-serif';c.fillText(line,384,194,670);
+    return;
+  }
   if(style==='hello'){
     c.fillStyle='#fff5dc';c.strokeStyle='#163746';c.lineWidth=9;
     c.beginPath();c.roundRect(6,6,372,177,61);c.fill();c.stroke();
@@ -56,7 +69,13 @@ export function sceneModels(parent,textures,light){
     const varying='varying vec4 pane;\n';
     shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      pane=vec4(position.xy,length(instanceMatrix[1].xyz),instanceMatrix[3].x);`);
+      pane=vec4(position.xy,length(instanceMatrix[1].xyz),instanceMatrix[3].x);`)
+      .replace('#include <fog_vertex>',`
+        #include <fog_vertex>
+        #ifdef USE_FOG
+          // The hotel uses backlit glazing visible from the highway.
+          if(pane.w>2866.&&pane.w<3000.&&abs(instanceMatrix[3].z-1150.)<55.)vFogDepth*=.42;
+        #endif`);
     shader.fragmentShader=varying+shader.fragmentShader.replace('#include <opaque_fragment>',`
       if(pane.z>.51&&diffuseColor.r>.91&&diffuseColor.b<.46){
         vec2 st=pane.xy+.5;
@@ -69,12 +88,14 @@ export function sceneModels(parent,textures,light){
       #include <opaque_fragment>`);
   };
   const windows=new T.InstancedMesh(boxes.geometry,glass,512);
-  const batches=[boxes,rounds,bulbs,windows,pets,ears];
+  const potatoes=cropMesh(false),corn=cropMesh(true);
+  const batches=[boxes,rounds,bulbs,windows,pets,ears,potatoes,corn];
   const pose=new T.Object3D(),color=new T.Color();
   const labels=new Map(),plane=new T.PlaneGeometry(1,1);
   for(const mesh of batches){mesh.frustumCulled=false;parent.add(mesh);}
   function part(x,y,z,w,h,d,paint,round,yaw=0,roll=0,pitch=0,lit=false,surface=0){
-    const mesh=surface===petEar?ears:surface===petFur?pets:lit?(round?bulbs:windows):round?rounds:boxes;
+    const mesh=surface===petEar?ears:surface===petFur?pets:
+      surface===stalks?corn:surface===leaves?potatoes:lit?(round?bulbs:windows):round?rounds:boxes;
     if(mesh.count>=mesh.instanceMatrix.count)return;
     if(mesh===boxes)finish.setX(mesh.count,surface);
     pose.rotation.set(pitch,yaw,roll,'YXZ');
@@ -93,7 +114,7 @@ export function sceneModels(parent,textures,light){
       paint(canvas.getContext('2d'),name,line,style);
       const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
       textures.push(map);
-      const face=new T.MeshBasicMaterial({map,alphaTest:.4});
+      const face=new T.MeshBasicMaterial({map,alphaTest:.4,fog:style!=='hotel'});
       for(const k of [-1,1]){
         const panel=new T.Mesh(plane,face);
         panel.rotation.y=k<0?Math.PI:0;panel.position.z=k*(style==='board'?.056:.016);group.add(panel);
@@ -121,9 +142,14 @@ export function sceneModels(parent,textures,light){
 }
 
 export function scenePads(s,t,person,pads,photo){
-  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display)=>
+  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display)=>{
+    if(surface===stalks||surface===leaves)facadeX=undefined;
     pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display,power:display&&!s.junction.outage});
+  };
   const sign=(x,y,z,width,h,name,line,style)=>pads.push({piece:true,x,y,z,width,h,style,name,line});
+  // Flat panels that can cross the camera plane are clipped in the same
+  // depth strips as the road. Never paint a whole carpet over a character.
+  part.surface=(x,z,w,d,col,yaw=0,lift=0)=>(pads.surfaces??=[]).push({x,z,w,d,col,yaw,lift});
   storyScenes(s,t,person,part,sign,photo);
   const deer=storyDeer(s,t);
   if(deer)pads.push(deer);
@@ -171,6 +197,12 @@ export function drawPiece(ctx,o,point,yaw){
   const {x,y,z,width,h,d,style}=o;
   const [u,v]=point(x,y,z),size=point(x,y-h/2,z)[1]-point(x,y+h/2,z)[1];
   if(size<.35)return;
+  if(o.surface===leaves||o.surface===stalks){
+    const image=cropSprite(o.surface===stalks,o.col,Math.abs(Math.round(7*x+z)%3));
+    const span=size*width/h*1.26;
+    ctx.drawImage(image,u-span*.5,v-size*.63,span,size*1.13);
+    return;
+  }
   ctx.save();
   if(style){
     const [sw,sh]=signSize(style);

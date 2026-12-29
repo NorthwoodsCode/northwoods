@@ -113,10 +113,10 @@ function hall(b,w,h,portrait){
   g.restore();
 }
 
-function megan({g,oval,star},x,y,height,t){
+function host({g,oval,star},x,y,height,t,local){
   oval(x,y+height*.99,height*.14,height*.018,'#0705128c');
-  printPerson(g,x,y+height,height,{key:'Megan B.',role:'host',coat:0xce2041,season:2,
-    yaw:-.19,look:.18,step:.12,t,talking:true});
+  printPerson(g,x,y+height,height,{key:local?'Robin':'Megan B.',role:'host',coat:local?0x177c85:0xce2041,season:2,
+    yaw:-.19,look:.18,step:.12,t,talking:true,explore:local,routine:local?'chat':undefined});
   for(let j=0;j<3;j++)star(x+height*(.167+.055*j),y+height*(.21-.036*j+.02*sin(3*t+j)),
     height*(.012+.003*sin(t*4+j)),ivory);
 }
@@ -270,7 +270,7 @@ export function drawClub(canvas,c,playing,reduce){
   const radius=min(w*(portrait?.393:.277),h*(portrait?.347:.535));
   const actorX=w*(portrait?.745:.763),actorH=min(h*(portrait?.57:.738),w*(portrait?.89:.49));
   const actorY=h*.083;
-  if(portrait)megan(b,actorX,actorY,actorH,t);
+  if(portrait)host(b,actorX,actorY,actorH,t,c.wittenberg);
   // Polished rail with a baize inlay, extending across the foreground.
   const wide=max(radius*1.44,w*(portrait?.87:.43)),deep=max(radius*1.01,h*(portrait?.396:.51));
   oval(x,y+deep*.26,wide,deep,'#240e21');
@@ -282,9 +282,9 @@ export function drawClub(canvas,c,playing,reduce){
   else{
     if(c.table==='Slots')slots(b,x,y,radius,c,t);
     else if(c.table==='Blackjack')cards(b,x,y,radius,c,playing);
-    wheel(b,w*(portrait?.885:.623),h*(portrait?.39:.44),radius*.25,c,t,true);
+    if(!c.wittenberg)wheel(b,w*(portrait?.885:.623),h*(portrait?.39:.44),radius*.25,c,t,true);
   }
-  if(!portrait)megan(b,actorX,actorY,actorH,t);
+  if(!portrait)host(b,actorX,actorY,actorH,t,c.wittenberg);
   const chipsX=w*(portrait?.829:.593),chipsY=h*(portrait?.878:.714);
   const unit=radius*.083;
   for(const [dx,dy,n,color] of [[0,-1,15,red],[-1.7,0,9,'#214f90'],[1.6,.6,11,'#111a25'],[-.4,1,5,jade]]){

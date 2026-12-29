@@ -1,5 +1,6 @@
 import {cellar} from './junction.js';
 import {watersmeet,casinoHall} from './lakeland.js';
+import {floorGame} from './wittenberg.js';
 import {extraTables,lines,playExtra,savedRound,ticketBox} from './casino-games.js';
 
 // Complimentary play chips belong only to this trail. No cash value or exchange.
@@ -43,16 +44,17 @@ export function casinoRecord(data){
 }
 export const inCellar=s=>s.rumors?.done.has('house')&&Math.hypot(s.x-cellar.x,s.z-cellar.z)<3.5;
 export function casinoEntrance(s){
-  return (inCellar(s)||Math.abs(s.x-watersmeet.x)<3.8&&s.z<watersmeet.z+2&&s.z>casinoHall.z+casinoHall.d)&&
+  return (floorGame(s)||inCellar(s)||Math.abs(s.x-watersmeet.x)<3.8&&s.z<watersmeet.z+2&&s.z>casinoHall.z+casinoHall.d)&&
     !s.sled&&!s.casino&&!s.darts&&!s.fishing&&!s.room&&!s.boss&&!s.lift&&!s.vertical&&
     s.stage!==2&&!s.events.run&&!(s.dash>s.time)&&!s.shots.some(p=>!p.done);
 }
 export function enterCasino(s){
   if(!casinoEntrance(s))return;
   s.vx=s.vz=s.pace=s.until=0;s.aim=false;
-  if(s.waypoint===watersmeet)s.waypoint=s.path=null;
+  const game=floorGame(s);
+  if(s.waypoint===watersmeet||game&&s.waypoint?.name==='Ho-Chunk Gaming')s.waypoint=s.path=null;
   const {hand}=s.club;
-  s.casino={table:hand?.kind??(hand?'Blackjack':'Roulette'),pick:'Red',number:0,reels:[1,0,1],
+  s.casino={wittenberg:!!game,table:hand?.kind??(hand?'Blackjack':game??'Roulette'),pick:'Red',number:0,reels:[1,0,1],
     cards:hand?.kind?null:hand,round:hand?.kind?hand:null,line:hand?.pick??lines[0],peel:0,
     elapsed:0,duration:0,time:0,cheer:0,result:null,paused:false};
 }

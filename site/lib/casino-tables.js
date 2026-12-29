@@ -12,7 +12,8 @@ const rules={
   [tabs]:'Buy a ticket and peel its three windows individually or open them all. Match all three symbols to collect the displayed return, including your stake. Each box has 100 tickets with 12 cherries, 6 pines, 3 walleyes and one North Star winner. When the box runs out, the next ticket starts a fresh box.'
 };
 
-export function tableRules(table){
+export function tableRules(table,wittenberg=false){
+  if(wittenberg&&table==='Roulette')return 'Red, black, odd and even pay even money. Green zero pays 35 to 1 and beats the other bets.';
   return rules[table];
 }
 function card(n,back=false){
