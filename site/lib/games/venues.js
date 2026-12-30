@@ -1,3 +1,4 @@
+import {countyStops,prizes} from '../county-sites.js';
 import {street,closed} from '../district.js';
 import {musky,rink} from '../town-sites.js';
 import {campCenter} from '../roads.js';
@@ -22,7 +23,8 @@ export const venues=[
   site('Ho-Chunk Gaming · Arcade',{x:cabinets.x,z:cabinets.z+2},arcade),
   site('Pine Bend · Weston',{x:862.4,z:1259},['golf'],'games',Math.PI/2),
   ...cornholeCourts.map(p=>site(p.name,p,['cornhole'])),
-  site('400 Block · Wausau',{x:rink.x+5,z:rink.z+2},['curling'])
+  site('400 Block · Wausau',{x:rink.x+5,z:rink.z+2},['curling']),
+  ...countyStops
 ];
 export function venueAt(s){
   if(s.sled||s.boss||s.room||s.lift||s.vertical||s.stage===2||s.events.run)return;
@@ -60,5 +62,9 @@ export function recordResult(s,result){
   stats.games++;stats.wins+=Number(won);
   stats.best=(id==='golf'?Math.min:Math.max)(points,stats.best);
   s.rec.recorded=true;
-  return won?earn(s,8):'';
+  if(!won)return '';
+  const xp=earn(s,8),cash=prizes[id];
+  if(!cash)return xp;
+  s.works.cash+=cash;
+  return ' · +$'+cash+xp;
 }

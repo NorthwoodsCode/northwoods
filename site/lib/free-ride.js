@@ -1,3 +1,4 @@
+import {clubBays} from './county-sites.js';
 import {deckLevel,overRail} from './metro-crossings.js';
 import {insideHall} from './wittenberg.js';
 import {plankGap} from './east-land.js';
@@ -59,7 +60,7 @@ const bays=[
   ['Hatley blind trail',campCenter.x+10,campCenter.z+12,PI,'atv'],...newBays,
   ['Pine Junction · West of helipad',185,218,0,'ufo'],
   ['Wausau · Fourth St',203.35,-343,0,'viper'],
-  ['Wausau · Grand Theater',199.35,-326,PI,'hummer']
+  ['Wausau · Grand Theater',199.35,-326,PI,'hummer'],...clubBays
 ];
 function vehicle(home,x,z,heading,type='sled',role){
   return {home,type,role,name:vehicles[type].label+' · '+home,x,z,heading,speed:0,pace:0,turn:0,

@@ -4,6 +4,7 @@ import {eastDistrict,plankGap,farmAt} from './east-land.js';
 import {metroGrade,metroShore,lotAt,metroSample,forecourt} from './metro.js';
 // A compressed, fictional Wausau. Metres, north along -Z. Terrain,
 // wayfinding, scenery and collision all use these same coordinates.
+import {countyStops,homes} from './county-sites.js';
 import {outingClearings} from './outing-sites.js';
 import {sledDistance,trailHalfWidth} from './sled-trails.js';
 import {westonStreet,westonEdge,westSpruces} from './weston.js';
@@ -80,6 +81,7 @@ function naturalGround(x,z,d,trail=sledDistance(x,z)){
   return smooth(d/5)*(3.8+(woods-3.8)*town);
 }
 const yards=[...cabins,...northRoute,...barns,supper,pickup,...additions.filter(p=>p.z>=-500)].map(p=>({...p,y:naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
+const bays=homes.map((p,i)=>({...p.bay,y:yards[i].y}));
 const clubHeight=yards.find(p=>p.fixture==='musky').y;
 const turnoutHeight=yards.find(p=>p.fixture==='pickup').y;
 const landings=[...northernYards,...additions.filter(p=>p.z< -500)].map(p=>({...p,y:p.grade??naturalGround(p.x,p.z,shoreDistance(p.x,p.z))}));
@@ -120,6 +122,10 @@ function baseHeight(x,z,d,trail){
   for(const p of yards)if(abs(x-p.x)<12&&abs(z-p.z-2)<14){
     const edge=max(abs(x-p.x)-(p.z< -380?7:6),abs(z-p.z-2)-8);
     y+=(p.y-y)*(1-smooth(edge/6));
+  }
+  if(x<0&&z> -50&&z<90)for(const p of bays){
+    const edge=max(abs(x-p.x)-4,abs(z-p.z)-6);
+    if(edge<5)y+=(p.y-y)*(1-smooth(edge/5));
   }
   // Grade the lane between the two landings. Blend the shoulders into
   // the hill, leaving the lake edge west of the club untouched.
@@ -174,6 +180,7 @@ export function runDistance(x,z){
   return max(d-5-t*.024,2-t,t-161);
 }
 export function regionAt(p){
+  for(const site of countyStops)if(distance(p,site)<5.5)return site.name;
   if(p.x>500&&p.z< -360||p.x>1900){
     const {x,z}=p;
     if(plankGap(x,z)<2.2)return 'Springbrook Trail';
@@ -261,6 +268,7 @@ export function createTile(cx,cz){
     const edge=shoreDistance(px,pz);
     if(px>500&&(farmAt(px,pz,r+2)||plankGap(px,pz)<4+r||eastDistrict(px,pz)&&detail()<.75))continue;
     if(lotAt(px,pz,r+2)||forecourt(px,pz)||metroSample(px,pz)?.gap<7+r||westonEdge(px,pz)<r+1||apron(px,pz)<r+3||launchLane(px,pz,r)||edge<r+1||townDistance(px,pz)<4||streetAt(px,pz,7+r)||runDistance(px,pz)<2)continue;
+    if(bays.some(p=>abs(px-p.x)<5+r&&abs(pz-p.z-2)<9+r))continue;
     if(outingClearings.some(o=>abs(px-o.x)<o.w+r&&abs(pz-o.z)<o.d+r))continue;
     if(dockDistance(px,pz)<3+r||roadClear(px,pz))continue;
     if(abs(px-116)<8&&pz> -432&&pz< -413)continue;

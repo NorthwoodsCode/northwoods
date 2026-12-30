@@ -1,3 +1,4 @@
+import {homes,countyStops} from './county-sites.js';
 import {route,obstacle} from './navigation.js';
 import {clearApproach} from './free-ride.js';
 import {vehicles} from './fleet.js';
@@ -32,6 +33,8 @@ export function mapPin(u,v,north,s){
 // Preserve the original map click in saves. Only route to a different
 // location when the building has an authored public side or entrance.
 const entrances=[
+  ...homes.map(p=>[{x:p.x,z:p.z-5,w:4.4,d:3.4},p]),
+  ...countyStops.map(p=>[{x:p.x,z:p.z-3.55,w:2.5,d:1.36},p]),
   ...[hallFootprint,hotel].map(b=>[b,eastStops.find(p=>p.name==='Ho-Chunk Gaming')]),
   ...eastLandmarks.map(b=>[b,eastStops.find(p=>p.name===b.title)??{
     x:b.x+(b.face==='E'?1:b.face==='W'?-1:0)*(b.w+2.8),

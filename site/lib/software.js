@@ -1,3 +1,4 @@
+import {displayed,furnishing,pieces} from './county-art.js';
 import {canvasStars} from './stars.js';
 import {nearbyFloor,drawFloor} from './forest-floor.js';
 import {streetPools,humanShade} from './ground-light.js';
@@ -140,6 +141,31 @@ export function createSoftwareView(canvas,wolf,maps) {
           people.begin();
           for(const p of counterStaff(s,reduce?0:s.time))people.draw(ctx,p,point,camera);
         });
+      drawWolf(wolf,meshes,s.medallion===2);return {x:0,y:0,locked:false};
+    }
+    if(s.room.door.deed){
+      const parts=[];
+      const box=(x,y,z,width,h,d,col)=>parts.push({x,y,z,width,h,d,col,roll:0});
+      for(let i=0;i<15;i++)box(0,i*.3,-4,8.2,.31,.19,i%2?0x754332:0x87523b);
+      for(const k of [-1,1]){
+        const x=2.57*k;
+        box(x,2.15,-3.81,1.73,1.57,.14,0x88c5d8);
+        for(const i of [-1,0,1]){
+          box(x+i*.86,2.15,-3.72,.1,1.67,.07,0x45261b);
+          box(x,2.15+i*.78,-3.72,1.79,.1,.07,0x45261b);
+        }
+      }
+      box(0,2,-3.65,2.51,4.2,.25,0xad5335);
+      box(0,2.5,-3.29,.45,3.13,.45,0x2a2830);
+      box(0,.87,-3.25,1.7,1.7,1,0x242635);
+      box(0,.91,-2.72,1.39,1.02,.08,0xff7624);
+      for(let i=-3;i<=3;i++){
+        box(.19*i,.72,-2.66,.19,.44+.23*Math.cos(2.21*i),.08,0xffd468);
+        box(.19*i,.91,-2.59,.046,1.09,.07,0x3d2626);
+      }
+      for(let i=-7;i<=7;i++)box(0,.011,.164*i,3.84,.021,.159,i%3?0xad4535:0xd89d69);
+      for(const id of pieces)if(displayed(s,id))furnishing(id,box);
+      for(const o of parts.sort((a,b)=>a.z-b.z||a.y-b.y))drawBuilding(ctx,o,point,1);
       drawWolf(wolf,meshes,s.medallion===2);return {x:0,y:0,locked:false};
     }
     polygon('#281e21',[-1.6,0,end],[1.6,0,end],[1.6,4,end],[-1.6,4,end]);
@@ -456,7 +482,7 @@ export function createSoftwareView(canvas,wolf,maps) {
         depth(o)-.5*Math.abs(dx)*o.width;
     }
     const sortDepth=p=>p.front!=null?p.front:p.pool?depth(p)+.02:p.machine?Math.max(.5,depth(p)-vehicles[p.type].tail):depth(p);
-    const visible=[...s.solids.filter(o=>!o.sled&&!o.metro&&!o.weston&&!o.junction&&!o.casino&&!o.exhibit&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
+    const visible=[...s.solids.filter(o=>!o.county&&!o.sled&&!o.metro&&!o.weston&&!o.junction&&!o.casino&&!o.exhibit&&!o.deerCamp&&o.fixture!=='shanty'),...s.deer,...s.crossing,...s.animals.filter(p=>visibleAnimal(s,p)),...pads,{...den,h:2,home:true}]
       .filter(p=>depth(p)>1.1&&(depth(p)<73||p.distantFir||p.w||p===mast||posts.includes(p)))
       .sort((a,b)=>sortDepth(b)-sortDepth(a));
     function silhouette(o){

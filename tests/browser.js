@@ -916,6 +916,95 @@ async function storyControls(page){
   await page.waitForSelector('#roamHud:visible');
   console.log('Local story pins, choices, resumed scene, radio preferences and sign finder passed');
 }
+async function countyControls(webgl=false){
+  const page=await mobilePage(webgl),state=startExplore(),key='northwoods.valley.v1';
+  if(webgl)page.setDefaultTimeout(90000);
+  state.works.cash=345;state.outfit.stock=[3,2,1];state.minutes=720;
+  state.gameStats.rally={games:2,wins:1,best:1170};
+  await page.addInitScript(([key,data])=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
+  },[key,progress(state)]);
+  const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  const hud=()=>page.waitForSelector('#roamHud:visible');
+  const card=name=>page.locator('#district').getByRole('button',{name}).tap();
+  async function photo(name){
+    if(!process.env.NORTHWOODS_PREVIEW)return;
+    const old=page.viewportSize();
+    await page.setViewportSize({width:1080,height:680});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+name+(webgl?'-gl':'')+'.jpg',quality:90});
+    await page.setViewportSize(old);
+  }
+  const sizes=async()=>{
+    if(webgl)return;
+    for(const [width,height] of [[320,568],[568,320],[390,844]]){
+      await page.setViewportSize({width,height});await fit(page);
+    }
+  };
+  async function town(selector){
+    await hud();await page.tap('#openMap');await page.tap('#townStops');await page.tap(selector);
+  }
+  await page.goto(url+'#explore');
+  await town('#townCabins');await sizes();await card(/Spruce cabin/);
+  await card(/Buy Spruce/);await card(/Furniture/);
+  for(const title of [/Quilted bed/,/Pine sofa/,/Bookcase/,/Reading lamp/,/Potted fern/,/Ribbon rack/])await card(title);
+  await sizes();await photo('furniture');
+  await card(/^Spruce cabin$/);await card(/Travel here/);await hud();
+  await page.waitForSelector('#roamInteract:has-text("Enter cabin")');
+  await page.tap('#roamInteract');await page.waitForSelector('#roamInteract:has-text("Go outside")');
+  await photo('cabin');
+  await page.reload();await hud();
+  assert.equal((await saved()).properties.spruce.bed,2);
+  await page.waitForSelector('#roamInteract:has-text("Go outside")');await page.tap('#roamInteract');
+  await town('#townCabins');await card(/Spruce cabin/);await card(/Home garage/);
+  await card(/Register Snowmobile/);await card(/Deliver to bay/);
+  const data=await saved();
+  assert.equal(data.works.cash,165);
+  assert.equal(data.garage[0].home,'Spruce cabin');
+  assert.equal(data.sleds.find(v=>v.home==='Spruce cabin').z,74);
+  await page.tap('#closeMap');await page.reload();await hud();
+  const restored=await saved();
+  assert.equal(restored.sleds.find(v=>v.home==='Spruce cabin').x,-41.2);
+  if(process.env.NORTHWOODS_PREVIEW){
+    // Inspect the delivered vehicle from the forecourt.
+    await page.tap('#roamPause');
+    await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),
+      [key,{...restored,x:-41.2,z:82.8,yaw:0}]);
+    await page.reload();await hud();await photo('garage');
+  }
+  await town('#townCounty');await sizes();await card(/Farmers market/);
+  await card(/Travel here/);await hud();await photo('market');
+  await page.tap('#roamInteract');await card(/Sell cedar/);await sizes();
+  assert.equal((await saved()).works.cash,177);
+  await card(/Berry preserves/);
+  assert.equal((await saved()).works.cash,169);
+  await card(/Fairs & gatherings/);await card(/County fair/);
+  await card(/Travel here/);await hud();await photo('fair');
+  await page.tap('#roamInteract');await card(/Ring toss/);
+  await page.waitForSelector('#recRoom:visible');await photo('rings');
+  if(!webgl){
+    const board=await page.locator('#recBoard').boundingBox();
+    for(const [x,y] of [[382,247],[560,247],[230,247],[392,158],[394,336]]){
+      await page.touchscreen.tap(board.x+x*board.width/800,board.y+y*board.height/520);
+      await page.tap('#recPlay');
+      await page.waitForSelector('#recPlay:enabled');
+    }
+    await page.waitForSelector('#recRoom[data-state=over]');
+    const after=await saved();
+    assert.equal(after.gameStats.rings.wins,1);assert.equal(after.works.cash,189);
+  }
+  await page.tap('#recLeave');
+  await town('#townCounty');await card(/Snowmobile gathering/);await card(/Travel here/);
+  await hud();await photo('club');
+  await page.tap('#roamInteract');await card(/Meet the riders/);
+  assert.match(await page.textContent('#district p'),/blue ribbon/);
+  await card(/Snowmobile rally/);await page.waitForSelector('#recRoom:visible');
+  await photo('rally');
+  await page.tap('#recPlay');await page.tap('#recPause');
+  await page.waitForSelector('#recBreak:visible');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('Deeds, furniture, garage, market and county venues passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function gamesControls(){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
   await context.addInitScript(()=>{
@@ -939,7 +1028,7 @@ async function gamesControls(){
   await page.waitForSelector('#roamHud:visible');
   await page.tap('#openMap');await page.tap('#townStops');await page.tap('#townGames');
   await shot('games');await resize(320,568);await resize(568,320);
-  assert.equal(await page.locator('.gamesList [data-game]').count(),12);
+  assert.equal(await page.locator('.gamesList [data-game]').count(),16);
   for(const [id,game] of Object.entries(games)){
     await page.tap('.gamesList [data-game="'+id+'"]');
     const venues=page.locator('#district>div:not(.counterHeader) button');
@@ -990,7 +1079,7 @@ async function gamesControls(){
     await page.keyboard.press('g');await page.waitForSelector('.gamesList');
   }
   await context.close();assert.deepEqual(errors,[]);
-  console.log('Recreation directory, twelve games, both arcades, rules, controller and mobile layouts passed');
+  console.log('Recreation directory, sixteen games, both arcades, rules, controller and mobile layouts passed');
 }
 async function dartsControls(){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
@@ -2470,7 +2559,7 @@ export function selectChecks(args){
     '--junction':[junctionControls],'--junction-webgl':[webgl(junctionControls)],
     '--flight':[flightControls],'--touch':both(touchRecovery),'--clinic':[clinicControls],
     '--casino':[casinoControls],'--camp':[campControls],'--timber':[timberControls],
-    '--games':[gamesControls],'--darts':[dartsControls],'--fishing':[fishingControls],'--controls':[touchRecovery,fieldControls],
+    '--county':[countyControls],'--county-webgl':[webgl(countyControls)],'--games':[gamesControls],'--darts':[dartsControls],'--fishing':[fishingControls],'--controls':[touchRecovery,fieldControls],
     '--menu':[menuControls],'--mobile':[mobileControls],'--software':[softwareControls],'--static':[staticControls],
     '--scenes':groups.scenes,'--takeover':both(takeoverControls),'--stunts':both(stuntControls),
     '--loading':[loadingRecovery],'--feedback':[feedbackChecks],

@@ -48,7 +48,8 @@ const fields=[{x:-117,z:turn.z+16},{x:-209,z:turn.z-16}];
 const yards=[{x:-115,z:turn.z-16},{x:-213,z:turn.z+16}];
 const meadow={x:warning.x+22,z:warning.z,w:11,d:13};
 const trailBed={...lane(corner,hatley),z:mountainBay.z,d:3};
-const clearings=[campLot,driveway,meadow,trailBed,...fields.map(p=>({...p,w:24,d:11})),...yards.map(p=>({...p,w:24,d:12}))];
+const fairLot={x:-246,z:-467,w:14,d:7};
+const clearings=[fairLot,campLot,driveway,meadow,trailBed,...fields.map(p=>({...p,w:24,d:11})),...yards.map(p=>({...p,w:24,d:12}))];
 export function roadClearance(x,z){
   if(z>roadBounds.south||z<roadBounds.north)return Infinity;
   let d=roadDistance(x,z)-6;

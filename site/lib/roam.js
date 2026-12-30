@@ -1,3 +1,5 @@
+import {homes,countyFixtures,countyStops} from './county-sites.js';
+import {garageAt,properties} from './property.js';
 import {venueAt,venues,gameRecords} from './games/venues.js';
 import {nearbyLots,lotAt} from './metro.js';
 import {metroStops} from './metro-plan.js';
@@ -102,13 +104,13 @@ export function startExplore(){
     t.broken=false;
   }
   const locks=fixtures(),field=fieldTargets();
-  const fixtures3d=[...landingPosts,...westonLots,...storefronts,...cabinsAndRails,...forestProps,...townProps,...roadProps,casinoHall,...Object.values(campBuildings)].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
+  const fixtures3d=[...countyFixtures,...landingPosts,...westonLots,...storefronts,...cabinsAndRails,...forestProps,...townProps,...roadProps,casinoHall,...Object.values(campBuildings)].map(p=>({...p,y:p.rail?0:ground(p.x,p.z)}));
   for(const p of hallSolids)fixtures3d.push({...p,y:ground(p.x,p.z),casino:true});
   for(const p of exhibits)fixtures3d.push({...p,y:ground(p.x,p.z),exhibit:true});
   const arch=[-1,1].map(side=>({x:side*3.65,y:ground(side*3.65,archZ),z:archZ,r:1.92,h:4}));
   const s={...walker(0,22),time:0,yaw:0,pitch:restingPitch,zoom:1,walkView:null,lookUntil:0,aim:false,vision:false,
     stamina:1,tired:false,vertical:0,weapon:2,heat:0,nextShot:0,shots:[],howl:-10,
-    gameStats:{},rec:null,club:casinoRecord(),casino:null,dartStats:dartRecord(),darts:null,catches:{},fishing:null,stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,...cityFixtures,mast,...locks,...fixtures3d,...field],waypoint:null,
+    properties:{},gameStats:{},rec:null,club:casinoRecord(),casino:null,dartStats:dartRecord(),darts:null,catches:{},fishing:null,stunts:loadStunts(),sleds:fleet(),sled:null,snowTracks:[],message:'',until:0,targets,structures:[...arch,...posts,...blocks,...cityFixtures,mast,...locks,...fixtures3d,...field],waypoint:null,
     animals:woodland(),animalClock:0,book:newJournal(),trips:newTrips(),field,
     traffic:traffic(),residents:residents(),trafficClock:0,
     medallion:0,crossing:[],nextCrossing:0,deer:createHerds(),sightings:new Set(),deerClock:0,fired:-10,sky:{},drift:0,
@@ -152,7 +154,7 @@ export function travelToTown(s,p){
   s.boss=null;s.pack.command='Follow';
   streamValley(s);winterTime(s,s.minutes);
   // A player may have left a pickup on the arrival spot.
-  if(venues.includes(p)||p===westonArrival||p===junction||p===deerCamp||p===watersmeet){
+  if(homes.includes(p)||venues.includes(p)||p===westonArrival||p===junction||p===deerCamp||p===watersmeet){
     for(const o of s.stage===3?[s,s.companion]:[s]){
       if(clearStep(s,o.x,o.z))continue;
       for(let i=1;i<=12;i++){
@@ -240,7 +242,12 @@ export function action(s,key){
     return;
   }
   const command=key==='interact'&&prompt(s);
-  if(command==='Play games')return venueAt(s);
+  if(command==='Garage desk'){
+    const site=garageAt(s);
+    return s.properties[site.deed]?{store:'garage',name:'Home garage',property:site}:site;
+  }
+  if(command==='Manage cabin')return s.room.door;
+  if(command==='Play games'||command==='Visit fair'||command==='Trade at market'||command==='Meet the club')return venueAt(s);
   if(command==='Say hi'){sayHi(s,greeters);return;}
   if(command&&command===campPrompt(s)){visitHunter(s);return;}
   if(command&&command===detourPrompt(s)){helpDetour(s);return;}
@@ -422,7 +429,12 @@ export function prompt(s){
   const visit=roadsideVisit(s);
   if(visit)return visit.label;
   // Both cornhole courts share an approach with a usable campfire.
-  if(venueAt(s)?.store==='games')return fieldPrompt(s)||'Play games';
+  if(garageAt(s))return 'Garage desk';
+  const venue=venueAt(s);
+  if(venue?.store==='games')return fieldPrompt(s)||'Play games';
+  if(venue?.store==='fair')return 'Visit fair';
+  if(venue?.store==='market')return 'Trade at market';
+  if(venue?.store==='gathering')return 'Meet the club';
   if(dartVenue(s)?.hut)return 'Play darts';
   if(fishingSpotAt(s))return 'Ice fish';
   if(distance(s,den)<5)return s.stage===2&&distance(s.companion,den)<9?'Reunite pack':'Rest';
@@ -929,6 +941,7 @@ export function progress(s){
     metroVersion:1,overpass:s.overpass,roadTown:s.waypoint?.roadTown||undefined,
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
     detours:saveDetours(s),reputation:saveReputation(s),garage:saveGarage(s),
+    properties:properties(s.properties),
     outings:saveOutings(s),rumors:saveRumors(s),junction:saveIncidents(s),gameStats:gameRecords(s.gameStats),club:casinoRecord(s.club),dartStats:dartRecord(s.dartStats),catches:catchLog(s.catches),stunts:loadStunts(s.stunts),stories:saveStories(s),deerCamp:saveCamp(s),chatter:saveChatter(s),town:saveTown(s),works:saveJobs(s),sleds:saveSleds(s),outfit:saveOutfit(s),events:saveEvents(s),roadside:saveRoadside(s),
     highway:saveRoad(s),lastCall:{step:s.lastCall.step,x:s.lastCall.x,tracked:calling(s)},
     targets:s.targets.map(t=>t.broken),trail:s.trail,sightings:[...s.sightings],journal:journalSave(s),field:saveField(s),
@@ -938,7 +951,7 @@ export function progress(s){
 // and check the full bumper-to-bumper footprint of any saved vehicle.
 function clearNewBuildings(scene,p){
   if(p.type==='boat'||p.type==='jetski'||p.type==='train')return;
-  if(p.x<2100&&!lotAt(p.x,p.z,5)&&westonEdge(p.x,p.z)>6&&(p.x< -55||p.x>230||p.z< -382||p.z> -280)&&apron(p.x,p.z)>5&&distance(p,campCenter)>33&&distance(p,watersmeet)>32)return;
+  if(!countyFixtures.some(o=>Math.abs(p.x-o.x)<o.w+6&&Math.abs(p.z-o.z)<o.d+6)&&p.x<2100&&!lotAt(p.x,p.z,5)&&westonEdge(p.x,p.z)>6&&(p.x< -55||p.x>230||p.z< -382||p.z> -280)&&apron(p.x,p.z)>5&&distance(p,campCenter)>33&&distance(p,watersmeet)>32)return;
   scene={solids:[...scene.solids,...nearbyLots(p.x,p.z,32)]};
   const car=vehicles[p.type];
   function free(x,z){
@@ -984,10 +997,11 @@ export function resumeExplore(data){
   }
   streamValley(s);
   s.club=casinoRecord(data.club);
+  s.properties=properties(data.properties);
   s.gameStats=gameRecords(data.gameStats);
   s.dartStats=dartRecord(data.dartStats);
   s.catches=catchLog(data.catches);
-  s.waypoint=[junction,...shops,watersmeet,deerCamp,...fishingSpots,...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
+  s.waypoint=[...homes,...countyStops,junction,...shops,watersmeet,deerCamp,...fishingSpots,...worksites,...places,...towns,...trails,...stops,...s.sleds].find(p=>p.name===data.waypoint)??null;
   if(data.roadTown===true)s.waypoint=[...roadTowns,...metroStops,...eastStops].find(p=>p.name===data.waypoint)??null;
   if(data.tour)s.waypoint=tourStops.find(p=>p.tour===data.tour)??s.waypoint;
   if(onMap(data.pin))s.waypoint={x:data.pin.x,z:data.pin.z,pin:true,name:'GPS pin'};
@@ -1006,7 +1020,7 @@ export function resumeExplore(data){
     if(!s.waypoint)s.waypoint=s.sleds.find(p=>p.name===data.waypoint)??null;
   }
   // Resolve a mounted save first, while rider and sled still coincide.
-  const scene={solids:s.structures.filter(o=>o.weston||o.junction||o.casino||o.exhibit||o.deerCamp||o.z< -266&&o.z> -393&&o.x> -65&&o.x<245)};
+  const scene={solids:s.structures.filter(o=>o.county||o.weston||o.junction||o.casino||o.exhibit||o.deerCamp||o.z< -266&&o.z> -393&&o.x> -65&&o.x<245)};
   for(const p of [s.companion,...s.trail,...s.sleds.filter(p=>p.ridden)])clearNewBuildings(scene,p);
   if(s.sled){s.x=s.sled.x;s.z=s.sled.z;}
   else clearNewBuildings(scene,s);

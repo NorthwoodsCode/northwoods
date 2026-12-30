@@ -18,6 +18,8 @@ The map starts without a mission. Press **M** to pin a destination or choose **T
 
 For a quick game, press **G** on foot or open **Map → Town stops → Games**. Choose a [game and venue](#games-around-wisconsin) to travel straight there.
 
+Open **Map → Town stops → Fairs & gatherings** to visit the market or earn prize money. Spend it on a home under **Town stops → Cabins & garages**.
+
 ## Choose a season
 
 Pick **Winter**, **Spring**, **Summer** or **Fall** before playing. To change seasons later, pause and choose **Main Menu**.
@@ -144,12 +146,32 @@ Open **Map → Journal → Outings** or press **J** and choose **Outings**. Sele
 - **Travel to Weston** skips the drive from downtown and starts on Schofield Avenue near Von Kanel Street. Head east and turn right on Von Kanel Street, cross East Jelinek Avenue and turn onto Annabelle Court. The west turning circle is surrounded by spruce trees. The houses are on the east end. **Annabelle Court** pins the route if you prefer to drive there. The street order and west bend follow the [village zoning map](https://www.westonwi.gov/DocumentCenter/View/1339/ZoningMap). The family houses and nearby shop names are fictional. Look for the blue glass crown on Dudley Tower across the river in Wausau.
 - **Say hi** to Brandon and Amanda outside the last tan house on the north side of Annabelle Court, just before the east turning circle. Xena, a light-grey cat with a white chest and white angel wings, sits beside Maple, the yellow Lab with a white-tipped tail. Walk up the driveway for all four greetings. Photo mode hides the speech bubbles.
 
+### Cabins and garages
+
+Choose **Map → Town stops → Cabins & garages**. Spruce cabin costs $90 and West cabin costs $150. You can own both. Each permanent deed includes one garage bay east of the cabin. Use **Pin on map** for directions or **Travel here** on foot to visit before you buy. Visitors can still enter, rest at the stove and play cornhole outside.
+
+* Walk inside and step forward to **Manage cabin**. You can also select your cabin from Town stops. Open **Furniture** to buy a quilted bed, pine sofa, bookcase, lamp, fern or ribbon rack. Each piece appears in its own spot. Select it again to store or replace it for free. Walk left to rest in bed. The rack displays a ribbon for each of the four county competitions you've won.
+* At home, select **Home garage** or use the **Garage desk** at the right post of the garage entrance. Select a registered vehicle to deliver it to the empty bay. Your first registration is free. Use [Fleet → Garage](#garage-and-handling) to register a different vehicle or customize it. Delivery moves the vehicle with its paint, cargo, damage and upgrades. Drive south out of the bay to make room for another.
+* Deeds, furniture and parked vehicles save with your trail. Earn cash through market sales, fair competitions, plowing or chance encounters.
+
+### County fair, farmers market and snowmobile gathering
+
+Open **Map → Town stops → Fairs & gatherings**. All three stops are open every game day and season. Choose **Travel here** on foot or pin the stop and drive. Walk up to the awning and interact with **E**, controller **B** or the on-screen prompt. You can also start any competition from **Games**.
+
+* **Marathon County Fair** sits north of WIS 29 west of Marathon City. Look for the Ferris wheel and red tent. Try the midway or enter the motor arena. The fair supplies the cars and tractor, so a derby crash leaves your own vehicles untouched.
+* **Farmers market** is at the green stand just east of the fair. Sell cedar, berries or copper for $6 each. The market pays $12 for one of those materials each day, rotating at midnight. Buy berry preserves for trail mix, cheese curds for a ration or maple pancakes to recover food, warmth and stamina. Gather stock using **Field → Craft**.
+* **Lake Wausau Snowmobile Club** meets at the blue awning on the lake. Meet the riders, take either of the two club sleds out in Explore or race Jo and Cal on a 540 m course. **Find west sled** and **Find east sled** track the actual sleds wherever you parked them.
+
 ### Games around Wisconsin
 
 Play on foot with **E**, controller **B** or the touch prompt at a venue. You can also open **Games** with **G** and choose a location. Traveling replaces the current route. Park before you play and finish any active escort or timed event first.
 
 | Game | Where to play | How to win |
 |---|---|---|
+| Ring toss | County fair · $20 | Ring three different bottle caps in five tries. Tap or aim with the arrows. Compensate for the wind before tossing. |
+| Demolition derby | County fair · $50 | Hold Gas and steer the gold car. Land a hit and have the most hull left after 35 seconds, or knock out your rivals. |
+| Tractor pull | County fair · $35 | Pull at least 85 m in 18 seconds. Hold and release Throttle to stay in the green band. Shift up with right and down with left. |
+| Snowmobile rally | Lake Wausau · $40 | Hold Gas. Steer through at least five of seven gates and finish first. Missing flags costs speed. |
 | 8-ball pool | Rusty Musky | Break against Jo Lam. Clear your solids or stripes before sinking the eight. **Line up** suggests a shot. |
 | Bowling | Antigo Lanes on Fourth Avenue | Aim beside the head pin. Choose a straight roll or a left or right hook. Bowl 100 or more in ten frames. |
 | Cribbage | Rusty Musky, The Old Fashioned, Mill Pond Tavern and Hatley deer camp | Race Lou to 61 or choose 121 before discarding. Peg up to 31, then count hands and the crib. |
@@ -166,7 +188,7 @@ Shuffleboard, curling, cornhole and horseshoes each run three rounds of four thr
 
 Tap the board to aim or select cards. Use **← / →** to adjust, **↑ / ↓** to set power, **Space** for the main action and **Q** for the second action. On a controller use the left stick or D-pad, **A** and **Y**. **H** or **X** shows the rules, **P** or **Start** pauses and **Esc** or **B** exits.
 
-Wins award 8 XP. Completed games, wins and best scores save with the trail. Leaving or reloading ends the current round and returns Timber to the venue. These games use no casino chips.
+Wins award 8 XP plus any cash prize shown above. Completed games, wins and best scores save with the trail. Leaving or reloading ends the current round and returns Timber to the venue. These games use no casino chips.
 
 ### Ice fishing
 
@@ -262,11 +284,11 @@ Try the signed trail on the east side of Eagle River. Follow the diamonds around
 
 Glancing hits let you slide past posts, trees and walls. If you hit an obstacle head-on, back up and steer away. If you're wedged in both directions, hold forward or reverse for 1.25 seconds to free the vehicle automatically. Damage stays until you use **Recover** or **Repair** (**G** or **left bumper**). Manual recovery looks for a recent clear stretch or a nearby spot with room to drive and get out.
 
-The 14 sleds start near the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 56 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
+The 16 sleds start near the Lake Wausau Snowmobile Club, the pack den, Spruce cabin, the fishing huts, the Rusty Musky, the Wausau riverfront, Tomahawk landing, Minocqua, Rhinelander, two Eagle River stops, Conover, Boulder Junction and Land O’ Lakes. Your local Explore save remembers parking for all 58 regular vehicles, any borrowed vehicles and your GPS pin. A ride resumes at rest. Hop off to interact with people and objects, use weapons or fast-travel. Finish the rescue escort or boss fight before mounting.
 
 ### Garage and handling
 
-Stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 47 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
+Stop and open **Map → Fleet → Garage**. You can also choose **Vehicle garage** at the Timberline Motors counter after reuniting the pack. The garage starts with your current vehicle or one you own. Use the arrows to browse the 49 eligible land vehicles by distance. Your first registration is free. Another costs $50 in game cash. You can still use unregistered vehicles. Choose **Locate vehicle** to find a specific machine even if another of the same type is closer.
 
 Pick a paint finish and spend cash from jobs or encounters on parts. Your registration, color, parts and cargo stay with that individual vehicle across saves. Parts are sold only for compatible models.
 
@@ -681,6 +703,8 @@ npm run test:browser
 GitHub Actions runs `npm test` and three browser groups in parallel. The full local browser command runs the same checks in sequence. To run one group, use `npm run test:browser -- --group gameplay`, replacing `gameplay` with `explore` or `scenes` as needed. Append `--list` to see the selected checks without launching Chrome.
 
 Use `npm run test:browser -- --menu` for the main menu, story tracking and save swap. The other scene checks cover touch controls (`--mobile`), Canvas and storage recovery (`--software`), and static hosting with old links (`--static`).
+
+Run `npm run test:browser -- --county` to check cabin ownership, furniture, vehicle delivery, market sales, ring toss and club entry. Use `--county-webgl` for a WebGL walkthrough.
 
 Run `npm run test:browser -- --games` for the games directory, local counters, controller and touch input, a perfect bowling game and the saved record after a reload.
 

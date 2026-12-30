@@ -93,3 +93,16 @@
   #recPanel{margin-bottom:3vh}
   #recStage{align-items:center}
 }
+
+#district :is(#townCabins,#townCounty){border-color:#71c5a6;background:linear-gradient(120deg,#17493e,#0c3039);color:#a4f1d3}
+#district .county button{border-left:3px solid #77c8b0}
+#district .county button[aria-pressed=true]{border-left-color:#ffbf65}
+#district .county button[aria-pressed=true]::before{content:'✓ ';color:var(--gold)}
+#district .county button:disabled{opacity:.6}
+@media(max-height:450px),(max-width:390px){
+  #district .counterHeader:has(+.county) button{padding-inline:7px;font-size:11px}
+}
+@media(max-height:740px){
+  #district .gamesList button{padding:6px 8px;min-height:36px;font-size:14px}
+  #district .gamesList small{font-size:11px;margin-top:1px}
+}

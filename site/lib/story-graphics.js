@@ -142,7 +142,7 @@ export function sceneModels(parent,textures,light){
 }
 
 export function scenePads(s,t,person,pads,photo){
-  const part=(x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display)=>{
+  const part=(x,y,z,width,h,d,col,round,yaw=0,roll=0,pitch=0,lit,surface,facadeX,display)=>{
     if(surface===stalks||surface===leaves)facadeX=undefined;
     pads.push({piece:true,x,y,z,width,h,d,col,round,yaw,roll,pitch,lit,surface,facadeX,display,power:display&&!s.junction.outage});
   };

@@ -7,6 +7,7 @@ import {clamp,weapons} from './mechanics.js';
 import {den,distance,ground,inBounds} from './region.js';
 import {nextRepair} from './relay.js';
 import {clearStep,route} from './navigation.js';
+import {homes} from './county-sites.js';
 import {cabins} from './waystations.js';
 import {lineStops,finale,gristDoor,freight,outpost} from './frontier.js';
 import {tripGoal,tripHint,finished} from './expeditions.js';
@@ -238,7 +239,7 @@ function guardian(s,dt,resuming=false){
   const b=s.boss;
   return b?.hp?bossAttack(s,b,dt):'';
 }
-export const roomDoors=[...cabins.map(p=>({x:p.x,z:p.z+5,name:p.name})),{...gristDoor,name:'Merrill mill'},...worksites,...shops,laboratory];
+export const roomDoors=[...homes,{...gristDoor,name:'Merrill mill'},...worksites,...shops,laboratory];
 function enterRoom(s,door){
   s.room={door,mill:door===roomDoors[2],shop:door.key?door:null,x:0,z:2.2,heading:0,phase:0,pace:0,turn:0,lift:0};
   if(s.waypoint===door)s.waypoint=null;
@@ -249,6 +250,10 @@ export function fieldPromptFor(s){
   if(s.room){
     const a=s.room;
     if(a.z>1.6)return 'Go outside';
+    if(a.door?.deed){
+      if(a.x< -1.6&&s.properties[a.door.deed]?.bed===2)return 'Rest in bed';
+      if(a.z>=-1)return 'Manage cabin';
+    }
     if(a.door?.junction)return a.z<-.85?businessPrompt(s):'';
     if(a.mill&&a.z< -10.4)return s.pack.chapter===1?'Start governor':'Inspect governor';
     if(a.shop&&a.z< -1)return powered(s,a.shop)?'Warm up':['Turn left valve','Turn middle valve','Turn right valve'][dialAt(a.x)];
@@ -281,7 +286,7 @@ export function fieldUse(s){
     if(s.room.door.id==='bank')return 'Counter · Center to deposit · Left to withdraw · Right to chat';
     if(s.room.door.junction)return 'Walk forward to the counter · Left for tips · Right to chat';
     if(s.room.shop)return 'Walk to the valves · Match all three readings';
-    return s.room.mill?'Follow the tunnel to the governor':'Walk to the stove to recover';
+    return s.room.mill?'Follow the tunnel to the governor':'Step forward to manage the cabin · Rest at the stove';
   }
   if(prompt==='Go outside'){s.room=null;s.cameraSpring=null;return 'Back outside';}
   if(s.room?.door?.junction)return businessUse(s);
@@ -291,7 +296,7 @@ export function fieldUse(s){
     reward(s,2);earn(s,8);s.pack.warmth=1;
     return p.story+' +2 gears · Travel unlocked';
   }
-  if(prompt==='Rest at stove'||prompt==='Warm up'){
+  if(prompt==='Rest in bed'||prompt==='Rest at stove'||prompt==='Warm up'){
     recover(s);
     return 'Warmth and stamina restored';
   }
@@ -303,7 +308,9 @@ export function moveInside(s,input,dt){
   const p=s.room,dx=input.right||0,dz=-(input.forward||0),v=dt*3.3/Math.max(1,Math.hypot(dx,dz));
   const x=p.x,z=p.z;
   const limit=z< -2?1.1:3;
-  p.x=clamp(x+dx*v,-limit,limit);
+  const home=s.properties[p.door?.deed];
+  const left=home?.bed===2?2.15:limit,right=home?.sofa===2?2.15:limit;
+  p.x=clamp(x+dx*v,-left,right);
   p.z=clamp(z+dz*v,p.mill&&Math.abs(p.x)<=1.1?-11.6:-2,2.6);
   const step=Math.hypot(p.x-x,p.z-z);
   if(step)p.heading=Math.atan2(p.x-x,z-p.z);

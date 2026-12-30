@@ -1,3 +1,4 @@
+import {displayed,furnishing,pieces} from './county-art.js';
 import {cast} from './people.js';
 import {counter,counterStaff} from './shop-art.js';
 import {outdoorArt} from './trail-art.js';
@@ -90,11 +91,20 @@ function interior(parent,sun,industrial){
     b.rod(2.86,.37,-2.95,.32,.71,charcoal);
     b.rod(2.86,1.16,-2.95,.167,.66,lamp);
   }
+  const fitted=[];
+  if(!industrial){
+    for(const id of pieces){
+      const kit=local(b.group,sun,0,0,0);
+      furnishing(id,kit.box);
+      fitted.push([id,kit.finish()]);
+    }
+  }
   const light=glow(b.group);
   b.finish();
   return (s,t)=>{
     b.group.visible=!!s.room&&!s.room.door.junction&&!s.room.shop&&s.room.mill===industrial;
     if(!b.group.visible)return;
+    for(const [id,group] of fitted)group.visible=displayed(s,id);
     if(gear)gear.rotation.z=s.pack.chapter>1?t*.88:0;
     light(0,1.1,industrial?-13:-2.55,3.4,industrial&&s.pack.chapter>1?0x62ffc4:0xff8529,.99+.12*sin(5*t));
   };

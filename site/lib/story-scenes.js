@@ -1,3 +1,4 @@
+import {countyScene} from './county-art.js';
 import {metroScene} from './metro-art.js';
 import {wittenbergScene} from './wittenberg-art.js';
 import {eastScene,eastVisitors} from './east-art.js';
@@ -60,6 +61,7 @@ export function storyDeer(s,t){
 // Geometry is in metres. Both views share the actors, moving parts and
 // post-interaction timing. Reduced motion shows the final pose directly.
 export function storyScenes(s,t,person,part,sign,photo=false){
+  countyScene(s,t,person,part,sign);
   detourScene(s,t,person,part,sign,photo);
   junctionScene(s,t,person,part,sign,photo);
   outingScene(s,t,person,part,sign,photo);

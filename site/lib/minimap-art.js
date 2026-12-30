@@ -1,3 +1,4 @@
+import {homes,fair,market,gathering} from './county-sites.js';
 import {shops} from './junction.js';
 import {stations} from './east-sites.js';
 import {eastStops,eastRoads} from './east-plan.js';
@@ -12,6 +13,9 @@ import {routeMetres} from './directions.js';
 
 const gold='#ffc175',ice='#90ffed',ink='#041826';
 const symbols={
+  cabin:'M-6 0L0 -5L6 0M-4 -1V5H4V-1M0 5V2',
+  fair:'M-4 6V-6L5 -3L-4 0',
+  sled:'M0 -6V6M-5 -3L5 3M-5 3L5 -3M-2 -5L0 -3L2 -5M-2 5L0 3L2 5',
   fuel:'M-5 5V-5H1V5M-6 5H2M-5 -1H1M1 0Q4 0 3 2Q3 5 5 4V-2L3 -4',
   repair:'M-5 4L0 -1Q-1 -5 3 -5L1 -3L3 -1L5 -3Q6 1 2 1L-3 6Z',
   food:'M-5 -5V-2Q-5 1 -1 -1V-5M-3 -5V5M4 5V-5Q1 -3 2 1H4',
@@ -21,6 +25,7 @@ const symbols={
   camp:'M-6 5L1 -5M6 5L-1 -5M-5 4H5M0 1V4'
 };
 const services=[
+  ...homes.map(p=>[p,'cabin']),[fair,'fair'],[market,'food'],[gathering,'sled'],
   [eastStops.find(p=>p.name==='Ho-Chunk Gaming'),'casino'],...stations.map(p=>[p,'fuel']),
   [musky,'food'],[watersmeet,'casino'],[clinic,'health'],[deerCamp,'camp'],
   [street.find(p=>p.store==='motors'),'repair'],[westonLots.find(p=>p.title==='JJ Diner'),'food'],

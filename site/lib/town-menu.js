@@ -1,3 +1,4 @@
+import {countyMenu,countyPage,estates,calendar} from './county-menu.js';
 import {games,gameGuide} from './games/catalog.js';
 import {venues,venueAt,gameLock} from './games/venues.js';
 import {westonArrival} from './weston.js';
@@ -25,7 +26,7 @@ const amount=(n,i)=>n+' '+(i===1&&n===1?'Berry':materials[i]);
 
 // The directory pins a door. Interacting at a counter opens its services in
 // the existing map dialog, with the same keyboard and controller navigation.
-export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage,playGame}){
+export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage,playGame,stream}){
   function element(parent,tag,text){
     const el=document.createElement(tag);
     el.textContent=text;parent.append(el);return el;
@@ -81,6 +82,8 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage,pl
     }
     if(!p){
       card('Games','Pool, bowling, cards & more · G',()=>page(gameGuide)).id='townGames';
+      card(estates.name,'Own and furnish a home',()=>page(estates)).id='townCabins';
+      card(calendar.name,'Market, motorsports & sleds',()=>page(calendar)).id='townCounty';
       const touring=s.waypoint?.tour!=null;
       card(touring?'Stop downtown tour':'Downtown tour',touring?'End guidance here':'Travel to Stewart Avenue · Walk or drive to the Grand',()=>{
         if(touring){selectField(s,null);play();}
@@ -97,6 +100,8 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage,pl
       lastCall();
       message=s.relay.city?'The rink is open. Select a stop and use Vision to reach the door.':
         'Select a stop to pin it. The generator powers the rink and warming house.';
+    }else if(countyPage(p)){
+      message=countyMenu(s,p,{card,back,page,play,refresh,visit,playGame,stream,garage},message);
     }else if(p===gameGuide){
       for(const [id,game] of Object.entries(games)){
         const sites=venues.filter(v=>v.games.includes(id));
@@ -249,7 +254,7 @@ export function townMenu(s,root,shop,{save,close,visit,craft,map,darts,garage,pl
       lastCall();
       message='Play a round or pick a story to track its side trip.';
     }
-    list.className=!p?'directory':p===gameGuide?'gamesList':p.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
+    list.className=!p?'directory':countyPage(p)?'county':p===gameGuide?'gamesList':p.store==='stories'?'tales':p===fishingGuide||p===dartsGuide||p===deerCamp?'holes':'';
     status.textContent=message;
     const options=[...list.querySelectorAll('button:enabled')];
     (options.find(b=>b.textContent.startsWith(focus))??options[0]??back).focus({preventScroll:true});

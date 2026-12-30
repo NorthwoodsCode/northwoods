@@ -32,7 +32,7 @@ import {activeLine} from './patrol.js';
 import {lineStops} from './frontier.js';
 import {clamp,weapons} from './mechanics.js';
 import {startExplore,progress,resumeExplore,action,advanceExplore,fireExplore,distance,places,destination,objective,
-  prompt,regionAt,den,ground,travelToTown} from './roam.js';
+  prompt,regionAt,den,ground,travelToTown,streamValley} from './roam.js';
 import {boostDuration,rechargeDuration,canBoost} from './snowmobile.js';
 import {onThinIce} from './travel.js';
 import {nearestHerd,ranges} from './deer.js';
@@ -344,7 +344,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('atlasPanel').hidden=$('mapRoutes').hidden=true;
     $('district').hidden=false;
     text($('mapTitle'),'Town stops');
-    townMenu(s,$('district'),shop,{save:saveTrail,close:()=>pause(false),visit,
+    townMenu(s,$('district'),shop,{stream:streamValley,save:saveTrail,close:()=>pause(false),visit,
       playGame(v,id){
         if(gameLock(s,v))return;
         if(venueAt(s)!==v&&!travelToTown(s,v))return;

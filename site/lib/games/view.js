@@ -70,7 +70,7 @@ export function gameView(save,close,audio,directory){
     }
     held.set(source,{key,wait:.29,repeats:0});
     // Retain even a tap shorter than one animation frame.
-    if(['pinball','stars','ski'].includes(id))pulses.set(key,.085);
+    if(['pinball','stars','ski','pull','derby','rally'].includes(id))pulses.set(key,.085);
     action(key);show();
   }
   function release(source){
@@ -152,7 +152,8 @@ export function gameView(save,close,audio,directory){
         }else release(src);
       }
     },
-    frame(dt){
+    frame(dt,reduce){
+      g.reduce=reduce;
       if(paused||g.result)return;
       // Turn-based boards only advance during a shot or an opponent's turn.
       if(!held.size&&!pulses.size&&!g.running&&!(id==='pinball'&&g.ball)&&!game.ui(g).locked)return;
