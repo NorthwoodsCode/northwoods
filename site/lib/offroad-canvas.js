@@ -8,7 +8,7 @@ import {paintDial} from './snowmobile.js';
 
 // Draw projected faces back to front. Heading, wheelbase and dimensions
 // follow the same vehicles used by the WebGL renderer.
-export function drawOffroad(c,p,local,yaw,unit,passengers){
+export function drawOffroad(c,p,local,yaw,unit,passengers,axle){
   const plow=p.role==='plow'||p.type==='plow',truck=p.type==='pickup'||plow;
   const service=services[p.role],ink=color=>'#'+color.toString(16).padStart(6,'0');
   const custom=paintCSS(p);
@@ -37,21 +37,22 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
       const o=shape.layer==='rotor'?{...shape,roll:p.type==='plane'?p.rotor||0:0}:shape;
       if(o.layer==='wheel'){
         const {x,z,w}=o,r=o.y*(p.damage>=2&&z>0&&x>=0?.63:1);
+        const hub=r+axle(detailed?-x:x,z);
         if(detailed){
-          const edge=(side,i)=>[x+side*w/2,r+Math.sin(i*Math.PI/7)*r,z+Math.cos(i*Math.PI/7)*r];
+          const edge=(side,i)=>[x+side*w/2,hub+Math.sin(i*Math.PI/7)*r,z+Math.cos(i*Math.PI/7)*r];
           for(let i=0;i<14;i++)face(rubber,edge(-1,i),edge(1,i),edge(1,i+1),edge(-1,i+1));
-        }else block(x,r,z,w/2,r*.86,r*.85,rubber,dark);
+        }else block(x,hub,z,w/2,r*.86,r*.85,rubber,dark);
         if(!x||x*sin<0)for(const [size,color] of [[1,rubber],[.61,steel],[.51,dark],[.24,steel]]){
           face(color,...Array.from({length:14},(_,i)=>{
             const a=i*Math.PI/7+p.travel/r;
-            return [x+(Math.sign(x)||-Math.sign(sin))*(w*.5+.026-size*.023),r+Math.sin(a)*r*size,z+Math.cos(a)*r*size];
+            return [x+(Math.sign(x)||-Math.sign(sin))*(w*.5+.026-size*.023),hub+Math.sin(a)*r*size,z+Math.cos(a)*r*size];
           }));
         }
         if(detailed&&x*sin<0){
           const edge=x+Math.sign(x)*(w*.5+.024),count=p.type==='viper'?5:7;
           for(let j=0;j<count;j++){
             const a=p.travel/r+j*2*Math.PI/count;
-            const spoke=(u,v)=>[edge,r+r*Math.sin(a+v)*u,z+r*Math.cos(a+v)*u];
+            const spoke=(u,v)=>[edge,hub+r*Math.sin(a+v)*u,z+r*Math.cos(a+v)*u];
             face(steel,spoke(.19,-.21),spoke(.57,-.08),spoke(.57,.08),spoke(.19,.21));
           }
         }
@@ -92,11 +93,12 @@ export function drawOffroad(c,p,local,yaw,unit,passengers){
     for(const i of [-1,1]){
       for(const j of [-1,1]){
         const x=i*(truck?.91:.58),z=j*(truck?1.49:.73),r=truck?.46:.354;
-        block(x,r,z,.18,r*.85,r*.84,rubber,dark);
+        const hub=r+axle(x,z);
+        block(x,hub,z,.18,r*.85,r*.84,rubber,dark);
         if(i*sin<0)for(const [factor,color] of [[1,rubber],[.58,steel],[.43,dark],[.19,steel]]){
           face(color,...Array.from({length:12},(_,k)=>{
             const a=k*Math.PI/6+p.travel/r;
-            return [x+i*(.21-.01*factor),r+Math.sin(a)*r*factor,z+Math.cos(a)*r*factor];
+            return [x+i*(.21-.01*factor),hub+Math.sin(a)*r*factor,z+Math.cos(a)*r*factor];
           }));
         }
       }

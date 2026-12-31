@@ -117,7 +117,7 @@ export function snowmobileModel(kit){
     shade.visible=!p.flight;
     instruments(p);
     for(const ski of skis){
-      ski.position.y=reduce||p.flight?0:hubLift(p,ski.position.x,1);
+      ski.position.y=reduce?0:hubLift(p,ski.position.x,1);
       ski.rotation.y=-.48*p.turn;
     }
     belt.position.z=reduce?0:-((p.travel??p.distance??0)%.126);

@@ -27,6 +27,7 @@ import {createHerds,updateDeer,sighting,ranges} from './deer.js';
 import {clearStep,clearSight,reachedStop,route,scentTrail,solid,collisions,nearSolids,alongRay} from './navigation.js';
 import {loadField,saveField,fieldGoal,fieldPromptFor,fieldUse,patrolStep,moveInside,damage,threat,
   activeLine,onDuty,lineHint,patrolHint,calm} from './patrol.js';
+import {jump,foothold,clearsShape} from './traversal.js';
 import {travel,current} from './travel.js';
 import {pinAccess} from './gps.js';
 import {roadTowns} from './north-roads.js';
@@ -314,9 +315,7 @@ export function action(s,key){
     const result=evade(s);
     if(result)note(s,result,.72);
   }
-  if(key==='jump'&&!(s.dash>s.time)&&s.lift===0&&s.vertical===0){
-    s.vertical=6.45;
-  }
+  if(key==='jump')jump(s);
   if(key==='weapon'){
     s.weapon=(s.weapon+1)%weapons.length;note(s,weapons[s.weapon].name,1);
   }
@@ -460,10 +459,16 @@ function outsideBox(p,o,margin=0){
   }
   return false;
 }
-function separate(s,p){
+function separate(s,p,x,z){
   let hit=false;
   for(const o of nearSolids(s,p.x,p.z)){
-    if(!solid(o)||p.lift>o.h+.06)continue;
+    if(!solid(o))continue;
+    if(p===s){
+      if((s.lift||s.vertical)&&clearsShape(s,o,x,z))continue;
+      if(o.smash==='fence'&&!s.lift&&s.pace>8&&hypot(p.x-o.x,p.z-o.z)<o.r+.63){
+        smash(s,o,s.heading);s.vx*=.71;s.vz*=.71;continue;
+      }
+    }else if(p.lift>o.h+.06)continue;
     if(o.w){if(outsideBox(p,o,.0001))hit=true;continue;}
     const dx=p.x-o.x,dz=p.z-o.z,r=.63+o.r;
     if(Math.abs(dx)>=r||Math.abs(dz)>=r)continue;
@@ -484,7 +489,7 @@ function collide(s,p,x,z){
   // A trunk can push a paw back into a wall we already tested. Recheck
   // the new bucket and, in a tight wedge, keep the clear axis of the step.
   let pass=0;
-  while(pass<3&&separate(s,p))pass++;
+  while(pass<3&&separate(s,p,x,z))pass++;
   if(pass===3&&!p.lift&&!clearStep(s,p.x,p.z)){
     if(clearStep(s,x,p.z)){p.x=x;p.vx=0;}
     else if(clearStep(s,p.x,z)){p.z=z;p.vz=0;}
@@ -539,7 +544,8 @@ function obstruction(s,x,y,z,dx,dy,dz,limit,width){
   return limit;
 }
 export function cameraArm(s,reach){
-  const x=-sin(s.yaw),z=cos(s.yaw),y=(s.sled?.flight?.y??support(s))+1.34+s.lift*.68;
+  const x=-sin(s.yaw),z=cos(s.yaw),y=(s.sled?.flight?.y??support(s))+1.34+
+    s.lift-Math.min(.58,s.lift*.32);
   const slope=Math.tan(s.pitch);
   let length=obstruction(s,s.x,y,s.z,x,slope,z,reach,.22);
   for(let t=.5;t<length;t+=.3){
@@ -661,7 +667,7 @@ function track(p,x,z,dt,face){
   p.pace+=change*(1-exp(-dt*13));
   p.load??=0;p.load+=(clamp(change*.3,-1,1)-p.load)*(1-exp(-dt*9));
   p.stride+=step;
-  p.phase+=step*2*PI/(2.32+2.106*ease((p.pace-5)/4));
+  if(!p.lift||p.perch)p.phase+=step*2*PI/(2.32+2.106*ease((p.pace-5)/4));
   let steering=0;
   if(step>.00001||face!=null){
     const angle=(face??atan2(dx,-dz))-p.heading;
@@ -863,9 +869,13 @@ function step(s,input,dt){
   if(s.sled){
     rideStep(s,input,dt);streamValley(s);
   }else{
-    const {x,z}=s,alert=travel(s,input,dt,walkingYaw(s,input));
+    const {x,z,overpass,heading}=s;
+    const alert=travel(s,input,dt,walkingYaw(s,input));
     if(alert)note(s,alert,1.65);
-    streamValley(s);collide(s,s,x,z);walkAroundTraffic(s);
+    streamValley(s);foothold(s,x,z);collide(s,s,x,z);walkAroundTraffic(s);
+    // Keep a reload off the sides of parked vehicles and low roofs.
+    if(s.lift||s.vertical)s.lastFooting??={x,z,overpass,heading};
+    else s.lastFooting=null;
     track(s,x,z,dt,s.aim||input.fire||s.dash>s.time?s.yaw:null);
     followTimber(s,input,dt);
   }
@@ -933,12 +943,13 @@ export function advanceExplore(s,input,seconds){
 // velocity and active projectiles are deliberately transient.
 export function progress(s){
   const {yaw,stage,weapon}=s;
-  const {x,z,heading}=s.sled?parkingPose(s.sled):s;
+  const footing=s.sled?parkingPose(s.sled):s.lastFooting??s;
+  const {x,z,heading}=footing;
   const companion={x:s.companion.x,z:s.companion.z,heading:s.companion.heading};
   // A sign can share the name of a shop. Restore local pins only by ID.
   const waypoint=s.waypoint?.outing||s.waypoint?.storyId||s.waypoint?.signId!=null?undefined:s.waypoint?.name;
   return {x,z,yaw,heading,stage,weapon,companion,minutes:s.minutes,waypoint,tour:s.waypoint?.tour,herd:s.waypoint?.id,found:[...s.found],
-    metroVersion:1,overpass:s.overpass,roadTown:s.waypoint?.roadTown||undefined,
+    metroVersion:1,overpass:s.sled?s.overpass:footing.overpass,roadTown:s.waypoint?.roadTown||undefined,
     pin:s.waypoint?.pin?{x:s.waypoint.x,z:s.waypoint.z}:undefined,
     detours:saveDetours(s),reputation:saveReputation(s),garage:saveGarage(s),
     properties:properties(s.properties),

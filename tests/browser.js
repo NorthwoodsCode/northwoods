@@ -1456,6 +1456,52 @@ async function takeoverControls(webgl=false){
   await page.close();assert.deepEqual(errors,[]);
   console.log('Traffic takeover, blade, reload, drive and park passed in '+(webgl?'WebGL':'Canvas'));
 }
+async function traversalControls(webgl=false){
+  const state=startExplore(),key='northwoods.valley.v1';
+  const stop={x:15.4,z:22.4,heading:0,yaw:0};
+  const data={...progress(state),...stop,minutes:720};
+  const page=await mobilePage(webgl);
+  page.setDefaultTimeout(90000);
+  await page.addInitScript(([key,data])=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
+  },[key,data]);
+  const shot=async id=>{
+    if(process.env.NORTHWOODS_PREVIEW)await page.screenshot({path:process.env.NORTHWOODS_PREVIEW+'/'+id+(webgl?'-gl':'')+'.jpg',quality:90});
+  };
+  const gait=mode=>page.waitForFunction(value=>document.getElementById('gait').textContent===value,mode);
+  await page.goto(url+'#explore');
+  await page.waitForSelector('#roamHud:visible');
+  await page.tap('#roamJump');await gait('Jump');await gait('Idle');
+  await page.setViewportSize({width:900,height:560});
+  await shot('den');
+  await page.keyboard.down('c');await page.keyboard.down('w');
+  await gait('Walk');await gait('Idle');await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.querySelector('#roamBearing').textContent.includes('toward the shed'));
+  await page.keyboard.up('w');await page.keyboard.up('c');await gait('Idle');
+  await shot('table');
+  // Analog stick and A held together should make the higher second jump.
+  await controller(page);
+  await page.evaluate(()=>{window.pad.buttons[0].pressed=true;window.pad.axes[1]=-1;});
+  await page.waitForFunction(()=>{
+    if(!document.getElementById('roamBearing').textContent.includes('walk off'))return false;
+    window.pad.buttons[0].pressed=false;window.pad.axes[1]=0;return true;
+  });
+  await gait('Idle');await shot('shed');
+  await page.keyboard.down('w');await gait('Jump');await page.keyboard.up('w');
+  await gait('Idle');
+  await page.tap('#roamPause');
+  const pose={x:-220,z:-209,heading:Math.PI-.75};
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[key,
+    {...data,...pose,yaw:pose.heading,sleds:[{...pose,home:'Pack den',riding:true}]}]);
+  await page.reload();await page.waitForSelector('#vehicleName:has-text("Snowmobile")');
+  await page.tap('#sledBoost');
+  await page.waitForSelector('#sledGround:has-text("In air")');
+  await shot('crest');
+  await page.waitForSelector('#roamToast:has-text("m · Landed")');
+  await shot('touchdown');
+  await page.close();assert.deepEqual(errors,[]);
+  console.log('On-foot traversal and unmarked hill launch passed in '+(webgl?'WebGL':'Canvas'));
+}
 async function stuntControls(webgl=false){
   const s=startExplore(),vehicle=s.sleds.find(p=>p.type==='pickup');
   const start={x:42,z:-99,heading:0};
@@ -2561,6 +2607,7 @@ export function selectChecks(args){
     '--casino':[casinoControls],'--camp':[campControls],'--timber':[timberControls],
     '--county':[countyControls],'--county-webgl':[webgl(countyControls)],'--games':[gamesControls],'--darts':[dartsControls],'--fishing':[fishingControls],'--controls':[touchRecovery,fieldControls],
     '--menu':[menuControls],'--mobile':[mobileControls],'--software':[softwareControls],'--static':[staticControls],
+    '--traversal':both(traversalControls),'--traversal-webgl':[webgl(traversalControls)],
     '--scenes':groups.scenes,'--takeover':both(takeoverControls),'--stunts':both(stuntControls),
     '--loading':[loadingRecovery],'--feedback':[feedbackChecks],
     '--field':[...activities,feedbackChecks,fieldControls]

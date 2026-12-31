@@ -1,3 +1,4 @@
+import {chassisPlane} from './suspension.js';
 import {cast,occupants} from './people.js';
 import {accessories,loadSize,paintCode} from './garage.js';
 import {buildRamps} from './ramp-art.js';
@@ -66,7 +67,7 @@ function paintBody(model,p){
 // Fit the skis and track to the same height field used for travel. The
 // handlebar camera and Timber's paws use this exact chassis transform.
 function terrainPose(node,p,reduce){
-  const {x,z,heading}=p,f=sin(heading),g=cos(heading);
+  const {x,z,heading}=p;
   const {base}=vehicles[p.type];
   if(p.flight){
     const {pitch,bank}=airPose(p,reduce);
@@ -82,8 +83,7 @@ function terrainPose(node,p,reduce){
     node.rotation.set(-Math.atan(ramp.grade*cos(heading-ramp.heading)),PI-heading,0,'YXZ');
     return;
   }
-  const nose=support(p,x+base*f,z-base*g),tail=support(p,x-base*f,z+base*g);
-  const bank=support(p,x-g,z-f)-support(p,x+g,z+f);
+  const {nose,tail,bank}=chassisPlane(p);
   node.position.set(x,(nose+tail)*.5+.025,z);
   node.rotation.set(-Math.atan((nose-tail)/(2*base)),PI-heading,Math.atan(bank/2)+(reduce?0:p.slip*.18),'YXZ');
 }

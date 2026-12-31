@@ -73,10 +73,10 @@ $('credits').onclick=()=>{
 };
 $('controls').onclick=$('pauseControls').onclick=()=>{
   openPanel('Northwoods','Controls').innerHTML=
-    '<p><strong>On foot</strong><br>Move with WASD and look with the arrow keys or drag. Shift sprints, C walks, Space jumps and E interacts. Click to fire, right-click to aim and hold Q to change weapons.</p>'+
+    '<p><strong>On foot</strong><br>Move with WASD and look with the arrow keys or drag. Shift sprints, C walks and E interacts. Tap Space to hop or hold it for a higher leap. Sprint for distance. Click to fire, right-click to aim and hold Q to change weapons.</p>'+
     '<p><strong>Map and journal</strong><br>Press M or tap the minimap to set a destination. Choose Track story for the wolf rescue and Wausau repairs. J opens the journal, B the field guide and N the northern towns. H howls and V toggles vision.</p>'+
     '<p><strong>Games</strong><br>On foot, press G or choose Map → Town stops → Games. Choose a game and venue. P pauses, H shows the rules and Esc exits.</p>'+
-    '<p><strong>Vehicles</strong><br>Find a ride under Map → Fleet. E boards or parks. Drive with WASD, C changes view, Shift brakes, Space boosts and G recovers. Use T to switch nearby vehicles.</p>'+
+    '<p><strong>Vehicles</strong><br>Find a ride under Map → Fleet. E boards or parks. Drive with WASD, C changes view, Shift brakes, Space boosts and G recovers. Use T to switch nearby vehicles. Take a hill at speed for airtime. W dips the nose and S lifts it.</p>'+
     '<p><strong>Camera and pause</strong><br>F opens photo mode. Press P or Esc to pause. Return to the main menu to change seasons.</p>'+
     '<p><strong>Touch</strong><br>Use the left stick to move, swipe to look and tap Aim to reveal the weapon and fire controls. Pinch to zoom in photo mode.</p>'+
     '<p><strong>Controller</strong><br>Move and look with the sticks. A jumps, B interacts, X toggles vision, Y opens the camera and Start pauses. Back opens the map.</p>';

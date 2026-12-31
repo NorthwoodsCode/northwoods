@@ -128,7 +128,9 @@ export function metroGrade(x,z,y,sample){
   let grade=10.6;
   if(x<0)grade+=9.2*smooth((-z-100)/185);
   else if(z< -216)grade=3.8+6.8*smooth((x-202)/30);
-  if(z< -370&&x>=195)grade=10.6+.8*smooth((-z-370)/25)*(1-smooth((x-335)/120));
+  // The west shoulder of East Bridge reaches past the end of Fourth.
+  // Keep their shared road bed level across the sample boundary.
+  if(z< -370&&(x>=195||z< -385&&x>185))grade=10.6+.8*smooth((-z-370)/25)*(1-smooth((x-335)/120));
   return y+(grade-y)*pad;
 }
 export {metroShore} from './metro-water.js';

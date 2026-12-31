@@ -1,3 +1,4 @@
+import {strideHeight} from './traversal.js';
 import {deckLevel,overRail} from './metro-crossings.js';
 import {plankGap} from './east-land.js';
 import {backwater} from './outing-sites.js';
@@ -43,11 +44,12 @@ export function travel(s,input,dt,yaw=s.yaw){
     s.dashX=mag>.15?dx/Math.hypot(dx,dz):cos(s.yaw);
     s.dashZ=mag>.15?dz/Math.hypot(dx,dz):sin(s.yaw);
   }
-  const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!s.lift;
-  const slope=ice||mag<.01?0:(support(s,x+dx*2,z+dz*2)-support(s,x-dx*2,z-dz*2))*.25;
+  const air=!s.perch&&!!(s.lift||s.vertical),stumbling=s.stumble>s.time;
+  const sprint=input.sprint&&!s.aim&&!input.walk&&!s.tired&&mag>.2&&!air&&!stumbling;
+  const slope=ice||s.perch||mag<.01?0:(support(s,x+dx*2,z+dz*2)-support(s,x-dx*2,z-dz*2))*.25;
   const grade=clamp(slope,-.62,1);
   const site=ice||wading?null:habitatAt(x,z);
-  const speed=(wading?.58:site?.speed??1)*(sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
+  const speed=(wading?.58:site?.speed??1)*(stumbling?1.7:sprint?10:input.walk||s.aim?2.35:5.5)*(1-(grade>0?.44:.22)*grade);
   // Wind blows east. Change effort without steering the player or
   // interfering with a precision approach to a paw plate.
   const wind=s.sky.sheltered?0:s.sky.storm;
@@ -56,11 +58,38 @@ export function travel(s,input,dt,yaw=s.yaw){
   if(s.stamina===0)s.tired=true;
   if(s.stamina>.28)s.tired=false;
 
-  const old=hypot(s.vx,s.vz),air=s.lift>0||s.vertical>0;
+  const old=hypot(s.vx,s.vz);
+  // On a steep descent the paws keep sliding briefly after releasing
+  // the stick. Walking or steering uphill digs in and restores traction.
+  if(air||s.perch||ice||wading||input.walk||stumbling||old<3||mag&&grade>-.16)s.slideUntil=0;
+  else if(grade<-.43&&old>6)s.slideUntil=s.time+.27;
+  const sliding=s.slideUntil>s.time;
   const turn=old>1?clamp(1-(dx*s.vx+dz*s.vz)/old,0,1):0;
-  const grip=air?1.35:ice?(s.outfit?.cleats?10:input.walk?7:3.9-turn*.8):(mag?11-3*turn:15)*(site?.grip??1);
-  const response=1-exp(-dt*grip);
-  s.vx+=(dx*speed-s.vx)*response;s.vz+=(dz*speed-s.vz)*response;
+  if(s.pushOff&&mag&&old<3){
+    // Give a standing jump a push in the requested direction.
+    const stride=input.walk?2.35:input.sprint&&!s.tired&&!s.aim?7.5:4;
+    s.vx=dx*stride;s.vz=dz*stride;
+  }else if(air){
+    // Push sideways to trim the trajectory. Releasing a stick leaves the
+    // takeoff velocity intact, and steering cannot create extra speed.
+    const steer=1-exp(-dt*1.55);
+    const limit=Math.max(old,5.5),weight=Math.min(1,mag);
+    const braking=dx*s.vx+dz*s.vz<0;
+    s.vx+=(dx*limit-s.vx*weight)*steer;
+    s.vz+=(dz*limit-s.vz*weight)*steer;
+    if(!braking&&old>5.5&&weight){
+      const carry=old/hypot(s.vx,s.vz);
+      s.vx*=carry;s.vz*=carry;
+    }
+  }else{
+    const grip=sliding?(mag?6.8:2.85):ice?(s.outfit?.cleats?10:input.walk?7:3.9-turn*.8):(mag?11-3*turn:15)*(site?.grip??1);
+    const response=1-exp(-dt*grip);
+    s.vx+=(dx*speed-s.vx)*response;s.vz+=(dz*speed-s.vz)*response;
+    if(sliding&&grade<-.32){
+      const slide=(-grade-.32)*dt*29;
+      s.vx+=dx*slide;s.vz+=dz*slide;
+    }
+  }
   if(s.dash>s.time){
     const burst=15*Math.sin(Math.PI*(s.dash-s.time)/.31);
     s.vx=s.dashX*burst;s.vz=s.dashZ*burst;
@@ -68,15 +97,9 @@ export function travel(s,input,dt,yaw=s.yaw){
   if(overRail(s,x+dt*s.vx,z+dt*s.vz))s.vx=0;
   s.overpass=deckLevel(s,x+dt*s.vx,z+dt*s.vz);
   s.x+=dt*s.vx;s.z+=dt*s.vz;
-  s.skid=ice&&!air?turn*Math.min(1,old/6):0;
+  s.skid=sliding?.57:ice&&!air?turn*Math.min(1,old/6):0;
   s.impact*=exp(-dt*8);
-  if(air){
-    const previous=support(s,x,z);
-    if(!s.lift&&s.vertical>0)s.vertical+=clamp(slope*old,-2,3);
-    s.lift=Math.max(0,s.lift+previous-support(s)+dt*(s.vertical-9.5*dt));
-    s.vertical-=dt*19;
-    if(!s.lift){s.impact=clamp(-s.vertical/7,0,1);s.vertical=0;s.landed=s.time;}
-  }
+  strideHeight(s,input,dt,x,z);
   const stress=thin&&!s.lift&&(old>6.45||s.impact>.6);
   s.stress=clamp(s.stress+dt*(stress?s.outfit?.cleats?.61:1.05:-.85),0,1);
   if(s.stress>=1){

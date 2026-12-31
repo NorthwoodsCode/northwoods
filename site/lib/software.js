@@ -1,3 +1,4 @@
+import {chassisPlane,hubLift} from './suspension.js';
 import {displayed,furnishing,pieces} from './county-art.js';
 import {canvasStars} from './stars.js';
 import {nearbyFloor,drawFloor} from './forest-floor.js';
@@ -575,8 +576,17 @@ export function createSoftwareView(canvas,wolf,maps) {
       if(o.machine||o.tread||o.snow){
         const f=Math.sin(o.heading),g=Math.cos(o.heading),unit=size/o.h;
         const ramp=o.machine&&rampAt(o.x,o.z);
-        const {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):!reduce&&o.pitch||0,bank:!reduce&&o.bank||0};
-        const pivot=o.flight?o.h*.48:0,y=support(o)+lift;
+        let {pitch,bank}=o.flight?airPose(o,reduce):{pitch:ramp?Math.atan(ramp.grade*Math.cos(o.heading-ramp.heading)):!reduce&&o.pitch||0,bank:!reduce&&o.bank||0};
+        const pivot=o.flight?o.h*.48:0;
+        let y=support(o)+lift;
+        if(o.machine&&o.home===s.sled?.home&&s.sled&&!ramp&&!o.flight&&vehicles[o.type].base){
+          const {nose,tail,bank:tilt}=chassisPlane(o);
+          y=(nose+tail)*.5+lift;
+          pitch+=Math.atan((nose-tail)/(2*vehicles[o.type].base));bank+=Math.atan(tilt/2);
+        }
+        const compression=reduce?0:o.compression||0;
+        y-=compression;
+        const axle=(x,z)=>reduce?0:compression+hubLift(o,-x,z);
         const local=(side,up,along,withDepth=false)=>{
           const a=side*Math.cos(bank)+(up-pivot)*Math.sin(bank);
           const b=(up-pivot)*Math.cos(bank)-side*Math.sin(bank);
@@ -631,7 +641,7 @@ export function createSoftwareView(canvas,wolf,maps) {
           const ink='rgba(23,60,82,'+(.24+.35*o.skid)+')';
           for(const side of sides)stroke([side,.035,-.3],[side,.035,.3],o.type==='sled'?(side?.084:.48):.264+.09*o.skid,ink);
         }else if(o.type!=='sled'){
-          drawOffroad(ctx,o,local,yaw,unit,o.passengers.length?()=>passengers(.8):null);
+          drawOffroad(ctx,o,local,yaw,unit,o.passengers.length?()=>passengers(.8):null,axle);
         }else{
           const orange=paintCSS(o)||'#f77821',dark='#132b40',lit=o.braking?'#ff4324':'#952715';
           const panel=(color,...corners)=>{
@@ -641,8 +651,9 @@ export function createSoftwareView(canvas,wolf,maps) {
           };
           ctx.lineCap='butt';
           for(const side of [-.69,.69]){
-            stroke([side,.09,.23],[side-.4*o.turn,.12,2],.14,dark);
-            stroke([side,.13,1],[side*.6,.79,.68],.13,'#355366');
+            const ski=axle(side,1);
+            stroke([side,.09+ski,.23],[side-.4*o.turn,.12+ski,2],.14,dark);
+            stroke([side,.13+ski,1],[side*.6,.79,.68],.13,'#355366');
           }
           panel('#182e3e',[-.42,.03,-1.55],[.42,.03,-1.55],[.42,.58,-1.55],[-.42,.58,-1.55]);
           stroke([0,.29,-1.26],[0,.35,.91],.68,dark);

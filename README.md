@@ -305,6 +305,20 @@ Automatic shifting is the default. Select **Transmission** to try three manual g
 
 On tight turns the rider leans into the bend. Trucks roll outward, braking shifts the load forward and individual wheels follow bumps. In deep powder, holding the throttle wide open at full lock can bury the vehicle. Straighten out, ease off, reverse or drop into M1. Reduced motion keeps the view steady.
 
+### Jumping on foot
+
+Tap **Space**, controller **A** or **Jump** for a short hop. Hold for about a fifth of a second to leap higher. Sprint first to carry speed over a creek, log or barrier. You can steer a little in the air. Pressing jump just before landing queues one jump. You also have a moment to push off after stepping off an edge.
+
+* From the pack den, head east past the pickup. Approach the picnic table from the south, jump forward onto it and release movement. Face the firewood shed and hold Jump while moving forward to land on the roof.
+* You can stand on rocks, crates and parked vehicles, walk off them or jump again. Aim for the top and keep moving toward the lip to scramble up the last few inches. Low steps are automatic. Sprinting into a wooden fence at Pine Junction can break it.
+* Run down a steep slope and release movement to skid. Walk to regain traction. A fast crest can carry Timber off the ground without a jump press. A big drop onto flat ground can make him stumble.
+
+### Hill jumps and landings
+
+Take a snowmobile, ATV, truck or other land vehicle over a crest at speed. Where the trail falls away, the wheels or skis leave the ground. For a quick try, get on the pack den snowmobile and boost straight ahead across the inlet. For longer runs, head southeast from the Rib Mountain summit. Ease off before tight bends on groomed trails.
+
+Steer to bank in the air. Forward dips the nose, reverse raises it. Match the slope on landing to keep speed and avoid damage. The shocks upgrade softens the rebound and gives more room for a hard landing. A bad angle or unfinished flip can send you tumbling back to a safe approach. Use **Recover** to repair. Unmarked jumps show the distance on longer flights and leave the six ramp challenges and their crash streak untouched.
+
 ### Stunt jumps
 
 Look for orange flags and two chevrons. For a straight run, take the **Conover trail** side-by-side in its original parking spot. Leave the steering centered and press **Boost** to hit Logger’s Launch. For a short first jump near the den, head north between the western plow and the ice crystal toward the flagged snowbank.
@@ -703,6 +717,8 @@ npm run test:browser
 GitHub Actions runs `npm test` and three browser groups in parallel. The full local browser command runs the same checks in sequence. To run one group, use `npm run test:browser -- --group gameplay`, replacing `gameplay` with `explore` or `scenes` as needed. Append `--list` to see the selected checks without launching Chrome.
 
 Use `npm run test:browser -- --menu` for the main menu, story tracking and save swap. The other scene checks cover touch controls (`--mobile`), Canvas and storage recovery (`--software`), and static hosting with old links (`--static`).
+
+Run `npm run test:browser -- --traversal` to check the picnic table, woodshed and an unmarked hill in Canvas and WebGL.
 
 Run `npm run test:browser -- --county` to check cabin ownership, furniture, vehicle delivery, market sales, ring toss and club entry. Use `--county-webgl` for a WebGL walkthrough.
 

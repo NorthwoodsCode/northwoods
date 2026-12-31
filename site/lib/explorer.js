@@ -1,3 +1,4 @@
+import {picnic} from './county-sites.js';
 import {drawMetroMap,metroPin,metroDestinations,drawEastMap,eastPin,eastDestinations,inEast} from './metro-map.js';
 import {detourHint} from './detours.js';
 import {paintCSS} from './garage.js';
@@ -98,7 +99,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
     try{return localStorage.getItem(backup);}catch{return null;}
   }
   function saveTrail(){
-    if(!s||s.lift)return;
+    if(!s||s.lift&&!s.lastFooting)return;
     try{
       const data=JSON.stringify(progress(s));
       if(data!==lastSave)localStorage.setItem(slot,data);
@@ -576,7 +577,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
       const next=restore?resumeExplore(JSON.parse(old)):startExplore();
       const data=JSON.stringify(progress(next));
       // Never replace a trail until its backup is safely stored.
-      const current=s?(s.lift&&lastSave?lastSave:JSON.stringify(progress(s))):localStorage.getItem(slot);
+      const current=s?(s.lift&&!s.lastFooting&&lastSave?lastSave:JSON.stringify(progress(s))):localStorage.getItem(slot);
       if(!current)return false;
       localStorage.setItem(backup,current);
       wroteBackup=true;
@@ -618,6 +619,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     // Secondary contacts need to work while the first thumb holds the stick.
     button.onpointerdown=e=>{
       if(e.button!==0)return;
+      if(key==='Jump'){
+        pointers.hold(e,()=>rideHolds.delete(key));
+        rideHolds.add(key);
+      }
       press(command);
       // A synthetic mouse-down on the disappearing HUD can steal focus from the recap.
       if(s.celebrate)e.preventDefault();
@@ -709,7 +714,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
   window.screen.orientation?.addEventListener('change',resetInput);
   const actions={KeyT:'take',KeyX:'dodge',Space:'jump',KeyH:'howl',KeyE:'interact',KeyV:'vision'};
   const riding={Minus:'shiftDown',Equal:'shiftUp',NumpadAdd:'shiftUp',NumpadSubtract:'shiftDown',KeyV:'cinema',KeyT:'swap',KeyC:'view',Space:'boost',KeyG:'recover',ShiftLeft:'brake',ShiftRight:'brake'};
-  const held=['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
+  const held=['Space','KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
   function key(e){
     if(activity())return activity().key(e);
     if(wheel.key(e)){e.preventDefault();return;}
@@ -909,7 +914,8 @@ export function explorer({exit,save,inviteFeedback,audio}){
     $('roamDodge').disabled=s.recover>s.time||s.stamina<.16;
     $('roamHud').classList.toggle('hurt',!s.room&&s.time-s.hurt<.34);
     const person=promptText==='Talk'&&neighbor(s);
-    const rideHint=s.sled?.type==='ufo'?(s.sled.flight?'Release to hover · + / − altitude':'Take off to fly'):
+    const rideHint=s.sled?.flight&&!s.sled.flight.powered?'Forward pitches down · Pull back to lift':
+      s.sled?.type==='ufo'?(s.sled.flight?'Release to hover · + / − altitude':'Take off to fly'):
       s.sled?.type==='plow'?'Map → Fleet → Snow jobs':s.sled?.type==='sled'?
       (hypot(s.x,s.z-20)<6?'Spruce Loop · Just to the south':'Turquoise diamonds mark sled trails'):'Map → Town routes';
     const detour=s.book.track||s.waypoint?'':detourHint(s);
@@ -923,7 +929,10 @@ export function explorer({exit,save,inviteFeedback,audio}){
     const arrow=navigation?.partial&&!path.length?'':facing+'  ';
     const distanceLine=arrow+metric+(navigation?.partial&&instruction?'':detail==='remaining'?' remaining':'   ·   '+detail);
     const resort=promptText==='Enter casino'||floorGame(s)?'Seven games · Free play chips':!target&&hallHint(s);
-    text($('roamBearing'),resort||(person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:combat||''));
+    const jumpingHere=!s.sled&&!s.room&&!target&&!combat&&!s.vertical;
+    const jumpTip=!jumpingHere?'':s.perch?.table?'Hold Jump toward the shed':
+      s.perch?'Jump again or walk off':hypot(s.x-picnic.x,s.z-picnic.z)<5?'Jump onto the picnic table':'';
+    text($('roamBearing'),resort||jumpTip||(person?person.name+' · '+person.job:touring?detour||rideHint:s.room?.door.junction?'Forward to counter · Back to exit':s.room?.shop?'Forward to valves · Back to leave':s.room?'Forward to explore · Back to leave':target?distanceLine:combat||''));
     $('roamBearing').classList.toggle('danger',event&&s.events.run.left<15);
     $('roamInteract').classList.toggle('ventReady',vent&&valveOpen(s));
     const sub=s.chatter.caption;
@@ -941,7 +950,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
         toast.replaceChildren(tag,sub.line);
       }
     }else text(toast,notice||(s.time<s.until?s.message:''));
-    text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.lift?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
+    text($('gait'),s.room?s.room.pace?'Walk':'Idle':s.stumble>s.time?'Stumble':s.scrambleUntil>s.time?'Climb':s.lift&&!s.perch?'Jump':s.skid>.45?'Skid':s.pace<.18?'Idle':s.pace<3?'Walk':s.pace<7?'Trot':'Sprint');
     $('energy').style.transform='scaleX('+s.stamina+')';
     $('energy').classList.toggle('low',s.tired);
     $('roamHeat').style.transform='scaleX('+s.heat+')';
@@ -1018,6 +1027,7 @@ export function explorer({exit,save,inviteFeedback,audio}){
         const seals=s.boss?.hp,stage=s.events.run?.step;
         advanceExplore(s,{reduce,followCamera,looking:looking||!!drag||!!fireDrag||wheel.open,
           right:x+axisX+axis('KeyD','KeyA'),forward:z+axisZ+axis('KeyW','KeyS'),
+          jumpHeld:padButtons[0]||keys.has('Space')||rideHolds.has('Jump'),
           rear:rear||rideHolds.has('Rear')||keys.has('KeyR'),
           drift:drift||rideHolds.has('Drift')||keys.has('KeyX'),
           brake:brake||rideHolds.has('Brake')||keys.has('ShiftLeft')||keys.has('ShiftRight'),

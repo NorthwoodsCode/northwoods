@@ -160,7 +160,7 @@ export function offroadModel(kit,type,role){
     shade.visible=!p.flight;
     windows.visible=!cockpit;
     for(const hub of wheels){
-      hub.position.y=r+(reduce||p.flight?0:hubLift(p,hub.position.x,hub.position.z));
+      hub.position.y=r+(reduce?0:hubLift(p,hub.position.x,hub.position.z));
       hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
     }
     if(truck)steering.rotation.z=p.turn*1.74;

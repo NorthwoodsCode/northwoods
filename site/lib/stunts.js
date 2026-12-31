@@ -1,3 +1,6 @@
+import {vehicles,floats} from './fleet.js';
+import {crest,landingPlane} from './airborne.js';
+import {touchdown,rideProfile} from './suspension.js';
 import {ground,distance} from './region.js';
 import {along,across,ramps} from './ramps.js';
 import {clamp} from './mechanics.js';
@@ -50,6 +53,34 @@ export function dent(s,p,severity){
   p.damage=Math.min(3,p.damage+severity);
   burst(s,p,'sparks');
 }
+// Share the same ballistic flight, controls, collisions and save recovery
+// as the six stunt decks. Only a marked approach can earn its stamp.
+function launch(p,ramp,y,vy,drop=false){
+  const direction=p.heading+p.slip;
+  p.flight={ramp,x:p.x,z:p.z,y,drop,
+    vx:sin(direction)*p.speed,vz:-cos(direction)*p.speed,vy,
+    age:0,pitch:atan(vy/Math.max(1,p.pace)),bank:0,spin:0,roll:0,rate:0};
+  p.braking=p.drifting=p.driftHeld=false;p.slide=null;
+  p.compression=-.08;p.springSpeed=0;
+}
+export function leaveHill(s,p){
+  const spec=vehicles[p.type];
+  if(spec.air||p.type==='train'||floats(p)||p.overpass||p.burning||p.surface.fragile||
+      p.speed<7||s.time<p.nextCrest)return;
+  p.nextCrest=s.time+.032;
+  const line=p.heading+p.slip,speed=p.speed;
+  const vy=crest(p,sin(line)*speed,-cos(line)*speed,speed,9.81,
+    clamp(spec.base,.85,1.9),rideProfile(p).gap);
+  if(vy==null)return;
+  // Keep a straight run-up to a marked deck usable at boost speed.
+  for(const r of ramps){
+    const d=along(r,p.x,p.z);
+    if(d>=-22&&d<0&&abs(across(r,p.x,p.z))<r.width/2+1&&cos(line-r.heading)>.8)return;
+  }
+  // Resolve road speed along the tangent rather than adding free energy.
+  p.speed=p.pace=speed/Math.hypot(1,vy/speed);
+  launch(p,null,ground(p.x,p.z),vy*p.speed/speed);
+}
 export function takeOff(s,p,r){
   // Rolling off the side still obeys gravity but cannot earn a badge.
   const d=along(r,p.x,p.z);
@@ -64,11 +95,7 @@ export function takeOff(s,p,r){
   const angle=drop?0:atan(r.grade*forward*kick);
   const speed=Math.min(31,p.speed);
   p.speed=speed*cos(angle);p.pace=abs(p.speed);
-  p.flight={ramp:r,x:p.x,z:p.z,y,drop,
-    vx:sin(direction)*p.speed,vz:-cos(direction)*p.speed,vy:speed*sin(angle),
-    age:0,pitch:angle,bank:0,spin:0,roll:0,rate:0};
-  p.braking=p.drifting=p.driftHeld=false;p.slide=null;
-  p.compression=-.08;
+  launch(p,r,y,speed*sin(angle),drop);
   if(drop)return;
   s.message=r.name+' · Flip with Shift, LT or tap';s.until=s.time+1.6;
 }
@@ -85,7 +112,11 @@ export function airPose(p,reduce){
 }
 function wreck(s,p){
   const a=p.flight;
-  if(!a.drop)result(s,p,false);
+  if(!a.drop&&a.ramp)result(s,p,false);
+  else if(!a.ramp){
+    s.message='Tumbled · Recover to repair';s.until=s.time+2.2;
+    s.stuntNotice={text:s.message,end:s.until};
+  }
   dent(s,p,2);remember(s,'crash');
   a.crash=true;a.age=0;
   a.impact=Math.min(3,p.speed*.12);
@@ -94,7 +125,7 @@ function wreck(s,p){
   a.y=Math.max(a.y,ground(p.x,p.z));
   parkRide(p);s.vx=s.vz=s.pace=s.skid=s.turn=0;
 }
-export function fly(s,p,input,dt,clear,recover){
+export function fly(s,p,input,dt,blocked,recover,glance){
   const a=p.flight;
   a.age+=dt;
   if(a.crash){
@@ -114,27 +145,54 @@ export function fly(s,p,input,dt,clear,recover){
   p.turn=clamp(input.right||0,-1,1);
   a.spin=Math.min(2*PI,a.spin+a.rate*dt);
   a.bank+=(p.turn*.34-a.bank)*(1-exp(-dt*5));
-  const trim=clamp(input.forward||0,-1,1)*.1;
+  const trim=clamp(input.forward||0,-1,1)*(a.ramp?.1:rideProfile(p).trim);
   const target=atan(a.vy/Math.max(6,p.pace))*.58-trim-(p.type==='plow'?.1:0);
   a.pitch+=(target-a.pitch)*(1-exp(-dt*4));
-  const x=p.x+a.vx*dt,z=p.z+a.vz*dt;
+  let x=p.x+a.vx*dt,z=p.z+a.vz*dt;
   a.y+=a.vy*dt-4.905*dt*dt;a.vy-=9.81*dt;
-  const floor=ground(x,z),land=a.y<=floor&&a.vy<0;
-  if(!clear(x,z,land?-Infinity:a.y)||a.age>10){wreck(s,p);return;}
+  // The far side of a dip can meet the wheels while still ascending.
+  const floor=ground(x,z),land=a.y<=floor&&(!a.ramp||a.vy<0);
+  const altitude=land?-Infinity:a.y;
+  const hit=blocked(x,z,altitude);
+  if(a.age>10||hit&&(a.ramp||!hit.wall?.tree||!glance(hit,a.vx*dt,a.vz*dt,altitude))){
+    wreck(s,p);return;
+  }
+  if(hit){
+    // At a grazing contact use the same sliding resistance as the tires.
+    // The blocked component is restored once the chassis clears the trunk.
+    const loss=p.speed/p.pace;
+    a.vx*=loss;a.vz*=loss;s.pace=p.pace=p.speed;
+    x=p.x;z=p.z;
+  }
   s.x=p.x=x;s.z=p.z=z;s.vx=a.vx;s.vz=a.vz;
   p.travel+=p.speed*dt;
   if(!land)return;
   const error=a.rate?2*PI-a.spin:0;
-  if(error>.68){wreck(s,p);return;}
-  if(!a.drop)result(s,p,true);
-  const heavy=p.type==='semi'||p.type==='plow';
-  const hard=-a.vy>(p.type==='utv'?25:heavy?14:19)+(p.kit?.shocks?5:0)||error>.36;
+  const spec=vehicles[p.type],profile=rideProfile(p);
+  const {impact,angle}=landingPlane(p,a.vx,a.vz,a.vy,spec.base);
+  const attitude=abs(a.pitch-angle);
+  const cross=sin(p.heading),north=cos(p.heading);
+  const bank=atan((ground(x-north,z-cross)-ground(x+north,z+cross))*.5);
+  const sideways=abs(a.bank-bank);
+  if(error>.68||!a.ramp&&(attitude>1.04&&impact>11||sideways>profile.tip&&impact>6)){
+    wreck(s,p);return;
+  }
+  const load=impact+Math.max(0,attitude-.32)*7+Math.max(0,sideways-.4)*5;
+  const hard=load>profile.limit+(p.kit?.shocks?5:0)||error>.36;
+  if(!a.drop&&a.ramp)result(s,p,true);
   if(hard){
     dent(s,p,1);
-    if(!a.drop){s.message+=' · Hard landing';s.stuntNotice.text=s.message;}
+    if(a.ramp&&!a.drop){s.message+=' · Hard landing';s.stuntNotice.text=s.message;}
   }
-  burst(s,p,'landing');
-  p.flight=null;p.compression=(hard?.24:.15)*(p.kit?.shocks?.64:1);p.pitch=p.bank=p.sample=0;
-  p.speed*=hard?.55:.88;s.pace=p.pace=abs(p.speed);
+  if(!a.ramp&&(a.age>.48||hard)){
+    const trick=a.rate?(a.roll?'Barrel roll':'Backflip')+' · ':'';
+    s.message=trick+Math.round(distance(a,p))+' m · '+(hard?'Hard landing':'Landed');
+    s.until=s.time+1.65;s.stuntNotice={text:s.message,end:s.until};
+  }
+  if(impact>2||a.ramp)burst(s,p,'landing');
+  p.flight=null;p.nextCrest=s.time+.21;
+  touchdown(p,load,a.pitch-angle,a.bank-bank);
+  p.speed*=hard?.55:a.ramp?.88:clamp(1-load*.009,.8,1);
+  s.pace=p.pace=abs(p.speed);
   p.slip*=.3;p.turn=s.turn=0;
 }

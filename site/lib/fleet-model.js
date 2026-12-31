@@ -166,7 +166,7 @@ export function fleetModel(kit,type){
     body.position.y=reduce?0:-p.compression;
     for(const hub of wheels){
       const flat=p.damage>=2&&hub.position.z>0&&hub.position.x>=0;
-      hub.position.y=(flat?r*.63:r)+(reduce||p.flight?0:hubLift(p,hub.position.x,hub.position.z));
+      hub.position.y=(flat?r*.63:r)+(reduce?0:hubLift(p,hub.position.x,hub.position.z));
       hub.scale.set(1,flat?.63:1,flat?.63:1);
       hub.rotation.set(p.travel/r,hub.position.z>0?-.45*p.turn:0,0,'YXZ');
     }

@@ -12,7 +12,12 @@ export const clubBays=[-1,1].map(k=>['Lake Wausau club · '+(k<0?'West':'East'),
   gathering.x+4.8*k,gathering.z-.3,Math.PI-k*.22]);
 export const countyStops=[fair,market,gathering];
 export const prizes={rings:20,derby:50,pull:35,rally:40};
+// A short two-jump line beside the den pickup. The solid tops double as
+// the construction dimensions for the tabletop and the woodshed roof.
+export const picnic={x:15.4,z:19.6,w:1.53,d:.63,h:.92,table:true};
+export const woodshed={x:15.4,z:15.5,w:1.83,d:1.42,h:2.94,shed:true};
 export const countyFixtures=[
+  picnic,woodshed,
   ...homes.flatMap(({bay:{x,z}})=>[
     {x,z:z-4,w:3.05,d:.12,h:4.2},
     ...[-1,1].map(k=>({x:x+k*3,z,w:.12,d:4,h:4.2}))

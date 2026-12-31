@@ -1,6 +1,6 @@
 import {furniture} from './property.js';
 import {ground,distance} from './region.js';
-import {homes,countyStops,market,fair,gathering,prizes} from './county-sites.js';
+import {homes,countyStops,market,fair,gathering,prizes,picnic,woodshed} from './county-sites.js';
 
 const wood=0x835037,oak=0xb77440,black=0x142535,cream=0xffecbf,brass=0xffba4a,
   red=0xd63739,green=0x147059,blue=0x1c6f99,white=0xebf8ff;
@@ -139,8 +139,33 @@ function booth(p,person,part,sign){
   sign(x,y+3.42,z+.46,3.75,1.22,p===fair?'County Fair':p===market?'Farmers Market':'Sled Club',
     p===fair?'MIDWAY  •  MOTOR ARENA':p===market?'FRESH  •  LOCAL':'LAKE WAUSAU  •  RALLY','board');
 }
+function picnicGround(part,sign,winter){
+  const {x,z,w,d}=picnic,y=ground(x,z)+picnic.h;
+  // Pine plank table with trestles, iron crossbars and two long benches.
+  for(let i=-2;i<=2;i++)part(x,y-.05,z+i*d*.4,w*2,.1,d*.38,i%2?oak:0xd5904d);
+  for(const k of [-1,1]){
+    part(x,y-.54,z+.93*k,2*w,.1,.34,oak);
+    part(x+k,y-.65,z,.13,.13,2.12,wood);
+    for(const j of [-1,1])part(x+k,y-.61,z+j*.61,.13,1.28,.14,wood,false,0,0,j*.42);
+  }
+  part(x,y-.41,z,2.3,.14,.14,black);
+  const roof=ground(woodshed.x,woodshed.z)+woodshed.h,b=woodshed.z;
+  part(x,roof-1.58,b,3.33,2.88,2.46,0x593120);
+  for(let i=-6;i<=6;i++)part(x+i*.264,roof-1.64,b+1.25,.244,2.96,.09,i%2?0x87442d:0x783720);
+  for(const k of [-1,1]){
+    part(x+k*1.63,roof-1.6,b+1.3,.16,3.14,.17,oak);
+    for(let i=-4;i<=4;i++)part(x+k*1.68,roof-1.55,b+i*.27,.085,3.01,.246,i%2?wood:0x6a3d28);
+  }
+  // Stack the cut ends of split logs below the trail marker.
+  for(let i=0;i<9;i++)for(let j=0;j<3;j++)
+    part(x-1.24+i*.305,roof-2.22+j*.3,b+1.38,.28,.16,.28,(i+j)%2?oak:0xe7aa61,true,0,0,PI/2);
+  part(x,roof-.18,b,2*woodshed.w,.19,2*woodshed.d,green);
+  part(x,roof-.045,b,2*woodshed.w,.09,2*woodshed.d,winter?white:0x356657);
+  sign(x,roof-.86,b+1.34,2.6,.96,'Firewood','PACK DEN  •  WISCONSIN','board');
+}
 export function countyScene(s,t,person,part,sign){
   if(part){
+    if(distance(s,picnic)<68)picnicGround(part,sign,!s.season);
     for(const p of homes)if(distance(s,p.bay)<78)garage(s,p,part,sign);
     if(distance(s,fair)<94)wheel(fair,t,part);
   }

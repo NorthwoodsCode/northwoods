@@ -62,21 +62,23 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
     riderPose(rig.root,sled,reduce);return;
   }
   const {x,z,heading,lift,pace}=p;
-  const surfaceAt=p.floor??((x,z)=>support(p,x,z));
+  const surfaceAt=p.perch?()=>support(p):p.floor??((x,z)=>support(p,x,z));
   const dir=sin(heading),north=-cos(heading);
   // Support the torso on the snow beneath the four paws. A tangent taken
   // through the belly leaves the feet floating at the crest of a drift.
   const sample=(f,r)=>p.mill!=null?0:surfaceAt(x+scale*(dir*f-north*r),z+scale*(north*f+dir*r));
   const fr=sample(.75,.34),fl=sample(.75,-.34),br=sample(-1,.34),bl=sample(-1,-.34);
-  const y=((fr+fl)+(br+bl)*.75)/3.5;
+  const y=lift&&!p.perch?surfaceAt(x,z):((fr+fl)+(br+bl)*.75)/3.5;
   const pitch=Math.atan((fr+fl-br-bl)/(3.5*scale));
   const bank=Math.atan((fr+br-fl-bl)/(1.36*scale));
-  const gallop=ease(5,9,pace),air=ease(0,.98,lift);
+  const gallop=ease(5,9,pace),air=p.perch?0:ease(0,.98,lift)*ease(0,.12,t-(p.leftGround??-1));
   const {root}=rig;
   root.scale.setScalar(scale);
   root.position.set(x,y+lift-.009,z);
   root.rotation.set(-bank*(1-air),PI/2-heading,pitch*(1-air),'YZX');
   const crouch=p.impact??0,skid=p.skid??0;
+  const reach=reduce?0:clamp(((p.scrambleUntil??0)-t)/.25,0,1);
+  const stumble=reduce?0:clamp(((p.stumble??0)-t)/.34,0,1);
   // Load the forelegs first on descent, then settle the hindquarters.
   const descent=reduce?0:clamp(-(p.vertical||0)/5,0,1);
   const settle=reduce?0:sin(PI*ease(0,.28,t-(p.landed??-2)))*crouch;
@@ -89,7 +91,17 @@ export function roamPose(rig,p,t,scale=bodyScale,reduce=false){
   };
   rig.pose(t,ease(0,1.64,pace)*(1-.8*air),0,air,null,0,
     {phase:p.phase,gallop,length:(2.32+2.106*gallop)/scale,floor:lift||p.mill!=null?null:floor,
-      descent,compression:.078*crouch+.036*skid+.106*settle});
+      descent,compression:.078*crouch+.036*skid+.106*settle+.12*stumble+.15*reach});
+  if(!reduce&&(air||reach||stumble)){
+    const stretch=clamp((p.vertical||0)/7,-1,1)*air;
+    rig.body.rotation.z+=.23*stretch+.17*reach-.11*stumble;
+    for(const leg of rig.limbs){
+      const curl=leg.front?reach*.42:air*.38*(1-descent);
+      leg.upper.rotation.z+=curl;
+      leg.knee.rotation.z-=curl*1.6;
+      leg.hock.rotation.z+=curl*.6;
+    }
+  }
   const duck=Math.max(0,Math.sin(PI*clamp(((p.dash??0)-t)/.31,0,1)));
   const flinch=clamp(1-(t-(p.hurt??-2))/.43,0,1);
   const lean=p.dashX*cos(heading)+p.dashZ*sin(heading);

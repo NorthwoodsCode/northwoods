@@ -11,7 +11,7 @@ import {advanceMotor,canBoost,parkRide,rechargeDuration} from './snowmobile.js';
 import {driftDrive,steerRide,measureDrift} from './drift.js';
 import {clamp} from './mechanics.js';
 import {rampAt,along} from './ramps.js';
-import {takeOff,fly,flip,dent} from './stunts.js';
+import {takeOff,leaveHill,fly,flip,dent} from './stunts.js';
 import {support,distance,terrainHeight,ground,shoreDistance,runDistance,inBounds} from './region.js';
 import {clearStep,obstacle} from './navigation.js';
 import {trafficClear,contact} from './traffic.js';
@@ -324,7 +324,8 @@ export function recoverSled(s,direction=1){
   return !!spot;
 }
 function resetSuspension(p){
-  p.bank=p.pitch=p.rut=p.sample=0;p.hubs=null;
+  p.bank=p.pitch=p.rut=p.sample=p.nextCrest=0;p.hubs=null;
+  p.pitchSpeed=p.rollSpeed=p.springSpeed=p.unloaded=0;
 }
 function park(p){
   resetSuspension(p);
@@ -530,8 +531,9 @@ export function rideStep(s,input,dt){
     return;
   }
   if(p.flight){
-    const clear=(x,z,y)=>(y!==-Infinity||floats(p)||!current(x,z))&&!obstruction(s,x,z,p.heading,p,false,y);
-    fly(s,p,input,dt,clear,recoverSled);
+    const blocked=(x,z,y)=>y===-Infinity&&!floats(p)&&current(x,z)||obstruction(s,x,z,p.heading,p,false,y);
+    const glance=(hit,dx,dz,y)=>scrape(p,hit,dx,dz,p.heading,(x,z)=>!blocked(x,z,y),dt);
+    fly(s,p,input,dt,blocked,recoverSled,glance);
     return;
   }
   if(p.winch&&s.time>=p.winch.until)p.winch=null;
@@ -632,8 +634,7 @@ export function rideStep(s,input,dt){
   if(p.type==='plow'&&(p.x!==s.x||p.z!==s.z))plowStep(s,p);
   s.overpass=p.overpass=deckLevel(s,p.x,p.z);
   const rise=ramp?0:support(p)-h;
-  p.compression=clamp(p.compression*exp(-dt*(p.kit?.shocks?11:8))+(rise-grade*p.speed*dt)*(p.kit?.shocks?.55:1),-.09,.18);
-  suspension(p,speed,p.heading-angle,dt,input.reduce);
+  suspension(p,speed,p.heading-angle,dt,input.reduce,rise-grade*p.speed*dt);
   p.travel+=p.speed*dt;p.pace=Math.abs(p.speed);
   if(p.slide)measureDrift(p,distance(p,s),dt);
   s.vx=(p.x-s.x)/dt;s.vz=(p.z-s.z)/dt;
@@ -641,6 +642,9 @@ export function rideStep(s,input,dt){
   s.skid=Math.abs(p.slip);
   if(p.damage===3&&!p.burning)ignite(s,p);
   if(ramp&&!p.burning&&!vehicles[p.type].air)takeOff(s,p,ramp);
+  // At touring speed the groomed loops should stay steerable around
+  // bends. Full throttle still lets a sled clear their crests.
+  else if(!ramp&&!hit&&(p.speed>=13||sledDistance(p.x,p.z)>=trailHalfWidth))leaveHill(s,p);
   // Rear view is momentary and never changes the direction of steering.
   const rear=!!input.rear;
   if(rear||p.rear||p.firstPerson)s.yaw=p.heading+(rear?PI:0);
