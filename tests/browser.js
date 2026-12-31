@@ -25,6 +25,9 @@ let browser,url,pagesURL;
 
 async function visit(options={},path=url,staticOnly=false,context=null) {
   const page=context?await context.newPage():await browser.newPage(options);
+  // Explore can load more than 250 resources before the last tree textures.
+  // Keep those entries available for the menu and static hosting assertions.
+  await page.addInitScript(()=>performance.setResourceTimingBufferSize(1000));
   page.on('console',message=>{
     if(message.type()==='error'&&/THREE\.|WebGL: INVALID/.test(message.text()))errors.push(message.text());
   });
