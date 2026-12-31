@@ -1475,7 +1475,12 @@ async function traversalControls(webgl=false){
   await page.goto(url+'#explore');
   await page.waitForSelector('#roamHud:visible');
   await page.tap('#roamJump');await gait('Jump');await gait('Idle');
+  // Rotation clears held controls. Let that event finish before walking.
+  await page.evaluate(()=>{
+    screen.orientation.addEventListener('change',()=>{window.rotated=true;},{once:true});
+  });
   await page.setViewportSize({width:900,height:560});
+  await page.waitForFunction(()=>window.rotated);
   await shot('den');
   await page.keyboard.down('c');await page.keyboard.down('w');
   await gait('Walk');await gait('Idle');await page.keyboard.press('Space');
